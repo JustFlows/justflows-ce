@@ -245,6 +245,17 @@ describe("durable job queue", () => {
     }
   });
 
+  it("does not retry a failure the handler marks final", async () => {
+    reset();
+    const clock = { now: 0 };
+    const { q } = queue(clock);
+    q.register("backup:setup", { maxAttempts: 3, run: async () => ({ success: false, message: "No passphrase", final: true }) });
+    const id = await q.enqueue("backup:setup");
+    await q.tick();
+    await q.idle();
+    expect(store.rows.get(id)).toMatchObject({ status: "failed", attempts: 1, lastError: "No passphrase" });
+  });
+
   it("lets a handler set a longer deadline", async () => {
     reset();
     vi.useFakeTimers();
