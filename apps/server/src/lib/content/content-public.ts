@@ -2,7 +2,7 @@ import { contentTypePolicy, publicContentTypeSql } from "@justflows/content";
 import { getContentTypeSettings } from "./content-types-db.js";
 import { getDb } from "../database/db.js";
 import { getSiteId } from "../settings/site-settings.js";
-import { serializeContentRow, type ContentResponse } from "./content-api.js";
+import { CONTENT_LISTING_COLUMNS, CONTENT_SUMMARY_COLUMNS, serializeContentRow, type ContentResponse } from "./content-api.js";
 import { overlayWorkingOnRow } from "./content-revisions.js";
 import { getDefaultLocale, resolveContentLocale } from "../i18n/languages-db.js";
 import { getJfCache } from "../cache/jf-cache.js";
@@ -183,7 +183,7 @@ export async function listPublishedContentRefs(siteId: string): Promise<ContentR
   const items = await getJfCache().remember(cacheKey, await contentCacheTtl(), async () => {
     const db = await getDb();
     const rows = await db.query<Record<string, unknown>>(
-      `SELECT id, site_id, type, title, slug, locale, translation_group_id, status, author_id, published_at, created_at, updated_at
+      `SELECT ${CONTENT_SUMMARY_COLUMNS}
        FROM content WHERE site_id = ? AND status = 'published' AND ${publicContentTypeSql()} ORDER BY updated_at DESC`,
       [siteId],
     );
@@ -212,7 +212,7 @@ export async function listPublishedPostsPage(
     const db = await getDb();
     const [rows, countRows] = await Promise.all([
       db.query<Record<string, unknown>>(
-        `SELECT * FROM content WHERE site_id = ? AND type = 'post' AND locale = ? AND status = 'published' AND ${visible.sql}
+        `SELECT ${CONTENT_LISTING_COLUMNS} FROM content WHERE site_id = ? AND type = 'post' AND locale = ? AND status = 'published' AND ${visible.sql}
          ORDER BY published_at DESC, created_at DESC LIMIT ? OFFSET ?`,
         [siteId, locale, ...visible.params, limit, offset],
       ),

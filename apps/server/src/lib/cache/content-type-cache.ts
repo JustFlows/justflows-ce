@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { NEVER_CACHE_CONTROL, cacheControlPolicy, contentTypePolicy, effectiveContentCacheControl, isOpenVisibilityPolicy, publicContentTypeSql } from "@justflows/content";
-import { normalizeFields, serializeContentRow } from "../content/content-api.js";
+import { CONTENT_SUMMARY_COLUMNS, normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getHomeContent } from "../content/home-page.js";
 import { getActiveLocaleCodes } from "../i18n/languages-db.js";
 import { getDb } from "../database/db.js";
@@ -20,8 +20,7 @@ const matchPath = (path: string) => pathname(path).replace(/\/page\/[1-9][0-9]*$
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Bound on the path segments one request may turn into lookup parameters. */
 const MAX_SEGMENTS = 32;
-const CANDIDATE_COLUMNS =
-  "id, site_id, type, title, slug, locale, translation_group_id, status, author_id, published_at, created_at, updated_at";
+const CANDIDATE_COLUMNS = CONTENT_SUMMARY_COLUMNS;
 
 interface CachePolicyInputs {
   defaults: Map<string, string>;

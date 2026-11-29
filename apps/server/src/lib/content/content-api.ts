@@ -95,6 +95,17 @@ export function toIsoTimestamp(value: unknown): string | null {
 }
 
 /** Map a raw DB row to a stable JSON shape for the admin UI. */
+/**
+ * The columns a link, menu, permalink, or cache rule needs from `content`.
+ * Leaves out `blocks` and `fields`, which can be large: a row read with only
+ * these serializes with an empty document.
+ */
+export const CONTENT_SUMMARY_COLUMNS =
+  "id, site_id, type, title, slug, locale, translation_group_id, status, author_id, published_at, created_at, updated_at";
+
+/** A listing card also shows the excerpt and the featured image, which lives in `fields`. */
+export const CONTENT_LISTING_COLUMNS = `${CONTENT_SUMMARY_COLUMNS}, excerpt, fields`;
+
 export function serializeContentRow(row: Record<string, unknown>): ContentResponse {
   return {
     id: String(row.id),

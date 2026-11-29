@@ -4,7 +4,7 @@ import { AUTH_PAGE_SLUGS, contentTypePolicy, publicContentTypeSql } from "@justf
 import { getDb } from "../database/db.js";
 import { onTableWrite } from "../database/table-writes.js";
 import { forgetRequestMemo, requestMemo } from "../runtime/request-memo.js";
-import { serializeContentRow, type ContentResponse } from "../content/content-api.js";
+import { CONTENT_SUMMARY_COLUMNS, serializeContentRow, type ContentResponse } from "../content/content-api.js";
 import { getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
 import { getDefaultLocale, getActiveLocaleCodes } from "../i18n/languages-db.js";
 import { getAdminPathConfig } from "../admin/admin-path.js";
@@ -137,7 +137,7 @@ export async function permalinkContent(
   const load = async () => {
     const db = await getDb();
     const rows = await db.query<Record<string, unknown>>(
-      `SELECT id, site_id, type, title, slug, locale, translation_group_id, status, author_id, published_at, created_at, updated_at FROM content WHERE site_id = ? AND trashed_at IS NULL AND ${publicContentTypeSql()}${publishedOnly ? " AND status = 'published'" : ""} ORDER BY id`,
+      `SELECT ${CONTENT_SUMMARY_COLUMNS} FROM content WHERE site_id = ? AND trashed_at IS NULL AND ${publicContentTypeSql()}${publishedOnly ? " AND status = 'published'" : ""} ORDER BY id`,
       [siteId],
     );
     return enrichPermalinkContent(rows.map(serializeContentRow), siteId);
