@@ -333,7 +333,7 @@ router.post("/schedule/run-now", createLimit, requireRole("administrator"), requ
     res.status(400).json({ error: "Set a backup passphrase before running automatic backups" });
     return;
   }
-  const jobId = await enqueueAutomaticBackup(req.session!.siteId, settings);
+  const jobId = await enqueueAutomaticBackup(req.session!.siteId, settings, { manual: true });
   auditFromRequest(req, "backup.schedule_started", { target: req.session!.siteId, detail: `job=${jobId}` });
   res.status(202).json({ ok: true, jobId });
 });

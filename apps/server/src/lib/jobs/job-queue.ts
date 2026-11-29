@@ -33,6 +33,8 @@ import {
 export interface QueuedJobResult {
   success: boolean;
   message?: string;
+  /** A failure that retrying cannot fix (missing setup): no further attempts. */
+  final?: boolean;
 }
 
 export interface QueuedJobHandler {
@@ -259,6 +261,7 @@ export class DurableJobQueue {
     }, Math.max(1_000, Math.floor(this.leaseMs / 3)));
     heartbeat.unref?.();
     let failure = "";
+    let final = false;
     let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
       if (!handler) throw new Error("No handler is registered for this job in this process.");
@@ -274,7 +277,10 @@ export class DurableJobQueue {
         deadline.unref?.();
       });
       const result = await Promise.race([run, timedOut]);
-      if (!result.success) failure = result.message || "The job reported a failure.";
+      if (!result.success) {
+        failure = result.message || "The job reported a failure.";
+        final = result.final === true;
+      }
     } catch (err) {
       failure = err instanceof Error ? err.message : String(err);
     } finally {
@@ -287,7 +293,7 @@ export class DurableJobQueue {
         await completeJob(db, row.id, this.workerId, nowMs);
         return;
       }
-      const retryAt = row.attempts < row.maxAttempts ? nowMs + retryDelayMs(row.attempts) : null;
+      const retryAt = !final && row.attempts < row.maxAttempts ? nowMs + retryDelayMs(row.attempts) : null;
       await failJob(db, row.id, this.workerId, failure, nowMs, retryAt);
       this.logger.error(`[jobs] "${row.jobName}" attempt ${row.attempts} failed`, {
         id: row.id,
