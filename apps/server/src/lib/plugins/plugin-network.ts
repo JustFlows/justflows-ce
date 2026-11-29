@@ -2,6 +2,8 @@
 
 import type { PluginNetworkApi, PluginNetworkSite, PluginNetworkSiteAddress } from "@justflows/sdk";
 import { getControlDb, runWithDatabase } from "../database/db.js";
+import { onTableWrite } from "../database/table-writes.js";
+import { clearSitePluginCache } from "./site-plugin-ids.js";
 import { isInstallationRootRequest } from "../tenancy/access.js";
 import { getTenantContext } from "../tenancy/context.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
@@ -141,4 +143,7 @@ export function activeMainSitePluginIds(): Promise<Set<string>> {
 /** Drop the cached main-site plugin list after the main site activates or deactivates one. */
 export function clearMainSitePluginCache(): void {
   mainSitePlugins = null;
+  clearSitePluginCache();
 }
+
+onTableWrite(["plugins"], clearMainSitePluginCache);

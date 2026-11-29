@@ -2,6 +2,7 @@
 
 import type { NextFunction, Request, Response } from "express";
 import { createRequestId, runWithRequestId } from "../lib/runtime/diagnostics.js";
+import { runWithRequestMemo } from "../lib/runtime/request-memo.js";
 
 declare global {
   namespace Express {
@@ -15,5 +16,5 @@ export function requestContext(req: Request, res: Response, next: NextFunction):
   const requestId = createRequestId(req.get("x-request-id"));
   req.requestId = requestId;
   res.setHeader("X-Request-ID", requestId);
-  runWithRequestId(requestId, next);
+  runWithRequestId(requestId, () => runWithRequestMemo((listener) => res.once("close", listener), next));
 }

@@ -29,11 +29,15 @@ export interface SeparateDatabaseRow {
 
 const pools = new Map<string, DbClient>();
 
-export function databaseConfigFromRow(row: SeparateDatabaseRow): DbConnectionConfig | null {
+function usableDriver(row: SeparateDatabaseRow): DbConnectionConfig["driver"] | null {
   if (row.mode !== "separate" || row.status !== "ready") return null;
   if (!row.host || !row.database_name || !row.username || !row.driver) return null;
-  const driver = row.driver === "postgres" || row.driver === "mysql" || row.driver === "mariadb" ? row.driver : null;
-  if (!driver) return null;
+  return row.driver === "postgres" || row.driver === "mysql" || row.driver === "mariadb" ? row.driver : null;
+}
+
+export function databaseConfigFromRow(row: SeparateDatabaseRow): DbConnectionConfig | null {
+  const driver = usableDriver(row);
+  if (!driver || !row.host || !row.database_name || !row.username) return null;
   return {
     driver,
     host: row.host,
@@ -54,12 +58,14 @@ export async function dropSeparateDatabasePool(databaseId: string): Promise<void
   }
 }
 
+/** Runs on every request to such a site; the password is decrypted only when a pool is opened. */
 export async function borrowSeparateDatabase(row: SeparateDatabaseRow): Promise<DbClient | null> {
-  const config = databaseConfigFromRow(row);
-  if (!config) return null;
+  if (!usableDriver(row)) return null;
   const key = `${row.id}:${row.updated_at}`;
   const cached = pools.get(key);
   if (cached) return cached;
+  const config = databaseConfigFromRow(row);
+  if (!config) return null;
   const client = await createDbClient(config);
   pools.set(key, client);
   return client;

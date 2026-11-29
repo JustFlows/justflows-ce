@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 import type { NextFunction, Request, Response } from "express";
-import { getDb, runWithDatabase } from "../lib/database/db.js";
+import { runWithDatabase } from "../lib/database/db.js";
+import { activeSitePluginIds } from "../lib/plugins/site-plugin-ids.js";
 import { isInstalled } from "./install-guard.js";
 import { getTenantContext, loopbackPort, runWithTenant, type TenantRequestContext } from "../lib/tenancy/context.js";
 import { borrowSeparateDatabase, separateDatabaseForSite } from "../lib/tenancy/connections.js";
@@ -200,12 +201,7 @@ async function redirectToPrimary(req: Request, res: Response, record: HostRecord
 
 async function loadPluginAllowlist(context: TenantRequestContext): Promise<boolean> {
   try {
-    const db = await getDb();
-    const rows = await db.query<{ plugin_id: string }>(
-      "SELECT plugin_id FROM plugins WHERE site_id = ? AND status = 'active'",
-      [context.siteId],
-    );
-    context.activePluginIds = new Set(rows.map((row: { plugin_id: string }) => String(row.plugin_id)));
+    context.activePluginIds = await activeSitePluginIds(context.siteId);
     if (context.rootSite) {
       context.networkPluginIds = context.activePluginIds;
     } else {

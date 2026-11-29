@@ -6,6 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDb } from "../database/db.js";
+import { onTableWrite } from "../database/table-writes.js";
+import { forgetRequestMemo, requestMemo } from "../runtime/request-memo.js";
 import { runAllMigrations } from "../database/run-migrations.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { DEFAULT_THEME_CSS_VARS } from "./theme-customize.js";
@@ -189,7 +191,20 @@ export function themeInstalledPath(theme: ThemeRow | null | undefined): string |
   return typeof pathValue === "string" && pathValue.length > 0 ? pathValue : null;
 }
 
+const ACTIVE_THEME_MEMO = "active-theme:";
+
+onTableWrite(["themes"], () => forgetRequestMemo(ACTIVE_THEME_MEMO));
+
+/**
+ * Read by headers, CSP, assets, and templates during one page render; one
+ * request reads it once. Every caller gets its own copy.
+ */
 export async function getActiveTheme(siteId: string): Promise<ThemeRow | null> {
+  const theme = await requestMemo(`${ACTIVE_THEME_MEMO}${siteId}`, () => readActiveTheme(siteId));
+  return theme ? structuredClone(theme) : null;
+}
+
+async function readActiveTheme(siteId: string): Promise<ThemeRow | null> {
   await ensureDefaultTheme(siteId);
   const db = await getDb();
   const rows = await db.query<ThemeRow>(

@@ -8,6 +8,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
 import { envFilePath } from "../runtime/jf-root.js";
+import { notifyTableWrite, notifyTransaction } from "./table-writes.js";
 import { recordDatabaseTiming } from "../runtime/diagnostics.js";
 
 /** Load .env from repo root (survives Plesk restarts). */
@@ -63,6 +64,11 @@ export async function runWithControlDatabase<T>(client: DbClient, fn: () => Prom
   const context = { client, active: true };
   try { return await controlDatabase.run(context, fn); }
   finally { context.active = false; }
+}
+
+/** True inside `runWithControlDatabase`: reads must see that transaction, not a cached copy. */
+export function controlDatabaseHeld(): boolean {
+  return controlDatabase.getStore()?.active === true;
 }
 
 /** Run `fn` so `getDb()` returns this connection instead of the installation database. */
@@ -123,21 +129,22 @@ export const PG_UTC_TIMESTAMP = {
 };
 
 function instrumentClient(client: DbClient): DbClient {
-  const timed = <TArgs extends unknown[], TResult>(fn: (...args: TArgs) => Promise<TResult>) =>
+  const timed = <TArgs extends unknown[], TResult>(fn: (...args: TArgs) => Promise<TResult>, after?: (args: TArgs) => void) =>
     async (...args: TArgs): Promise<TResult> => {
       const started = performance.now();
       try {
         return await fn(...args);
       } finally {
         recordDatabaseTiming(performance.now() - started);
+        after?.(args);
       }
     };
   return {
     ...client,
-    run: timed(client.run.bind(client)),
+    run: timed(client.run.bind(client), notifyTableWrite),
     query: timed(client.query.bind(client)) as DbClient["query"],
-    execute: timed(client.execute.bind(client)),
-    transaction: timed(client.transaction.bind(client)) as DbClient["transaction"],
+    execute: timed(client.execute.bind(client), notifyTableWrite),
+    transaction: timed(client.transaction.bind(client), notifyTransaction) as DbClient["transaction"],
     reserve: client.reserve?.bind(client),
     close: client.close.bind(client),
   };

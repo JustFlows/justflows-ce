@@ -22,12 +22,12 @@ export interface TenantRequestContext {
   /** The site created with the installation. Updates, health, and process settings live here. */
   rootSite?: boolean;
   /** Plugin ids active for this site. Null means the allowlist could not be loaded. */
-  activePluginIds: Set<string> | null;
+  activePluginIds: ReadonlySet<string> | null;
   /**
    * Plugin ids active on the installation's main site. Their `{ network: true }`
    * hook handlers run on this site too. Absent outside a site request.
    */
-  networkPluginIds?: Set<string>;
+  networkPluginIds?: ReadonlySet<string>;
 }
 
 const storage = new AsyncLocalStorage<TenantRequestContext>();

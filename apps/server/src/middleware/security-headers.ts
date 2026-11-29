@@ -33,6 +33,20 @@ export function requestArea(path: string): RequestArea {
 }
 
 /**
+ * Files a browser never runs as a document or a worker, so a Content-Security-
+ * Policy on their own response does nothing. They still get every other
+ * header, but skip the page-only CSP additions (theme media, CAPTCHA, custom
+ * code, plugin sources), each of which costs lookups on every file request.
+ * SVG, HTML, and other scripts (`/sw.js` is a worker) keep the full policy.
+ */
+const PASSIVE_FILE = /\.(?:css|map|png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|mp3|ogg|wav|m4a)$/i;
+const PAGE_SCRIPT = /^\/js\/[^/]+\.m?js$/i;
+
+export function isPassiveFileRequest(path: string): boolean {
+  return PASSIVE_FILE.test(path) || PAGE_SCRIPT.test(path);
+}
+
+/**
  * `req.secure` is authoritative now that the app sets `trust proxy` (see
  * server.ts), because Express only honours X-Forwarded-Proto from a trusted
  * hop. Reading the header directly, as this used to, meant any client could
@@ -52,7 +66,8 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       const ctx = { area: res.locals.jfPrivateContent ? "admin" as const : requestArea(internalPath), secure: isSecureRequest(req) };
       apply(res, config, ctx);
       if (config.removeServerHeader) res.removeHeader("Server");
-      if (ctx.area === "public") {
+      const pageOnly = !isPassiveFileRequest(req.path);
+      if (ctx.area === "public" && pageOnly) {
         const { getThemeMediaOriginsForCsp, withThemeMediaCsp } = await import("../lib/themes/theme-media-csp.js");
         try {
           const origins = await getThemeMediaOriginsForCsp();
@@ -102,7 +117,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
        * Custom code (justflows-ce#94): each live inline snippet is allowed by its
        * hash, external ones by the operator's allowlist. Public pages only.
        */
-      if (ctx.area === "public") {
+      if (ctx.area === "public" && pageOnly) {
         try {
           const { getSiteId } = await import("../lib/settings/site-settings.js");
           const siteId = await getSiteId();
@@ -132,7 +147,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       try {
         const { getRuntimeHooks } = await import("../lib/plugins/plugin-runtime.js");
         const hooks = getRuntimeHooks();
-        if (hooks.has("security.cspSources")) {
+        if (pageOnly && hooks.has("security.cspSources")) {
           const { getSiteId } = await import("../lib/settings/site-settings.js");
           const { applyCspSources } = await import("../lib/security/csp-sources.js");
           const siteId = (await getSiteId()) ?? "";

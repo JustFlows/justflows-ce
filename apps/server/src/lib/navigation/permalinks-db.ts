@@ -2,6 +2,8 @@ import { AUTH_PAGE_SLUGS, contentTypePolicy, publicContentTypeSql } from "@justf
 // SPDX-License-Identifier: MIT
 
 import { getDb } from "../database/db.js";
+import { onTableWrite } from "../database/table-writes.js";
+import { forgetRequestMemo, requestMemo } from "../runtime/request-memo.js";
 import { serializeContentRow, type ContentResponse } from "../content/content-api.js";
 import { getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
 import { getDefaultLocale, getActiveLocaleCodes } from "../i18n/languages-db.js";
@@ -29,7 +31,21 @@ export interface PermalinkState {
   /** Layout parents registered by active plugins. Empty when none are active. */
   layoutScopes: ThemeLayoutScope[];
 }
+const PERMALINK_STATE_MEMO = "permalink-state:";
+
+/** Plugins add layout scopes and type bases, so their activation changes the state too. */
+onTableWrite(["site_settings", "plugins", "content_types"], () => forgetRequestMemo(PERMALINK_STATE_MEMO));
+
+/**
+ * Account pages, the content cache rule, and every permalink resolver need
+ * this on one page request; it is read once per request. Every caller gets
+ * its own copy.
+ */
 export async function getPermalinkState(siteId: string): Promise<PermalinkState> {
+  return structuredClone(await requestMemo(`${PERMALINK_STATE_MEMO}${siteId}`, () => readPermalinkState(siteId)));
+}
+
+async function readPermalinkState(siteId: string): Promise<PermalinkState> {
   const raw = await getSiteSetting<PermalinkState>(siteId, "permalinks");
   const parsed = PermalinkSettingsSchema.safeParse(raw?.settings);
   const stored = parsed.success ? parsed.data : DEFAULT_PERMALINK_SETTINGS;
