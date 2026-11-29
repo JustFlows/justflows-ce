@@ -38,6 +38,13 @@ function wipeCacheStorageSync(): void {
   }
 }
 
+/** `CACHE_MEMORY_MAX_MB` caps the memory driver; unset or out of range keeps the default. */
+export function memoryLimitsFromEnv(env: NodeJS.ProcessEnv = process.env): { maxBytes?: number } {
+  const mb = Number((env.CACHE_MEMORY_MAX_MB ?? "").trim());
+  if (!Number.isFinite(mb) || mb < 8 || mb > 4096) return {};
+  return { maxBytes: Math.floor(mb * 1024 * 1024) };
+}
+
 function resolveCacheOptions() {
   try {
     const config = loadConfig();
@@ -85,7 +92,7 @@ export function getJfCache(): JfCache {
       createJfCache(
         pluginStore
           ? { enabled: opts.enabled, ttlSeconds: opts.ttlSeconds, adapter: cacheStoreAdapter() }
-          : { ...opts, driver: opts.driver === "memory" ? "memory" : "filesystem" },
+          : { ...opts, driver: opts.driver === "memory" ? "memory" : "filesystem", memoryLimits: memoryLimitsFromEnv() },
       ),
     );
     instance.setKeyScope(scopeCacheKey);

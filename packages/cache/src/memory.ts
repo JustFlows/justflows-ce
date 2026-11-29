@@ -1,35 +1,32 @@
 import type { CacheAdapter } from "./adapter.js";
+import { estimateBytes, LruStore, type LruLimits } from "./lru.js";
 import { cacheKeyMatchesPrefix } from "./site-key.js";
 
-interface Entry<T> {
-  value: T;
-  expiresAt: number | null;
-}
+/**
+ * Defaults for the in-process cache. Page HTML is the largest thing it holds,
+ * so the byte budget, not the entry count, is what usually limits it.
+ */
+export const DEFAULT_MEMORY_CACHE_LIMITS: LruLimits = {
+  maxEntries: 10_000,
+  maxBytes: 128 * 1024 * 1024,
+};
 
 export class MemoryCache implements CacheAdapter {
-  private readonly store = new Map<string, Entry<unknown>>();
+  private readonly store: LruStore<unknown>;
   private readonly defaultTtl: number;
 
-  constructor(defaultTtlSeconds = 300) {
+  constructor(defaultTtlSeconds = 300, limits: Partial<LruLimits> = {}) {
     this.defaultTtl = defaultTtlSeconds;
+    this.store = new LruStore({ ...DEFAULT_MEMORY_CACHE_LIMITS, ...limits });
   }
 
   async get<T = unknown>(key: string): Promise<T | undefined> {
-    const entry = this.store.get(key) as Entry<T> | undefined;
-    if (!entry) return undefined;
-    if (entry.expiresAt !== null && Date.now() > entry.expiresAt) {
-      this.store.delete(key);
-      return undefined;
-    }
-    return entry.value;
+    return this.store.get(key) as T | undefined;
   }
 
   async set<T = unknown>(key: string, value: T, ttlSeconds?: number): Promise<void> {
     const ttl = ttlSeconds ?? this.defaultTtl;
-    this.store.set(key, {
-      value,
-      expiresAt: ttl > 0 ? Date.now() + ttl * 1000 : null,
-    });
+    this.store.set(key, value, estimateBytes(value), ttl > 0 ? Date.now() + ttl * 1000 : null);
   }
 
   async delete(key: string): Promise<void> {
@@ -37,9 +34,7 @@ export class MemoryCache implements CacheAdapter {
   }
 
   async invalidate(prefix: string): Promise<void> {
-    for (const key of this.store.keys()) {
-      if (cacheKeyMatchesPrefix(key, prefix)) this.store.delete(key);
-    }
+    this.store.deleteWhere((key) => cacheKeyMatchesPrefix(key, prefix));
   }
 
   async clear(): Promise<void> {
@@ -50,13 +45,13 @@ export class MemoryCache implements CacheAdapter {
     return (await this.get(key)) !== undefined;
   }
 
-  /** Remove expired entries (call periodically to reclaim memory). */
+  /** Remove expired entries. Writes also sweep now and then. */
   purgeExpired(): void {
-    const now = Date.now();
-    for (const [key, entry] of this.store.entries()) {
-      if (entry.expiresAt !== null && now > entry.expiresAt) {
-        this.store.delete(key);
-      }
-    }
+    this.store.purgeExpired();
+  }
+
+  /** Entries and estimated bytes held, for diagnostics. */
+  usage(): { entries: number; bytes: number } {
+    return { entries: this.store.size, bytes: this.store.totalBytes };
   }
 }
