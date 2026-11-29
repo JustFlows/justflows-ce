@@ -154,9 +154,12 @@ export async function saveBackupSchedule(siteId: string, update: BackupScheduleU
     sqlTime(stamp.getTime()),
     siteId,
   ];
+  /** Saving acknowledges the last failure: its error described the settings being replaced. */
   const changed = await db.execute(
     `UPDATE backup_schedules SET enabled = ?, frequency = ?, time_utc = ?, weekday = ?, day_of_month = ?,
-       scope = ?, destination = ?, next_run_at = ?, passphrase_ciphertext = ?, updated_at = ? WHERE site_id = ?`,
+       scope = ?, destination = ?, next_run_at = ?, passphrase_ciphertext = ?, updated_at = ?,
+       last_error = NULL, last_status = CASE WHEN last_status = 'failed' THEN NULL ELSE last_status END
+       WHERE site_id = ?`,
     values,
   );
   if (changed === 0) {
@@ -287,7 +290,8 @@ let started = false;
 export function startScheduledBackupJobs(): void {
   if (started) return;
   started = true;
-  getDurableJobQueue().register(AUTOMATIC_BACKUP_JOB, { maxAttempts: 3, run: runAutomaticBackup });
+  /** Network backups of large installations can take longer than the queue's default deadline. */
+  getDurableJobQueue().register(AUTOMATIC_BACKUP_JOB, { maxAttempts: 3, timeoutMs: 6 * 60 * 60_000, run: runAutomaticBackup });
   registerCoreJob({ name: AUTOMATIC_BACKUP_SCAN_JOB, schedule: "* * * * *", handler: scanDueBackups });
   registerCoreJob({
     name: "backup.job-cleanup",
