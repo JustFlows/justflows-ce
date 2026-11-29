@@ -45,6 +45,13 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### In development — hreflang filter
+
+The `html.alternates` filter and the `HtmlAlternate` type are additive. Pages
+without a handler print the host's own hreflang links, which are now absolute
+URLs built from each translation's permalink. See
+[Hooks](HOOKS.md).
+
 ### In development — inline-editable block fields
 
 `PluginBlockDefinition.inline` is optional and additive. It lists the props an

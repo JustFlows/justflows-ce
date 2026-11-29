@@ -32,6 +32,7 @@ export {
 } from "./hooks.js";
 export type {
   PublicPageContext,
+  HtmlAlternate,
   AccountSection,
   AccountCard,
   AccountAction,

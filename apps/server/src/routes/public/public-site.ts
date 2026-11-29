@@ -108,7 +108,7 @@ import {
   shouldDiscourageSearchEngines,
 } from "../../lib/settings/site-visibility.js";
 import { getPluginLoader, getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
-import type { PublicPageContext } from "@justflows/sdk";
+import type { HtmlAlternate, PublicPageContext } from "@justflows/sdk";
 import { buildSitemapXml } from "../../lib/rendering/sitemap.js";
 import { siteOrigin } from "../../lib/rendering/site-origin.js";
 import {
@@ -1128,28 +1128,81 @@ async function sendPublicServerError(req: Request, res: Response): Promise<void>
  * `x-default` pointing at the default language. Every active locale is listed —
  * even one without its own translated row — because the site still serves that
  * locale's URL (falling back to the default language) and a page must always
- * reference itself. When a locale has a real translation with its own slug that
- * slug is used; otherwise the current locale-stripped path is reused under that
- * locale's prefix. Returns `[]` for single-language sites.
+ * reference itself. When a locale has a real translation, its own permalink
+ * (`href`, with type base and locale prefix) is used, else `/{slug}` under that
+ * locale's prefix; otherwise the current locale-stripped path is reused under
+ * that locale's prefix. With `origin` every href is absolute. Returns `[]` for
+ * single-language sites.
  */
 export function hreflangAlternates(opts: {
   activeLocales: string[];
   defaultLocale: string;
   currentPath: string;
-  translations: Array<{ locale: string; slug: string }>;
-}): Array<{ locale: string; href: string }> {
+  translations: Array<{ locale: string; slug: string; href?: string }>;
+  origin?: string;
+}): HtmlAlternate[] {
   const { activeLocales, defaultLocale, translations } = opts;
   if (activeLocales.length < 2) return [];
+  const origin = (opts.origin ?? "").replace(/\/+$/, "");
   const currentPath = opts.currentPath.startsWith("/") ? opts.currentPath : `/${opts.currentPath}`;
-  const slugByLocale = new Map(translations.map((t) => [t.locale, t.slug]));
+  const byLocale = new Map(translations.map((t) => [t.locale, t]));
   const links = activeLocales.map((locale) => {
-    const slug = slugByLocale.get(locale);
-    const localePathname = slug ? `/${slug}` : currentPath;
-    return { locale, href: localePath(locale, localePathname, defaultLocale) };
+    const translation = byLocale.get(locale);
+    const permalink = translation?.href;
+    const href = isSiteRootPath(permalink)
+      ? permalink
+      : localePath(locale, translation?.slug ? `/${translation.slug}` : currentPath, defaultLocale);
+    return { locale, href: `${origin}${href}` };
   });
   const canonical = links.find((l) => l.locale === defaultLocale) ?? links[0];
   if (canonical) links.push({ locale: "x-default", href: canonical.href });
   return links;
+}
+
+/** A path on this site (`/…`), not a protocol-relative URL (`//host`). */
+function isSiteRootPath(value: unknown): value is string {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
+
+/** `x-default`, or a BCP 47 style language tag such as `nl`, `en-US`, or `zh-Hant-TW`. */
+const HREFLANG_LOCALE = /^(?:x-default|[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*)$/;
+
+/**
+ * What a plugin returned from `html.alternates`, made safe to print: entries
+ * need a valid language tag and an absolute http(s) URL (a site-root path gets
+ * the site origin), and only the first entry per language is kept, so a page
+ * never lists two URLs for one language.
+ */
+export function sanitizeHtmlAlternates(value: unknown, origin: string): HtmlAlternate[] {
+  if (!Array.isArray(value)) return [];
+  const base = origin.replace(/\/+$/, "");
+  const seen = new Set<string>();
+  const out: HtmlAlternate[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const { locale, href } = entry as { locale?: unknown; href?: unknown };
+    if (typeof locale !== "string" || !HREFLANG_LOCALE.test(locale) || typeof href !== "string") continue;
+    const raw = href.trim();
+    let absolute: string;
+    if (isSiteRootPath(raw)) {
+      if (!base) continue;
+      absolute = `${base}${raw}`;
+    } else {
+      let url: URL;
+      try {
+        url = new URL(raw);
+      } catch {
+        continue;
+      }
+      if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+      absolute = url.href;
+    }
+    const key = locale.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ locale, href: absolute });
+  }
+  return out;
 }
 
 /**
@@ -1178,7 +1231,7 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
   const origin = siteOrigin();
   const publicPath = String(data.publicPath ?? data.restPath ?? "/");
   const canonicalPath = typeof data.canonicalPath === "string" ? data.canonicalPath : publicPath;
-  /** What plugins see of this page in `html.title`, `html.canonical`, and `html.head`. */
+  /** What plugins see of this page in `html.title`, `html.canonical`, `html.alternates`, and `html.head`. */
   const page: PublicPageContext = {
     siteId,
     path: String(data.restPath ?? "/"),
@@ -1269,17 +1322,23 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
     );
   }
   const rawTranslations = Array.isArray(data.alternates)
-    ? (data.alternates as Array<{ locale?: unknown; slug?: unknown }>).flatMap((t) =>
+    ? (data.alternates as Array<{ locale?: unknown; slug?: unknown; href?: unknown }>).flatMap((t) =>
         t && typeof t.locale === "string"
-          ? [{ locale: t.locale, slug: typeof t.slug === "string" ? t.slug : "" }]
+          ? [{
+              locale: t.locale,
+              slug: typeof t.slug === "string" ? t.slug : "",
+              ...(typeof t.href === "string" ? { href: t.href } : {}),
+            }]
           : [],
       )
     : [];
-  const hreflangLinks =
-    view === "404" ||
-    data.discourageSearchEngines === true ||
-    // An untranslated entry shown under another locale's URL canonicalises to
-    // the original, so it must not advertise itself as that locale's version.
+  const hreflangAllowed = view !== "404" && data.discourageSearchEngines !== true;
+  let hreflangLinks: HtmlAlternate[] =
+    !hreflangAllowed ||
+    /**
+     * An untranslated entry shown under another locale's URL canonicalises to
+     * the original, so it must not advertise itself as that locale's version.
+     */
     typeof data.canonicalPath === "string" ||
     !Array.isArray(data.activeLocales)
       ? []
@@ -1288,7 +1347,15 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
           defaultLocale: String(data.defaultLocale ?? ""),
           currentPath: String(data.restPath ?? "/"),
           translations: rawTranslations,
+          origin,
         });
+  if (siteId && hreflangAllowed && hooks.has("html.alternates")) {
+    const seed = hreflangLinks.map((link) => ({ ...link }));
+    const chosen = await hooks
+      .applyFilter("html.alternates", seed, page, { siteId, source: "http" })
+      .catch(() => hreflangLinks);
+    hreflangLinks = sanitizeHtmlAlternates(chosen, origin);
+  }
 
   const [themeCssHref, themeJsVersion] = await Promise.all([
     data.preview ? "/theme.css?preview=1" : themeCssVersion().then((v) => `/theme.css?v=${v}`, () => "/theme.css"),
