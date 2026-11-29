@@ -72,10 +72,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
         try {
           const origins = await getThemeMediaOriginsForCsp();
           if (origins.length) {
-            for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-              const current = res.getHeader(name);
-              if (typeof current === "string") res.setHeader(name, withThemeMediaCsp(current, origins));
-            }
+            rewriteCsp(res, (value) => withThemeMediaCsp(value, origins));
           }
         } catch { /* Retain the owner's original policy if theme discovery fails. */ }
 
@@ -83,15 +80,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           await import("../lib/comments/comments-captcha-csp.js");
         const captchaProvider = await getCaptchaProviderForCsp();
         if (captchaProvider !== "none") {
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const current = res.getHeader(name);
-            const value = Array.isArray(current)
-              ? current.join("; ")
-              : typeof current === "string"
-                ? current
-                : "";
-            if (value) res.setHeader(name, withCaptchaCsp(value, captchaProvider));
-          }
+          rewriteCsp(res, (value) => withCaptchaCsp(value, captchaProvider));
         }
 
         // Exported pages carry an inline `window.__JF_ORIGIN__` stamp. The hash
@@ -100,15 +89,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           const { getStaticExportConfig } = await import("../lib/static-export/config.js");
           const { withOriginStampCsp } = await import("../lib/static-export/origin-stamp.js");
           const { originUrl } = getStaticExportConfig();
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const current = res.getHeader(name);
-            const value = Array.isArray(current)
-              ? current.join("; ")
-              : typeof current === "string"
-                ? current
-                : "";
-            if (value) res.setHeader(name, withOriginStampCsp(value, originUrl));
-          }
+          rewriteCsp(res, (value) => withOriginStampCsp(value, originUrl));
         } catch {
           // A broken export config must not cost the page its other CSP additions.
         }
@@ -125,18 +106,13 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           const custom = siteId ? await customCodeCsp(siteId) : null;
           if (custom) {
             const { applyCspSources } = await import("../lib/security/csp-sources.js");
-            for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-              const value = headerValue(res.getHeader(name));
-              if (!value) continue;
-              const withSources = applyCspSources(value, {
-                "script-src": custom.script,
-                ...(value.includes("script-src-elem") ? { "script-src-elem": custom.script } : {}),
-                "connect-src": custom.connect,
-                "img-src": custom.img,
-                "frame-src": custom.frame,
-              });
-              res.setHeader(name, withCustomCodeHashes(withSources, custom.hashes));
-            }
+            rewriteCsp(res, (value) => withCustomCodeHashes(applyCspSources(value, {
+              "script-src": custom.script,
+              ...(value.includes("script-src-elem") ? { "script-src-elem": custom.script } : {}),
+              "connect-src": custom.connect,
+              "img-src": custom.img,
+              "frame-src": custom.frame,
+            }), custom.hashes));
           }
         } catch {
           /** A broken custom code setting keeps the policy already on the response. */
@@ -157,10 +133,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
             { siteId, area: ctx.area },
             { siteId, source: "http" },
           );
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const value = headerValue(res.getHeader(name));
-            if (value) res.setHeader(name, applyCspSources(value, contribution));
-          }
+          rewriteCsp(res, (value) => applyCspSources(value, contribution));
         }
       } catch {
         // A plugin that throws keeps the policy already on the response.
@@ -170,12 +143,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       try {
         const origins = await getSiteCspOrigins();
         if (origins.length) {
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const value = headerValue(res.getHeader(name));
-            if (value) {
-              res.setHeader(name, withSiteOriginCsp(value, origins, { frameAncestors: ctx.area === "public" }));
-            }
-          }
+          rewriteCsp(res, (value) => withSiteOriginCsp(value, origins, { frameAncestors: ctx.area === "public" }));
           const corp = headerValue(res.getHeader("Cross-Origin-Resource-Policy"));
           if (corp) res.setHeader("Cross-Origin-Resource-Policy", crossOriginResourcePolicyForHosts(corp, origins));
           // SAMEORIGIN cannot name the platform address. frame-ancestors does.
@@ -194,6 +162,16 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       apply(res, defaultConfig(), { area: requestArea(req.path), secure: isSecureRequest(req) });
     })
     .finally(next);
+}
+
+const CSP_HEADERS = ["Content-Security-Policy", "Content-Security-Policy-Report-Only"] as const;
+
+/** Rewrite each Content-Security-Policy header the response carries; an absent or empty one is left alone. */
+function rewriteCsp(res: Response, rewrite: (value: string) => string): void {
+  for (const name of CSP_HEADERS) {
+    const value = headerValue(res.getHeader(name));
+    if (value) res.setHeader(name, rewrite(value));
+  }
 }
 
 function headerValue(current: number | string | string[] | undefined): string {

@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { getControlDb } from "../database/db.js";
 import { borrowSeparateDatabase, type SeparateDatabaseRow } from "./connections.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface WorkspaceEditInput {
   name: string;
@@ -50,10 +51,6 @@ export interface PlatformWorkspaceView {
 type WorkspaceResult = { ok: true; workspace: PlatformWorkspaceView } | { ok: false; status: number; error: string };
 
 const PRIMARY_SLUG = "primary";
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
 
 export function validateWorkspaceEdit(
   input: WorkspaceEditInput,

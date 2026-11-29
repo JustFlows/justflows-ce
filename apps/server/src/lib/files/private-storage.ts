@@ -13,6 +13,7 @@ import { getSiteSetting, parseSettingValue, setSiteSetting, settingsKeyColumn } 
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { checkQuota, enforceQuota, QuotaRefusalError } from "../tenancy/quotas.js";
 import { isSafeUploadKey, s3UploadConfig, uploadDriver } from "../media/upload-store.js";
+import { sqlTimestamp as stamp } from "../database/sql-time.js";
 
 /**
  * Private file storage: files a plugin keeps for one site that are never
@@ -483,10 +484,6 @@ export function objectKey(siteId: string, owner: string, key: string): string {
   if (!OWNER_RE.test(owner)) throw new PrivateStorageError("Invalid file owner.");
   if (!key || key.length > MAX_KEY || key.endsWith("/") || !isSafeUploadKey(key)) throw new PrivateStorageError("Invalid file key.");
   return `${siteId}/${owner}/${key}`;
-}
-
-function stamp(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toIso(value: unknown): string {

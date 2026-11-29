@@ -25,6 +25,7 @@ import {
   getEffectiveAccess,
   listAdditionalRoles,
 } from "./access-policy.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * Shared user administration behind both `routes/users.ts` (cookie auth) and
@@ -42,10 +43,6 @@ export interface UserAdminActor extends DelegatingActor {
 export interface UserAdminResult {
   status: number;
   body: unknown;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 const BEYOND_AUTHORITY = { status: 403, body: { error: "You cannot give access you don't have yourself" } };

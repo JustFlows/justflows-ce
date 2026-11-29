@@ -11,14 +11,7 @@ import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { localePath } from "../i18n/locales.js";
 import { siteOrigin } from "./site-origin.js";
-
-function esc(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { escapeHtml as esc } from "@justflows/sdk";
 
 /**
  * `/sitemap.xml` without any SEO plugin: the home page, every published entry

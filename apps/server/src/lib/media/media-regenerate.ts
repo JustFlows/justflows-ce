@@ -4,6 +4,7 @@ import { getDb } from "../database/db.js";
 import { readUpload } from "./upload-store.js";
 import { resolveImageConfig } from "./media-responsive.js";
 import { rebuildVariantsWithinQuota } from "./media-write.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * Admin → Tools "Regenerate responsive images" job (#103).
@@ -47,13 +48,6 @@ const state: JobState = {
 export function regenerateStatus(): RegenerateProgress {
   const { siteId: _siteId, ...snapshot } = state;
   return { ...snapshot, errors: [...snapshot.errors] };
-}
-
-function now(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
 }
 
 interface MediaRow {

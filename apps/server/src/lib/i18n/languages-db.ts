@@ -4,6 +4,7 @@ import { onTableWrite } from "../database/table-writes.js";
 import { forgetRequestMemo, requestMemo } from "../runtime/request-memo.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { DEFAULT_CONTENT_LOCALE, metaForCode, matchActiveLocale, normalizeLocale, type LanguageMeta } from "./locales.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface LanguageRow {
   id: string;
@@ -26,10 +27,6 @@ export interface Language {
   isDefault: boolean;
   isActive: boolean;
   sortOrder: number;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toBool(v: boolean | number | string): boolean {

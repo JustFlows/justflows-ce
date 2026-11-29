@@ -12,6 +12,7 @@ import { getSiteSetting } from "../settings/site-settings.js";
 import { auditLog } from "../security/audit-log.js";
 import { moveVariantDir, removeVariantDir } from "../media/media-responsive.js";
 import { notifyOnDemand } from "../static-export/on-demand-notify.js";
+import { sqlTimestamp as nowSql } from "../database/sql-time.js";
 
 export const TRASH_RETENTION_SETTING = "trash_retention_days";
 export const DEFAULT_TRASH_RETENTION_DAYS = 30;
@@ -61,13 +62,6 @@ export async function moveMediaStorage(storageKey: string, toTrash: boolean): Pr
       return;
     }
   }
-}
-
-function nowSql(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
 }
 
 export async function trashRetentionDays(siteId: string): Promise<number> {

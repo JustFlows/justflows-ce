@@ -5,6 +5,7 @@ import type { Request } from "express";
 import { getDb } from "../database/db.js";
 import { clientIp } from "./rate-limit.js";
 import { logSafe } from "./log-safe.js";
+import { sqlTimestamp as nowSql } from "../database/sql-time.js";
 
 /**
  * Administrative audit trail.
@@ -227,13 +228,6 @@ export interface AuditEntry {
   userAgent?: string | null;
   /** Short human-readable context. Never credentials or content. */
   detail?: string | null;
-}
-
-function nowSql(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
 }
 
 /** Trim to the column width, and strip anything that could forge a log line. */

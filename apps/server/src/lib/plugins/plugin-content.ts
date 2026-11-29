@@ -26,10 +26,7 @@ import {
   PLUGIN_HOST_CONTENT_TYPES_ITEM,
   setPluginHostItem,
 } from "./plugin-kv.js";
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /** Cache policy stored on a new page. An empty value inherits the type default. */
 function pageFields(cacheControl: string | undefined): Record<string, string> {

@@ -13,6 +13,7 @@ import { getSiteId } from "../settings/site-settings.js";
 import { DEFAULT_THEME_CSS_VARS } from "./theme-customize.js";
 import { mergeInstalledThemeRecord, themesDir } from "./theme-files.js";
 import { randomUUID } from "node:crypto";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface ThemeRow {
   id: string;
@@ -356,9 +357,3 @@ function parseThemeRow(row: ThemeRow): ThemeRow {
   };
 }
 
-function now(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
-}
