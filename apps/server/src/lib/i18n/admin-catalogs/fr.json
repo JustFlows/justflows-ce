@@ -3029,7 +3029,12 @@
     "betaDisabledHint": "Les installations bêta sont désactivées pour ce site.",
     "betaSettingsLink": "Modifier dans les réglages",
     "betaDisabledButton": "Bêta — non activée",
-    "betaInstallConfirm": "{name} est une version bêta. Elle peut être instable, perdre des données ou changer avant sa version stable. L’installer quand même ?"
+    "betaInstallConfirm": "{name} est une version bêta. Elle peut être instable, perdre des données ou changer avant sa version stable. L’installer quand même ?",
+    "official": "Officiel",
+    "thirdParty": "Tiers",
+    "thirdPartyHint": "Publié par un éditeur externe, pas par Justflows. Les plugins s’exécutent avec un accès à votre serveur : n’installez que ceux d’éditeurs de confiance.",
+    "closedSource": "Code fermé",
+    "closedSourceHint": "Le code source n’est pas public. Les relecteurs de Justflows ont le code, et seules les versions signées du Marketplace peuvent être installées."
   },
   "extensionUpdates": {
     "checking": "Recherche de mises à jour…",
@@ -4924,7 +4929,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Mode d’export",
+      "modeFull": "Complet : générer toutes les pages à l’avance",
+      "modeOnDemand": "À la demande : générer chaque page à sa première visite",
+      "modeHint": "À la demande, l’app sert chaque page depuis son fichier tant qu’il est à jour. Les modifications marquent les fichiers comme périmés au lieu de les régénérer, et le visiteur suivant reçoit l’ancien fichier pendant qu’une nouvelle copie est générée en arrière-plan. Dirigez les visiteurs vers l’app, pas directement vers le dossier d’export.",
+      "ttlLabel": "Actualiser après (secondes)",
+      "renderCapLabel": "Rendus en arrière-plan par processus",
+      "siteRenderCapLabel": "Rendus en arrière-plan par site",
+      "capsHint": "Au-delà de ces limites, le fichier enregistré est servi et l’actualisation attend, afin qu’un robot d’exploration ne ralentisse pas le site.",
+      "onDemandBadge": "À la demande : {pages} pages générées · {stale} périmées",
+      "autoRebuildOnDemand": "La régénération automatique est désactivée en mode à la demande : les pages sont actualisées lors des visites",
+      "refreshPages": "Actualiser toutes les pages",
+      "refreshPagesHint": "marque toutes les pages de ce site comme périmées. Rien n’est généré maintenant : chaque page est régénérée à sa prochaine visite, et le CDN est purgé.",
+      "refreshPagesDone": "Toutes les pages sont marquées comme périmées. Elles seront actualisées à leur prochaine visite.",
+      "refreshPagesFailed": "Impossible d’actualiser les pages."
     },
     "title": "Outils",
     "subtitle": "Import, export et utilitaires du site",
@@ -5427,7 +5446,7 @@
         "one": "{count} autorisation",
         "other": "{count} autorisations"
       },
-      "userTools": "Outils utilisateurs et rôles",
+      "userTools": "Peut modifier les utilisateurs et les rôles",
       "revoke": "Révoquer",
       "revokeConfirm": "Révoquer l’accès de {name} ? Il cessera de fonctionner immédiatement."
     },
@@ -5482,7 +5501,7 @@
         "admin": "Tout ce que vous pouvez faire vous-même.",
         "read": "Lire le contenu, les médias et les réglages sans rien modifier."
       },
-      "userTools": "Autoriser aussi les outils utilisateurs et rôles",
+      "userTools": "Autoriser aussi l’ajout, la modification et la suppression d’utilisateurs et de rôles",
       "createKey": "Créer une clé pour {client}",
       "enableFirst": "Activez d’abord MCP et l’API de gestion.",
       "noCapabilities": "Vous n’avez aucune des autorisations requises par ce préréglage.",

@@ -108,7 +108,7 @@ import {
   shouldDiscourageSearchEngines,
 } from "../../lib/settings/site-visibility.js";
 import { getPluginLoader, getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
-import type { PublicPageContext } from "@justflows/sdk";
+import type { HtmlAlternate, PublicPageContext } from "@justflows/sdk";
 import { buildSitemapXml } from "../../lib/rendering/sitemap.js";
 import { siteOrigin } from "../../lib/rendering/site-origin.js";
 import {
@@ -126,6 +126,7 @@ import type { BlockNode } from "../../lib/runtime/types.js";
 import { applyTemplateDefaults, BLOCK_DOCUMENT_MAX_DEPTH, textDirection, withBlockChrome } from "@justflows/blocks";
 import {
   BLOG_POST_LIST_BLOCK_TYPE,
+  pagerHtml,
   registerBlogPostListBlock,
   renderBlogPostListBlockHtml,
   type BlogPostListRenderContext,
@@ -168,6 +169,7 @@ import { getAdminPathConfig, toPublicAdminPath } from "../../lib/admin/admin-pat
 import { applyPageScripts, publicScriptUrl } from "../../lib/rendering/page-scripts.js";
 import { themeCssVersion, themeScriptsVersion } from "../../lib/themes/theme-asset-versions.js";
 import { activeThemeBlockAssets, themeBlockAssetTags } from "../../lib/themes/theme-block-assets.js";
+import { EXPORT_DEPS_HEADER, exportDepsFor, isOnDemandRenderRequest } from "../../lib/static-export/render-request.js";
 
 const templateDir = viewsDir();
 const router = Router();
@@ -563,6 +565,8 @@ async function buildCommentContext(
 /** True when this request must skip the shared page cache for comment state. */
 function pageCacheBypassReason(req: Request, preview: boolean): string | null {
   if (isAccountPath(req.path)) return "private account";
+  /** An on-demand export render must see the current page, not a cached copy. */
+  if (isOnDemandRenderRequest(req)) return "static export render";
   if (Object.keys(req.query).some(key => /^[a-z][a-z0-9-]{0,30}-page$/.test(key))) return "block pagination";
   if (preview) return "preview";
   if (isFormConfirmation(req)) return "form confirmation";
@@ -704,7 +708,11 @@ async function resolvePublicMenuVisibility(
   res: Response,
 ): Promise<MenuVisibilityContext> {
   const session = await resolveSession(req, res);
-  return session ? { authState: "authenticated", role: session.role } : { authState: "guest" };
+  if (!session) return { authState: "guest" };
+  /** Additional roles (for example a plugin's membership roles) open role-gated items too. */
+  const { visibilityViewerFor } = await import("../../lib/content/visibility-viewer.js");
+  const viewer = await visibilityViewerFor(session.userId, session.siteId, session.role);
+  return { authState: "authenticated", role: session.role, roles: viewer.roles };
 }
 
 /** Whether a menu's *published* items are safe to serve from the shared public cache. A menu using
@@ -1120,28 +1128,81 @@ async function sendPublicServerError(req: Request, res: Response): Promise<void>
  * `x-default` pointing at the default language. Every active locale is listed —
  * even one without its own translated row — because the site still serves that
  * locale's URL (falling back to the default language) and a page must always
- * reference itself. When a locale has a real translation with its own slug that
- * slug is used; otherwise the current locale-stripped path is reused under that
- * locale's prefix. Returns `[]` for single-language sites.
+ * reference itself. When a locale has a real translation, its own permalink
+ * (`href`, with type base and locale prefix) is used, else `/{slug}` under that
+ * locale's prefix; otherwise the current locale-stripped path is reused under
+ * that locale's prefix. With `origin` every href is absolute. Returns `[]` for
+ * single-language sites.
  */
 export function hreflangAlternates(opts: {
   activeLocales: string[];
   defaultLocale: string;
   currentPath: string;
-  translations: Array<{ locale: string; slug: string }>;
-}): Array<{ locale: string; href: string }> {
+  translations: Array<{ locale: string; slug: string; href?: string }>;
+  origin?: string;
+}): HtmlAlternate[] {
   const { activeLocales, defaultLocale, translations } = opts;
   if (activeLocales.length < 2) return [];
+  const origin = (opts.origin ?? "").replace(/\/+$/, "");
   const currentPath = opts.currentPath.startsWith("/") ? opts.currentPath : `/${opts.currentPath}`;
-  const slugByLocale = new Map(translations.map((t) => [t.locale, t.slug]));
+  const byLocale = new Map(translations.map((t) => [t.locale, t]));
   const links = activeLocales.map((locale) => {
-    const slug = slugByLocale.get(locale);
-    const localePathname = slug ? `/${slug}` : currentPath;
-    return { locale, href: localePath(locale, localePathname, defaultLocale) };
+    const translation = byLocale.get(locale);
+    const permalink = translation?.href;
+    const href = isSiteRootPath(permalink)
+      ? permalink
+      : localePath(locale, translation?.slug ? `/${translation.slug}` : currentPath, defaultLocale);
+    return { locale, href: `${origin}${href}` };
   });
   const canonical = links.find((l) => l.locale === defaultLocale) ?? links[0];
   if (canonical) links.push({ locale: "x-default", href: canonical.href });
   return links;
+}
+
+/** A path on this site (`/…`), not a protocol-relative URL (`//host`). */
+function isSiteRootPath(value: unknown): value is string {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
+
+/** `x-default`, or a BCP 47 style language tag such as `nl`, `en-US`, or `zh-Hant-TW`. */
+const HREFLANG_LOCALE = /^(?:x-default|[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*)$/;
+
+/**
+ * What a plugin returned from `html.alternates`, made safe to print: entries
+ * need a valid language tag and an absolute http(s) URL (a site-root path gets
+ * the site origin), and only the first entry per language is kept, so a page
+ * never lists two URLs for one language.
+ */
+export function sanitizeHtmlAlternates(value: unknown, origin: string): HtmlAlternate[] {
+  if (!Array.isArray(value)) return [];
+  const base = origin.replace(/\/+$/, "");
+  const seen = new Set<string>();
+  const out: HtmlAlternate[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const { locale, href } = entry as { locale?: unknown; href?: unknown };
+    if (typeof locale !== "string" || !HREFLANG_LOCALE.test(locale) || typeof href !== "string") continue;
+    const raw = href.trim();
+    let absolute: string;
+    if (isSiteRootPath(raw)) {
+      if (!base) continue;
+      absolute = `${base}${raw}`;
+    } else {
+      let url: URL;
+      try {
+        url = new URL(raw);
+      } catch {
+        continue;
+      }
+      if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+      absolute = url.href;
+    }
+    const key = locale.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ locale, href: absolute });
+  }
+  return out;
 }
 
 /**
@@ -1170,7 +1231,7 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
   const origin = siteOrigin();
   const publicPath = String(data.publicPath ?? data.restPath ?? "/");
   const canonicalPath = typeof data.canonicalPath === "string" ? data.canonicalPath : publicPath;
-  /** What plugins see of this page in `html.title`, `html.canonical`, and `html.head`. */
+  /** What plugins see of this page in `html.title`, `html.canonical`, `html.alternates`, and `html.head`. */
   const page: PublicPageContext = {
     siteId,
     path: String(data.restPath ?? "/"),
@@ -1261,17 +1322,23 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
     );
   }
   const rawTranslations = Array.isArray(data.alternates)
-    ? (data.alternates as Array<{ locale?: unknown; slug?: unknown }>).flatMap((t) =>
+    ? (data.alternates as Array<{ locale?: unknown; slug?: unknown; href?: unknown }>).flatMap((t) =>
         t && typeof t.locale === "string"
-          ? [{ locale: t.locale, slug: typeof t.slug === "string" ? t.slug : "" }]
+          ? [{
+              locale: t.locale,
+              slug: typeof t.slug === "string" ? t.slug : "",
+              ...(typeof t.href === "string" ? { href: t.href } : {}),
+            }]
           : [],
       )
     : [];
-  const hreflangLinks =
-    view === "404" ||
-    data.discourageSearchEngines === true ||
-    // An untranslated entry shown under another locale's URL canonicalises to
-    // the original, so it must not advertise itself as that locale's version.
+  const hreflangAllowed = view !== "404" && data.discourageSearchEngines !== true;
+  let hreflangLinks: HtmlAlternate[] =
+    !hreflangAllowed ||
+    /**
+     * An untranslated entry shown under another locale's URL canonicalises to
+     * the original, so it must not advertise itself as that locale's version.
+     */
     typeof data.canonicalPath === "string" ||
     !Array.isArray(data.activeLocales)
       ? []
@@ -1280,7 +1347,15 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
           defaultLocale: String(data.defaultLocale ?? ""),
           currentPath: String(data.restPath ?? "/"),
           translations: rawTranslations,
+          origin,
         });
+  if (siteId && hreflangAllowed && hooks.has("html.alternates")) {
+    const seed = hreflangLinks.map((link) => ({ ...link }));
+    const chosen = await hooks
+      .applyFilter("html.alternates", seed, page, { siteId, source: "http" })
+      .catch(() => hreflangLinks);
+    hreflangLinks = sanitizeHtmlAlternates(chosen, origin);
+  }
 
   const [themeCssHref, themeJsVersion] = await Promise.all([
     data.preview ? "/theme.css?preview=1" : themeCssVersion().then((v) => `/theme.css?v=${v}`, () => "/theme.css"),
@@ -2085,10 +2160,10 @@ router.use(
         ),
       );
     },
-    async renderArchive(req, res, { path, name, items }) {
+    async renderArchive(req, res, { path, name, items, pageNumber, totalPages, pagePath }) {
       await sendPublicHtml(req, res, path, false, async () => {
         const ctx = await buildPageContext(req, res, path);
-        const bodyHtml = `<h1>${esc(name)}</h1><ul>${items.map((item) => `<li><a href="${esc(item.path)}">${esc(item.title)}</a></li>`).join("")}</ul>`;
+        const bodyHtml = `<h1>${esc(name)}</h1><ul>${items.map((item) => `<li><a href="${esc(item.path)}">${esc(item.title)}</a></li>`).join("")}</ul>${pagerHtml(pageNumber, totalPages, pagePath, "Archive pagination")}`;
         return renderPage("template", { ...ctx, publicPath: path, title: name, bodyHtml });
       });
     },
@@ -2172,6 +2247,8 @@ export async function renderSinglePageHtml(
   if (!pageContent) {
     return renderNotFoundHtml(pageCtx, req, res, reqPath);
   }
+  /** Tell the on-demand exporter which entry this page shows, so an edit can mark it stale. */
+  if (isOnDemandRenderRequest(req)) res.setHeader(EXPORT_DEPS_HEADER, exportDepsFor(pageContent));
   // Rows saved without a body (seeds, imports, older installs) render the
   // type's starting pattern — the same canvas the editor seeds on open —
   // instead of an empty page. Translations stay empty, matching the editor.

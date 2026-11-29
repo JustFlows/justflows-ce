@@ -47,8 +47,8 @@ Public pages are rendered completely on the server by
 `apps/server/src/routes/public/public-site.ts` and the EJS views under
 `apps/server/src/views`. The first HTML response contains the published blocks,
 navigation, the page title, the canonical URL, and language alternates, plus
-whatever an SEO plugin adds through `html.title`, `html.canonical`, and
-`html.head` (meta description, Open Graph tags, structured data). Search
+whatever an SEO plugin adds through `html.title`, `html.canonical`,
+`html.alternates`, and `html.head` (meta description, Open Graph tags, structured data). Search
 crawlers do not need to execute React or wait for an API request to discover
 page content.
 

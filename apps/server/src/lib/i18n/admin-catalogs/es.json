@@ -3029,7 +3029,12 @@
     "betaDisabledHint": "Las instalaciones beta están desactivadas en este sitio.",
     "betaSettingsLink": "Cambiar en Ajustes",
     "betaDisabledButton": "Beta — no activada",
-    "betaInstallConfirm": "{name} es una versión beta. Puede ser inestable, perder datos o cambiar antes de su versión estable. ¿Instalarla de todos modos?"
+    "betaInstallConfirm": "{name} es una versión beta. Puede ser inestable, perder datos o cambiar antes de su versión estable. ¿Instalarla de todos modos?",
+    "official": "Oficial",
+    "thirdParty": "De terceros",
+    "thirdPartyHint": "Publicado por un editor externo, no por Justflows. Los plugins se ejecutan con acceso a tu servidor, así que instala solo los de editores en los que confíes.",
+    "closedSource": "Código cerrado",
+    "closedSourceHint": "El código fuente no es público. Los revisores de Justflows tienen el código, y solo se pueden instalar versiones firmadas del Marketplace."
   },
   "extensionUpdates": {
     "checking": "Buscando actualizaciones…",
@@ -4924,7 +4929,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Modo de exportación",
+      "modeFull": "Completo: generar todas las páginas por adelantado",
+      "modeOnDemand": "Bajo demanda: generar cada página en su primera visita",
+      "modeHint": "Bajo demanda, la app sirve cada página desde su archivo mientras está actualizado. Los cambios marcan los archivos como obsoletos en lugar de regenerarlos, y el siguiente visitante recibe el archivo anterior mientras se genera una copia nueva en segundo plano. Envía a los visitantes a la app, no directamente a la carpeta de exportación.",
+      "ttlLabel": "Actualizar tras (segundos)",
+      "renderCapLabel": "Renderizados en segundo plano por proceso",
+      "siteRenderCapLabel": "Renderizados en segundo plano por sitio",
+      "capsHint": "Por encima de estos límites se sirve el archivo guardado y la actualización espera, para que un rastreador no ralentice el sitio.",
+      "onDemandBadge": "Bajo demanda: {pages} páginas generadas · {stale} obsoletas",
+      "autoRebuildOnDemand": "La regeneración automática está desactivada en el modo bajo demanda: las páginas se actualizan al visitarlas",
+      "refreshPages": "Actualizar todas las páginas",
+      "refreshPagesHint": "marca todas las páginas de este sitio como obsoletas. No se genera nada ahora: cada página se regenera en su próxima visita y se purga la CDN.",
+      "refreshPagesDone": "Todas las páginas están marcadas como obsoletas. Se actualizarán en su próxima visita.",
+      "refreshPagesFailed": "No se pudieron actualizar las páginas."
     },
     "title": "Herramientas",
     "subtitle": "Importación, exportación y utilidades del sitio",
@@ -5427,7 +5446,7 @@
         "one": "{count} permiso",
         "other": "{count} permisos"
       },
-      "userTools": "Herramientas de usuarios y roles",
+      "userTools": "Puede modificar usuarios y roles",
       "revoke": "Revocar",
       "revokeConfirm": "¿Revocar el acceso de {name}? Dejará de funcionar de inmediato."
     },
@@ -5482,7 +5501,7 @@
         "admin": "Todo lo que puedes hacer tú.",
         "read": "Leer contenido, medios y ajustes sin cambiar nada."
       },
-      "userTools": "Permitir también las herramientas de usuarios y roles",
+      "userTools": "Permitir también añadir, modificar y eliminar usuarios y roles",
       "createKey": "Crear una clave para {client}",
       "enableFirst": "Primero activa MCP y la API de gestión.",
       "noCapabilities": "No tienes ninguno de los permisos que necesita este ajuste.",

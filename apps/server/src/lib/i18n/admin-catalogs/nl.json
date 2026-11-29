@@ -3026,7 +3026,12 @@
     "betaDisabledHint": "Bèta-installaties staan uit voor deze site.",
     "betaSettingsLink": "Wijzigen in Instellingen",
     "betaDisabledButton": "Bèta — niet ingeschakeld",
-    "betaInstallConfirm": "{name} is een bètaversie. Deze kan instabiel zijn, gegevens verliezen of nog veranderen vóór de stabiele release. Toch installeren?"
+    "betaInstallConfirm": "{name} is een bètaversie. Deze kan instabiel zijn, gegevens verliezen of nog veranderen vóór de stabiele release. Toch installeren?",
+    "official": "Officieel",
+    "thirdParty": "Externe partij",
+    "thirdPartyHint": "Gepubliceerd door een externe uitgever, niet door Justflows. Plugins draaien met toegang tot je server, dus installeer alleen plugins van uitgevers die je vertrouwt.",
+    "closedSource": "Gesloten broncode",
+    "closedSourceHint": "De broncode is niet openbaar. De reviewers van Justflows hebben de code, en alleen ondertekende Marketplace-versies kunnen worden geïnstalleerd."
   },
   "extensionUpdates": {
     "checking": "Controleren op updates…",
@@ -4921,7 +4926,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Exportmodus",
+      "modeFull": "Volledig: alle pagina’s vooraf bouwen",
+      "modeOnDemand": "Op aanvraag: elke pagina bouwen bij het eerste bezoek",
+      "modeHint": "Op aanvraag serveert de app elke pagina uit haar bestand zolang dat actueel is. Wijzigingen markeren bestanden als verouderd in plaats van ze opnieuw te bouwen, en de volgende bezoeker krijgt het oude bestand terwijl er op de achtergrond een nieuwe versie wordt gemaakt. Stuur bezoekers naar de app, niet rechtstreeks naar de exportmap.",
+      "ttlLabel": "Vernieuwen na (seconden)",
+      "renderCapLabel": "Achtergrondrenders per proces",
+      "siteRenderCapLabel": "Achtergrondrenders per site",
+      "capsHint": "Boven deze limieten wordt het opgeslagen bestand geserveerd en wacht de vernieuwing, zodat een crawler de site niet vertraagt.",
+      "onDemandBadge": "Op aanvraag: {pages} pagina’s gebouwd · {stale} verouderd",
+      "autoRebuildOnDemand": "Automatisch opnieuw bouwen staat uit in de modus op aanvraag: pagina’s worden vernieuwd wanneer ze bezocht worden",
+      "refreshPages": "Alle pagina’s vernieuwen",
+      "refreshPagesHint": "markeert alle pagina’s van deze website als verouderd. Er wordt nu niets gebouwd: elke pagina wordt bij het volgende bezoek opnieuw gebouwd, en de CDN wordt geleegd.",
+      "refreshPagesDone": "Alle pagina’s zijn als verouderd gemarkeerd. Ze worden bij het volgende bezoek vernieuwd.",
+      "refreshPagesFailed": "De pagina’s konden niet worden vernieuwd."
     },
     "title": "Gereedschap",
     "subtitle": "Importeren, exporteren en hulpmiddelen voor de site",
@@ -5424,7 +5443,7 @@
         "one": "{count} recht",
         "other": "{count} rechten"
       },
-      "userTools": "Gebruikers- en roltools",
+      "userTools": "Kan gebruikers en rollen wijzigen",
       "revoke": "Intrekken",
       "revokeConfirm": "Toegang voor {name} intrekken? Het werkt direct niet meer."
     },
@@ -5479,7 +5498,7 @@
         "admin": "Alles wat je zelf kunt.",
         "read": "Content, media en instellingen lezen zonder iets te wijzigen."
       },
-      "userTools": "Ook de gebruikers- en roltools toestaan",
+      "userTools": "Ook gebruikers en rollen laten toevoegen, wijzigen en verwijderen",
       "createKey": "Sleutel maken voor {client}",
       "enableFirst": "Zet eerst MCP en de beheer-API aan.",
       "noCapabilities": "Je hebt geen van de rechten die deze voorinstelling nodig heeft.",
