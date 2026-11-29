@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { PwaSettings } from "./pwa-settings.js";
-
-function esc(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { escapeHtml as esc } from "@justflows/sdk";
 
 /**
  * The precached offline fallback shown on a failed navigation once the

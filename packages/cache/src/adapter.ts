@@ -6,4 +6,6 @@ export interface CacheAdapter {
   invalidate(prefix: string): Promise<void>;
   clear(): Promise<void>;
   has(key: string): Promise<boolean>;
+  /** Remove expired entries that nobody read again. Returns how many were removed. */
+  purgeExpired?(): Promise<number>;
 }

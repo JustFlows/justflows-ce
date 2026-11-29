@@ -7,6 +7,8 @@ import { sanitizeHtmlBlock } from "@justflows/blocks";
 import { sendServerError } from "../../lib/http/send-error.js";
 import rateLimit from "express-rate-limit";
 import { admitPackageUpload, multipartLimits, PACKAGE_UPLOAD_BYTES, withMultipartErrors } from "../../lib/security/upload-admission.js";
+import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
+import { slugify as contentSlug } from "../../lib/content/content-write.js";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: multipartLimits(PACKAGE_UPLOAD_BYTES) });
@@ -19,19 +21,9 @@ const packageUploadRequestLimit = rateLimit({
   legacyHeaders: false,
 });
 
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
-
+/** Same slug as an entry saved in the editor; an untitled import still gets one. */
 function slugify(s: string): string {
-  return (
-    s
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .trim()
-      .replace(/\s+/g, "-")
-      .slice(0, 200) || "untitled"
-  );
+  return contentSlug(s) || "untitled";
 }
 
 function extractTag(xml: string, tag: string): string {

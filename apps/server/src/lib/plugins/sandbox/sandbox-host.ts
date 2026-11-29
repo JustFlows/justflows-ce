@@ -172,8 +172,49 @@ interface Waiter {
   snapshot: <R>(fn: () => R) => R;
 }
 
+/**
+ * Every running sandbox process, across plugins and sites. Each is its own
+ * Node process with up to 128 MB of heap, so a network with many sites and
+ * plugins could otherwise start more than the host can hold.
+ */
+const running = new Set<SandboxProcess>();
+
+/** A process is only stopped to make room after this long without a call, so a request that just reached it still runs. */
+const EVICT_AFTER_IDLE_MS = 5_000;
+
+/** Most sandbox processes running at once: `JF_SANDBOX_MAX_PROCESSES` (1–1000), default 20. */
+export function sandboxProcessCap(env: NodeJS.ProcessEnv = process.env): number {
+  const value = Number((env.JF_SANDBOX_MAX_PROCESSES ?? "").trim() || 20);
+  return Number.isInteger(value) && value >= 1 ? Math.min(value, 1000) : 20;
+}
+
+/** How many sandbox processes run now. For diagnostics and tests. */
+export function runningSandboxCount(): number {
+  return running.size;
+}
+
+/**
+ * Before another process starts, stop the least recently used idle ones until
+ * there is room. A stopped process starts again on its next call, as after its
+ * idle timeout. When every process is busy the new one starts anyway: the cap
+ * never fails a request.
+ */
+function makeRoom(starting: SandboxProcess, now = Date.now()): void {
+  const cap = sandboxProcessCap();
+  if (running.size < cap) return;
+  const idle = [...running]
+    .filter((item) => item !== starting && item.evictable(now))
+    .sort((a, b) => a.lastActive - b.lastActive);
+  for (const item of idle) {
+    if (running.size < cap) break;
+    item.park();
+  }
+}
+
 /** One plugin on one site, in its own process. */
 export class SandboxProcess {
+  /** Last start, call, or answer; the cap stops the least recent first. */
+  lastActive = Date.now();
   readonly limits: SandboxLimits;
   private child: ChildProcess | null = null;
   private starting: Promise<SandboxRegistration[]> | null = null;
@@ -221,6 +262,7 @@ export class SandboxProcess {
       return Promise.reject(new SandboxError("The plugin entry is outside its folder", "failed"));
     }
     const readable = [pluginDir, worker, ...access.readable];
+    makeRoom(this);
     const child = fork(worker, [], {
       cwd: pluginDir,
       /** Replaces the host's own flags (such as a TypeScript loader); nothing is inherited. */
@@ -235,6 +277,8 @@ export class SandboxProcess {
       stdio: ["ignore", "pipe", "pipe", "ipc"],
     });
     this.child = child;
+    this.lastActive = Date.now();
+    running.add(this);
     const forward = (chunk: Buffer) => {
       if (this.stderrBytes > 64 * 1024) return;
       this.stderrBytes += chunk.length;
@@ -331,6 +375,7 @@ export class SandboxProcess {
     if (!child || !child.connected) throw new SandboxError("The sandboxed plugin is not running", "crashed");
     if (this.waiters.size >= this.limits.maxInFlight) throw new SandboxError("The sandboxed plugin is busy", "busy");
     const id = this.nextInvokeId++;
+    this.lastActive = Date.now();
     const timeout =
       kind === "route" ? this.limits.routeTimeoutMs : kind === "lifecycle" ? this.limits.lifecycleTimeoutMs : this.limits.hookTimeoutMs;
     const snapshot = AsyncLocalStorage.snapshot();
@@ -375,6 +420,7 @@ export class SandboxProcess {
     if (child !== this.child) return;
     this.child = null;
     this.registrations = null;
+    running.delete(this);
     if (this.idleTimer) clearTimeout(this.idleTimer);
     for (const [id, waiter] of this.waiters) {
       clearTimeout(waiter.timer);
@@ -384,11 +430,26 @@ export class SandboxProcess {
   }
 
   private touch(): void {
+    this.lastActive = Date.now();
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.idleTimer = setTimeout(() => {
       if (this.waiters.size === 0) this.child?.kill("SIGTERM");
     }, this.limits.idleMs);
     this.idleTimer.unref();
+  }
+
+  /** True when the cap may stop this process: running, started, nothing in flight, and quiet for a moment. */
+  evictable(now = Date.now()): boolean {
+    return !!this.child && !!this.registrations && !this.starting && this.waiters.size === 0 && now - this.lastActive >= EVICT_AFTER_IDLE_MS;
+  }
+
+  /** Stop the process to make room, like the idle timeout does. The next call starts it again. */
+  park(): void {
+    const child = this.child;
+    if (!child) return;
+    /** Forget it first, so a call that arrives while it exits starts a fresh one. */
+    this.detach(child, "parked");
+    child.kill("SIGTERM");
   }
 
   /** Stop the process for good. */

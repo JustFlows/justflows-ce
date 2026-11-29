@@ -151,4 +151,9 @@ export class JfCache {
     await this.adapter.clear();
     this.emit({ type: "clear", key: "*" });
   }
+
+  /** Remove expired entries from a backend that keeps them until read. Returns how many went. */
+  async purgeExpired(): Promise<number> {
+    return (await this.adapter.purgeExpired?.()) ?? 0;
+  }
 }

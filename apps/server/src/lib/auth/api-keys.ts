@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { scopeAllows, type AccessResource, type AccessScope, type UserCapability } from "@justflows/sdk";
 import { getDb } from "../database/db.js";
 import { getEffectiveAccess } from "./access-policy.js";
+import { sqlTimestamp as sqlTime } from "../database/sql-time.js";
 
 /**
  * Revocable API keys for the headless federated management API (#135).
@@ -66,10 +67,6 @@ export class ApiKeyError extends Error {
     this.name = "ApiKeyError";
     this.status = status;
   }
-}
-
-function sqlTime(value: Date = new Date()): string {
-  return value.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toIso(value: unknown): string | null {

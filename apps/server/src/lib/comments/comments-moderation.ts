@@ -7,6 +7,7 @@ import { invalidatePublicPages } from "../cache/public-cache.js";
 import { auditLog } from "../security/audit-log.js";
 import { trainFromMark } from "./comments-rules.js";
 import { notifyOnDemand } from "../static-export/on-demand-notify.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * Shared comment-moderation logic behind both `routes/comments.ts` (cookie
@@ -27,10 +28,6 @@ export interface ModerationActor {
 export interface ModerationResult {
   status: number;
   body: unknown;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 /** Post pages cache their rendered comment thread; drop it on any change. */

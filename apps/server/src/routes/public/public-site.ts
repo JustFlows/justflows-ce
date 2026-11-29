@@ -856,7 +856,8 @@ async function sendPublicHtml(
   render: () => Promise<string>,
   status = 200,
 ): Promise<void> {
-  const hooksBefore = getRuntimeHooks().inspect();
+  /** Only the debug toolbar reads these totals, and listing every handler costs on each page. */
+  const hooksBefore = debugMode().enabled ? getRuntimeHooks().inspect() : [];
   const hookRunsBefore = hooksBefore.reduce((sum, hook) => sum + hook.runs, 0);
   const hookErrorsBefore = hooksBefore.reduce((sum, hook) => sum + hook.errors, 0);
   const bypassReason = res.locals.jfContentCacheBypass ? "content-type" : pageCacheBypassReason(req, preview);

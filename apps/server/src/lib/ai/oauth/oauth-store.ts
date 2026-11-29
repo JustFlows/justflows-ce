@@ -4,6 +4,7 @@ import { createHash, createHmac, hkdfSync, randomBytes, randomUUID, timingSafeEq
 import type { UserCapability } from "@justflows/sdk";
 import { getDb } from "../../database/db.js";
 import { auditLog } from "../../security/audit-log.js";
+import { sqlTimestamp as sqlTime } from "../../database/sql-time.js";
 
 /**
  * OAuth 2.1 authorization server state for MCP (#159).
@@ -41,10 +42,6 @@ export class OAuthError extends Error {
     super(message);
     this.name = "OAuthError";
   }
-}
-
-function sqlTime(value: Date = new Date()): string {
-  return value.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toIso(value: unknown): string | null {

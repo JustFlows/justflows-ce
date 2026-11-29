@@ -13,6 +13,7 @@ import { getSiteId } from "../themes/themes-db.js";
 import { pluginsDir } from "./plugins-db.js";
 import { resolvePathUnderBase } from "../security/safe-path.js";
 import { openNoFollowSync } from "../security/open-no-follow.js";
+import { escapeHtml as esc } from "@justflows/sdk";
 
 /**
  * Client-side assets a plugin ships in its own package (`manifest.assets`). The
@@ -342,10 +343,6 @@ async function getPluginAssetSets(): Promise<PluginAssetSet[]> {
 /** Drop the memo — call after a plugin activates / deactivates. */
 export function clearPluginAssetsCache(): void {
   cache.clear();
-}
-
-function esc(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
 /**

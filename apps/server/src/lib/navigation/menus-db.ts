@@ -1,5 +1,5 @@
 import { createContentPermalinkResolver } from "./permalinks-db.js";
-import { serializeContentRow, type ContentResponse } from "../content/content-api.js";
+import { CONTENT_SUMMARY_COLUMNS, serializeContentRow, type ContentResponse } from "../content/content-api.js";
 /**
  * Data-access helpers for the menus table.
  */
@@ -637,7 +637,7 @@ async function loadContentByIds(
   const placeholders = ids.map(() => "?").join(", ");
   const statusClause = preview ? "status IN ('published', 'draft')" : "status = 'published'";
   const rows = await db.query<Record<string, unknown>>(
-    `SELECT * FROM content WHERE site_id = ? AND id IN (${placeholders}) AND ${statusClause}`,
+    `SELECT ${CONTENT_SUMMARY_COLUMNS} FROM content WHERE site_id = ? AND id IN (${placeholders}) AND ${statusClause}`,
     [siteId, ...ids],
   );
 
@@ -662,7 +662,7 @@ async function loadTranslationsByGroup(
   const placeholders = ids.map(() => "?").join(", ");
   const statusClause = preview ? "status IN ('published', 'draft')" : "status = 'published'";
   const rows = await db.query<Record<string, unknown>>(
-    `SELECT * FROM content
+    `SELECT ${CONTENT_SUMMARY_COLUMNS} FROM content
      WHERE site_id = ? AND translation_group_id IN (${placeholders}) AND locale = ? AND ${statusClause}`,
     [siteId, ...ids, locale],
   );

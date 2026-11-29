@@ -2,10 +2,8 @@
   "files": [],
   "references": [
     { "path": "./packages/core" },
-    { "path": "./packages/database" },
     { "path": "./packages/sdk" },
     { "path": "./packages/plugin-api" },
-    { "path": "./packages/auth" },
     { "path": "./packages/content" },
     { "path": "./packages/blocks" },
     { "path": "./packages/media" },

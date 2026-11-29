@@ -7,11 +7,8 @@ import { getDefaultLocale } from "../i18n/languages-db.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { isInstallationRootRequest } from "../tenancy/access.js";
 import { emailSiteOrigin, withAbsoluteLogos } from "./email-asset-url.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
-/** `YYYY-MM-DD HH:MM:SS` — the shape MySQL DATETIME accepts and SQLite sorts correctly. */
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
 
 export type EmailVariableKind = "text" | "url";
 

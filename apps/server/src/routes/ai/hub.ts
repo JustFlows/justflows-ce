@@ -17,6 +17,7 @@ import {
 } from "../../lib/ai/hub/hub-sites.js";
 import { clientIp } from "../../lib/security/rate-limit.js";
 import { logSafe } from "../../lib/security/log-safe.js";
+import { escapeHtml } from "@justflows/sdk";
 
 /** The fetch API response, distinct from Express's `Response`. */
 type FetchResponse = globalThis.Response;
@@ -228,15 +229,6 @@ interface CodeRecord extends Record<string, unknown> {
   c: string;
   cid: string;
   ru: string;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 /** The page that asks which Justflows site to connect. */

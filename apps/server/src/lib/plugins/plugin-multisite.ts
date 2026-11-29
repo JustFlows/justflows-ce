@@ -9,6 +9,7 @@ import {
   PLUGIN_HOST_MULTISITE_ITEM,
   setPluginHostItem,
 } from "./plugin-kv.js";
+import { sqlTimestamp as stamp } from "../database/sql-time.js";
 
 /** A platform-owned plugin switch is absent/on by default and authoritative when off. */
 async function pluginEnabledForSite(pluginId: string, siteId: string): Promise<boolean> {
@@ -176,10 +177,6 @@ export async function syncSubsitePluginCopies(siteId: string): Promise<boolean> 
     clearPluginAdminAppCache();
   }
   return changed;
-}
-
-function stamp(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 export async function isPluginOfferedToOtherSites(pluginId: string, rootSiteId: string): Promise<boolean> {

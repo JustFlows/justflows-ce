@@ -8,6 +8,7 @@ import type { DatabaseChoice, DatabaseMode, UserMode } from "./context.js";
 import { borrowSeparateDatabase, dropSeparateDatabasePool, separateDatabaseForSite } from "./connections.js";
 import { hostnameFromUrl, isValidHostname, normalizeHostname, siteDomainKind } from "./host.js";
 import { platformBaseDomain } from "./saas-settings.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface SiteDomainEdit {
   id: string | null;
@@ -103,10 +104,6 @@ export interface PlatformSiteView {
 }
 
 type SiteResult = { ok: true; site: PlatformSiteView } | { ok: false; status: number; error: string };
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
 
 function asBool(value: unknown): boolean {
   return value === true || value === 1 || value === "1" || value === "t" || value === "true";

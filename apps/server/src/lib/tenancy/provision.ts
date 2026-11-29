@@ -19,12 +19,9 @@ import { hostnameFromUrl, isValidHostname, normalizeHostname, siteDomainKind, sl
 import { platformBaseDomain } from "./saas-settings.js";
 import type { CopiedAdministrator } from "./site-users.js";
 import { ensureWorkspaceOwnerAccount, rootAccountExists, WorkspaceOwnerTakenError } from "./workspace-owner.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 type Sql = Pick<DbClient, "run" | "query">;
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
 
 async function workspaceGate(name: string, payload: object): Promise<string | null> {
   const { getRuntimeHooks } = await import("../plugins/plugin-runtime.js");

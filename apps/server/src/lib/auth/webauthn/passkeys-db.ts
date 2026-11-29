@@ -3,6 +3,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { getDb } from "../../database/db.js";
 import { sha256, toBase64Url } from "./webauthn.js";
+import { sqlTimestamp as sqlTime } from "../../database/sql-time.js";
 
 /**
  * Storage for passkeys and their ceremonies (#105).
@@ -19,10 +20,6 @@ export const CHALLENGE_TTL_MS = 5 * 60_000;
 export const MAX_PASSKEYS_PER_USER = 20;
 
 export type CeremonyPurpose = "register" | "login" | "second" | "confirm";
-
-function sqlTime(date = new Date()): string {
-  return date.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
 
 function toIso(value: unknown): string | null {
   if (value == null || value === "") return null;

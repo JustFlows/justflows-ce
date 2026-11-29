@@ -5,6 +5,7 @@ import type { PluginDataApi, PluginDataRecord } from "@justflows/sdk";
 import { getDb, type DbClient } from "../database/db.js";
 import { pluginCallSiteId } from "./request-site.js";
 import { runAllMigrations } from "../database/run-migrations.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 let ensured = false;
 
@@ -14,10 +15,6 @@ async function ensurePluginDataTable(): Promise<void> {
   const driver = process.env.DB_DRIVER as "postgres" | "mysql" | "mariadb";
   await runAllMigrations(db, driver);
   ensured = true;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function parsePayload<T>(raw: unknown): T {

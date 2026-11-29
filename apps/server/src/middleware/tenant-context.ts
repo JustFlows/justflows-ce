@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 import type { NextFunction, Request, Response } from "express";
-import { getDb, runWithDatabase } from "../lib/database/db.js";
+import { runWithDatabase, type DbClient } from "../lib/database/db.js";
+import { activeSitePluginIds } from "../lib/plugins/site-plugin-ids.js";
 import { isInstalled } from "./install-guard.js";
 import { getTenantContext, loopbackPort, runWithTenant, type TenantRequestContext } from "../lib/tenancy/context.js";
 import { borrowSeparateDatabase, separateDatabaseForSite } from "../lib/tenancy/connections.js";
@@ -80,22 +81,8 @@ async function bindTenant(req: Request, res: Response, next: NextFunction): Prom
     rootSite: record.rootSite === true,
     activePluginIds: null,
   };
-  const needsSeparate = effectiveDatabaseMode(record.databaseMode, record.databaseChoice) === "separate";
-  let client = null;
-  try {
-    const separate = await separateDatabaseForSite(
-      record.tenantId,
-      record.siteId,
-      record.databaseChoice,
-      record.databaseMode,
-    );
-    client = separate ? await borrowSeparateDatabase(separate) : null;
-  } catch {
-    client = null;
-  }
-  // A site that lives in its own database must never fall through to the
-  // installation database.
-  if (needsSeparate && !client) {
+  const client = await siteDatabase(record);
+  if (client === undefined) {
     sendUnavailable(res);
     return;
   }
@@ -124,6 +111,28 @@ async function bindTenant(req: Request, res: Response, next: NextFunction): Prom
   start();
 }
 
+/**
+ * The site's own database, or null when it uses the installation database.
+ * Undefined when it needs its own and that could not be opened: such a site
+ * must never fall through to the installation database.
+ */
+async function siteDatabase(record: HostRecord): Promise<DbClient | null | undefined> {
+  const needsSeparate = effectiveDatabaseMode(record.databaseMode, record.databaseChoice) === "separate";
+  let client: DbClient | null = null;
+  try {
+    const separate = await separateDatabaseForSite(
+      record.tenantId,
+      record.siteId,
+      record.databaseChoice,
+      record.databaseMode,
+    );
+    client = separate ? await borrowSeparateDatabase(separate) : null;
+  } catch {
+    client = null;
+  }
+  return needsSeparate && !client ? undefined : client;
+}
+
 /** Public files needed by a selected themed fallback page; admin, API, auth, and extension routes stay unreachable. */
 export function isUnknownHostPublicAsset(pathname: string): boolean {
   if (pathname === "/theme.css" || pathname === "/theme.js" || pathname === "/favicon.ico") return true;
@@ -148,20 +157,8 @@ async function withUnknownHostRoot(
     rootSite: true,
     activePluginIds: null,
   };
-  const needsSeparate = effectiveDatabaseMode(record.databaseMode, record.databaseChoice) === "separate";
-  let client = null;
-  try {
-    const separate = await separateDatabaseForSite(
-      record.tenantId,
-      record.siteId,
-      record.databaseChoice,
-      record.databaseMode,
-    );
-    client = separate ? await borrowSeparateDatabase(separate) : null;
-  } catch {
-    client = null;
-  }
-  if (needsSeparate && !client) {
+  const client = await siteDatabase(record);
+  if (client === undefined) {
     sendUnavailable(res);
     return;
   }
@@ -200,12 +197,7 @@ async function redirectToPrimary(req: Request, res: Response, record: HostRecord
 
 async function loadPluginAllowlist(context: TenantRequestContext): Promise<boolean> {
   try {
-    const db = await getDb();
-    const rows = await db.query<{ plugin_id: string }>(
-      "SELECT plugin_id FROM plugins WHERE site_id = ? AND status = 'active'",
-      [context.siteId],
-    );
-    context.activePluginIds = new Set(rows.map((row: { plugin_id: string }) => String(row.plugin_id)));
+    context.activePluginIds = await activeSitePluginIds(context.siteId);
     if (context.rootSite) {
       context.networkPluginIds = context.activePluginIds;
     } else {

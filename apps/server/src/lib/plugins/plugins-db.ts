@@ -7,6 +7,7 @@ import { getJfRoot } from "../runtime/jf-root.js";
 import { runAllMigrations } from "../database/run-migrations.js";
 import { getSiteId } from "../themes/themes-db.js";
 import { PACKAGE_RECORDED_AT_KEY } from "../extensions/plugin-trust.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface PluginRow {
   id: string;
@@ -55,10 +56,6 @@ export async function ensurePluginsTable(): Promise<void> {
   const db = await getDb();
   const driver = process.env.DB_DRIVER as "postgres" | "mysql" | "mariadb";
   await runAllMigrations(db, driver);
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function humanizeSlug(slug: string): string {

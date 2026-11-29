@@ -33,6 +33,8 @@ import { getContentTypeBySlug } from "./content-types-db.js";
 import { auditLog } from "../security/audit-log.js";
 import { contentTimestamp, translationGroupDates } from "./translation-dates.js";
 import { ContentCacheFieldsSchema, validateContentCacheFields, ContentTypeSlugSchema } from "@justflows/content";
+import { sqlTimestamp as now } from "../database/sql-time.js";
+export { now };
 
 /**
  * Shared content write logic — the single implementation behind both the
@@ -121,7 +123,6 @@ export function blockLockedBody(violations: BlockLockViolation[]): Record<string
   };
 }
 
-
 export type ContentActor = { siteId: string; userId: string; role: string };
 
 /** The minimal response surface the row helpers write to (an Express `res`). */
@@ -144,10 +145,6 @@ export function slugify(s: string): string {
     .trim()
     .replace(/\s+/g, "-")
     .slice(0, 200);
-}
-
-export function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 export function hookCtx(actor: ContentActor) {
@@ -682,7 +679,6 @@ export async function trashContentEntry(
   });
   return { status: 200, body: { ok: true } };
 }
-
 
 function validateCacheFieldsForWrite(type: string, fields: Record<string, unknown>, res: WriteResponse): boolean {
   try { Object.assign(fields, validateContentCacheFields(type, fields)); return true; }

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
 import { auditLog } from "../security/audit-log.js";
 import { extractLinkDomains, type TrainedTermMatch } from "./comments-spam-score.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * Admin-curated block/allow rules (hard verdicts) and the soft, weighted
@@ -41,10 +42,6 @@ export interface RuleActor {
   role?: string | null;
   ip?: string | null;
   userAgent?: string | null;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toRule(row: Record<string, unknown>): ModerationRule {
