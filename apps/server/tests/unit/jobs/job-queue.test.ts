@@ -220,6 +220,53 @@ describe("durable job queue", () => {
     }
   });
 
+  it("fails a run that passes its deadline and frees its slot", async () => {
+    reset();
+    vi.useFakeTimers();
+    try {
+      const clock = { now: 0 };
+      const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+      const q = new DurableJobQueue({ db: async () => ({}) as never, workerId: "worker-a", now: () => clock.now, leaseMs: 60_000, maxRunMs: 10 * 60_000, concurrency: 1, logger });
+      q.register("shop:hang", { maxAttempts: 1, run: () => new Promise(() => undefined) });
+      q.register("shop:next", { maxAttempts: 1, run: async () => ({ success: true }) });
+      const hung = await q.enqueue("shop:hang");
+      await q.tick();
+      const next = await q.enqueue("shop:next");
+      expect(await q.tick()).toBe(0);
+      clock.now += 10 * 60_000;
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      await q.idle();
+      expect(store.rows.get(hung)).toMatchObject({ status: "failed", lastError: "Timed out after 10 minutes." });
+      await q.tick();
+      await q.idle();
+      expect(store.rows.get(next)?.status).toBe("done");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lets a handler set a longer deadline", async () => {
+    reset();
+    vi.useFakeTimers();
+    try {
+      const clock = { now: 0 };
+      const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+      const q = new DurableJobQueue({ db: async () => ({}) as never, workerId: "worker-a", now: () => clock.now, leaseMs: 60_000, maxRunMs: 60_000, logger });
+      let finish: () => void = () => undefined;
+      q.register("backup:long", { maxAttempts: 1, timeoutMs: 5 * 60_000, run: () => new Promise((resolve) => { finish = () => resolve({ success: true }); }) });
+      const id = await q.enqueue("backup:long");
+      await q.tick();
+      clock.now += 2 * 60_000;
+      await vi.advanceTimersByTimeAsync(2 * 60_000);
+      expect(store.rows.get(id)?.status).toBe("running");
+      finish();
+      await q.idle();
+      expect(store.rows.get(id)?.status).toBe("done");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does nothing without the table", async () => {
     reset();
     store.available = false;
