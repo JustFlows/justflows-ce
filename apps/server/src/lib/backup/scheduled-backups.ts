@@ -172,6 +172,7 @@ export async function saveBackupSchedule(siteId: string, update: BackupScheduleU
       [siteId, ...values.slice(0, 10)],
     );
   }
+  if (!input.enabled) await pruneDisabledScheduleRuns(db, siteId).catch(() => undefined);
   return backupScheduleSettings(siteId);
 }
 
@@ -264,9 +265,40 @@ export async function enqueueAutomaticBackup(siteId: string, input?: BackupSched
   });
 }
 
+/**
+ * Drop the queued and failed scheduled runs of sites whose automatic backups
+ * are off (or of one site): they would only be skipped, and a failure left
+ * from before describes settings that no longer apply. A "Run now" run stays,
+ * since the operator started it.
+ */
+export async function pruneDisabledScheduleRuns(db: Pick<DbClient, "query" | "run">, siteId?: string): Promise<number> {
+  const rows = await db.query<{ id: string; payload: unknown }>(
+    `SELECT q.id, q.payload FROM job_queue q
+     LEFT JOIN backup_schedules b ON b.site_id = q.site_id
+     WHERE q.job_name = ? AND q.status IN ('queued', 'failed') AND (b.enabled IS NULL OR b.enabled = ?)${siteId ? " AND q.site_id = ?" : ""}
+     LIMIT 200`,
+    siteId ? [AUTOMATIC_BACKUP_JOB, false, siteId] : [AUTOMATIC_BACKUP_JOB, false],
+  );
+  let removed = 0;
+  for (const row of rows) {
+    let manual = false;
+    try {
+      const payload = typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload;
+      manual = Boolean(payload && typeof payload === "object" && (payload as { manual?: unknown }).manual === true);
+    } catch {
+      manual = false;
+    }
+    if (manual) continue;
+    await db.run("DELETE FROM job_queue WHERE id = ? AND status IN ('queued', 'failed')", [String(row.id)]);
+    removed += 1;
+  }
+  return removed;
+}
+
 async function scanDueBackups(): Promise<{ success: boolean; message: string }> {
   const db = await getControlDb();
   const now = Date.now();
+  await pruneDisabledScheduleRuns(db).catch(() => undefined);
   const due = await db.query<ScheduleRow>(
     "SELECT * FROM backup_schedules WHERE enabled = ? AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at LIMIT 20",
     [true, sqlTime(now)],

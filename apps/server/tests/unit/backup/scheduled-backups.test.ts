@@ -42,7 +42,7 @@ vi.mock("../../../src/lib/backup/destinations.js", () => ({
   },
 }));
 
-const { startScheduledBackupJobs } = await import("../../../src/lib/backup/scheduled-backups.js");
+const { pruneDisabledScheduleRuns, startScheduledBackupJobs } = await import("../../../src/lib/backup/scheduled-backups.js");
 startScheduledBackupJobs();
 
 function job(payload: Record<string, unknown>): JobQueueRow {
@@ -94,5 +94,26 @@ describe("automatic backup job", () => {
       message: "SMTP server unavailable",
       final: false,
     });
+  });
+});
+
+describe("pruneDisabledScheduleRuns", () => {
+  it("removes scheduled runs of a site whose automatic backups are off, and keeps \"Run now\" runs", async () => {
+    const deleted: unknown[] = [];
+    const queryParams: unknown[][] = [];
+    const fake = {
+      query: async (_sql: string, params: unknown[]) => {
+        queryParams.push(params);
+        return [
+          { id: "old-scheduled", payload: JSON.stringify({ scope: "root" }) },
+          { id: "run-now", payload: JSON.stringify({ scope: "root", manual: true }) },
+          { id: "unreadable", payload: "{" },
+        ];
+      },
+      run: async (_sql: string, params: unknown[]) => void deleted.push(params[0]),
+    };
+    expect(await pruneDisabledScheduleRuns(fake as never, SITE)).toBe(2);
+    expect(deleted).toEqual(["old-scheduled", "unreadable"]);
+    expect(queryParams[0]).toEqual(["backup.automatic", false, SITE]);
   });
 });
