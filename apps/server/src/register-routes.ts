@@ -8,6 +8,7 @@ import { rejectOversizedDocuments } from "./lib/rendering/block-document-limits.
 import { publicApiRateLimit } from "./middleware/public-api-rate-limit.js";
 import { publicPageRateLimit } from "./middleware/public-page-rate-limit.js";
 import { logSafe } from "./lib/security/log-safe.js";
+import { requestBodyError, requestBodyErrorMessage } from "./lib/http/request-body-error.js";
 import { detectStaticErrorLocale, renderStaticErrorPage } from "./lib/rendering/static-error-page.js";
 import { adminClientDir, adminClientIndex, renderAdminPage } from "./lib/admin/admin-ssr.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
@@ -654,6 +655,27 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
       res: express.Response,
       _next: express.NextFunction,
     ) => {
+      /** A rejected body is logged by type only; the error holds what the client sent. */
+      const bodyError = requestBodyError(err);
+      if (bodyError) {
+        console.warn(
+          "[justflows] rejected request body",
+          JSON.stringify({
+            method: logSafe(req.method),
+            path: logSafe(req.path),
+            type: bodyError.type,
+            status: bodyError.status,
+          }),
+        );
+        if (res.headersSent) return;
+        const message = requestBodyErrorMessage(bodyError);
+        if (req.path.startsWith("/api/") || req.path.startsWith("/ext/")) {
+          res.status(bodyError.status).json({ error: message });
+        } else {
+          res.status(bodyError.status).type("text/plain").send(message);
+        }
+        return;
+      }
       console.error(
         "[justflows] unhandled error",
         JSON.stringify({ method: logSafe(req.method), path: logSafe(req.path) }),
