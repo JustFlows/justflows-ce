@@ -4,9 +4,9 @@
 
 # Pinned by digest, not by tag. `node:22-alpine` is republished continuously,
 # so two builds of the same commit could otherwise produce different images —
-# which defeats the point of shipping a lockfile. Resolved 2026-07-29; refresh
+# which defeats the point of shipping a lockfile. Resolved 2026-11-29; refresh
 # it deliberately, the way a dependency bump is deliberate.
-FROM node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS builder
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
 WORKDIR /app
 
 # corepack reads the pinned `packageManager` field from package.json. The old
@@ -35,15 +35,22 @@ COPY packages/ ./packages/
 COPY apps/server/ ./apps/server/
 COPY plugins/  ./plugins/
 COPY themes/   ./themes/
+COPY css-providers/ ./css-providers/
 COPY migrations/ ./migrations/
+# The public-scripts build writes into public/js. At runtime the app finds its
+# root by server.js + migrations/ (getJfRoot()) and loads scripts/*.cjs.
+COPY public/  ./public/
+COPY scripts/ ./scripts/
+COPY server.js LICENSE LICENSING.md COPYRIGHT ./
+COPY licenses/ ./licenses/
 
-RUN pnpm --filter @justflows/blocks build && \
-    pnpm --filter @justflows/installer build && \
-    pnpm --filter @justflows/check build && \
-    pnpm --filter @justflows/server build
+# Turbo builds the server and check CLI together with every workspace package
+# they depend on, in dependency order (turbo.json), so the list cannot drift.
+RUN pnpm exec turbo run build --ui=stream \
+      --filter=@justflows/server... --filter=@justflows/check...
 
 # ── Production image ──────────────────────────────────────────────────────────
-FROM node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -62,19 +69,40 @@ COPY --from=builder --chown=justflows:justflows /app/packages ./packages
 COPY --from=builder --chown=justflows:justflows /app/migrations ./migrations
 COPY --from=builder --chown=justflows:justflows /app/server.js ./server.js
 COPY --from=builder --chown=justflows:justflows /app/package.json ./package.json
+COPY --from=builder --chown=justflows:justflows /app/scripts ./scripts
+COPY --from=builder --chown=justflows:justflows /app/public ./public
+COPY --from=builder --chown=justflows:justflows /app/plugins ./plugins
+COPY --from=builder --chown=justflows:justflows /app/themes ./themes
+COPY --from=builder --chown=justflows:justflows /app/css-providers ./css-providers
+COPY --from=builder --chown=justflows:justflows /app/LICENSE /app/LICENSING.md /app/COPYRIGHT ./
+COPY --from=builder --chown=justflows:justflows /app/licenses ./licenses
 
 COPY --chown=justflows:justflows docker/start.sh ./start.sh
 RUN chmod +x ./start.sh
 
-RUN mkdir -p /app/uploads && chown justflows:justflows /app/uploads
+# The install wizard writes .env and install-token/ into /app, and extension
+# installs write packages-installed/ and css-providers-installed/ there. The
+# compose files mount volumes on the state folders. /app/.env links into data/
+# so the wizard's .env survives a new container; data/ is a folder the core
+# updater preserves.
+RUN mkdir -p /app/uploads /app/data /app/storage /app/packages-installed \
+      /app/css-providers-installed /app/.cache /app/tmp && \
+    ln -s data/.env /app/.env && \
+    chown -h justflows:justflows /app /app/.env && \
+    chown justflows:justflows /app/uploads /app/data /app/storage \
+      /app/packages-installed /app/css-providers-installed /app/.cache /app/tmp
+
+# Docker sets HOSTNAME to the container id, and the server listens on
+# HOSTNAME. That bound it to the container's network address only, so the
+# 127.0.0.1 healthcheck below always failed.
+ENV HOSTNAME=0.0.0.0
 
 USER justflows
 
 EXPOSE 3000
 
-# /api/healthz is answered by the raw server.js layer, so it responds while the
-# Express app is still booting — which is what makes it usable as a liveness
-# probe rather than only a readiness one.
+# /api/healthz is answered by the root server.js layer, so it responds while
+# the Express app is still booting.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
