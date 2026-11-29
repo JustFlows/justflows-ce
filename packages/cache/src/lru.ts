@@ -79,10 +79,15 @@ export class LruStore<V> {
     this.bytes = 0;
   }
 
-  purgeExpired(now = Date.now()): void {
+  purgeExpired(now = Date.now()): number {
+    let removed = 0;
     for (const [key, entry] of this.entries) {
-      if (entry.expiresAt !== null && now > entry.expiresAt) this.remove(key, entry);
+      if (entry.expiresAt !== null && now > entry.expiresAt) {
+        this.remove(key, entry);
+        removed += 1;
+      }
     }
+    return removed;
   }
 
   private remove(key: string, entry: LruEntry<V>): void {

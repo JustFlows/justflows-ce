@@ -279,6 +279,8 @@ Choose TTL based on how stale the data can be:
   2,000 keys and 32 MB), so hot keys such as the security headers do not cost a
   file read on every request. Values are parsed fresh on every read, exactly as
   from disk, and a delete or invalidation in the same process clears them at once.
+- Expired files are deleted when their key is read, and by an hourly job
+  (`cache.purge-expired`) for keys nobody reads again.
 
 ### Plugin cache stores
 

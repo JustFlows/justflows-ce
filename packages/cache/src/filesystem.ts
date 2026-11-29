@@ -23,6 +23,32 @@ function resolvePathUnderBase(base: string, name: string): string | null {
   return path.dirname(resolved) === resolvedBase ? resolved : null;
 }
 
+const EXPIRES_TAIL = /"expiresAt":(null|\d+)\}\s*$/;
+
+/** The entry's expiry from the end of its file; the whole file is read only when the end does not match. */
+async function readExpiresAt(file: string): Promise<number | null> {
+  let handle: import("node:fs/promises").FileHandle | null = null;
+  try {
+    handle = await fs.open(file, "r");
+    const { size } = await handle.stat();
+    const length = Math.min(size, 64);
+    const buffer = Buffer.alloc(length);
+    await handle.read(buffer, 0, length, size - length);
+    const match = EXPIRES_TAIL.exec(buffer.toString("utf8"));
+    if (match) return match[1] === "null" ? null : Number(match[1]);
+  } catch {
+    return null;
+  } finally {
+    await handle?.close().catch(() => undefined);
+  }
+  try {
+    const entry = JSON.parse(await fs.readFile(file, "utf-8")) as { expiresAt?: unknown };
+    return typeof entry.expiresAt === "number" ? entry.expiresAt : null;
+  } catch {
+    return null;
+  }
+}
+
 interface Entry<T> {
   key: string;
   value: T;
@@ -213,6 +239,45 @@ export class FilesystemCache implements CacheAdapter {
         await fs.rm(path.join(this.dir, entry.name), { recursive: true, force: true }).catch(() => null);
       }
     }
+  }
+
+  /**
+   * Delete expired files. An expired file is otherwise only removed when its
+   * key is read again, so keys nobody asks for (old URLs, retired layouts)
+   * stayed on disk for good. `expiresAt` is the last field of every entry, so
+   * only the end of each file is read.
+   */
+  async purgeExpired(now = Date.now()): Promise<number> {
+    let removed = 0;
+    const sweep = async (dir: string): Promise<void> => {
+      let names: string[] = [];
+      try {
+        names = await fs.readdir(dir);
+      } catch {
+        return;
+      }
+      for (const name of names) {
+        if (!name.endsWith(".json")) continue;
+        const file = resolvePathUnderBase(dir, name);
+        if (!file) continue;
+        const expiresAt = await readExpiresAt(file);
+        if (expiresAt !== null && now > expiresAt) {
+          await fs.unlink(file).catch(() => null);
+          removed += 1;
+        }
+      }
+    };
+    await sweep(this.dir);
+    let entries: import("node:fs").Dirent[] = [];
+    try {
+      entries = await fs.readdir(this.dir, { withFileTypes: true });
+    } catch {
+      return removed;
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory() && isSiteShardName(entry.name)) await sweep(path.join(this.dir, entry.name));
+    }
+    return removed;
   }
 
   async has(key: string): Promise<boolean> {

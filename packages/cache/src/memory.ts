@@ -46,8 +46,8 @@ export class MemoryCache implements CacheAdapter {
   }
 
   /** Remove expired entries. Writes also sweep now and then. */
-  purgeExpired(): void {
-    this.store.purgeExpired();
+  async purgeExpired(): Promise<number> {
+    return this.store.purgeExpired();
   }
 
   /** Entries and estimated bytes held, for diagnostics. */
