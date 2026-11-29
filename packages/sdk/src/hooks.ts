@@ -12,7 +12,7 @@ import type { PluginSettingsField } from "./plugin.js";
 
 // ─── Shared context ────────────────────────────────────────────────────────
 
-/** A public page being rendered, as `html.head`, `html.title`, and `html.canonical` see it. */
+/** A public page being rendered, as `html.head`, `html.title`, `html.canonical`, and `html.alternates` see it. */
 export interface PublicPageContext {
   siteId: string;
   /** Path without a locale prefix. */
@@ -35,6 +35,14 @@ export interface PublicPageContext {
   origin?: string;
   /** False when the entry's type is kept out of search engines. */
   indexable?: boolean;
+}
+
+/** One `<link rel="alternate" hreflang>` of a public page. */
+export interface HtmlAlternate {
+  /** A language tag such as `nl` or `en-US`, or `x-default`. */
+  locale: string;
+  /** Absolute URL of the page in that language. */
+  href: string;
 }
 
 export type HookSource = "http" | "job" | "cli" | "system";
@@ -1181,6 +1189,16 @@ export interface FilterValueMap {
    * `context.indexable` is false.
    */
   "html.canonical": [string, PublicPageContext];
+  /**
+   * The page's hreflang links, one per active language plus `x-default`, as
+   * absolute URLs built from each translation's permalink. Seeded with `[]` on
+   * single-language sites and on an untranslated entry shown under another
+   * language. Return `[]` to leave them all out. The host keeps only entries
+   * with a valid language tag and an http(s) URL (a site-root path gets the
+   * site origin), and only the first entry per language. Not applied on 404
+   * pages or when the site discourages search engines.
+   */
+  "html.alternates": [HtmlAlternate[], PublicPageContext];
   /**
    * The site title and tagline themes show and pages fall back to, seeded from
    * the site's identity settings. An SEO plugin can supply its own per locale.
