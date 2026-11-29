@@ -99,7 +99,8 @@ describe.skipIf(!enabled)("content visibility on a real database", () => {
     for (const title of ["Open", "Members", "Secret", "Translated"]) await indexSearchContent(siteId, ids[title]!, true);
     await flush();
     expect(original).toBe(ids.Translated);
-  });
+    /** Every migration runs here; MySQL DDL on a CI runner takes longer than the 10 s default. */
+  }, 120_000);
 
   afterAll(async () => {
     const db = await getDb();
