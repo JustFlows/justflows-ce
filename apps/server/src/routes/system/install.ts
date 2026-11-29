@@ -3,7 +3,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { markInstalled } from "../../lib/installation/install-state.js";
+import { markInstalled, operatorAppSecret } from "../../lib/installation/install-state.js";
 import { resetDb } from "../../lib/database/db.js";
 import { runAllMigrations } from "../../lib/database/run-migrations.js";
 import { isInstalled } from "../../middleware/install-guard.js";
@@ -383,7 +383,7 @@ router.post("/", installRequestLimit, async (req, res) => {
       dbPassword: db.password,
       databaseUrl: dbUrl,
       appUrl: site.url,
-      appSecret: randomBytes(48).toString("hex"),
+      appSecret: operatorAppSecret() ?? randomBytes(48).toString("hex"),
       version: getJustflowsVersion(),
     });
 

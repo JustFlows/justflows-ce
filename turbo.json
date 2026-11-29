@@ -56,6 +56,16 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
     },
+    "@justflows/blocks#build": {
+      "dependsOn": ["^build", "@justflows/sdk#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"]
+    },
+    "@justflows/cli#build": {
+      "dependsOn": ["^build", "@justflows/check#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"]
+    },
     "@justflows/installer#build": {
       "dependsOn": ["^build", "@justflows/core#build", "@justflows/sdk#build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],

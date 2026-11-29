@@ -38,6 +38,10 @@ services:
       DB_NAME: justflows
       DB_USER: justflows
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      # The database container is only reachable on this compose network and
+      # serves no TLS; without this the app requires TLS for any host that is
+      # not localhost and cannot connect.
+      DB_SSL: "0"
       STORAGE_DRIVER: local
       STORAGE_LOCAL_PATH: /app/uploads
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -57,8 +61,15 @@ services:
     # outage.
     tmpfs:
       - /tmp
+    # Everything the site writes at runtime lives on volumes, so recreating
+    # the container (an image update) keeps the installation. data/ holds the
+    # .env the install wizard writes (/app/.env links to it).
     volumes:
       - uploads:/app/uploads
+      - jf_data:/app/data
+      - jf_storage:/app/storage
+      - jf_packages:/app/packages-installed
+      - jf_css_providers:/app/css-providers-installed
       - jf_cache:/app/.cache
       - jf_tmp:/app/tmp
     deploy:
@@ -78,5 +89,9 @@ services:
 volumes:
   mariadb_data:
   uploads:
+  jf_data:
+  jf_storage:
+  jf_packages:
+  jf_css_providers:
   jf_cache:
   jf_tmp:

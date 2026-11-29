@@ -78,6 +78,25 @@ export function installedEnvContents(config: InstallConfig): string {
   ].join("\n");
 }
 
+/** Values shipped in `.env.example` and `.env.production.example`. */
+const EXAMPLE_APP_SECRET = /change-me|replace-this/i;
+
+/**
+ * The APP_SECRET the operator already set in the environment, or null when the
+ * wizard should generate one.
+ *
+ * Docker and other managed setups pass APP_SECRET as a container variable, and
+ * a set variable wins over `.env` on every later start. Generating a different
+ * secret at install would then switch keys on the first restart, so secrets
+ * encrypted during install could no longer be read and sessions would break.
+ * A value that is too short or still the example placeholder is not reused.
+ */
+export function operatorAppSecret(env: NodeJS.ProcessEnv = process.env): string | null {
+  const secret = env.APP_SECRET?.trim();
+  if (!secret || secret.length < 32 || EXAMPLE_APP_SECRET.test(secret)) return null;
+  return secret;
+}
+
 function applyInstalledEnvToProcess(config: InstallConfig): void {
   process.env.STATE        = "INSTALLED";
   process.env.APP_URL      = config.appUrl;
