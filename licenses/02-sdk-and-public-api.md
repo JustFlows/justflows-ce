@@ -68,7 +68,7 @@ When in doubt for a Marketplace listing, use **GPL-2.0-or-later** or **MIT**.
 
 **Internal (not extension contract):**
 
-- Undocumented internals in `@justflows/core`, `@justflows/database`, etc.
+- Undocumented internals in `@justflows/core`, `@justflows/cache`, etc.
 - Private runtime modules subject to change without notice
 
 Extension developers should use the public SDK only.

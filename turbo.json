@@ -46,23 +46,8 @@
     "clean": {
       "cache": false
     },
-    "@justflows/database#build": {
-      "dependsOn": ["^build", "@justflows/core#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**"]
-    },
-    "@justflows/auth#build": {
-      "dependsOn": [
-        "^build",
-        "@justflows/core#build",
-        "@justflows/database#build",
-        "@justflows/sdk#build"
-      ],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**"]
-    },
     "@justflows/content#build": {
-      "dependsOn": ["^build", "@justflows/auth#build", "@justflows/core#build"],
+      "dependsOn": ["^build", "@justflows/core#build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
     },
@@ -72,12 +57,7 @@
       "outputs": ["dist/**"]
     },
     "@justflows/installer#build": {
-      "dependsOn": [
-        "^build",
-        "@justflows/auth#build",
-        "@justflows/core#build",
-        "@justflows/sdk#build"
-      ],
+      "dependsOn": ["^build", "@justflows/core#build", "@justflows/sdk#build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
     }

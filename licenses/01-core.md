@@ -16,8 +16,6 @@ Justflows Core is licensed under the **MIT License**.
 |---|---|
 | `apps/server/` | Unified HTTP server (API, admin, installer, public site) |
 | `packages/core/` | Application lifecycle, hooks, settings, health, config |
-| `packages/database/` | Schema, migrations, database client |
-| `packages/auth/` | Authentication and authorization |
 | `packages/content/` | Content types, taxonomies, revisions |
 | `packages/media/` | Media storage and delivery |
 | `packages/blocks/` | Block runtime |
