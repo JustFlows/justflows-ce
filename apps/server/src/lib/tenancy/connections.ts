@@ -27,7 +27,63 @@ export interface SeparateDatabaseRow {
   updated_at: string;
 }
 
-const pools = new Map<string, DbClient>();
+interface PoolEntry {
+  client: Promise<DbClient>;
+  /** Last call through this pool, so a long job that keeps using it is never closed under it. */
+  lastUsed: number;
+  /** Set once a newer pool for the same database opened; closed as soon as it falls idle. */
+  replaced: boolean;
+}
+
+const pools = new Map<string, PoolEntry>();
+
+/** A replaced pool closes after this long without a call; in-flight requests finish first. */
+const REPLACED_IDLE_MS = 60_000;
+/** Any pool unused this long is closed; the next request opens a new one. */
+const IDLE_MS = 30 * 60_000;
+const SWEEP_EVERY_MS = 30_000;
+let sweeper: NodeJS.Timeout | null = null;
+
+function closeEntry(entry: PoolEntry): void {
+  void entry.client.then((client) => client.close()).catch(() => undefined);
+}
+
+/** Close pools that were replaced or have sat unused. Exported for tests. */
+export function sweepSeparateDatabasePools(now = Date.now()): void {
+  for (const [key, entry] of [...pools.entries()]) {
+    const idle = now - entry.lastUsed;
+    if ((entry.replaced && idle >= REPLACED_IDLE_MS) || idle >= IDLE_MS) {
+      pools.delete(key);
+      closeEntry(entry);
+    }
+  }
+  if (pools.size === 0 && sweeper) {
+    clearInterval(sweeper);
+    sweeper = null;
+  }
+}
+
+function startSweeper(): void {
+  if (sweeper) return;
+  sweeper = setInterval(() => sweepSeparateDatabasePools(), SWEEP_EVERY_MS);
+  sweeper.unref();
+}
+
+/** The pool's client, recording each call as a use. */
+function tracked(client: DbClient, entry: PoolEntry): DbClient {
+  const touch = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
+    entry.lastUsed = Date.now();
+    return fn(...args);
+  };
+  return {
+    ...client,
+    run: touch(client.run),
+    query: touch(client.query) as DbClient["query"],
+    execute: touch(client.execute),
+    transaction: touch(client.transaction) as DbClient["transaction"],
+    ...(client.reserve ? { reserve: touch(client.reserve) } : {}),
+  };
+}
 
 function usableDriver(row: SeparateDatabaseRow): DbConnectionConfig["driver"] | null {
   if (row.mode !== "separate" || row.status !== "ready") return null;
@@ -51,24 +107,40 @@ export function databaseConfigFromRow(row: SeparateDatabaseRow): DbConnectionCon
 /** Drop a cached connection so the next use opens one with the saved credentials. */
 export async function dropSeparateDatabasePool(databaseId: string): Promise<void> {
   const prefix = `${databaseId}:`;
-  for (const [key, client] of [...pools.entries()]) {
+  for (const [key, entry] of [...pools.entries()]) {
     if (!key.startsWith(prefix)) continue;
     pools.delete(key);
-    await client.close().catch(() => undefined);
+    await entry.client.then((client) => client.close()).catch(() => undefined);
   }
 }
 
-/** Runs on every request to such a site; the password is decrypted only when a pool is opened. */
+/**
+ * Runs on every request to such a site; the password is decrypted only when a
+ * pool is opened. Concurrent first requests share one pool. A row whose
+ * `updated_at` moved gets a new pool, and the old one is closed once idle.
+ */
 export async function borrowSeparateDatabase(row: SeparateDatabaseRow): Promise<DbClient | null> {
   if (!usableDriver(row)) return null;
   const key = `${row.id}:${row.updated_at}`;
   const cached = pools.get(key);
-  if (cached) return cached;
+  if (cached) {
+    cached.lastUsed = Date.now();
+    return cached.client;
+  }
   const config = databaseConfigFromRow(row);
   if (!config) return null;
-  const client = await createDbClient(config);
-  pools.set(key, client);
-  return client;
+  const entry = { lastUsed: Date.now(), replaced: false } as PoolEntry;
+  entry.client = createDbClient(config).then((client) => tracked(client, entry));
+  pools.set(key, entry);
+  entry.client.catch(() => {
+    if (pools.get(key) === entry) pools.delete(key);
+  });
+  const prefix = `${row.id}:`;
+  for (const [other, older] of pools) {
+    if (other !== key && other.startsWith(prefix)) older.replaced = true;
+  }
+  startSweeper();
+  return entry.client;
 }
 
 export async function separateDatabaseForSite(tenantId: string, siteId: string, choice: DatabaseChoice, tenantMode: DatabaseMode): Promise<SeparateDatabaseRow | null> {
