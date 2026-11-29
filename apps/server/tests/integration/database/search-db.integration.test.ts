@@ -28,55 +28,30 @@ describe.skipIf(!enabled)("native search index", () => {
   const ids: Record<string, string> = {};
   beforeAll(async () => {
     const db = await getDb();
-    // Minimal source fixture: search has no dependency on audit/security schema.
-    const pg = process.env.DB_DRIVER === "postgres";
-    const uuid = pg ? "UUID" : "CHAR(36)";
-    const json = pg ? "JSONB" : "JSON";
-    const stamp = pg ? "TIMESTAMPTZ" : "DATETIME";
-    const suffix = pg ? "" : " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
-    await db.run(
-      `CREATE TABLE IF NOT EXISTS sites (id ${uuid} PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL)${suffix}`,
-    );
-    await db.run(`CREATE TABLE IF NOT EXISTS content (
-      id ${uuid} PRIMARY KEY, site_id ${uuid} NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
-      type VARCHAR(60) NOT NULL, title VARCHAR(1024) NOT NULL, slug VARCHAR(1024) NOT NULL,
-      locale VARCHAR(20) NOT NULL, status VARCHAR(20) NOT NULL, blocks ${json} NOT NULL,
-      fields ${json} NOT NULL, excerpt TEXT, author_id ${uuid}, published_at ${stamp}, trashed_at ${stamp},
-      created_at ${stamp} DEFAULT CURRENT_TIMESTAMP, updated_at ${stamp} DEFAULT CURRENT_TIMESTAMP,
-      version INTEGER DEFAULT 1
-    )${suffix}`);
-    await db.run(`CREATE TABLE IF NOT EXISTS site_settings (
-      id ${uuid} PRIMARY KEY, site_id ${uuid} NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
-      ${pg ? "key" : "`key`"} VARCHAR(255) NOT NULL, value ${json} NOT NULL,
-      updated_at ${stamp} DEFAULT CURRENT_TIMESTAMP, UNIQUE (site_id, ${pg ? "key" : "`key`"})
-    )${suffix}`);
-    await db.run(
-      `CREATE TABLE IF NOT EXISTS taxonomies (id ${uuid} PRIMARY KEY, site_id ${uuid} NOT NULL, slug VARCHAR(255) NOT NULL, name VARCHAR(255) NOT NULL)${suffix}`,
-    );
-    await db.run(
-      `CREATE TABLE IF NOT EXISTS terms (id ${uuid} PRIMARY KEY, site_id ${uuid} NOT NULL, taxonomy_id ${uuid} NOT NULL, slug VARCHAR(255) NOT NULL, name VARCHAR(255) NOT NULL)${suffix}`,
-    );
-    await db.run(
-      `CREATE TABLE IF NOT EXISTS content_terms (content_id ${uuid} NOT NULL, term_id ${uuid} NOT NULL, PRIMARY KEY (content_id, term_id))${suffix}`,
-    );
-    await runAllMigrations(db, process.env.DB_DRIVER as DbDriver, [
-      "0028_site_search",
-      "0029_search_metrics",
-    ]);
-    expect(
-      (
-        await runAllMigrations(db, process.env.DB_DRIVER as DbDriver, [
-          "0028_site_search",
-          "0029_search_metrics",
-        ])
-      ).applied,
-    ).toHaveLength(0);
-    for (const id of [siteId, otherSite])
-      await db.run("INSERT INTO sites (id, name, url) VALUES (?, ?, ?)", [
+    const driver = process.env.DB_DRIVER as DbDriver;
+    /**
+     * Build the schema from the real migrations, so the fixture cannot drift
+     * from what installed sites run. A second run must apply nothing.
+     */
+    await runAllMigrations(db, driver);
+    expect((await runAllMigrations(db, driver)).applied).toHaveLength(0);
+    for (const id of [siteId, otherSite]) {
+      const tenantId = randomUUID();
+      await db.run(
+        "INSERT INTO tenants (id, slug, name, status) VALUES (?, ?, 'Search test', 'active')",
+        [tenantId, `t-${tenantId}`],
+      );
+      await db.run("INSERT INTO sites (id, tenant_id, name, url) VALUES (?, ?, ?, ?)", [
         id,
+        tenantId,
         "Search test",
         `https://${id}.test`,
       ]);
+      await db.run(
+        "INSERT INTO content_types (id, site_id, slug, label, description, is_builtin, fields) VALUES (?, ?, 'post', 'Post', '', ?, '[]')",
+        [randomUUID(), id, driver === "postgres" ? true : 1],
+      );
+    }
     const rows = [
       ["title", "Astronomy guide", "post", "published", "en-US", siteId, "2026-01-02 12:00:00"],
       ["body", "Other science", "post", "published", "en-US", siteId, null],
