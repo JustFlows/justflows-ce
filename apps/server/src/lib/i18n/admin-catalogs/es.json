@@ -3229,6 +3229,7 @@
           "otherSite": "Las actualizaciones del núcleo se comprueban en el sitio de la plataforma.",
           "remediationCurrent": "No hay ninguna actualización del núcleo pendiente.",
           "remediationAvailable": "Instala la versión desde Actualizaciones. Esta página no la instala.",
+          "remediationAvailableImage": "Reconstruye la imagen de Docker con esta versión y recrea el contenedor. Este sitio se ejecuta desde una imagen, así que no se actualiza desde Actualizaciones.",
           "remediationUnknown": "Abre Actualizaciones y busca una versión.",
           "remediationOtherSite": "Una administración de la plataforma comprueba las actualizaciones del núcleo en el sitio principal."
         },
@@ -5092,6 +5093,13 @@
       "restarting": "Reiniciando",
       "done": "Hecho",
       "failed": "Error"
+    },
+    "image": {
+      "title": "Las actualizaciones llegan con la imagen de Docker",
+      "body": "Este sitio se ejecuta desde una imagen de Docker. Los archivos que cambian dentro del contenedor se pierden al recrearlo, así que el núcleo no se actualiza desde esta página.",
+      "howTo": "Descarga la nueva versión, vuelve a construir la imagen y recrea el contenedor. Con el archivo de Compose incluido:",
+      "dataKept": "El contenido, los archivos subidos, los ajustes y los plugins y temas instalados están en volúmenes y se conservan.",
+      "rowHint": "Actualiza reconstruyendo la imagen de Docker"
     }
   },
   "users": {

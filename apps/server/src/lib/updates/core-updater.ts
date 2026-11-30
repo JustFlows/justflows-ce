@@ -7,6 +7,7 @@ import { getJfRoot } from "../runtime/jf-root.js";
 import { resolveNpmBin } from "../runtime/node-bin.js";
 import { requestAppRestart } from "../runtime/app-restart.js";
 import { assertCoreUpdateIsTrusted } from "../extensions/package-trust.js";
+import { assertInPlaceCoreUpdatesAllowed, coreUpdateMode, CORE_UPDATES_IMAGE_MESSAGE } from "./core-update-mode.js";
 import { extractZipSafely, readZipPackageVersion, resolvePathUnderRoot } from "../security/safe-zip.js";
 import {
   acquireLock,
@@ -492,11 +493,25 @@ interface ApplyOptions {
  * `.updates/status.json` so the admin UI can follow along and recover after a
  * page reload or a dropped connection.
  */
+/** The refusal every in-place path returns on an image-managed installation, before touching a file. */
+function imageManagedResult(currentVersion: string): UpdateResult {
+  return {
+    ok: false,
+    steps: [{ step: "mode", ok: false, detail: CORE_UPDATES_IMAGE_MESSAGE }],
+    currentVersion,
+    newVersion: currentVersion,
+    restartRequired: false,
+    restarting: false,
+  };
+}
+
 export async function applyCoreUpdate(
   uploadBuffer: Buffer,
   filename: string,
   options?: ApplyOptions,
 ): Promise<UpdateResult> {
+  /** Last line of defence: the routes and the auto-update job refuse earlier. */
+  if (coreUpdateMode() === "image") return imageManagedResult(readVersion(getJfRoot()));
   const steps: UpdateStep[] = [];
   const log: string[] = [];
   const root = getJfRoot();
@@ -941,6 +956,8 @@ export async function applyCoreUpdateFromRelease(
   options?: { siteId?: string | null; source?: "auto" | "remote" },
 ): Promise<UpdateResult> {
   const currentVersion = readVersion(getJfRoot());
+  /** Refuse before downloading anything. */
+  if (coreUpdateMode() === "image") return imageManagedResult(currentVersion);
   let downloaded: Awaited<ReturnType<typeof downloadRelease>>;
   try {
     downloaded = await downloadRelease(release);
@@ -991,6 +1008,7 @@ export async function startCoreUpdate(opts: {
   releaseSignature?: string;
   release?: CoreReleaseDownload;
 }): Promise<{ mode: "background" | "foreground"; status: UpdateStatus; result?: UpdateResult }> {
+  assertInPlaceCoreUpdatesAllowed();
   if (readUpdateStatus().running) throw new UpdateInProgressError();
 
   const root = getJfRoot();

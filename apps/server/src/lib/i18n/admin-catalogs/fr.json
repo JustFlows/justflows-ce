@@ -3229,6 +3229,7 @@
           "otherSite": "Les mises à jour du cœur sont contrôlées sur le site de la plateforme.",
           "remediationCurrent": "Aucune mise à jour du cœur n’est en attente.",
           "remediationAvailable": "Installez la version depuis Mises à jour. Cette page ne l’installe pas.",
+          "remediationAvailableImage": "Reconstruisez l’image Docker avec cette version et recréez le conteneur. Ce site s’exécute à partir d’une image : il n’est donc pas mis à jour depuis Mises à jour.",
           "remediationUnknown": "Ouvrez Mises à jour et recherchez une version.",
           "remediationOtherSite": "Une administration de la plateforme contrôle les mises à jour du cœur sur le site principal."
         },
@@ -5092,6 +5093,13 @@
       "restarting": "Redémarrage",
       "done": "Terminé",
       "failed": "Échec"
+    },
+    "image": {
+      "title": "Les mises à jour passent par l’image Docker",
+      "body": "Ce site s’exécute à partir d’une image Docker. Les fichiers modifiés dans le conteneur sont perdus lorsqu’il est recréé : le cœur n’est donc pas mis à jour depuis cette page.",
+      "howTo": "Récupérez la nouvelle version, reconstruisez l’image, puis recréez le conteneur. Avec le fichier Compose fourni :",
+      "dataKept": "Le contenu, les fichiers téléversés, les réglages ainsi que les extensions et thèmes installés sont sur des volumes et sont conservés.",
+      "rowHint": "Mettre à jour en reconstruisant l’image Docker"
     }
   },
   "users": {

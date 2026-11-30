@@ -3868,6 +3868,7 @@
           "otherSite": "Aktualizacje rdzenia są sprawdzane w witrynie platformy.",
           "remediationCurrent": "Nie czeka żadna aktualizacja rdzenia.",
           "remediationAvailable": "Zainstaluj wydanie w Aktualizacjach. Ta strona go nie instaluje.",
+          "remediationAvailableImage": "Zbuduj ponownie obraz Dockera z tym wydaniem i utwórz kontener od nowa. Ta witryna działa z obrazu, więc nie aktualizuje się jej w Aktualizacjach.",
           "remediationUnknown": "Otwórz Aktualizacje i sprawdź wydanie.",
           "remediationOtherSite": "Administrator platformy sprawdza aktualizacje rdzenia w witrynie głównej."
         },
@@ -5400,6 +5401,13 @@
       "restarting": "Ponowne uruchamianie",
       "done": "Gotowe",
       "failed": "Nie udało się"
+    },
+    "image": {
+      "title": "Aktualizacje przychodzą z obrazem Dockera",
+      "body": "Ta witryna działa z obrazu Dockera. Pliki zmienione w kontenerze przepadają po jego ponownym utworzeniu, dlatego rdzenia nie aktualizuje się z tej strony.",
+      "howTo": "Pobierz nowe wydanie, zbuduj obraz ponownie i utwórz kontener od nowa. Z dołączonym plikiem Compose:",
+      "dataKept": "Treści, przesłane pliki, ustawienia oraz zainstalowane wtyczki i motywy są na wolumenach i zostają zachowane.",
+      "rowHint": "Aktualizacja przez ponowne zbudowanie obrazu Dockera"
     }
   },
   "users": {

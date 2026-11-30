@@ -97,6 +97,7 @@ export default function UpdatesPage() {
     version?: string;
     updates?: UpdateItem[];
     autoUpdate?: AutoUpdateInfo;
+    coreUpdates?: { mode?: string };
   }>("/api/updates");
   const [currentVersion, setCurrentVersion] = useState(
     prefetched?.currentVersion ?? prefetched?.version ?? "…",
@@ -105,6 +106,11 @@ export default function UpdatesPage() {
   const [autoUpdate, setAutoUpdate] = useState<AutoUpdateInfo>(
     prefetched?.autoUpdate ?? { enabled: false, available: true, maxScope: "minor" },
   );
+  /**
+   * `image`: the core ships in a container image, so it is updated by replacing
+   * the image. The server refuses in-place updates; the page shows how instead.
+   */
+  const [imageManaged, setImageManaged] = useState(prefetched?.coreUpdates?.mode === "image");
   const [savingAuto, setSavingAuto] = useState(false);
   const [checking, setChecking] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -132,10 +138,12 @@ export default function UpdatesPage() {
           currentVersion?: string;
           updates?: UpdateItem[];
           autoUpdate?: AutoUpdateInfo;
+          coreUpdates?: { mode?: string };
         }) => {
           if (data.currentVersion) setCurrentVersion(data.currentVersion);
           if (data.updates) setUpdates(data.updates);
           if (data.autoUpdate) setAutoUpdate(data.autoUpdate);
+          setImageManaged(data.coreUpdates?.mode === "image");
         },
       )
       .catch(() => {});
@@ -242,10 +250,12 @@ export default function UpdatesPage() {
         updates: UpdateItem[];
         currentVersion?: string;
         autoUpdate?: AutoUpdateInfo;
+        coreUpdates?: { mode?: string };
       };
       setUpdates(data.updates ?? []);
       if (data.currentVersion) setCurrentVersion(data.currentVersion);
       if (data.autoUpdate) setAutoUpdate(data.autoUpdate);
+      setImageManaged(data.coreUpdates?.mode === "image");
       addLog(
         data.updates?.length
           ? t("updates.log.foundUpdates", { count: data.updates.length })
@@ -453,17 +463,32 @@ export default function UpdatesPage() {
           >
             {checking ? t("updates.checking") : t("updates.checkForUpdates")}
           </button>
-          <button
-            className="jf-btn jf-btn--ghost"
-            onClick={forceReinstall}
-            disabled={checking || busy}
-            title={t("updates.forceReinstallTitle")}
-          >
-            {t("updates.forceReinstall")}
-          </button>
+          {!imageManaged && (
+            <button
+              className="jf-btn jf-btn--ghost"
+              onClick={forceReinstall}
+              disabled={checking || busy}
+              title={t("updates.forceReinstallTitle")}
+            >
+              {t("updates.forceReinstall")}
+            </button>
+          )}
         </div>
       </header>
 
+      {imageManaged ? (
+        <div className="jf-card">
+          <div className="jf-card__head">
+            <h2 className="jf-card__title">{t("updates.image.title")}</h2>
+          </div>
+          <div className="jf-card__body jf-stack">
+            <p className="jf-prose">{t("updates.image.body")}</p>
+            <p className="jf-prose">{t("updates.image.howTo")}</p>
+            <pre className="jf-code-snippet">docker compose -f docker/docker-compose.yml --env-file .env up -d --build</pre>
+            <p className="jf-meta">{t("updates.image.dataKept")}</p>
+          </div>
+        </div>
+      ) : (
       <div className="jf-card">
         <div className="jf-card__head">
           <h2 className="jf-card__title">{t("updates.upload.title")}</h2>
@@ -525,6 +550,7 @@ export default function UpdatesPage() {
           )}
         </div>
       </div>
+      )}
 
       {updates.length === 0 ? (
         <div className="jf-card">
@@ -568,7 +594,9 @@ export default function UpdatesPage() {
                     </p>
                   )}
                 </div>
-                {item.type === "core" ? (
+                {item.type === "core" && imageManaged ? (
+                  <span className="jf-meta">{t("updates.image.rowHint")}</span>
+                ) : item.type === "core" ? (
                   <button
                     className="jf-btn jf-btn--primary"
                     onClick={() => installRemote(item)}
@@ -589,6 +617,7 @@ export default function UpdatesPage() {
         </div>
       )}
 
+      {!imageManaged && (
       <div className="jf-card">
         <div className="jf-card__head">
           <h2 className="jf-card__title">{t("updates.autoUpdate.title")}</h2>
@@ -621,6 +650,7 @@ export default function UpdatesPage() {
           )}
         </div>
       </div>
+      )}
 
       {log.length > 0 && (
         <div className="jf-log">

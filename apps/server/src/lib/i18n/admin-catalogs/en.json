@@ -3748,6 +3748,7 @@
           "otherSite": "Core updates are checked on the platform site.",
           "remediationCurrent": "No core update is waiting.",
           "remediationAvailable": "Install the release from Updates. This page does not install it.",
+          "remediationAvailableImage": "Rebuild the Docker image with this release and recreate the container. This site runs from an image, so it is not updated from Updates.",
           "remediationUnknown": "Open Updates and check for a release.",
           "remediationOtherSite": "A platform administrator checks core updates on the main site."
         },
@@ -5242,6 +5243,13 @@
       "restarting": "Restarting",
       "done": "Done",
       "failed": "Failed"
+    },
+    "image": {
+      "title": "Updates come with the Docker image",
+      "body": "This site runs from a Docker image. Files changed inside the container are lost when it is recreated, so the core is not updated from this page.",
+      "howTo": "To update, get the new release, rebuild the image and recreate the container. With the included Compose file:",
+      "dataKept": "Content, uploads, settings and installed plugins and themes are on volumes and stay.",
+      "rowHint": "Update by rebuilding the Docker image"
     }
   },
   "users": {

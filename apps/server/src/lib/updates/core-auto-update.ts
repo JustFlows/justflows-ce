@@ -10,6 +10,7 @@
 
 import { auditLog } from "../security/audit-log.js";
 import { applyCoreUpdateFromRelease } from "./core-updater.js";
+import { coreUpdateMode } from "./core-update-mode.js";
 import { getAvailableCoreUpdate } from "./core-release-check.js";
 import { getSiteId, getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
 import { registerCoreJob, unregisterCoreJob } from "../jobs/core-jobs.js";
@@ -23,6 +24,15 @@ const BOOT_DELAY_MS = 2 * 60 * 1000;
 
 export function isAutoUpdateKillSwitchOn(): boolean {
   return process.env.JUSTFLOWS_DISABLE_AUTO_UPDATE === "1";
+}
+
+/**
+ * Whether automatic core updates can run here: not with the operator's kill
+ * switch, and never on an installation whose core comes from a container
+ * image. Extension auto-updates do not depend on this; they write to a volume.
+ */
+export function isCoreAutoUpdateAvailable(): boolean {
+  return !isAutoUpdateKillSwitchOn() && coreUpdateMode() === "app";
 }
 
 export async function isCoreAutoUpdateEnabled(): Promise<boolean> {
@@ -45,7 +55,7 @@ async function runAutoUpdate(): Promise<{ success: false; message: string } | vo
   if (running) return;
   running = true;
   try {
-    if (isAutoUpdateKillSwitchOn()) return;
+    if (!isCoreAutoUpdateAvailable()) return;
     if (!(await isCoreAutoUpdateEnabled())) return;
 
     const update = await getAvailableCoreUpdate({ force: true });

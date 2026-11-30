@@ -56,6 +56,12 @@ docker compose -f docker/docker-compose.yml --env-file .env up
 **On a VPS / server:** same steps, just run `docker compose up -d` (the `-d`
 keeps it running in the background), then open your domain.
 
+**Updating a Docker install:** the core ships in the image, so Admin → Updates
+shows when a release is out but does not install it. Get the new release and
+run the same `docker compose … up -d --build` command. Content, uploads,
+settings and installed plugins and themes live on volumes and stay. Plugin and
+theme updates still install from the admin.
+
 ---
 
 ### Option B — Shared hosting / Plesk / cPanel (no terminal)
