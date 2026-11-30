@@ -64,6 +64,8 @@ data/installed.json
 !**/.env.example
 !**/.env.production.example
 package-lock.json
+# CSS providers pin their build dependencies (css-provider-install.ts).
+!css-providers/*/package-lock.json
 *.pem
 *.key
 *.crt

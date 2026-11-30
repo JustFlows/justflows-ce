@@ -8,6 +8,7 @@
 // whether an update is eligible for *automatic* installation.
 
 import { getJustflowsVersion } from "../runtime/version.js";
+import { readBoundedJson } from "../http/read-bounded.js";
 
 // Hard-coded on purpose. This gateway hands back the download and checksum URLs
 // for a core update, so an operator who could repoint it (env var, config) could
@@ -139,7 +140,8 @@ async function requestLatest(): Promise<RemoteCoreRelease | null> {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Core release API responded ${res.status}`);
-  const body = (await res.json()) as { latest?: RemoteCoreRelease | null };
+  /** One release record: anything near this size is not a real answer. */
+  const body = await readBoundedJson<{ latest?: RemoteCoreRelease | null }>(res, 64 * 1024);
   return body.latest ?? null;
 }
 
