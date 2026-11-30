@@ -7,6 +7,10 @@ Versioning.
 
 ## Compatibility guarantees
 
+SDK 1.0.0 ships with Justflows 1.0.0 and makes these rules a promise: nothing
+in the 1.x line removes or incompatibly changes a public contract. The sections
+below list what each release added.
+
 - Patch releases fix behavior without intentionally breaking supported extensions.
 - Minor releases are additive. New fields are optional unless a new manifest
   schema version explicitly opts in to them.
@@ -45,14 +49,14 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
-### In development — hreflang filter
+### SDK 1.0.0 — hreflang filter
 
 The `html.alternates` filter and the `HtmlAlternate` type are additive. Pages
 without a handler print the host's own hreflang links, which are now absolute
 URLs built from each translation's permalink. See
 [Hooks](HOOKS.md).
 
-### In development — inline-editable block fields
+### SDK 1.0.0 — inline-editable block fields
 
 `PluginBlockDefinition.inline` is optional and additive. It lists the props an
 author may edit directly on the builder canvas, such as
@@ -62,7 +66,7 @@ declared `rich` mode is treated as `plain`, and `render` must keep escaping the
 value. Blocks without `inline` behave as before. See
 [Blocks](BLOCKS.md#editing-text-on-the-canvas).
 
-### In development — block editor contract
+### SDK 1.0.0 — block editor contract
 
 `PluginBlockDefinition` takes optional `apiVersion`, `keywords`, `parents`,
 `defaults`, `deprecated`, `actions`, `preview`, `supports` and `migrations`
@@ -74,14 +78,14 @@ are now recorded in `packages/sdk/api-contracts.json`, and removing one or
 making one required fails `pnpm sdk:api:check`. See
 [Block editor contract](BLOCK-CONTRACT.md).
 
-### In development — reserved `document-history` API namespace
+### SDK 1.0.0 — reserved `document-history` API namespace
 
 Core now serves `/api/document-history` (version history of the header, footer,
 widget areas, and template overrides), so `document-history` is reserved and
 `apiNamespace` rejects it. A plugin that declared that namespace must pick
 another before upgrading.
 
-### In development — pattern block editor metadata
+### SDK 1.0.0 — pattern block editor metadata
 
 `PatternBlock` takes an optional `editor` object (`label`, `lock`) that holds
 navigator labels and locks. `PatternBlockEditorMetaSchema` and the
@@ -89,7 +93,7 @@ navigator labels and locks. `PatternBlockEditorMetaSchema` and the
 rejected, like the rest of a pattern block. Existing patterns are unaffected. See
 [Builder document architecture](BUILDER-DOCUMENT.md).
 
-### In development — search
+### SDK 1.0.0 — search
 
 `SearchBackend`, `SearchDocument`, and the permission-gated `search.backend`
 filter are additive. Existing plugins and themes continue to use database
@@ -103,14 +107,14 @@ and the optional `ctx.cache.registerStore` are additive. Existing plugins are
 unaffected; feature-detect `registerStore` before calling it. See
 [Cache — Plugin cache stores](CACHE.md#plugin-cache-stores).
 
-### In development — comment spam
+### SDK 1.0.0 — comment spam
 
 `SpamCheckBackend`, `SpamCheckInput`, `SpamCheckResult`, and the
 permission-gated `comments.spamBackend` filter are additive. Existing plugins
 and themes continue to use the host's local heuristic scoring without
 implementing anything. See [Hooks: Comment spam backend filter](HOOKS.md#comment-spam-backend-filter).
 
-### In development — plugin pages, settings, and block images
+### SDK 1.0.0 — plugin pages, settings, and block images
 
 All additive; existing plugins are unaffected.
 
