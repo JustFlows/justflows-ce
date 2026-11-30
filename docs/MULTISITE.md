@@ -74,6 +74,8 @@ While the installation has exactly one site, `localhost` still opens that site s
 
 Signup uses `slug.<base domain>`. Turn it on under Admin → Platform and set the base domain. Visitors do not enter a database connection. The same screen chooses the current database or one separate database for every new signup. The installation keeps the platform site and the routing; the password stays on the platform. The link after signup keeps the scheme and port of the signup page, so a local site opens at `http://my-site.localhost:3000`.
 
+With **Send a verification email before creating the site** on, a signup creates nothing yet. `POST /api/signup` answers `202` with `{ "ok": true, "pending": true }` and mails the owner a link to `/api/signup/verify` on the installation. That page shows what will be created; its button creates the workspace and links to the new site's sign-in. Until then the site address is held for that signup. A signup not confirmed within the link's lifetime (1 to 168 hours, default 24) is deleted by the hourly `tenancy.purge-pending-signups` job, and its address is free again. The email is the "Confirm your signup" template, which the root site can edit like the others.
+
 ## Custom domains
 
 A website can connect a domain it owns under **Settings → Domains**. A platform operator sets this up under **Platform → Custom domains**. It is off until turned on there.
