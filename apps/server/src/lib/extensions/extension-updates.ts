@@ -32,6 +32,7 @@ import { getJustflowsVersion } from "../runtime/version.js";
 import { auditLog } from "../security/audit-log.js";
 import { getSiteId, getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
 import { registerCoreJob, unregisterCoreJob } from "../jobs/core-jobs.js";
+import { MAX_CATALOG_BYTES, readBoundedJson } from "../http/read-bounded.js";
 
 export const EXTENSION_AUTO_UPDATE_SETTING = "extensions.auto_update";
 
@@ -146,7 +147,7 @@ export async function fetchCompatibleCatalog(): Promise<
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Marketplace API returned ${res.status}`);
-  const body = (await res.json()) as { items?: unknown };
+  const body = await readBoundedJson<{ items?: unknown }>(res, MAX_CATALOG_BYTES);
   const items = Array.isArray(body.items)
     ? (body.items as (CatalogItem & Record<string, unknown>)[])
     : [];
