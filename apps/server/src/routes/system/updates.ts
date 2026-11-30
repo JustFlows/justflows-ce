@@ -14,9 +14,16 @@ import {
 import {
   AUTO_UPDATE_MAX_SCOPE,
   isAutoUpdateKillSwitchOn,
+  isCoreAutoUpdateAvailable,
   isCoreAutoUpdateEnabled,
   setCoreAutoUpdateEnabled,
 } from "../../lib/updates/core-auto-update.js";
+import {
+  CORE_UPDATES_IMAGE_CODE,
+  CORE_UPDATES_IMAGE_MESSAGE,
+  CoreUpdatesManagedByImageError,
+  coreUpdateMode,
+} from "../../lib/updates/core-update-mode.js";
 import multer from "multer";
 import { multipartLimits } from "../../lib/security/upload-admission.js";
 import { sendServerError } from "../../lib/http/send-error.js";
@@ -79,9 +86,11 @@ router.get("/", requireRole("administrator"), async (_req, res) => {
       : [],
     autoUpdate: {
       enabled: autoUpdateEnabled,
-      available: !isAutoUpdateKillSwitchOn(),
+      available: isCoreAutoUpdateAvailable(),
       maxScope: AUTO_UPDATE_MAX_SCOPE,
     },
+    /** `image`: the core is updated by replacing the container image; the UI hides in-place updates. */
+    coreUpdates: { mode: coreUpdateMode() },
   });
 });
 
@@ -104,7 +113,18 @@ router.get("/status", requireRole("administrator"), (_req, res) => {
   res.json(readUpdateStatus());
 });
 
+/** Refuse an in-place core update on an image-managed installation, before any audit or upload work. */
+function refuseWhenImageManaged(res: Response): boolean {
+  if (coreUpdateMode() !== "image") return false;
+  res.status(409).json({ error: CORE_UPDATES_IMAGE_MESSAGE, code: CORE_UPDATES_IMAGE_CODE });
+  return true;
+}
+
 function handleStartError(res: Response, err: unknown): void {
+  if (err instanceof CoreUpdatesManagedByImageError) {
+    res.status(409).json({ error: err.message, code: err.code });
+    return;
+  }
   if (err instanceof UpdateInProgressError) {
     res.status(409).json({ error: "A core update is already running", status: readUpdateStatus() });
     return;
@@ -137,6 +157,7 @@ function readReleaseSignature(req: Request): string | undefined {
 }
 
 router.post("/upload", requireRole("administrator"), uploadFields, async (req, res) => {
+  if (refuseWhenImageManaged(res)) return;
   const file = uploadedFile(req, "file");
   if (!file) {
     res.status(400).json({ error: "No file provided" });
@@ -185,6 +206,7 @@ router.post("/upload", requireRole("administrator"), uploadFields, async (req, r
  * verified pipeline as a normal remote update.
  */
 router.post("/remote", requireRole("administrator"), async (req, res) => {
+  if (refuseWhenImageManaged(res)) return;
   const force = req.body?.force === true;
 
   let update: Awaited<ReturnType<typeof getAvailableCoreUpdate>>;
@@ -244,9 +266,10 @@ router.get("/settings", requireRole("administrator"), async (_req, res) => {
     res.json({
       autoUpdate: {
         enabled: await isCoreAutoUpdateEnabled(),
-        available: !isAutoUpdateKillSwitchOn(),
+        available: isCoreAutoUpdateAvailable(),
         maxScope: AUTO_UPDATE_MAX_SCOPE,
       },
+      coreUpdates: { mode: coreUpdateMode() },
     });
   } catch (err) {
     sendServerError(res, "updates", err);
@@ -257,6 +280,10 @@ router.put("/settings", requireRole("administrator"), async (req, res) => {
   const enabled = req.body?.autoUpdate?.enabled ?? req.body?.enabled;
   if (typeof enabled !== "boolean") {
     res.status(400).json({ error: "enabled must be a boolean" });
+    return;
+  }
+  if (enabled && coreUpdateMode() === "image") {
+    res.status(409).json({ error: CORE_UPDATES_IMAGE_MESSAGE, code: CORE_UPDATES_IMAGE_CODE });
     return;
   }
   if (enabled && isAutoUpdateKillSwitchOn()) {
@@ -274,9 +301,10 @@ router.put("/settings", requireRole("administrator"), async (req, res) => {
     res.json({
       autoUpdate: {
         enabled,
-        available: !isAutoUpdateKillSwitchOn(),
+        available: isCoreAutoUpdateAvailable(),
         maxScope: AUTO_UPDATE_MAX_SCOPE,
       },
+      coreUpdates: { mode: coreUpdateMode() },
     });
   } catch (err) {
     sendServerError(res, "updates", err);

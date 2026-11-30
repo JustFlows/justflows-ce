@@ -19,12 +19,9 @@ import { hostnameFromUrl, isValidHostname, normalizeHostname, siteDomainKind, sl
 import { platformBaseDomain } from "./saas-settings.js";
 import type { CopiedAdministrator } from "./site-users.js";
 import { ensureWorkspaceOwnerAccount, rootAccountExists, WorkspaceOwnerTakenError } from "./workspace-owner.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 type Sql = Pick<DbClient, "run" | "query">;
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
 
 async function workspaceGate(name: string, payload: object): Promise<string | null> {
   const { getRuntimeHooks } = await import("../plugins/plugin-runtime.js");
@@ -67,7 +64,8 @@ export interface CreateWorkspaceInput {
   siteName: string;
   hostname: string;
   siteUrl?: string;
-  admin: WorkspaceAdmin;
+  /** A confirmed public signup passes the password hash it stored, never the password. */
+  admin: SiteAdministrator;
   database?: DatabaseTarget;
   actorId: string | null;
   platformOperator?: boolean;
@@ -241,7 +239,7 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<Prov
       email: input.admin.email,
       username: input.admin.username,
       displayName: input.admin.displayName,
-      passwordHash: await hashPassword(input.admin.password),
+      passwordHash: "passwordHash" in input.admin ? input.admin.passwordHash : await hashPassword(input.admin.password),
     }, stamp, { requireNew: input.requireNewOwner });
     await db.run("UPDATE tenants SET owner_user_id = ? WHERE id = ?", [rootOwner.userId, tenantId]);
     if (rootOwner.created) {

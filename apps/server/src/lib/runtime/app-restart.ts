@@ -75,7 +75,19 @@ export type RestartProbe = {
   passenger: boolean;
   /** This process is the detached core-update worker, not the server. */
   worker: boolean;
+  /**
+   * The server's own start command, handed to the update worker in
+   * `JF_SERVER_RELAUNCH` (see {@link serverRelaunchEnv}). Without it the worker
+   * reads its parent's command line from `/proc`, which only Linux has.
+   */
+  relaunch?: ServerRelaunch | null;
 };
+
+/** How to start the server again: its pid, Node binary and arguments. */
+export type ServerRelaunch = { pid: number; file: string; args: string[] };
+
+/** Environment variable the server uses to hand its start command to the update worker. */
+export const SERVER_RELAUNCH_ENV = "JF_SERVER_RELAUNCH";
 
 type LaunchRequest =
   | { action: "systemctl"; scope: "system" | "user"; unit: string; servicePid: number }
@@ -244,8 +256,18 @@ async function main() {
     if (!file || !Number.isInteger(pid) || pid <= 1) return;
     await sleep(1200);
     try { process.kill(pid, "SIGTERM"); } catch { /* already gone */ }
-    await sleep(1500);
-    const child = spawn(file, rest.slice(3), { cwd, detached: true, stdio: "ignore", env: process.env, windowsHide: true });
+    // Start the new server only once the old one has exited and released its
+    // port. Give it time to finish open requests, then stop it outright.
+    const alive = () => { try { process.kill(pid, 0); return true; } catch (err) { return Boolean(err && err.code === "EPERM"); } };
+    for (let waited = 0; alive() && waited < 30000; waited += 250) {
+      if (waited === 25000) { try { process.kill(pid, "SIGKILL"); } catch { /* already gone */ } }
+      await sleep(250);
+    }
+    if (alive()) return;
+    await sleep(300);
+    const env = { ...process.env };
+    delete env.JF_SERVER_RELAUNCH;
+    const child = spawn(file, rest.slice(3), { cwd, detached: true, stdio: "ignore", env, windowsHide: true });
     child.unref();
   }
 }
@@ -420,7 +442,39 @@ export async function loadRestartProbe(): Promise<RestartProbe> {
     containerEnvFile: await exists("/run/.containerenv"),
     passenger: passengerFromProcess(),
     worker: isUpdateWorker(process.argv),
+    relaunch: parseServerRelaunch(process.env[SERVER_RELAUNCH_ENV]),
   };
+}
+
+/**
+ * The value of `JF_SERVER_RELAUNCH` for an update worker this server starts:
+ * the server's pid and the command that starts it again, with the Node flags
+ * a relaunch keeps.
+ */
+export function serverRelaunchEnv(
+  proc: { pid: number; execPath: string; execArgv: readonly string[]; argv: readonly string[] } = process,
+): string {
+  const relaunch: ServerRelaunch = {
+    pid: proc.pid,
+    file: proc.execPath,
+    args: [...relaunchExecArgv(proc.execArgv), ...proc.argv.slice(1)],
+  };
+  return JSON.stringify(relaunch);
+}
+
+/** Reads `JF_SERVER_RELAUNCH`; anything malformed or unsafe is ignored. */
+export function parseServerRelaunch(raw: string | undefined): ServerRelaunch | null {
+  if (!raw || raw.length > 16_384) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<ServerRelaunch>;
+    if (typeof value.pid !== "number" || !isPid(value.pid) || value.pid <= 1) return null;
+    if (typeof value.file !== "string" || !Array.isArray(value.args)) return null;
+    if (!value.args.every((arg): arg is string => typeof arg === "string")) return null;
+    if (!isSafeCommand(value.file, value.args)) return null;
+    return { pid: value.pid, file: value.file, args: [...value.args] };
+  } catch {
+    return null;
+  }
 }
 
 export function launchArgs(launch: LaunchRequest): string[] | null {
@@ -672,6 +726,11 @@ function serverCommand(probe: RestartProbe): { file: string; args: string[] } | 
     const args = [...relaunchExecArgv(probe.execArgv ?? []), ...probe.argv.slice(1)];
     if (!isSafeCommand(probe.execPath, args)) return null;
     return { file: probe.execPath, args: [...args] };
+  }
+  /** The server told the worker how it was started: use that, on every platform. */
+  const relaunch = probe.relaunch;
+  if (relaunch && relaunch.pid === probe.ppid && isSafeCommand(relaunch.file, relaunch.args)) {
+    return { file: relaunch.file, args: [...relaunch.args] };
   }
   if (!probe.parentCmdline) return null;
   const parts = probe.parentCmdline.split("\0").filter((part) => part.length > 0);

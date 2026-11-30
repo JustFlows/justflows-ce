@@ -5,7 +5,7 @@ vi.mock("../../../src/lib/account/pages.js", () => ({ accountPageExclusions: asy
 ] }));
 vi.mock("../../../src/lib/themes/themes-db.js", () => ({ getSiteId: async () => "site-a" }));
 vi.mock("../../../src/lib/navigation/permalinks-db.js", () => ({ getPermalinkState: async () => ({ settings: { structure: "/%postname%/" } }), createContentPermalinkResolver: async () => async () => "/about" }));
-vi.mock("../../../src/lib/content/content-public.js", () => ({ listPublishedContent: async () => [] }));
+vi.mock("../../../src/lib/content/content-public.js", () => ({ listPublishedContentRefs: async () => [] }));
 vi.mock("../../../src/lib/content/home-page.js", () => ({ getHomeContent: async () => null }));
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({ getDefaultLocale: async () => "en", getActiveLocaleCodes: async () => ["en"] }));
 vi.mock("../../../src/lib/pwa/pwa-settings.js", () => ({ getPwaSettings: async () => ({ enabled: false }) }));
@@ -16,5 +16,15 @@ describe("type-based account export exclusions", () => {
     const result = await discoverRoutes(async () => ({ ok: true, body: '<urlset><url><loc>/members</loc></url><url><loc>/about</loc></url></urlset>' }));
     expect(result.paths).toContain("/about"); expect(result.paths).not.toContain("/members");
     expect(result.paths).not.toContain("/members/page/2");
+  });
+  /** Above 50,000 URLs /sitemap.xml is an index; the pages are in its numbered files. */
+  it("follows a sitemap index into its numbered files", async () => {
+    const files: Record<string, string> = {
+      "/sitemap.xml": "<sitemapindex><sitemap><loc>https://example.test/sitemap-1.xml</loc></sitemap><sitemap><loc>https://example.test/sitemap-2.xml</loc></sitemap></sitemapindex>",
+      "/sitemap-1.xml": "<urlset><url><loc>https://example.test/first</loc></url></urlset>",
+      "/sitemap-2.xml": "<urlset><url><loc>https://example.test/second</loc></url></urlset>",
+    };
+    const result = await discoverRoutes(async (path) => (files[path] ? { ok: true, body: files[path]! } : { ok: false, body: "" }));
+    expect(result.paths).toEqual(expect.arrayContaining(["/sitemap.xml", "/sitemap-1.xml", "/sitemap-2.xml", "/first", "/second"]));
   });
 });

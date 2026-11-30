@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from "vitest";
-import { installedEnvContents, type InstallConfig } from "../../../src/lib/installation/install-state.js";
+import { installedEnvContents, operatorAppSecret, type InstallConfig } from "../../../src/lib/installation/install-state.js";
 
 const config: InstallConfig = {
   dbDriver: "mysql",
@@ -29,5 +29,24 @@ describe("installedEnvContents", () => {
     expect(env).not.toMatch(/^CACHE_ENABLED=1$/m);
     expect(env).not.toMatch(/^JF_BROWSER_CACHE_ENABLED=1$/m);
     expect(env).not.toMatch(/^JF_GZIP_ENABLED=1$/m);
+  });
+});
+
+describe("operatorAppSecret", () => {
+  it("keeps a secret the environment already sets", () => {
+    const secret = "k".repeat(40);
+    expect(operatorAppSecret({ APP_SECRET: secret })).toBe(secret);
+    expect(operatorAppSecret({ APP_SECRET: `  ${secret}  ` })).toBe(secret);
+  });
+
+  it("generates instead when the secret is missing or too short", () => {
+    expect(operatorAppSecret({})).toBeNull();
+    expect(operatorAppSecret({ APP_SECRET: "" })).toBeNull();
+    expect(operatorAppSecret({ APP_SECRET: "short-secret" })).toBeNull();
+  });
+
+  it("never reuses the example placeholders", () => {
+    expect(operatorAppSecret({ APP_SECRET: "change-me-to-a-long-random-string-at-least-32-characters" })).toBeNull();
+    expect(operatorAppSecret({ APP_SECRET: "replace-this-with-a-long-random-string" })).toBeNull();
   });
 });

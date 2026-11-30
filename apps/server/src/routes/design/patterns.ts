@@ -19,6 +19,7 @@ import {
 import { param } from "../../lib/http/params.js";
 import { sendInputOrServerError } from "../../lib/http/send-error.js";
 import { getPluginLoader } from "../../lib/plugins/plugin-runtime.js";
+import { readBoundedJson } from "../../lib/http/read-bounded.js";
 
 const router = Router();
 const DIRECTORY_URL = "https://api.justflows.com/v1/patterns";
@@ -82,11 +83,8 @@ async function directoryPatterns(locale?: string): Promise<BlockPattern[]> {
     if (locale) url.searchParams.set("locale", locale);
     const response = await fetch(url, { signal: AbortSignal.timeout(8_000) });
     if (!response.ok) return [];
-    const declared = Number(response.headers.get("content-length") ?? "0");
-    if (declared > MAX_DIRECTORY_BYTES) return [];
-    const text = await response.text();
-    if (Buffer.byteLength(text) > MAX_DIRECTORY_BYTES) return [];
-    const raw = JSON.parse(text) as unknown;
+    /** Too large reads as no directory, like any other failure here. */
+    const raw = await readBoundedJson(response, MAX_DIRECTORY_BYTES);
     const candidates = Array.isArray(raw) ? raw : (raw as { patterns?: unknown })?.patterns;
     if (!Array.isArray(candidates)) return [];
     return candidates.flatMap((candidate) => {

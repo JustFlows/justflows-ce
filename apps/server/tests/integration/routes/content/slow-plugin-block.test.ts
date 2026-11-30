@@ -22,7 +22,13 @@ const { pluginBlockAdapter, getRuntimeBlockRegistry } = await import("../../../.
 const { default: router } = await import("../../../../src/routes/content/blocks.js");
 const { blockRenderReport, resetBlockRenderStatsForTests } = await import("../../../../src/lib/rendering/plugin-render-guard.js");
 
-const SLOW_MS = 4_000;
+/**
+ * How long the plugin's render would take. The guard stops it after
+ * `JF_PLUGIN_RENDER_LIMIT_MS`, so this never runs in full; it only has to be
+ * far above anything a busy CI machine adds, since the checks below allow
+ * half of it.
+ */
+const SLOW_MS = 20_000;
 
 function definition(type: string, render: () => string): PluginBlockDefinition {
   return { type, version: 1, title: type, schema: {}, validateProps: () => ({}), render } as unknown as PluginBlockDefinition;

@@ -2,10 +2,7 @@
 
 import type { PwaSettings } from "./pwa-settings.js";
 import { publicScriptUrl } from "../rendering/page-scripts.js";
-
-function escAttr(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-}
+import { escapeHtml as escAttr } from "@justflows/sdk";
 
 /**
  * `<link rel="manifest">` / theme-color tag for the public document head.

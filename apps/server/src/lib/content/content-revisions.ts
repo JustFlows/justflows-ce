@@ -24,6 +24,7 @@ import {
 } from "./content-api.js";
 import { getSiteSetting } from "../settings/site-settings.js";
 import { agentOriginColumns } from "../ai/agent-origin.js";
+import { sqlTimestamp as nowSql } from "../database/sql-time.js";
 
 export const REVISION_MAX_HISTORY_SETTING = "revisions.max_history";
 
@@ -38,10 +39,6 @@ function kindCol(): string {
 
 function sourceCol(): string {
   return revisionColumn("source");
-}
-
-function nowSql(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 export interface StoredRevision {

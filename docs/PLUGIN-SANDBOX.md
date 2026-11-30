@@ -55,6 +55,12 @@ The host also limits each process:
 | `activate`, `deactivate`, `provision`, `deleteData` | 30 s |
 | Calls running at once | 16 (more are refused, not queued) |
 | Idle process | stopped after 10 minutes |
+| Processes running at once, all plugins and sites | 20 (`JF_SANDBOX_MAX_PROCESSES`, 1–1000) |
+
+When the process limit is reached, starting another process first stops the
+least recently used one that has had no call for a few seconds, as if it had
+gone idle; it starts again on its next call. If every process is busy, the new
+one starts anyway, so the limit never fails a request.
 
 A handler that runs past its limit stops the whole process, because it may be
 stuck in a loop. The next call starts a fresh process. A crash or out-of-memory

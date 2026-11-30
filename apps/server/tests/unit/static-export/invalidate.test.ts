@@ -30,6 +30,7 @@ const manifest: StaticExportManifest = {
     route("/blog", { dynamicList: true }),
     route("/contact", { content: ["c-contact"], translationGroups: ["g-contact"] }),
     route("/sitemap.xml"),
+    route("/sitemap-2.xml"),
   ],
 };
 
@@ -47,7 +48,7 @@ describe("computeAffected", () => {
   it("targets the pages that embed a changed content id, plus lists and home", () => {
     const sel = computeAffected("content", manifest, { contentIds: ["c-about"] });
     expect(sel.all).toBe(false);
-    expect(new Set(sel.paths)).toEqual(new Set(["/", "/about", "/blog", "/sitemap.xml"]));
+    expect(new Set(sel.paths)).toEqual(new Set(["/", "/about", "/blog", "/sitemap.xml", "/sitemap-2.xml"]));
   });
 
   it("follows the translation group", () => {

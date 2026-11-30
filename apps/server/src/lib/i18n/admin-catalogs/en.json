@@ -3108,7 +3108,12 @@
     "betaDisabledHint": "Beta installs are turned off for this site.",
     "betaSettingsLink": "Change in Settings",
     "betaDisabledButton": "Beta — not enabled",
-    "betaInstallConfirm": "{name} is a beta. It may be unstable, lose data, or change before its stable release. Install it anyway?"
+    "betaInstallConfirm": "{name} is a beta. It may be unstable, lose data, or change before its stable release. Install it anyway?",
+    "official": "Official",
+    "thirdParty": "Third-party",
+    "thirdPartyHint": "Published by an outside publisher, not by Justflows. Plugins run with access to your server, so install only publishers you trust.",
+    "closedSource": "Closed source",
+    "closedSourceHint": "The source code is not public. Justflows reviewers have the code, and only signed Marketplace releases can be installed."
   },
   "extensionUpdates": {
     "checking": "Checking for updates…",
@@ -3743,6 +3748,7 @@
           "otherSite": "Core updates are checked on the platform site.",
           "remediationCurrent": "No core update is waiting.",
           "remediationAvailable": "Install the release from Updates. This page does not install it.",
+          "remediationAvailableImage": "Rebuild the Docker image with this release and recreate the container. This site runs from an image, so it is not updated from Updates.",
           "remediationUnknown": "Open Updates and check for a release.",
           "remediationOtherSite": "A platform administrator checks core updates on the main site."
         },
@@ -5118,7 +5124,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Export mode",
+      "modeFull": "Full: build every page ahead of time",
+      "modeOnDemand": "On demand: build each page on its first visit",
+      "modeHint": "On demand, the app serves each page from its file while it is fresh. Changes mark files stale instead of rebuilding them, and the next visitor gets the old file while a fresh copy renders in the background. Send visitors to the app, not straight to the export folder.",
+      "ttlLabel": "Refresh after (seconds)",
+      "renderCapLabel": "Background renders per process",
+      "siteRenderCapLabel": "Background renders per site",
+      "capsHint": "Above these limits the stored file is served and the refresh waits, so a crawler cannot slow the site down.",
+      "onDemandBadge": "On demand: {pages} pages built · {stale} stale",
+      "autoRebuildOnDemand": "Automatic rebuilds are off in on-demand mode: pages refresh when they are visited",
+      "refreshPages": "Refresh all pages",
+      "refreshPagesHint": "marks every page of this website as stale. Nothing renders now: each page is rebuilt on its next visit, and the CDN is purged.",
+      "refreshPagesDone": "All pages are marked stale. They refresh on their next visit.",
+      "refreshPagesFailed": "Could not refresh the pages."
     },
     "status": {
       "disabled": "Disabled",
@@ -5223,6 +5243,13 @@
       "restarting": "Restarting",
       "done": "Done",
       "failed": "Failed"
+    },
+    "image": {
+      "title": "Updates come with the Docker image",
+      "body": "This site runs from a Docker image. Files changed inside the container are lost when it is recreated, so the core is not updated from this page.",
+      "howTo": "To update, get the new release, rebuild the image and recreate the container. With the included Compose file:",
+      "dataKept": "Content, uploads, settings and installed plugins and themes are on volumes and stay.",
+      "rowHint": "Update by rebuilding the Docker image"
     }
   },
   "users": {
@@ -5422,7 +5449,7 @@
         "one": "{count} permission",
         "other": "{count} permissions"
       },
-      "userTools": "Users & roles tools",
+      "userTools": "Can change users & roles",
       "revoke": "Revoke",
       "revokeConfirm": "Revoke access for {name}? It stops working immediately."
     },
@@ -5477,7 +5504,7 @@
         "admin": "Everything you can do yourself.",
         "read": "Read content, media and settings without changing anything."
       },
-      "userTools": "Also allow the users & roles tools",
+      "userTools": "Also allow adding, changing and removing users and roles",
       "createKey": "Create a key for {client}",
       "enableFirst": "Turn on MCP and the management API first.",
       "noCapabilities": "You have none of the permissions this preset needs.",
@@ -5653,6 +5680,10 @@
     "signupAllowListPlaceholder": "person@example.com\nexample.org",
     "signupBlockListPlaceholder": "spammer@example.com\nunwanted.example",
     "signupEmailPolicyHint": "Enter one email address or domain per line (or separate with commas), up to 1,000 per list. Matching ignores case. Domains include subdomains. Explicit blocks always win; allowed entries bypass disposable-email blocking. With allow listed only enabled, all other addresses are rejected. These rules apply to new public workspace signups.",
+    "signupVerifyTitle": "Email verification",
+    "signupVerifyEmail": "Send a verification email before creating the site",
+    "signupVerifyHours": "Link valid for (hours)",
+    "signupVerifyHint": "New owners get a link by email. Their site is created only after they confirm it. A signup that is not confirmed within this time is deleted and its site address is free again.",
     "signupEnabled": "Let visitors create their own workspace",
     "signupHint": "Visitors use the signup page, not this screen. Enter a hostname such as example.com or localhost. A site named my-site is then reached at my-site.example.com. Choose a separate database to keep those workspaces off this installation's database.",
     "signupDatabaseHint": "Every new signup creates a workspace in this database. This installation, including the platform site, stays on its own database. The password is stored here and is not shown again.",
@@ -5703,6 +5734,15 @@
     "siteUsers": "Users",
     "siteUsersIntro": "Manage the accounts on this website, wherever they are stored. Sites with isolated users or a separate database included.",
     "manageUsers": "Manage users",
+    "caches": "Caches",
+    "cachesIntro": "Drop this website's static export, server cache, and pages cached at the CDN. Use it after a deploy or when visitors see an old version. Pages render live until the next export.",
+    "flushCaches": "Flush caches",
+    "flushingCaches": "Flushing…",
+    "flushCachesConfirm": "Flush this website's caches? Its static export is removed, so pages render live until the next export.",
+    "flushCachesDoneExport": "Caches flushed. The static export was removed.",
+    "flushCachesDone": "Caches flushed. There was no static export to remove.",
+    "flushCachesPartial": "Caches flushed, but part of the static export was not removed: {reasons}",
+    "flushCachesFailed": "The caches could not be flushed.",
     "siteUsersSaveFailed": "Could not save this user.",
     "siteUserPasswordReset": "Password changed. The user was signed out everywhere.",
     "siteUserCreated": "User added.",

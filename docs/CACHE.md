@@ -25,6 +25,7 @@ Or add these to `.env` manually (see also `.env.example`):
 | `CACHE_DRIVER`      | `filesystem`                                | `memory`, `filesystem`, or a plugin store (`plugin:<pluginId>.<storeId>`). Anything else falls back to `filesystem`. |
 | `CACHE_TTL_SECONDS` | `300`                                       | Default TTL for cached entries (seconds).                       |
 | `CACHE_DIR`         | `./.cache` under JF_ROOT                    | Directory for the filesystem driver.                            |
+| `CACHE_MEMORY_MAX_MB` | `128`                                     | Most memory the `memory` driver uses (8–4096). The least recently used entries go first. |
 
 When caching is **disabled**, every read goes straight to the source — same
 behaviour as a cold cache, but without storing anything. Useful while debugging
@@ -264,6 +265,9 @@ Choose TTL based on how stale the data can be:
 - Fastest.
 - Lost on process restart.
 - Good for **local development** or when you prefer simplicity over persistence.
+- Bounded: at most 10,000 entries and `CACHE_MEMORY_MAX_MB` (default 128 MB,
+  estimated from each value's size). Past either limit the least recently used
+  entries are dropped, and expired entries are swept while writing.
 
 ### Filesystem (default)
 
@@ -271,6 +275,12 @@ Choose TTL based on how stale the data can be:
 - **Recommended for single-node production** — survives restarts without Redis.
 - Not shared across multiple Node processes or machines — use only when you run
   a single instance.
+- Keys read or written in the last 2 seconds are answered from memory (up to
+  2,000 keys and 32 MB), so hot keys such as the security headers do not cost a
+  file read on every request. Values are parsed fresh on every read, exactly as
+  from disk, and a delete or invalidation in the same process clears them at once.
+- Expired files are deleted when their key is read, and by an hourly job
+  (`cache.purge-expired`) for keys nobody reads again.
 
 ### Plugin cache stores
 

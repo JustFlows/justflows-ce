@@ -13,6 +13,7 @@ import { runWithTenant } from "./context.js";
 import { getStaticExportConfig } from "../static-export/config.js";
 import { resolvePathUnderBase } from "../security/safe-path.js";
 import { hostnameFromUrl } from "./host.js";
+import { sqlTimestamp as stamp } from "../database/sql-time.js";
 
 export interface PurgeResult {
   ok: true;
@@ -53,10 +54,6 @@ function driver(): "postgres" | "mysql" | "mariadb" {
   const value = process.env.DB_DRIVER;
   if (value === "postgres" || value === "mysql" || value === "mariadb") return value;
   throw new Error("DB_DRIVER not set");
-}
-
-function stamp(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function installationDatabase(host: string, database: string): boolean {

@@ -4,13 +4,14 @@ import { accountPageExclusions } from "../account/pages.js";
 
 import { createContentPermalinkResolver, getPermalinkState } from "../navigation/permalinks-db.js";
 import { getSiteId } from "../themes/themes-db.js";
-import { listPublishedContent } from "../content/content-public.js";
+import { listPublishedContentRefs } from "../content/content-public.js";
 import { getHomeContent } from "../content/home-page.js";
 import { getDefaultLocale, getActiveLocaleCodes } from "../i18n/languages-db.js";
 import { localePath } from "../i18n/locales.js";
 import { getRuntimeHooks } from "../plugins/plugin-runtime.js";
 import { getPwaSettings } from "../pwa/pwa-settings.js";
 import { normalizeUrlPath } from "./paths.js";
+import { SITEMAP_FILE_ROUTE } from "../rendering/sitemap-route.js";
 
 /** A synthetic path that never resolves, used to capture the themed 404 page. */
 export const NOT_FOUND_PROBE = "/__justflows_static_export_404__";
@@ -59,7 +60,15 @@ export async function discoverRoutes(
 
   try {
     const sitemap = await fetchText("/sitemap.xml");
-    if (sitemap.ok) for (const loc of extractSitemapLocs(sitemap.body)) paths.add(loc);
+    if (sitemap.ok) {
+      for (const loc of extractSitemapLocs(sitemap.body)) {
+        paths.add(loc);
+        /** Above 50,000 URLs /sitemap.xml is an index; its files hold the pages. */
+        if (!SITEMAP_FILE_ROUTE.test(loc)) continue;
+        const file = await fetchText(loc);
+        if (file.ok) for (const page of extractSitemapLocs(file.body)) paths.add(page);
+      }
+    }
   } catch {
     // fall back to the database pass below
   }
@@ -79,7 +88,7 @@ export async function discoverRoutes(
     const defaultLocale = await getDefaultLocale(siteId);
     const [activeLocales, published, home] = await Promise.all([
       getActiveLocaleCodes(siteId),
-      listPublishedContent(siteId),
+      listPublishedContentRefs(siteId),
       getHomeContent(siteId, defaultLocale, false).catch(() => null),
     ]);
 

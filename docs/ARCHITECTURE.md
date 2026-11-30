@@ -47,14 +47,15 @@ Public pages are rendered completely on the server by
 `apps/server/src/routes/public/public-site.ts` and the EJS views under
 `apps/server/src/views`. The first HTML response contains the published blocks,
 navigation, the page title, the canonical URL, and language alternates, plus
-whatever an SEO plugin adds through `html.title`, `html.canonical`, and
-`html.head` (meta description, Open Graph tags, structured data). Search
+whatever an SEO plugin adds through `html.title`, `html.canonical`,
+`html.alternates`, and `html.head` (meta description, Open Graph tags, structured data). Search
 crawlers do not need to execute React or wait for an API request to discover
 page content.
 
 The public renderer also owns localized URLs, redirects to canonical paths,
 `robots.txt`, a basic `sitemap.xml` (plugins add paths through
-`seo.sitemapPaths`), theme CSS, page caching, and preview authorization. Do not
+`seo.sitemapPaths`; above 50,000 URLs it becomes a sitemap index of
+`/sitemap-<n>.xml` files), theme CSS, page caching, and preview authorization. Do not
 move public content or SEO metadata into the admin React bundle.
 
 ### Syndication feeds

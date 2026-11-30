@@ -26,7 +26,7 @@ import { rateLimit } from "express-rate-limit";
 import { adminClientDir, adminClientIndex } from "./lib/admin/admin-ssr.js";
 import { requestContext } from "./middleware/request-context.js";
 import { rejectForeignSiteId, tenantContext, uploadsSiteGuard } from "./middleware/tenant-context.js";
-import { getPluginLoader } from "./lib/plugins/plugin-runtime.js";
+import { getPluginLoader, getRuntimeHooks } from "./lib/plugins/plugin-runtime.js";
 import { trustedProxyValue } from "./lib/security/trusted-proxy.js";
 import { mcpHub } from "./routes/ai/hub.js";
 
@@ -110,18 +110,17 @@ export function createApp(): express.Application {
   app.use((req, res, next) => {
     const started = Date.now();
     res.on("finish", () => {
-      void import("./lib/plugins/plugin-runtime.js")
-        .then(({ getRuntimeHooks }) =>
-          getRuntimeHooks().dispatchAction(
-            "request.after",
-            {
-              method: req.method,
-              path: req.path,
-              statusCode: res.statusCode,
-              durationMs: Date.now() - started,
-            },
-            { source: "http" },
-          ),
+      /** The runtime module is already loaded; dispatch returns at once when no plugin listens. */
+      void getRuntimeHooks()
+        .dispatchAction(
+          "request.after",
+          {
+            method: req.method,
+            path: req.path,
+            statusCode: res.statusCode,
+            durationMs: Date.now() - started,
+          },
+          { source: "http" },
         )
         .catch(() => undefined);
     });

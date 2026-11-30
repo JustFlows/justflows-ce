@@ -34,10 +34,9 @@ User-visible work must cite the matching [Public Roadmap](https://github.com/org
 - `apps/server/src`: Express app, routes, middleware, services, EJS, installation, and runtime integration.
 - `apps/server/admin-ui`: React/Vite administration SPA.
 - `packages/core`: lifecycle, hooks, configuration, logging, and health.
-- `packages/database`: adapters, schema, migration tooling, and queries.
 - `packages/sdk`: public plugin/theme types and APIs.
 - `packages/plugin-api`: extension loading, manifests, activation, and runtime boundaries.
-- `packages/{auth,content,blocks,media,installer,updater,cache,jobs}`: domain packages.
+- `packages/{content,blocks,media,installer,updater,cache,jobs}`: domain packages. The database client, migrations, and authentication live in `apps/server/src/lib/{database,auth}`.
 - `plugins/`: developer workspace for plugins. Create `plugins/<name>/` and start there. `plugins/hello-world` is the example to copy.
 - `themes/default` and `css-providers`: presentation integrations.
 - `migrations`: the consolidated schema baseline and later tracked SQL migrations for all database dialects.

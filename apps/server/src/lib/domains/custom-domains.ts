@@ -36,6 +36,7 @@ import {
   type DnsRecord,
   type DomainProvider,
 } from "./providers/index.js";
+import { sqlTimestamp as stamp } from "../database/sql-time.js";
 
 export type DomainStatus = "pending" | "active" | "failed";
 export type TlsStatus = "none" | "pending" | "issued" | "external";
@@ -114,13 +115,6 @@ function fail<T>(status: number, error: string, code?: string): DomainResult<T> 
 
 function fromBlock<T>(block: QuotaBlock): DomainResult<T> {
   return { ok: false, status: block.status, error: block.error, code: block.code };
-}
-
-function stamp(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
 }
 
 function asBool(value: unknown): boolean {

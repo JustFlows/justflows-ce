@@ -18,6 +18,7 @@ import {
 import { getDb, type DbClient } from "../database/db.js";
 import { runAllMigrations } from "../database/run-migrations.js";
 import { getSiteId } from "../settings/site-settings.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface ContentTypeDefinition {
   id: string;
@@ -46,10 +47,6 @@ interface ContentTypeRow {
   cache_control?: string | null;
   created_at: string;
   updated_at: string;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toBool(v: boolean | number | string): boolean {

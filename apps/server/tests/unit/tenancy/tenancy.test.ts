@@ -249,6 +249,8 @@ describe("saas settings", () => {
       signupDatabase: null,
       signupEmailPolicy: { blockDisposable: false, allowListedOnly: false, allow: [], block: [] },
       purgeAfterDays: 30,
+      signupVerifyEmail: false,
+      signupVerifyHours: 24,
     });
     expect(readSaasSettings('{"signupEnabled":true,"baseDomain":"justflows.com"}')).toEqual({
       signupEnabled: true,
@@ -257,8 +259,21 @@ describe("saas settings", () => {
       signupDatabase: null,
       signupEmailPolicy: { blockDisposable: false, allowListedOnly: false, allow: [], block: [] },
       purgeAfterDays: 30,
+      signupVerifyEmail: false,
+      signupVerifyHours: 24,
     });
     expect(readSaasSettings(null)).toBeNull();
+  });
+
+  /** Email verification is off until an operator turns it on, and is kept when other signup settings are saved. */
+  it("stores the signup email verification choice and keeps it across saves", () => {
+    const on = buildSaasSettings(null, { signupEnabled: true, baseDomain: "justflows.com", signupVerifyEmail: true, signupVerifyHours: 48 });
+    expect(on.ok && readSaasSettings(on.stored)).toMatchObject({ signupVerifyEmail: true, signupVerifyHours: 48 });
+    const kept = buildSaasSettings(on.ok ? on.stored : null, { signupEnabled: true, baseDomain: "justflows.com" });
+    expect(kept.ok && readSaasSettings(kept.stored)).toMatchObject({ signupVerifyEmail: true, signupVerifyHours: 48 });
+    const purge = withPurgeAfterDays(kept.ok ? kept.stored : null, 10);
+    expect(readSaasSettings(purge)).toMatchObject({ signupVerifyEmail: true, signupVerifyHours: 48, purgeAfterDays: 10 });
+    expect(readSaasSettings({ signupVerifyEmail: true, signupVerifyHours: 999 })).toMatchObject({ signupVerifyHours: 24 });
   });
 
   it("keeps the signup database password out of the platform page and reuses it when left blank", () => {

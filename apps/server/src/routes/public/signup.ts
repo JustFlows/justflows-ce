@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-import { Router } from "express";
+import fs from "node:fs";
+import path from "node:path";
+import ejs from "ejs";
+import { Router, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { getControlDb } from "../../lib/database/db.js";
@@ -12,6 +15,8 @@ import { clientIp, consumeRateLimit, rateLimitRetryAfter } from "../../lib/secur
 import { signupEmailAllowed } from "../../lib/security/signup-email-policy.js";
 import { isInstallationRootRequest } from "../../lib/tenancy/access.js";
 import { processFindSites } from "../../lib/tenancy/find-sites.js";
+import { confirmPendingSignup, findPendingSignup, startPendingSignup } from "../../lib/tenancy/pending-signups.js";
+import { getJfRoot, viewsDir } from "../../lib/runtime/jf-root.js";
 
 const router = Router();
 
@@ -78,6 +83,37 @@ router.post("/", signupLimit, async (req, res) => {
     res.status(503).json({ error: "The operator has not configured the signup database." });
     return;
   }
+  /**
+   * With "Send a verification email" on, nothing is created yet: the signup
+   * waits for its link to be confirmed (see pending-signups.ts).
+   */
+  if (settings.signupVerifyEmail) {
+    const emailKey = `signup:email:${body.data.email}`;
+    if (!consumeRateLimit(emailKey, 3, 60 * 60 * 1000)) {
+      res.setHeader("Retry-After", String(rateLimitRetryAfter(emailKey)));
+      res.status(429).json({ error: "Too many signup attempts. Try again later." });
+      return;
+    }
+    const pending = await startPendingSignup(
+      {
+        email: body.data.email,
+        password: body.data.password,
+        displayName: body.data.displayName,
+        siteName: body.data.siteName,
+        slug,
+        hostname,
+        siteUrl: origin,
+        username,
+      },
+      { hours: settings.signupVerifyHours, verifyBaseUrl: verifyPageUrl(req.protocol ?? "http", req.host ?? req.get("host") ?? "") },
+    );
+    if (!pending.ok) {
+      res.status(pending.status).json({ error: pending.error, ...(pending.code ? { code: pending.code } : {}) });
+      return;
+    }
+    res.status(202).json({ ok: true, pending: true, hostname, email: body.data.email, expiresAt: pending.expiresAt });
+    return;
+  }
   const result = await createWorkspace({
     name: body.data.siteName,
     slug,
@@ -106,6 +142,108 @@ router.post("/", signupLimit, async (req, res) => {
     hostname: result.hostname,
     url: origin,
     adminUrl: `${origin}/admin`,
+  });
+});
+
+/**
+ * The confirmation page on this installation. The host comes from the
+ * request the signup arrived on, which Express reads from forwarded headers
+ * only behind a trusted proxy.
+ */
+function verifyPageUrl(protocol: string, host: string): string {
+  const scheme = protocol === "https" ? "https" : "http";
+  return `${scheme}://${host}/api/signup/verify`;
+}
+
+type VerifyPage = {
+  status: number;
+  title: string;
+  lines: string[];
+  action?: { url: string; token: string; label: string };
+  link?: { url: string; label: string };
+};
+
+/** The page template; a build made before this page existed falls back to the source views. */
+function verifyTemplate(): string {
+  const built = path.join(viewsDir(), "signup-verify.ejs");
+  return fs.existsSync(built) ? built : path.join(getJfRoot(), "apps/server/src/views/signup-verify.ejs");
+}
+
+async function sendVerifyPage(res: Response, page: VerifyPage): Promise<void> {
+  const html = await ejs.renderFile(verifyTemplate(), {
+    status: page.status >= 400 ? "Signup" : page.status === 201 ? "Ready" : "Confirm",
+    title: page.title,
+    lines: page.lines,
+    action: page.action ?? null,
+    link: page.link ?? null,
+  });
+  res
+    .status(page.status)
+    .set("Cache-Control", "no-store")
+    .set("X-Robots-Tag", "noindex, nofollow, noarchive")
+    .set("Referrer-Policy", "no-referrer")
+    .type("html")
+    .send(html);
+}
+
+const EXPIRED_LINES = [
+  "This link was already used or has expired.",
+  "If you already confirmed it, sign in to your new site. Otherwise, sign up again.",
+];
+
+const verifyLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
+
+/**
+ * The page a verification link opens. It only shows what will be created:
+ * the site is created by the button's POST, so a mail scanner that opens the
+ * link does not confirm the signup.
+ */
+router.get("/verify", verifyLimit, async (req, res) => {
+  const token = typeof req.query.token === "string" ? req.query.token : "";
+  const pending = await findPendingSignup(token);
+  if (!pending) {
+    await sendVerifyPage(res, { status: 410, title: "Link expired", lines: EXPIRED_LINES });
+    return;
+  }
+  await sendVerifyPage(res, {
+    status: 200,
+    title: "Confirm your email",
+    lines: [
+      `Confirm ${pending.email} to create ${pending.siteName} at ${pending.hostname}.`,
+    ],
+    action: { url: "/api/signup/verify", token, label: "Confirm and create my site" },
+  });
+});
+
+router.post("/verify", verifyLimit, async (req, res) => {
+  const token = typeof req.body?.token === "string" ? req.body.token : "";
+  const result = await confirmPendingSignup(token);
+  /**
+   * A link, not a redirect: browsers apply this page's `form-action 'self'`
+   * to a redirect after the POST, which would block the site's own address.
+   */
+  if (result.ok) {
+    await sendVerifyPage(res, {
+      status: 201,
+      title: "Your site is ready",
+      lines: [`Your email is confirmed and ${result.hostname} has been created. Sign in with the email and password you chose.`],
+      link: { url: result.adminUrl, label: "Sign in to your site" },
+    });
+    return;
+  }
+  if (result.status === 410) {
+    await sendVerifyPage(res, { status: 410, title: "Link expired", lines: EXPIRED_LINES });
+    return;
+  }
+  await sendVerifyPage(res, {
+    status: result.status,
+    title: "Your site could not be created",
+    lines: [result.error, ...(result.status >= 500 ? ["Try the link again in a few minutes."] : [])],
   });
 });
 

@@ -21,6 +21,7 @@ import {
 import { effectiveDatabaseMode } from "./choice.js";
 import { borrowSeparateDatabase, separateDatabaseForSite } from "./connections.js";
 import { runWithTenant, type DatabaseChoice, type DatabaseMode, type TenantRequestContext, type UserMode } from "./context.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * User administration for one website, run by a platform operator from the
@@ -62,10 +63,6 @@ interface SiteRow {
   database_choice: string;
   user_mode: string;
   database_mode: string;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function asChoice(value: string): DatabaseChoice {

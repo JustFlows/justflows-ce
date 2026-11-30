@@ -8,6 +8,8 @@ import { rejectOversizedDocuments } from "./lib/rendering/block-document-limits.
 import { publicApiRateLimit } from "./middleware/public-api-rate-limit.js";
 import { publicPageRateLimit } from "./middleware/public-page-rate-limit.js";
 import { logSafe } from "./lib/security/log-safe.js";
+import { SITEMAP_FILE_ROUTE } from "./lib/rendering/sitemap-route.js";
+import { requestBodyError, requestBodyErrorMessage } from "./lib/http/request-body-error.js";
 import { detectStaticErrorLocale, renderStaticErrorPage } from "./lib/rendering/static-error-page.js";
 import { adminClientDir, adminClientIndex, renderAdminPage } from "./lib/admin/admin-ssr.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
@@ -69,9 +71,13 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     if (multisiteEnabled()) {
       const { startDeletedSitePurgeJob } = await import("./lib/tenancy/purge-deleted-job.js");
       startDeletedSitePurgeJob();
+      const { startPendingSignupPurgeJob } = await import("./lib/tenancy/pending-signups.js");
+      startPendingSignupPurgeJob();
     }
     const { startCommentSpamPurgeJob } = await import("./lib/comments/comments-spam-purge.js");
     startCommentSpamPurgeJob();
+    const { startCachePurgeJob } = await import("./lib/cache/cache-purge-job.js");
+    startCachePurgeJob();
     const { startDomainCheckJob } = await import("./lib/domains/custom-domains.js");
     startDomainCheckJob();
     const { startPrivateFilesCopyJob } = await import("./lib/files/private-files-job.js");
@@ -410,6 +416,24 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     }
   });
 
+  /** Numbered files of a sitemap index, listed by /sitemap.xml above 50,000 URLs. */
+  app.get(SITEMAP_FILE_ROUTE, requireInstalled, async (req, res, next) => {
+    try {
+      const { buildSitemapXml } = await import("./lib/rendering/sitemap.js");
+      const { getSiteId } = await import("./lib/themes/themes-db.js");
+      const siteId = await getSiteId();
+      const xml = siteId ? await buildSitemapXml(siteId, Number(req.params[0])) : null;
+      if (xml === null) {
+        next();
+        return;
+      }
+      res.type("application/xml").send(xml);
+    } catch (err) {
+      console.error("[justflows] sitemap build failed:", err);
+      res.status(500).type("text/plain").send("Internal server error");
+    }
+  });
+
   // Map the configurable public entry path to the stable internal /admin route.
   // APIs stay fixed so a bad proxy rule can always be rolled back safely.
   app.use(async (req, res, next) => {
@@ -620,23 +644,8 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     }
   }
 
-  // Anything under /api or /ext that reached here matched no route. Without this
-  // it falls through to the public-site handler and comes back as the site's
-  // HTML 404 — callers doing `res.json()` then fail with
-  // "Unexpected token '<', "<!DOCTYPE"". /ext is the plugin HTTP surface, so an
-  // unregistered route (typically a plugin that failed to activate) must read
-  // as a 404 in JSON, not a page.
-  app.use((req, res, next) => {
-    if (res.headersSent) {
-      next();
-      return;
-    }
-    if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/ext/")) {
-      res.status(404).json({ error: "Not found" });
-      return;
-    }
-    next();
-  });
+  /** Anything under /api or /ext that reached here matched no route: an uncached JSON 404. */
+  app.use((await import("./middleware/api-not-found.js")).apiNotFound);
 
   // Managed rules override public content, but never platform or plugin routes.
   app.use(
@@ -650,6 +659,11 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     (await import("./lib/static-export/serve-object-storage.js"))
       .serveStaticExportFromObjectStorage,
   );
+  app.use(
+    requireInstalled,
+    publicPageRateLimit,
+    (await import("./lib/static-export/serve-on-demand.js")).serveOnDemandStaticExport,
+  );
   app.use(requireInstalled, publicSiteRoutes);
 
   // Backstop. Express's default handler prints the stack into the response body
@@ -662,6 +676,27 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
       res: express.Response,
       _next: express.NextFunction,
     ) => {
+      /** A rejected body is logged by type only; the error holds what the client sent. */
+      const bodyError = requestBodyError(err);
+      if (bodyError) {
+        console.warn(
+          "[justflows] rejected request body",
+          JSON.stringify({
+            method: logSafe(req.method),
+            path: logSafe(req.path),
+            type: bodyError.type,
+            status: bodyError.status,
+          }),
+        );
+        if (res.headersSent) return;
+        const message = requestBodyErrorMessage(bodyError);
+        if (req.path.startsWith("/api/") || req.path.startsWith("/ext/")) {
+          res.status(bodyError.status).json({ error: message });
+        } else {
+          res.status(bodyError.status).type("text/plain").send(message);
+        }
+        return;
+      }
       console.error(
         "[justflows] unhandled error",
         JSON.stringify({ method: logSafe(req.method), path: logSafe(req.path) }),

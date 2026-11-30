@@ -3026,7 +3026,12 @@
     "betaDisabledHint": "Bèta-installaties staan uit voor deze site.",
     "betaSettingsLink": "Wijzigen in Instellingen",
     "betaDisabledButton": "Bèta — niet ingeschakeld",
-    "betaInstallConfirm": "{name} is een bètaversie. Deze kan instabiel zijn, gegevens verliezen of nog veranderen vóór de stabiele release. Toch installeren?"
+    "betaInstallConfirm": "{name} is een bètaversie. Deze kan instabiel zijn, gegevens verliezen of nog veranderen vóór de stabiele release. Toch installeren?",
+    "official": "Officieel",
+    "thirdParty": "Externe partij",
+    "thirdPartyHint": "Gepubliceerd door een externe uitgever, niet door Justflows. Plugins draaien met toegang tot je server, dus installeer alleen plugins van uitgevers die je vertrouwt.",
+    "closedSource": "Gesloten broncode",
+    "closedSourceHint": "De broncode is niet openbaar. De reviewers van Justflows hebben de code, en alleen ondertekende Marketplace-versies kunnen worden geïnstalleerd."
   },
   "extensionUpdates": {
     "checking": "Controleren op updates…",
@@ -3221,6 +3226,7 @@
           "otherSite": "Core-updates worden gecontroleerd op de platformsite.",
           "remediationCurrent": "Er wacht geen core-update.",
           "remediationAvailable": "Installeer de release via Updates. Deze pagina installeert niets.",
+          "remediationAvailableImage": "Bouw het Docker-image opnieuw met deze release en maak de container opnieuw aan. Deze site draait vanaf een image en wordt dus niet via Updates bijgewerkt.",
           "remediationUnknown": "Open Updates en controleer op een release.",
           "remediationOtherSite": "Een platformbeheerder controleert core-updates op de hoofdsite."
         },
@@ -4921,7 +4927,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Exportmodus",
+      "modeFull": "Volledig: alle pagina’s vooraf bouwen",
+      "modeOnDemand": "Op aanvraag: elke pagina bouwen bij het eerste bezoek",
+      "modeHint": "Op aanvraag serveert de app elke pagina uit haar bestand zolang dat actueel is. Wijzigingen markeren bestanden als verouderd in plaats van ze opnieuw te bouwen, en de volgende bezoeker krijgt het oude bestand terwijl er op de achtergrond een nieuwe versie wordt gemaakt. Stuur bezoekers naar de app, niet rechtstreeks naar de exportmap.",
+      "ttlLabel": "Vernieuwen na (seconden)",
+      "renderCapLabel": "Achtergrondrenders per proces",
+      "siteRenderCapLabel": "Achtergrondrenders per site",
+      "capsHint": "Boven deze limieten wordt het opgeslagen bestand geserveerd en wacht de vernieuwing, zodat een crawler de site niet vertraagt.",
+      "onDemandBadge": "Op aanvraag: {pages} pagina’s gebouwd · {stale} verouderd",
+      "autoRebuildOnDemand": "Automatisch opnieuw bouwen staat uit in de modus op aanvraag: pagina’s worden vernieuwd wanneer ze bezocht worden",
+      "refreshPages": "Alle pagina’s vernieuwen",
+      "refreshPagesHint": "markeert alle pagina’s van deze website als verouderd. Er wordt nu niets gebouwd: elke pagina wordt bij het volgende bezoek opnieuw gebouwd, en de CDN wordt geleegd.",
+      "refreshPagesDone": "Alle pagina’s zijn als verouderd gemarkeerd. Ze worden bij het volgende bezoek vernieuwd.",
+      "refreshPagesFailed": "De pagina’s konden niet worden vernieuwd."
     },
     "title": "Gereedschap",
     "subtitle": "Importeren, exporteren en hulpmiddelen voor de site",
@@ -5070,6 +5090,13 @@
       "restarting": "Herstarten",
       "done": "Klaar",
       "failed": "Mislukt"
+    },
+    "image": {
+      "title": "Updates komen met het Docker-image",
+      "body": "Deze site draait vanaf een Docker-image. Bestanden die in de container veranderen, gaan verloren als de container opnieuw wordt aangemaakt. Daarom wordt de kern niet vanaf deze pagina bijgewerkt.",
+      "howTo": "Haal de nieuwe release op, bouw het image opnieuw en maak de container opnieuw aan. Met het meegeleverde Compose-bestand:",
+      "dataKept": "Inhoud, uploads, instellingen en geïnstalleerde plugins en thema's staan op volumes en blijven bewaard.",
+      "rowHint": "Bijwerken door het Docker-image opnieuw te bouwen"
     }
   },
   "users": {
@@ -5424,7 +5451,7 @@
         "one": "{count} recht",
         "other": "{count} rechten"
       },
-      "userTools": "Gebruikers- en roltools",
+      "userTools": "Kan gebruikers en rollen wijzigen",
       "revoke": "Intrekken",
       "revokeConfirm": "Toegang voor {name} intrekken? Het werkt direct niet meer."
     },
@@ -5479,7 +5506,7 @@
         "admin": "Alles wat je zelf kunt.",
         "read": "Content, media en instellingen lezen zonder iets te wijzigen."
       },
-      "userTools": "Ook de gebruikers- en roltools toestaan",
+      "userTools": "Ook gebruikers en rollen laten toevoegen, wijzigen en verwijderen",
       "createKey": "Sleutel maken voor {client}",
       "enableFirst": "Zet eerst MCP en de beheer-API aan.",
       "noCapabilities": "Je hebt geen van de rechten die deze voorinstelling nodig heeft.",
@@ -5655,6 +5682,10 @@
     "signupAllowListPlaceholder": "person@example.com\nexample.org",
     "signupBlockListPlaceholder": "spammer@example.com\nunwanted.example",
     "signupEmailPolicyHint": "Eén e-mailadres of domein per regel, of gescheiden door komma’s; maximaal 1.000 per lijst. Hoofdletters worden genegeerd. Domeinen omvatten subdomeinen. Blokkades gaan altijd voor; toegestane vermeldingen omzeilen de blokkade van tijdelijke adressen. Bij alleen toestemmingslijst worden alle andere adressen geweigerd. Geldt voor nieuwe openbare werkruimteaanmeldingen.",
+    "signupVerifyTitle": "E-mailverificatie",
+    "signupVerifyEmail": "Stuur een verificatie-e-mail voordat de site wordt aangemaakt",
+    "signupVerifyHours": "Link geldig (uren)",
+    "signupVerifyHint": "Nieuwe eigenaren krijgen een link per e-mail. Hun site wordt pas aangemaakt nadat ze die bevestigen. Een aanmelding die niet binnen deze tijd is bevestigd, wordt verwijderd en het siteadres komt weer vrij.",
     "signupEnabled": "Bezoekers zelf een werkruimte laten aanmaken",
     "signupHint": "Bezoekers gebruiken de registratiepagina, niet dit scherm. Vul een hostnaam in zoals example.com of localhost. Een site met de naam my-site is dan bereikbaar op my-site.example.com. Kies een aparte database om die werkruimten buiten de database van deze installatie te houden.",
     "signupDatabaseHint": "Elke nieuwe registratie maakt een werkruimte in deze database. Deze installatie, inclusief de platformsite, blijft op de eigen database. Het wachtwoord wordt hier bewaard en niet opnieuw getoond.",
@@ -5705,6 +5736,15 @@
     "siteUsers": "Gebruikers",
     "siteUsersIntro": "Beheer de accounts van deze website, waar ze ook zijn opgeslagen. Ook sites met geïsoleerde gebruikers of een aparte database.",
     "manageUsers": "Gebruikers beheren",
+    "caches": "Caches",
+    "cachesIntro": "Verwijder de statische export van deze website, de servercache en de pagina's in de CDN-cache. Gebruik dit na een deploy of als bezoekers een oude versie zien. Pagina's worden live opgebouwd tot de volgende export.",
+    "flushCaches": "Caches legen",
+    "flushingCaches": "Bezig met legen…",
+    "flushCachesConfirm": "De caches van deze website legen? De statische export wordt verwijderd, dus pagina's worden live opgebouwd tot de volgende export.",
+    "flushCachesDoneExport": "Caches geleegd. De statische export is verwijderd.",
+    "flushCachesDone": "Caches geleegd. Er was geen statische export om te verwijderen.",
+    "flushCachesPartial": "Caches geleegd, maar een deel van de statische export is niet verwijderd: {reasons}",
+    "flushCachesFailed": "De caches konden niet worden geleegd.",
     "siteUsersSaveFailed": "Deze gebruiker kon niet worden opgeslagen.",
     "siteUserPasswordReset": "Wachtwoord gewijzigd. De gebruiker is overal afgemeld.",
     "siteUserCreated": "Gebruiker toegevoegd.",

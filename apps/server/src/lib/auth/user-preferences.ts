@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
 import { parseSettingValue, settingsKeyColumn } from "../settings/site-settings.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * Per-user administration preferences. Same JSON row-per-key shape as
@@ -14,13 +15,6 @@ import { parseSettingValue, settingsKeyColumn } from "../settings/site-settings.
  * reads borrow `settingsKeyColumn()` from site-settings and the writes branch
  * on the driver exactly as `setSiteSetting` does.
  */
-
-function now(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
-}
 
 export async function getUserPreference<T>(userId: string, key: string): Promise<T | null> {
   const db = await getDb();

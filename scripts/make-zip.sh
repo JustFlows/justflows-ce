@@ -15,8 +15,6 @@ pnpm --filter @justflows/sdk build
 pnpm --filter @justflows/blocks build
 pnpm --filter @justflows/core build
 pnpm --filter @justflows/cache build
-pnpm --filter @justflows/database build
-pnpm --filter @justflows/auth build
 pnpm --filter @justflows/installer build
 pnpm --filter @justflows/check build
 pnpm --filter @justflows/plugin-api build

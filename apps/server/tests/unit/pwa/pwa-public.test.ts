@@ -78,6 +78,6 @@ describe("buildPwaBodyHtml", () => {
     // the escaped quote is what actually matters (it's what prevents the
     // value from terminating the attribute and injecting a new one/a tag).
     expect(html).not.toContain('data-label="">');
-    expect(html).toContain("&quot;>&lt;script>alert(1)&lt;/script>");
+    expect(html).toContain("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 });

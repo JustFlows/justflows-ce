@@ -54,64 +54,36 @@ describe.skipIf(!enabled)("persisted publishing schedules", () => {
   beforeAll(async () => {
     const db = await getDb();
     const driver = process.env.DB_DRIVER as DbDriver;
-    // Model the existing content/revision contract, then apply the real additive migration.
-    const pg = driver === "postgres";
-    const uuid = pg ? "UUID" : "CHAR(36)";
-    const json = pg ? "JSONB" : "JSON";
-    const stamp = pg ? "TIMESTAMPTZ" : "DATETIME";
-    const suffix = pg ? "" : " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
-    if (pg)
-      await db.run(
-        "CREATE TYPE content_status AS ENUM ('draft','published','unpublished','trashed')",
-      );
-    const statusType = pg ? "content_status" : "ENUM('draft','published','unpublished','trashed')";
-    await db.run(`CREATE TABLE sites (id ${uuid} PRIMARY KEY, name TEXT, url TEXT)${suffix}`);
-    await db.run(
-      `CREATE TABLE users (id ${uuid} PRIMARY KEY, site_id ${uuid}, email TEXT, username TEXT, display_name TEXT, password_hash TEXT, role TEXT)`,
-    );
-    await db.run(`CREATE TABLE content (
-      id ${uuid} PRIMARY KEY, site_id ${uuid} NOT NULL REFERENCES sites(id),
-      type VARCHAR(60), title VARCHAR(1024), slug VARCHAR(1024), locale VARCHAR(20), translation_group_id ${uuid},
-      status ${statusType} NOT NULL DEFAULT 'draft', blocks ${json}, fields ${json}, excerpt TEXT, author_id ${uuid},
-      published_at ${stamp}, trashed_at ${stamp}, version INT NOT NULL DEFAULT 1,
-      created_at ${stamp} DEFAULT CURRENT_TIMESTAMP, updated_at ${stamp} DEFAULT CURRENT_TIMESTAMP
-    )${suffix}`);
-    await db.run(`CREATE TABLE revisions (
-      id ${uuid} PRIMARY KEY, content_id ${uuid}, site_id ${uuid}, title VARCHAR(1024), slug VARCHAR(1024), excerpt TEXT,
-      locale VARCHAR(20), translation_group_id ${uuid}, blocks ${json}, fields ${json}, version INT, base_version INT,
-      ${pg ? "kind" : "`kind`"} VARCHAR(20), ${pg ? "source" : "`source`"} VARCHAR(20),
-      created_by ${uuid}, updated_by ${uuid}, created_at ${stamp}, updated_at ${stamp}
-    )`);
-    await db.run(
-      `CREATE TABLE site_settings (id ${uuid}, site_id ${uuid}, ${pg ? "key" : "`key`"} VARCHAR(255), value ${json})`,
-    );
-    await db.run(
-      `CREATE TABLE audit_log (id ${uuid} PRIMARY KEY, site_id ${uuid}, occurred_at ${stamp}, action VARCHAR(100), outcome VARCHAR(20), actor_id ${uuid}, actor_email TEXT, actor_role TEXT, target TEXT, ip TEXT, user_agent TEXT, detail TEXT, metadata ${json})`,
-    );
-    await runAllMigrations(db, driver, ["0030_content_scheduling"]);
-    expect((await runAllMigrations(db, driver, ["0030_content_scheduling"])).skipped).toContain(
-      "0030_content_scheduling",
-    );
-    await db.run("INSERT INTO sites (id, name, url) VALUES (?, 'Scheduling test', ?)", [
+    /**
+     * Build the schema from the real migrations, so the fixture cannot drift
+     * from what installed sites run. The scheduling tables are part of the
+     * baseline; a second run must apply nothing.
+     */
+    await runAllMigrations(db, driver);
+    const rerun = await runAllMigrations(db, driver);
+    expect(rerun.applied).toEqual([]);
+    expect(rerun.skipped).toContain("0036_baseline");
+    const tenantId = randomUUID();
+    await db.run("INSERT INTO tenants (id, slug, name, status) VALUES (?, ?, 'Scheduling test', 'active')", [
+      tenantId,
+      `t-${tenantId}`,
+    ]);
+    await db.run("INSERT INTO sites (id, tenant_id, name, url) VALUES (?, ?, 'Scheduling test', ?)", [
       siteId,
+      tenantId,
       `https://${siteId}.example`,
     ]);
+    await db.run(
+      "INSERT INTO content_types (id, site_id, slug, label, description, is_builtin, fields) VALUES (?, ?, 'custom', 'Custom', '', ?, '[]')",
+      [randomUUID(), siteId, driver === "postgres" ? false : 0],
+    );
     await db.run(
       "INSERT INTO users (id, site_id, email, username, display_name, password_hash, role) VALUES (?, ?, ?, ?, 'Test author', 'unused', 'administrator')",
       [userId, siteId, `${userId}@example.com`, userId],
     );
-    // Only the queue columns used by the scheduler are needed in this fixture.
-
-    const timestamp = driver === "postgres" ? "TIMESTAMPTZ" : "DATETIME";
     await db.run(
-      `CREATE TABLE IF NOT EXISTS webhook_endpoints (id ${uuid} PRIMARY KEY, site_id ${uuid}, url TEXT, events TEXT, secret_ciphertext TEXT, active BOOLEAN)`,
-    );
-    await db.run(
-      `CREATE TABLE IF NOT EXISTS webhook_deliveries (id ${uuid} PRIMARY KEY, endpoint_id ${uuid}, site_id ${uuid}, event TEXT, payload TEXT, status VARCHAR(20), attempt_count INT, next_attempt_at ${timestamp}, created_at ${timestamp}, updated_at ${timestamp})`,
-    );
-    await db.run(
-      "INSERT INTO webhook_endpoints (id, site_id, url, events, secret_ciphertext, active) VALUES (?, ?, 'https://example.com/hook', ?, 'unused', ?)",
-      [randomUUID(), siteId, '["content.published","content.unpublished"]', true],
+      "INSERT INTO webhook_endpoints (id, site_id, name, url, events, secret_ciphertext, active) VALUES (?, ?, 'Scheduling test', 'https://example.com/hook', ?, 'unused', ?)",
+      [randomUUID(), siteId, '["content.published","content.unpublished"]', driver === "postgres" ? true : 1],
     );
   }, 30_000);
   beforeEach(() => {

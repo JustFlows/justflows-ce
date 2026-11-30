@@ -20,6 +20,7 @@ import {
   type PhaseTimer,
   type MediaDerivatives,
 } from "./media-responsive.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * Shared media-library write logic behind both `routes/media.ts` (cookie auth)
@@ -59,13 +60,6 @@ const MIME_TO_EXT: Record<string, string> = {
   "audio/mpeg": ".mp3",
   "audio/ogg": ".ogg",
 };
-
-function now(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
-}
 
 export interface MediaActor {
   siteId: string;
