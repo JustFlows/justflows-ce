@@ -7,6 +7,14 @@ const adminPath = vi.hoisted(() => ({ path: "/admin" }));
 vi.mock("../../../src/lib/admin/admin-path.js", () => ({
   getAdminPathConfig: async () => ({ path: adminPath.path, oldPathBehavior: "not_found" }),
 }));
+/**
+ * A subscriber with nothing beyond reading. Unmocked, the lookup reached for
+ * a database, failed, and redirected from the error path: the test passed for
+ * the wrong reason, and timed out when that connection attempt ran slow.
+ */
+vi.mock("../../../src/lib/auth/access-policy.js", () => ({
+  getEffectiveAccess: async () => ({ capabilities: ["content:read"] }),
+}));
 
 const { adminAccessGate } = await import("../../../src/middleware/admin-access.js");
 const { createSessionToken } = await import("../../../src/lib/auth/session.js");
