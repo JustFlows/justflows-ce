@@ -60,3 +60,29 @@ it("resolves a 100-item listing with one resolver preloaded with those items", a
   expect(mocks.createResolver).toHaveBeenCalledWith("site-a", { preloadIds: rows.slice(0, 100).map((row) => row.id) });
   expect(mocks.contentPermalink).not.toHaveBeenCalled();
 });
+
+/**
+ * The cursor used to filter on `id > ?` while the list was sorted by date, so
+ * pages repeated and skipped entries. It now follows the sort: (time, id).
+ */
+it("pages with a site-scoped (time, id) keyset that matches the sort", async () => {
+  mocks.query.mockResolvedValue([]);
+  const cursor = "0b8f0a6e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
+  const res = await fetch(`${base}/content?type=post&limit=5&cursor=${cursor}`);
+  expect(res.status).toBe(200);
+  const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+  expect(sql).toContain("ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT ?");
+  expect(sql).toContain(
+    "COALESCE(published_at, created_at) < (SELECT COALESCE(published_at, created_at) FROM content WHERE site_id = ? AND id = ?)",
+  );
+  expect(sql).toContain("AND id < ?");
+  expect(sql).not.toContain("id > ?");
+  expect(params.slice(-6)).toEqual(["site-a", cursor, "site-a", cursor, cursor, 6]);
+});
+
+it("rejects a cursor that is not an entry id before querying", async () => {
+  const res = await fetch(`${base}/content?cursor=${encodeURIComponent("1' OR '1'='1")}`);
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: "Invalid cursor" });
+  expect(mocks.query).not.toHaveBeenCalled();
+});
