@@ -4,6 +4,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
     branches: [main, develop, developers]
+  # Only the codeql job runs on these: code scanning closes an alert on the
+  # default branch only when that branch itself is analyzed, and pull requests
+  # never analyze main. Every other job is gated on the pull request's base.
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -162,7 +168,9 @@ jobs:
         run: docker build -f docker/Dockerfile.all -t justflows:ci .
 
   codeql:
-    if: github.base_ref == 'develop' || github.base_ref == 'developers'
+    if: >-
+      github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      github.base_ref == 'develop' || github.base_ref == 'developers'
     runs-on: ubuntu-latest
     permissions:
       contents: read
