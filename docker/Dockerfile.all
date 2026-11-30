@@ -56,7 +56,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 # Info-ZIP unzip. Core updates use `unzip -Zl` and `unzip -:`. BusyBox unzip does not.
+# The npm bundled with the base image carries known-vulnerable dependencies
+# (brace-expansion, pacote, sigstore, ...). The image keeps npm because CSS
+# provider builds run `npm ci`, so it is replaced with a pinned release that
+# scans clean. Re-check with Trivy when the base image or this pin changes.
 RUN apk add --no-cache tini unzip && \
+    npm install -g npm@11.21.3 && npm cache clean --force && \
     addgroup --system --gid 1001 justflows && \
     adduser  --system --uid 1001 justflows
 

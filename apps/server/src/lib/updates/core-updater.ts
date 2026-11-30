@@ -5,7 +5,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { getJfRoot } from "../runtime/jf-root.js";
 import { resolveNpmBin } from "../runtime/node-bin.js";
-import { requestAppRestart } from "../runtime/app-restart.js";
+import { requestAppRestart, SERVER_RELAUNCH_ENV, serverRelaunchEnv } from "../runtime/app-restart.js";
 import { assertCoreUpdateIsTrusted } from "../extensions/package-trust.js";
 import { assertInPlaceCoreUpdatesAllowed, coreUpdateMode, CORE_UPDATES_IMAGE_MESSAGE } from "./core-update-mode.js";
 import { extractZipSafely, readZipPackageVersion, resolvePathUnderRoot } from "../security/safe-zip.js";
@@ -1094,7 +1094,13 @@ export async function startCoreUpdate(opts: {
         cwd: root,
         detached: true,
         stdio: "ignore",
-        env: { ...process.env, NODE_ENV: process.env.NODE_ENV ?? "production", JF_ROOT: root },
+        env: {
+          ...process.env,
+          NODE_ENV: process.env.NODE_ENV ?? "production",
+          JF_ROOT: root,
+          /** Lets the worker start this server again when no process manager runs it. */
+          [SERVER_RELAUNCH_ENV]: serverRelaunchEnv(),
+        },
       });
       child.unref();
       appendUpdateLog("↻ Update started in the background — you can leave this page");
