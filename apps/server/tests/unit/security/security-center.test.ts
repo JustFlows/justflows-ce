@@ -95,6 +95,15 @@ describe("security center checks", () => {
     expect(byId(rows, "runtime.update").status).toBe("warn");
   });
 
+  it("tells an image-managed installation to rebuild the image instead of using Updates", () => {
+    const update = { state: "available", latest: "0.3.10", checkedAt: "2026-10-29T08:00:00.000Z" } as const;
+    expect(byId(evaluateSecurityCenter(facts({ update, coreUpdates: "image" })), "runtime.update")).toMatchObject({
+      status: "warn",
+      summary: "availableImage",
+    });
+    expect(byId(evaluateSecurityCenter(facts({ update })), "runtime.update").summary).toBe("available");
+  });
+
   describe("security advisories", () => {
     const current = {
       state: "current",

@@ -57,6 +57,8 @@ export interface SecurityCenterFacts {
     | { state: "unknown" }
     | { state: "current"; latest: string; checkedAt: string }
     | { state: "available"; latest: string; checkedAt: string };
+  /** `image`: the core is updated by replacing the container image, not from Updates. Absent means `app`. */
+  coreUpdates?: "app" | "image";
   advisories:
     | { state: "unavailable" }
     | { state: "expired"; expiresAt: string }
@@ -236,7 +238,8 @@ function updateCheck(facts: SecurityCenterFacts): SecurityCheck {
     severity: available ? "high" : "info",
     kind: "configuration",
     scope: "installation",
-    summary: facts.update.state,
+    /** On an image-managed installation the fix is a new image, so it gets its own remediation. */
+    summary: available && facts.coreUpdates === "image" ? "availableImage" : facts.update.state,
     href: UPDATES_HREF,
     evidence: { current, latest: facts.update.latest, checked: facts.update.checkedAt },
   });

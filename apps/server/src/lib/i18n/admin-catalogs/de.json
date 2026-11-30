@@ -3229,6 +3229,7 @@
           "otherSite": "Core-Updates werden auf der Plattform-Website geprüft.",
           "remediationCurrent": "Es wartet kein Core-Update.",
           "remediationAvailable": "Installieren Sie das Release unter Updates. Diese Seite installiert es nicht.",
+          "remediationAvailableImage": "Bauen Sie das Docker-Image mit diesem Release neu und erstellen Sie den Container neu. Diese Website läuft aus einem Image und wird daher nicht unter Updates aktualisiert.",
           "remediationUnknown": "Öffnen Sie Updates und prüfen Sie auf ein Release.",
           "remediationOtherSite": "Eine Plattform-Administration prüft Core-Updates auf der Hauptwebsite."
         },
@@ -5092,6 +5093,13 @@
       "restarting": "Wird neu gestartet",
       "done": "Fertig",
       "failed": "Fehlgeschlagen"
+    },
+    "image": {
+      "title": "Updates kommen mit dem Docker-Image",
+      "body": "Diese Website läuft aus einem Docker-Image. Dateien, die im Container geändert werden, gehen verloren, sobald der Container neu erstellt wird. Deshalb wird der Kern nicht auf dieser Seite aktualisiert.",
+      "howTo": "Laden Sie das neue Release herunter, bauen Sie das Image neu und erstellen Sie den Container neu. Mit der mitgelieferten Compose-Datei:",
+      "dataKept": "Inhalte, Uploads, Einstellungen sowie installierte Plugins und Themes liegen auf Volumes und bleiben erhalten.",
+      "rowHint": "Aktualisierung durch Neubau des Docker-Images"
     }
   },
   "users": {

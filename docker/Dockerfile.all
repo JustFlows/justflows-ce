@@ -97,6 +97,12 @@ RUN mkdir -p /app/uploads /app/data /app/storage /app/packages-installed \
 # 127.0.0.1 healthcheck below always failed.
 ENV HOSTNAME=0.0.0.0
 
+# The core ships in this image, so it is updated by rebuilding or pulling the
+# image, never in place: files changed inside a container are lost when it is
+# recreated, and the overlay filesystem cannot move the image's directories.
+# The admin hides the Update button and refuses uploads and automatic updates.
+ENV JUSTFLOWS_CORE_UPDATES=image
+
 USER justflows
 
 EXPOSE 3000

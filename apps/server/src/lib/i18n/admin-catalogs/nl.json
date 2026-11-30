@@ -3226,6 +3226,7 @@
           "otherSite": "Core-updates worden gecontroleerd op de platformsite.",
           "remediationCurrent": "Er wacht geen core-update.",
           "remediationAvailable": "Installeer de release via Updates. Deze pagina installeert niets.",
+          "remediationAvailableImage": "Bouw het Docker-image opnieuw met deze release en maak de container opnieuw aan. Deze site draait vanaf een image en wordt dus niet via Updates bijgewerkt.",
           "remediationUnknown": "Open Updates en controleer op een release.",
           "remediationOtherSite": "Een platformbeheerder controleert core-updates op de hoofdsite."
         },
@@ -5089,6 +5090,13 @@
       "restarting": "Herstarten",
       "done": "Klaar",
       "failed": "Mislukt"
+    },
+    "image": {
+      "title": "Updates komen met het Docker-image",
+      "body": "Deze site draait vanaf een Docker-image. Bestanden die in de container veranderen, gaan verloren als de container opnieuw wordt aangemaakt. Daarom wordt de kern niet vanaf deze pagina bijgewerkt.",
+      "howTo": "Haal de nieuwe release op, bouw het image opnieuw en maak de container opnieuw aan. Met het meegeleverde Compose-bestand:",
+      "dataKept": "Inhoud, uploads, instellingen en geïnstalleerde plugins en thema's staan op volumes en blijven bewaard.",
+      "rowHint": "Bijwerken door het Docker-image opnieuw te bouwen"
     }
   },
   "users": {
