@@ -54,7 +54,8 @@ page content.
 
 The public renderer also owns localized URLs, redirects to canonical paths,
 `robots.txt`, a basic `sitemap.xml` (plugins add paths through
-`seo.sitemapPaths`), theme CSS, page caching, and preview authorization. Do not
+`seo.sitemapPaths`; above 50,000 URLs it becomes a sitemap index of
+`/sitemap-<n>.xml` files), theme CSS, page caching, and preview authorization. Do not
 move public content or SEO metadata into the admin React bundle.
 
 ### Syndication feeds

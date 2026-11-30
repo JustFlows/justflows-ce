@@ -48,6 +48,7 @@ export const SUITES = [
   ["content-scheduling", "SCHEDULE_TEST_DATABASE", "schedule_test", "tests/integration/database/content-scheduling-db.integration.test.ts"],
   ["content-visibility", "VISIBILITY_TEST_DATABASE", "visibility_test", "tests/integration/database/content-visibility-db.integration.test.ts"],
   ["search", "SEARCH_TEST_DATABASE", "search_test", "tests/integration/database/search-db.integration.test.ts"],
+  ["public-cursor", "PUBLIC_CURSOR_TEST_DATABASE", "public_cursor_test", "tests/integration/database/public-content-cursor-db.integration.test.ts"],
   ["agent-isolation", "AGENT_ISOLATION_TEST_DATABASE", "isolation_test", "tests/integration/database/agent-isolation-db.integration.test.ts"],
   ["ai-byok", "AI_TEST_DATABASE", "ai_test", "tests/integration/database/ai-byok-migration.integration.test.ts"],
   ["backup", "BACKUP_TEST_DATABASE", "backup_test", "tests/integration/database/backup-restore-db.integration.test.ts", ["backup_test_site_a", "backup_test_site_b"]],

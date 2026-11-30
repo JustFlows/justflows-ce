@@ -8,6 +8,7 @@ import { rejectOversizedDocuments } from "./lib/rendering/block-document-limits.
 import { publicApiRateLimit } from "./middleware/public-api-rate-limit.js";
 import { publicPageRateLimit } from "./middleware/public-page-rate-limit.js";
 import { logSafe } from "./lib/security/log-safe.js";
+import { SITEMAP_FILE_ROUTE } from "./lib/rendering/sitemap-route.js";
 import { requestBodyError, requestBodyErrorMessage } from "./lib/http/request-body-error.js";
 import { detectStaticErrorLocale, renderStaticErrorPage } from "./lib/rendering/static-error-page.js";
 import { adminClientDir, adminClientIndex, renderAdminPage } from "./lib/admin/admin-ssr.js";
@@ -407,6 +408,24 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
         return;
       }
       res.type("application/xml").send(await buildSitemapXml(siteId));
+    } catch (err) {
+      console.error("[justflows] sitemap build failed:", err);
+      res.status(500).type("text/plain").send("Internal server error");
+    }
+  });
+
+  /** Numbered files of a sitemap index, listed by /sitemap.xml above 50,000 URLs. */
+  app.get(SITEMAP_FILE_ROUTE, requireInstalled, async (req, res, next) => {
+    try {
+      const { buildSitemapXml } = await import("./lib/rendering/sitemap.js");
+      const { getSiteId } = await import("./lib/themes/themes-db.js");
+      const siteId = await getSiteId();
+      const xml = siteId ? await buildSitemapXml(siteId, Number(req.params[0])) : null;
+      if (xml === null) {
+        next();
+        return;
+      }
+      res.type("application/xml").send(xml);
     } catch (err) {
       console.error("[justflows] sitemap build failed:", err);
       res.status(500).type("text/plain").send("Internal server error");

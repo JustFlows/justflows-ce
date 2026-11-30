@@ -110,6 +110,7 @@ import {
 import { getPluginLoader, getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
 import type { HtmlAlternate, PublicPageContext } from "@justflows/sdk";
 import { buildSitemapXml } from "../../lib/rendering/sitemap.js";
+import { SITEMAP_FILE_ROUTE } from "../../lib/rendering/sitemap-route.js";
 import { siteOrigin } from "../../lib/rendering/site-origin.js";
 import {
   CSS_PROVIDER_PREFIX,
@@ -2099,6 +2100,22 @@ router.get("/sitemap.xml", async (_req, res, next) => {
       return;
     }
     const xml = await buildSitemapXml(siteId);
+    res.type("application/xml").send(xml);
+  } catch (err) {
+    console.error("[justflows] sitemap render failed:", err);
+    res.status(500).type("text/plain").send("Internal server error");
+  }
+});
+
+/** Numbered files of a sitemap index, listed by /sitemap.xml above 50,000 URLs. */
+router.get(SITEMAP_FILE_ROUTE, async (req, res, next) => {
+  try {
+    const siteId = await getSiteId();
+    const xml = siteId ? await buildSitemapXml(siteId, Number(req.params[0])) : null;
+    if (xml === null) {
+      next();
+      return;
+    }
     res.type("application/xml").send(xml);
   } catch (err) {
     console.error("[justflows] sitemap render failed:", err);

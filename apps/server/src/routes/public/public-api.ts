@@ -31,6 +31,9 @@ import { getVisibilityScope, type VisibilityScope } from "../../lib/content/visi
 
 const router = Router();
 
+/** Content ids are UUIDs on every database driver. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * The anonymous content API closes with the site: 404 while it is not yet
  * public (as before), 503 while it is in maintenance. Signed-in administrators
@@ -269,6 +272,11 @@ router.get("/content", async (req, res) => {
   const localeParam = req.query.locale as string | undefined;
   const limit = Math.min(Number(req.query.limit ?? "20"), 100);
   const cursor = req.query.cursor as string | undefined;
+  /** A cursor is an entry id; anything else would fail as a database cast. */
+  if (cursor !== undefined && !UUID_RE.test(cursor)) {
+    res.status(400).json({ error: "Invalid cursor" });
+    return;
+  }
   const preview = await previewAccess(req, res);
 
   try {
@@ -300,12 +308,21 @@ router.get("/content", async (req, res) => {
       sql += " AND slug = ?";
       params.push(slug);
     }
+    /**
+     * Keyset pagination on (sort time, id), newest first. The cursor used to
+     * filter on `id > ?` while the rows were sorted by date; UUID order has
+     * nothing to do with that date, so pages repeated and skipped entries.
+     * An entry without `published_at` sorts by `created_at`, so NULLs order
+     * the same on every database. The cursor stays the last entry's id.
+     */
+    const sortKey = preview.unpublished ? "updated_at" : "COALESCE(published_at, created_at)";
     if (cursor) {
-      sql += " AND id > ?";
-      params.push(cursor);
+      sql += ` AND (${sortKey} < (SELECT ${sortKey} FROM content WHERE site_id = ? AND id = ?)
+        OR (${sortKey} = (SELECT ${sortKey} FROM content WHERE site_id = ? AND id = ?) AND id < ?))`;
+      params.push(siteId, cursor, siteId, cursor, cursor);
     }
 
-    sql += preview.unpublished ? " ORDER BY updated_at DESC LIMIT ?" : " ORDER BY published_at DESC LIMIT ?";
+    sql += ` ORDER BY ${sortKey} DESC, id DESC LIMIT ?`;
     params.push(limit + 1);
 
     const rows = await db.query<Record<string, unknown>>(sql, params);

@@ -33,7 +33,12 @@ export const PUBLIC_API_OPENAPI = {
           { name: "slug", in: "query", schema: { type: "string" } },
           { name: "locale", in: "query", schema: { type: "string" } },
           { name: "limit", in: "query", schema: { type: "integer", maximum: 100 } },
-          { name: "cursor", in: "query", schema: { type: "string" } },
+          {
+            name: "cursor",
+            in: "query",
+            description: "`nextCursor` from the previous page. Pages are newest first and never repeat or skip an entry",
+            schema: { type: "string" },
+          },
           {
             name: "preview",
             in: "query",

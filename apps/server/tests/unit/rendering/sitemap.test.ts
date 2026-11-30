@@ -30,7 +30,7 @@ vi.mock("../../../src/lib/navigation/permalinks-db.js", async (importOriginal) =
   getPermalinkState: () => state(),
   listPermalinkTerms: () => terms(),
 }));
-import { buildSitemapXml } from "../../../src/lib/rendering/sitemap.js";
+import { buildSitemapXml, paginateSitemap, SITEMAP_MAX_URLS } from "../../../src/lib/rendering/sitemap.js";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -88,4 +88,54 @@ describe("sitemap link batching", () => {
     expect(xml).not.toContain("<loc>https://example.test/home</loc>");
     expect(typeSettings.mock.calls).toEqual([["site-a"]]);
   });
+});
+
+describe("sitemap index above the per-file limit", () => {
+  function posts(count: number): ContentResponse[] {
+    return Array.from({ length: count }, (_, i) => serializeContentRow({
+      id: `p${i}`, site_id: "site-a", type: "post", title: `Post ${i}`, slug: `post-${i}`,
+      locale: "en-US", status: "published",
+    }));
+  }
+
+  it("splits by URL count and by bytes, in order, never leaving a file empty", () => {
+    expect(paginateSitemap([])).toEqual([[]]);
+    expect(paginateSitemap(["/a", "/b", "/c", "/d", "/e"], 2)).toEqual([["/a", "/b"], ["/c", "/d"], ["/e"]]);
+    const long = "/x".repeat(100);
+    const byBytes = paginateSitemap([long, long, long], 10, 600);
+    expect(byBytes.length).toBeGreaterThan(1);
+    expect(byBytes.flat()).toEqual([long, long, long]);
+    expect(byBytes.every((page) => page.length > 0)).toBe(true);
+  });
+
+  it("keeps a single urlset up to the limit and has no numbered files then", async () => {
+    published.mockResolvedValue(posts(3));
+    terms.mockResolvedValue([]);
+    const xml = await buildSitemapXml("site-a");
+    expect(xml).toContain("<urlset");
+    expect(xml).not.toContain("<sitemapindex");
+    expect(await buildSitemapXml("site-a", 1)).toBeNull();
+  });
+
+  it("serves an index of numbered files once the site has more URLs than one file holds", async () => {
+    /** Home ("/") plus SITEMAP_MAX_URLS posts and the plugin's /extra: three URLs past one file. */
+    published.mockResolvedValue(posts(SITEMAP_MAX_URLS));
+    terms.mockResolvedValue([]);
+    const index = await buildSitemapXml("site-a");
+    expect(index).toContain("<sitemapindex");
+    expect(index).toContain("<sitemap><loc>https://example.test/sitemap-1.xml</loc></sitemap>");
+    expect(index).toContain("<sitemap><loc>https://example.test/sitemap-2.xml</loc></sitemap>");
+    expect(index).not.toContain("sitemap-3.xml");
+    expect(index).not.toContain("<url>");
+
+    const first = (await buildSitemapXml("site-a", 1))!;
+    const second = (await buildSitemapXml("site-a", 2))!;
+    expect(first.match(/<url>/g)).toHaveLength(SITEMAP_MAX_URLS);
+    expect(second).toContain("<loc>https://example.test/extra</loc>");
+    const locs = [...first.matchAll(/<loc>([^<]+)<\/loc>/g), ...second.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(new Set(locs).size).toBe(locs.length);
+    expect(locs).toContain("https://example.test/uncategorized/post-0");
+    expect(await buildSitemapXml("site-a", 3)).toBeNull();
+    expect(await buildSitemapXml("site-a", 0)).toBeNull();
+  }, 60_000);
 });

@@ -17,4 +17,14 @@ describe("type-based account export exclusions", () => {
     expect(result.paths).toContain("/about"); expect(result.paths).not.toContain("/members");
     expect(result.paths).not.toContain("/members/page/2");
   });
+  /** Above 50,000 URLs /sitemap.xml is an index; the pages are in its numbered files. */
+  it("follows a sitemap index into its numbered files", async () => {
+    const files: Record<string, string> = {
+      "/sitemap.xml": "<sitemapindex><sitemap><loc>https://example.test/sitemap-1.xml</loc></sitemap><sitemap><loc>https://example.test/sitemap-2.xml</loc></sitemap></sitemapindex>",
+      "/sitemap-1.xml": "<urlset><url><loc>https://example.test/first</loc></url></urlset>",
+      "/sitemap-2.xml": "<urlset><url><loc>https://example.test/second</loc></url></urlset>",
+    };
+    const result = await discoverRoutes(async (path) => (files[path] ? { ok: true, body: files[path]! } : { ok: false, body: "" }));
+    expect(result.paths).toEqual(expect.arrayContaining(["/sitemap.xml", "/sitemap-1.xml", "/sitemap-2.xml", "/first", "/second"]));
+  });
 });
