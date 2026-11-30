@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { CAPTCHA_META } from "../security/captcha.js";
+import { getSiteId } from "../settings/site-settings.js";
 import { getCommentSettings, type CaptchaProvider } from "./comments-settings.js";
 
 // The security-headers middleware runs on every public request, so the provider
@@ -9,18 +10,27 @@ import { getCommentSettings, type CaptchaProvider } from "./comments-settings.js
 // The provider is read from the `comments` settings, but it is shared: the Forms
 // plugin reuses the same provider + keys. Widening the CSP whenever a provider is
 // selected (regardless of which feature turns it on) therefore covers both.
-let providerCache: { at: number; value: Promise<CaptchaProvider> } | null = null;
+const PROVIDER_TTL_MS = 2000;
+const PROVIDER_CACHE_MAX = 5000;
+/**
+ * Keyed by site: on a network each site picks its own provider, and one site's
+ * choice must never widen or narrow another site's policy.
+ */
+const providerCache = new Map<string, { at: number; value: Promise<CaptchaProvider> }>();
 
 export async function getCaptchaProviderForCsp(): Promise<CaptchaProvider> {
+  const siteId = await getSiteId();
+  if (!siteId) return "none";
   const now = Date.now();
-  if (providerCache && now - providerCache.at < 2000) return providerCache.value;
-  providerCache = {
-    at: now,
-    value: getCommentSettings()
-      .then((s) => s.captchaProvider)
-      .catch(() => "none" as CaptchaProvider),
-  };
-  return providerCache.value;
+  const hit = providerCache.get(siteId);
+  if (hit && now - hit.at < PROVIDER_TTL_MS) return hit.value;
+  const value = getCommentSettings(siteId)
+    .then((s) => s.captchaProvider)
+    .catch(() => "none" as CaptchaProvider);
+  providerCache.delete(siteId);
+  providerCache.set(siteId, { at: now, value });
+  if (providerCache.size > PROVIDER_CACHE_MAX) providerCache.delete(providerCache.keys().next().value!);
+  return value;
 }
 
 /**

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
-
-function sqlTime(date = new Date()): string {
-  return date.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
+import { sqlTimestamp as sqlTime } from "../database/sql-time.js";
 
 export async function createDeviceSession(input: {
   userId: string; siteId: string; userAgent?: string | null; ip?: string | null;

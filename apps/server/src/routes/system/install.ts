@@ -3,7 +3,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { markInstalled } from "../../lib/installation/install-state.js";
+import { markInstalled, operatorAppSecret } from "../../lib/installation/install-state.js";
 import { resetDb } from "../../lib/database/db.js";
 import { runAllMigrations } from "../../lib/database/run-migrations.js";
 import { isInstalled } from "../../middleware/install-guard.js";
@@ -22,9 +22,9 @@ import { getJustflowsVersion } from "../../lib/runtime/version.js";
 import { SiteUrlSchema } from "../../lib/settings/site-url.js";
 import { freshInstallSiteSettings, parseInstallLocale, siteSettingsInsertSql } from "../../lib/installation/install-defaults.js";
 import { sendInstallDetailsMail } from "../../lib/installation/install-mail.js";
+import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
 
 const router = Router();
-
 
 const Schema = z.object({
   /**
@@ -66,10 +66,6 @@ function emit0(res: { setHeader(k: string, v: string): unknown; write(s: string)
   res.setHeader("Content-Type", "text/event-stream");
   res.write(sseEvent("error", message));
   res.end();
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 interface DbClient {
@@ -387,7 +383,7 @@ router.post("/", installRequestLimit, async (req, res) => {
       dbPassword: db.password,
       databaseUrl: dbUrl,
       appUrl: site.url,
-      appSecret: randomBytes(48).toString("hex"),
+      appSecret: operatorAppSecret() ?? randomBytes(48).toString("hex"),
       version: getJustflowsVersion(),
     });
 

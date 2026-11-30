@@ -28,6 +28,7 @@ import { finishSignIn } from "../../lib/auth/sign-in.js";
 import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
 import passkeyRoutes from "./passkeys.js";
 import oidcRoutes, { identityRoutes } from "./oidc.js";
+import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
 
 const router = Router();
 const loginRequestLimit = rateLimit({
@@ -145,7 +146,6 @@ const LoginSchema = z.object({
    */
   adminPath: z.string().max(128).optional(),
 });
-
 
 /** Where an account that must enrol a passkey is sent after signing in. */
 async function passkeyEnrolmentPath(staff: boolean, adminPath: string, siteId: string): Promise<string> {
@@ -411,13 +411,6 @@ const RegisterSchema = z.object({
   password: PasswordSchema,
   displayName: z.string().min(1).max(255).optional(),
 });
-
-function now(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
-}
 
 router.get("/registration", async (_req, res) => {
   if (!isInstalled()) {

@@ -38,8 +38,6 @@ const PACKAGE_BUILD_ORDER = [
   "packages/core",
   "packages/cache",
   "packages/sdk",
-  "packages/database",
-  "packages/auth",
   "packages/installer",
   "packages/check",
   "packages/plugin-api",

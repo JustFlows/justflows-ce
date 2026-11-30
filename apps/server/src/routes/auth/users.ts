@@ -26,15 +26,9 @@ import {
   updateUser,
   type UserAdminActor,
 } from "../../lib/auth/users-admin.js";
+import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
 
 const router = Router();
-
-function now(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
-}
 
 function actorOf(req: Request): UserAdminActor {
   const session = req.session!;

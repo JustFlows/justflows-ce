@@ -1,5 +1,5 @@
 import { createContentPermalinkResolver } from "./permalinks-db.js";
-import { serializeContentRow, type ContentResponse } from "../content/content-api.js";
+import { CONTENT_SUMMARY_COLUMNS, serializeContentRow, type ContentResponse } from "../content/content-api.js";
 /**
  * Data-access helpers for the menus table.
  */
@@ -302,6 +302,12 @@ export interface ResolvedNavItem {
 export interface MenuVisibilityContext {
   authState: "guest" | "authenticated";
   role?: string;
+  /**
+   * Every role the visitor holds: the primary role and any additional roles,
+   * such as a plugin's membership roles. A role gate matches any of them.
+   * Without it, only `role` counts.
+   */
+  roles?: readonly string[];
 }
 
 export const PRIMARY_MENU_SLUG = "primary";
@@ -631,7 +637,7 @@ async function loadContentByIds(
   const placeholders = ids.map(() => "?").join(", ");
   const statusClause = preview ? "status IN ('published', 'draft')" : "status = 'published'";
   const rows = await db.query<Record<string, unknown>>(
-    `SELECT * FROM content WHERE site_id = ? AND id IN (${placeholders}) AND ${statusClause}`,
+    `SELECT ${CONTENT_SUMMARY_COLUMNS} FROM content WHERE site_id = ? AND id IN (${placeholders}) AND ${statusClause}`,
     [siteId, ...ids],
   );
 
@@ -656,7 +662,7 @@ async function loadTranslationsByGroup(
   const placeholders = ids.map(() => "?").join(", ");
   const statusClause = preview ? "status IN ('published', 'draft')" : "status = 'published'";
   const rows = await db.query<Record<string, unknown>>(
-    `SELECT * FROM content
+    `SELECT ${CONTENT_SUMMARY_COLUMNS} FROM content
      WHERE site_id = ? AND translation_group_id IN (${placeholders}) AND locale = ? AND ${statusClause}`,
     [siteId, ...ids, locale],
   );
@@ -704,8 +710,9 @@ async function isItemVisible(
   if (visibility.auth === "authenticated" && context.authState !== "authenticated") return false;
 
   if (visibility.roles?.length) {
-    if (context.authState !== "authenticated" || !context.role) return false;
-    if (!visibility.roles.includes(context.role)) return false;
+    const held = context.roles?.length ? context.roles : context.role ? [context.role] : [];
+    if (context.authState !== "authenticated" || held.length === 0) return false;
+    if (!visibility.roles.some((role) => held.includes(role))) return false;
   }
 
   if (visibility.locales?.length && !visibility.locales.includes(locale)) return false;

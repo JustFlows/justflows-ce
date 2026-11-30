@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
+import { sqlTimestamp as sqlTime } from "../database/sql-time.js";
 
 /**
  * Storage for self-service password recovery (#93).
@@ -27,10 +28,6 @@ export function resetTtlMinutes(): number {
 /** The token is never stored or logged; only this digest is. */
 export function hashResetToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-function sqlTime(d: Date): string {
-  return d.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 export interface CreatedReset {

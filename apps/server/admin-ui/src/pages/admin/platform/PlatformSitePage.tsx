@@ -118,6 +118,9 @@ export default function PlatformSitePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [flushing, setFlushing] = useState(false);
+  const [flushNotice, setFlushNotice] = useState("");
+  const [flushError, setFlushError] = useState("");
 
   function apply(site: PlatformSite) {
     setRecord(site);
@@ -202,6 +205,31 @@ export default function PlatformSitePage() {
     }
     apply(body);
     setNotice(t("platform.saved"));
+  }
+
+  /** Drops the site's static export, server cache, and CDN pages; nothing on the form changes. */
+  async function onFlushCaches() {
+    if (!window.confirm(t("platform.flushCachesConfirm"))) return;
+    setFlushing(true);
+    setFlushNotice("");
+    setFlushError("");
+    try {
+      const res = await fetch(`${requestUrl}/flush-caches`, { method: "POST" });
+      const body = await res.json().catch(() => ({})) as { error?: string; staticExportRemoved?: boolean; staticExportErrors?: string[] };
+      if (!res.ok) {
+        setFlushError(body.error ?? t("platform.flushCachesFailed"));
+        return;
+      }
+      if (body.staticExportErrors?.length) {
+        setFlushError(t("platform.flushCachesPartial", { reasons: body.staticExportErrors.join("; ") }));
+        return;
+      }
+      setFlushNotice(body.staticExportRemoved ? t("platform.flushCachesDoneExport") : t("platform.flushCachesDone"));
+    } catch {
+      setFlushError(t("platform.flushCachesFailed"));
+    } finally {
+      setFlushing(false);
+    }
   }
 
   const locked = record != null && record.site.status !== "active" && record.site.status !== "suspended";
@@ -443,6 +471,20 @@ export default function PlatformSitePage() {
               <div className="jf-card__body jf-stack">
                 <p className="jf-field__hint">{t("platform.siteUsersIntro")}</p>
                 <Link className="jf-btn jf-btn--block" to={`/admin/platform/sites/${record.site.id}/users`}>{t("platform.manageUsers")}</Link>
+              </div>
+            </section>
+
+            <section className="jf-card">
+              <div className="jf-card__head">
+                <h2 className="jf-card__title">{t("platform.caches")}</h2>
+              </div>
+              <div className="jf-card__body jf-stack">
+                <p className="jf-field__hint">{t("platform.cachesIntro")}</p>
+                {flushError ? <div className="jf-alert jf-alert--error" role="alert">{flushError}</div> : null}
+                {flushNotice ? <div className="jf-alert jf-alert--success" role="status">{flushNotice}</div> : null}
+                <button className="jf-btn jf-btn--block" type="button" disabled={flushing || locked} onClick={() => void onFlushCaches()}>
+                  {flushing ? t("platform.flushingCaches") : t("platform.flushCaches")}
+                </button>
               </div>
             </section>
 

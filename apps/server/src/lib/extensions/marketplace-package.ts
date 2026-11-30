@@ -21,6 +21,10 @@ import {
 import { getJustflowsVersion } from "../runtime/version.js";
 import { getSiteSetting } from "../settings/site-settings.js";
 import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-check.js";
+import { readBoundedJson } from "../http/read-bounded.js";
+
+/** One listing record. */
+const MAX_LISTING_BYTES = 256 * 1024;
 
 export const JUSTFLOWS_API_BASE = "https://api.justflows.com";
 
@@ -93,6 +97,27 @@ export function assertMarketplaceUpgrade(installedVersion: string, incomingVersi
   }
 }
 
+/**
+ * The archive must be the release that was asked for. Its signature binds the
+ * version in its own manifest, so a validly signed older release could
+ * otherwise be served under a newer listing and roll a site back. When an
+ * installed version is given, the archive must also be newer than it, the
+ * same guarantee core updates get from `expectedVersion`.
+ */
+export function assertPackageVersionMatches(
+  packageVersion: string,
+  requestedVersion: string,
+  installedVersion?: string,
+): void {
+  if (packageVersion !== requestedVersion) {
+    throw new MarketplaceRequestError(409, {
+      error: `The downloaded package is version ${packageVersion}, not the requested ${requestedVersion}.`,
+      code: "package_version_mismatch",
+    });
+  }
+  if (installedVersion) assertMarketplaceUpgrade(installedVersion, packageVersion);
+}
+
 /** Read a response body, aborting once it exceeds `maxBytes`. */
 async function readBounded(response: Response, maxBytes: number): Promise<Buffer> {
   const declared = Number(response.headers.get("content-length") ?? "");
@@ -134,7 +159,7 @@ export async function fetchMarketplaceListing(
   if (!metaRes.ok) {
     throw new MarketplaceRequestError(metaRes.status, { error: `Listing not found (${id})` });
   }
-  return (await metaRes.json()) as MarketplaceListing;
+  return readBoundedJson<MarketplaceListing>(metaRes, MAX_LISTING_BYTES);
 }
 
 /**
@@ -257,6 +282,7 @@ export async function installMarketplacePackage(options: {
       if (manifest.id !== id) {
         throw new Error(`Package id mismatch (expected ${id})`);
       }
+      assertPackageVersionMatches(manifest.version, resolvedVersion, options.expectedNewerThan);
       assertPackageIsTrusted(manifest as unknown as Record<string, unknown>, resultDigest, {
         marketplaceSignature: signature || undefined,
       });

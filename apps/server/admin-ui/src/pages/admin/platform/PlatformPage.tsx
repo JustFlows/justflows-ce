@@ -21,6 +21,8 @@ interface Overview {
     baseDomain?: string;
     signupDatabase?: { host: string; port: number; database: string; username: string; passwordSet: boolean } | null;
     purgeAfterDays?: number;
+    signupVerifyEmail?: boolean;
+    signupVerifyHours?: number;
   } | null;
   installationPort?: number;
 }
@@ -169,6 +171,8 @@ export default function PlatformPage() {
         signupDatabaseMode,
         baseDomain: form.get("baseDomain"),
         database,
+        signupVerifyEmail: form.get("signupVerifyEmail") === "on",
+        signupVerifyHours: Number(form.get("signupVerifyHours") ?? 24),
       }),
     });
     const body = await res.json() as { error?: string; settings?: Overview["settings"] };
@@ -394,8 +398,10 @@ function readSignupSettings(value: Overview["settings"] | string | null | undefi
   signupDatabaseMode: "current" | "separate";
   baseDomain: string;
   signupDatabase: NonNullable<Overview["settings"]>["signupDatabase"];
+  signupVerifyEmail: boolean;
+  signupVerifyHours: number;
 } {
-  const empty = { signupEmailPolicy: undefined, signupEnabled: false, signupDatabaseMode: "current" as const, baseDomain: "", signupDatabase: null };
+  const empty = { signupEmailPolicy: undefined, signupEnabled: false, signupDatabaseMode: "current" as const, baseDomain: "", signupDatabase: null, signupVerifyEmail: false, signupVerifyHours: 24 };
   let raw: unknown = value;
   for (let depth = 0; depth < 2 && typeof raw === "string"; depth += 1) {
     try {
@@ -413,6 +419,8 @@ function readSignupSettings(value: Overview["settings"] | string | null | undefi
     signupDatabaseMode: record.signupDatabaseMode === "separate" ? "separate" : "current",
     baseDomain: typeof record.baseDomain === "string" ? record.baseDomain : "",
     signupDatabase: database && typeof database.host === "string" ? database : null,
+    signupVerifyEmail: record.signupVerifyEmail === true,
+    signupVerifyHours: typeof record.signupVerifyHours === "number" ? record.signupVerifyHours : 24,
   };
 }
 
@@ -424,7 +432,7 @@ function readSignupSettings(value: Overview["settings"] | string | null | undefi
 function signupFormKey(settings: Overview["settings"] | undefined): string {
   const signup = readSignupSettings(settings);
   const database = signup.signupDatabase;
-  return `${JSON.stringify(signup.signupEmailPolicy)}:${signup.signupEnabled}:${signup.signupDatabaseMode}:${signup.baseDomain}:${database?.host ?? ""}:${database?.port ?? ""}`;
+  return `${JSON.stringify(signup.signupEmailPolicy)}:${signup.signupEnabled}:${signup.signupDatabaseMode}:${signup.baseDomain}:${database?.host ?? ""}:${database?.port ?? ""}:${signup.signupVerifyEmail}:${signup.signupVerifyHours}`;
 }
 
 function SignupSettingsForm({
@@ -529,6 +537,16 @@ function SignupSettingsForm({
         <div className="jf-grid jf-grid--2">
           <Field label={t("platform.signupAllowList")}><textarea className="jf-input jf-input--mono" name="signupAllow" rows={6} maxLength={321000} defaultValue={signup.signupEmailPolicy?.allow.join("\n") ?? ""} placeholder={t("platform.signupAllowListPlaceholder")} /></Field>
           <Field label={t("platform.signupBlockList")}><textarea className="jf-input jf-input--mono" name="signupBlock" rows={6} maxLength={321000} defaultValue={signup.signupEmailPolicy?.block.join("\n") ?? ""} placeholder={t("platform.signupBlockListPlaceholder")} /></Field>
+        </div>
+      </fieldset>
+      <fieldset className="jf-choice">
+        <legend className="jf-field__label">{t("platform.signupVerifyTitle")}</legend>
+        <label className="jf-checkrow"><input type="checkbox" name="signupVerifyEmail" defaultChecked={signup.signupVerifyEmail} /><span>{t("platform.signupVerifyEmail")}</span></label>
+        <p className="jf-field__hint">{t("platform.signupVerifyHint")}</p>
+        <div className="jf-grid jf-grid--2">
+          <Field label={t("platform.signupVerifyHours")}>
+            <input className="jf-input" name="signupVerifyHours" type="number" min={1} max={168} step={1} required defaultValue={signup.signupVerifyHours} />
+          </Field>
         </div>
       </fieldset>
       <fieldset className="jf-choice">

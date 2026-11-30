@@ -24,6 +24,11 @@ export function securityCenterCopy(id: string, summary: string): { detail: strin
             detail: "security.center.checks.runtimeUpdate.available",
             remediation: "security.center.checks.runtimeUpdate.remediationAvailable",
           };
+        case "availableImage":
+          return {
+            detail: "security.center.checks.runtimeUpdate.available",
+            remediation: "security.center.checks.runtimeUpdate.remediationAvailableImage",
+          };
         case "otherSite":
           return {
             detail: "security.center.checks.runtimeUpdate.otherSite",

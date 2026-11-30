@@ -3,6 +3,7 @@
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
 import { CORE_RELEASE_PUBLIC_KEYS } from "../extensions/package-trust.js";
 import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-check.js";
+import { readBoundedJson } from "../http/read-bounded.js";
 
 /**
  * Signed security advisories.
@@ -178,11 +179,7 @@ async function requestEnvelope(): Promise<unknown> {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Advisory feed responded ${res.status}`);
-  const text = await res.text();
-  if (Buffer.byteLength(text, "utf8") > MAX_ADVISORY_ENVELOPE_BYTES) {
-    throw new Error("Advisory feed is too large");
-  }
-  return JSON.parse(text);
+  return readBoundedJson(res, MAX_ADVISORY_ENVELOPE_BYTES);
 }
 
 /**

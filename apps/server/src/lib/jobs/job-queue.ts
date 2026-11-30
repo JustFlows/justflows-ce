@@ -25,16 +25,25 @@ import {
  * runs out, and counts as an attempt. A handler that throws or returns
  * `success: false` is retried after 1, 5, 25 and then every 60 minutes until
  * `maxAttempts`, then stays `failed` (diagnostics list it and can retry it).
+ * One attempt that runs past its deadline (`timeoutMs`, else the queue's
+ * `maxRunMs`) counts as failed, so a hung handler cannot hold a row forever.
  * So a handler may run more than once and must be safe to repeat.
  */
 
 export interface QueuedJobResult {
   success: boolean;
   message?: string;
+  /** A failure that retrying cannot fix (missing setup): no further attempts. */
+  final?: boolean;
 }
 
 export interface QueuedJobHandler {
   maxAttempts: number;
+  /**
+   * Longest one attempt may run before it counts as failed and its slot is
+   * freed. Defaults to the queue's `maxRunMs`.
+   */
+  timeoutMs?: number;
   run(job: JobQueueRow): Promise<QueuedJobResult>;
 }
 
@@ -43,6 +52,12 @@ export interface JobQueueOptions {
   workerId?: string;
   pollMs?: number;
   leaseMs?: number;
+  /**
+   * Longest one attempt may run. The heartbeat keeps a lease alive as long as
+   * the process lives, so without this a handler that never settles would stay
+   * `running` forever and hold a concurrency slot.
+   */
+  maxRunMs?: number;
   /** Rows one process runs at the same time. */
   concurrency?: number;
   now?: () => number;
@@ -63,6 +78,7 @@ export class DurableJobQueue {
   private readonly workerId: string;
   private readonly pollMs: number;
   private readonly leaseMs: number;
+  private readonly maxRunMs: number;
   private readonly concurrency: number;
   private readonly now: () => number;
   private readonly logger: Pick<Console, "info" | "warn" | "error">;
@@ -77,6 +93,7 @@ export class DurableJobQueue {
     this.workerId = (options.workerId ?? `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`).slice(0, 64);
     this.pollMs = options.pollMs ?? 5_000;
     this.leaseMs = options.leaseMs ?? 5 * 60_000;
+    this.maxRunMs = options.maxRunMs ?? 60 * 60_000;
     this.concurrency = Math.max(1, options.concurrency ?? 4);
     this.now = options.now ?? Date.now;
     this.logger = options.logger ?? console;
@@ -244,13 +261,30 @@ export class DurableJobQueue {
     }, Math.max(1_000, Math.floor(this.leaseMs / 3)));
     heartbeat.unref?.();
     let failure = "";
+    let final = false;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
       if (!handler) throw new Error("No handler is registered for this job in this process.");
-      const result = await handler.run(row);
-      if (!result.success) failure = result.message || "The job reported a failure.";
+      const limitMs = handler.timeoutMs ?? this.maxRunMs;
+      const run = handler.run(row);
+      /** A run that settles after its deadline is ignored; its row is already failed. */
+      run.catch(() => undefined);
+      const timedOut = new Promise<QueuedJobResult>((resolve) => {
+        deadline = setTimeout(
+          () => resolve({ success: false, message: `Timed out after ${Math.round(limitMs / 60_000)} minutes.` }),
+          limitMs,
+        );
+        deadline.unref?.();
+      });
+      const result = await Promise.race([run, timedOut]);
+      if (!result.success) {
+        failure = result.message || "The job reported a failure.";
+        final = result.final === true;
+      }
     } catch (err) {
       failure = err instanceof Error ? err.message : String(err);
     } finally {
+      clearTimeout(deadline);
       clearInterval(heartbeat);
     }
     const nowMs = this.now();
@@ -259,7 +293,7 @@ export class DurableJobQueue {
         await completeJob(db, row.id, this.workerId, nowMs);
         return;
       }
-      const retryAt = row.attempts < row.maxAttempts ? nowMs + retryDelayMs(row.attempts) : null;
+      const retryAt = !final && row.attempts < row.maxAttempts ? nowMs + retryDelayMs(row.attempts) : null;
       await failJob(db, row.id, this.workerId, failure, nowMs, retryAt);
       this.logger.error(`[jobs] "${row.jobName}" attempt ${row.attempts} failed`, {
         id: row.id,

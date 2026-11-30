@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-import { getControlDb, type DbClient } from "../database/db.js";
+import { controlDatabaseHeld, getControlDb, type DbClient } from "../database/db.js";
+import { onTableWrite } from "../database/table-writes.js";
 import { isMissingColumnError, isMissingTableError } from "../database/schema-errors.js";
 import { multisiteEnabled } from "./multisite.js";
 import type { DatabaseChoice, DatabaseMode, TenantStatus, UserMode } from "./context.js";
@@ -68,15 +69,62 @@ function asChoice(value: string): DatabaseChoice {
   return "inherit";
 }
 
+export interface LoadedHostRecords {
+  records: HostRecord[];
+  siteCount: number;
+}
+
+/**
+ * Every request routes through these records, so they are held in this
+ * process briefly instead of being read three times per request. Writes that
+ * change routing call `invalidateHostRecords()`; other processes catch up
+ * within the TTL, like the main site's plugin list.
+ */
+const HOST_RECORDS_TTL_MS = 5000;
+/** A hostname not in the snapshot rereads it at most this often, so a new site answers at once. */
+const UNKNOWN_HOST_REFRESH_MS = 1000;
+let hostRecordsCache: { at: number; value: Promise<LoadedHostRecords | null> } | null = null;
+
+/** Drop the cached routing records after a site, workspace, or domain changes. */
+export function invalidateHostRecords(): void {
+  hostRecordsCache = null;
+}
+
+onTableWrite(["sites", "site_domains", "tenants"], invalidateHostRecords);
+
+/** Failures are never cached: the next request reads the database again. */
+function cachedHostRecords(): Promise<LoadedHostRecords | null> {
+  const now = Date.now();
+  if (hostRecordsCache && now - hostRecordsCache.at < HOST_RECORDS_TTL_MS) return hostRecordsCache.value;
+  /** Shared by every request until it expires, so nobody may change it in place. */
+  const value = readHostRecords().then((loaded) => {
+    if (loaded) {
+      for (const record of loaded.records) Object.freeze(record);
+      Object.freeze(loaded.records);
+    }
+    return loaded;
+  });
+  const entry = { at: now, value };
+  hostRecordsCache = entry;
+  entry.value.catch(() => {
+    if (hostRecordsCache === entry) hostRecordsCache = null;
+  });
+  return entry.value;
+}
+
 /**
  * Null only when the tenancy tables do not exist (a single-site install that
  * predates multisite). Any other database failure throws, so a transient
  * control-plane error can never be mistaken for single-site mode.
+ *
+ * An explicit client, or a held control transaction, always reads fresh rows.
  */
-export async function loadHostRecords(db?: DbClient): Promise<{
-  records: HostRecord[];
-  siteCount: number;
-} | null> {
+export async function loadHostRecords(db?: DbClient): Promise<LoadedHostRecords | null> {
+  if (db || controlDatabaseHeld()) return readHostRecords(db);
+  return cachedHostRecords();
+}
+
+async function readHostRecords(db?: DbClient): Promise<LoadedHostRecords | null> {
   const client = db ?? (await getControlDb());
   try {
     const counts = await client.query<{ count: number | string }>("SELECT COUNT(*) AS count FROM sites");
@@ -113,12 +161,25 @@ export type ResolvedHost = HostDecision | { kind: "unconfigured" } | { kind: "un
 
 /** `unavailable` means routing could not be established; callers must refuse the request. */
 export async function resolveHost(hostname: string, db?: DbClient): Promise<ResolvedHost> {
-  let loaded: Awaited<ReturnType<typeof loadHostRecords>>;
+  let loaded: LoadedHostRecords | null;
   try {
     loaded = await loadHostRecords(db);
   } catch {
     return { kind: "unavailable" };
   }
+  const decision = decideHost(hostname, loaded);
+  const cached = hostRecordsCache;
+  if (decision.kind !== "unknown" || db || controlDatabaseHeld() || !cached || Date.now() - cached.at < UNKNOWN_HOST_REFRESH_MS) return decision;
+  /** The snapshot may predate a site or domain added in another process. */
+  if (hostRecordsCache === cached) hostRecordsCache = null;
+  try {
+    return decideHost(hostname, await loadHostRecords());
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+function decideHost(hostname: string, loaded: LoadedHostRecords | null): ResolvedHost {
   if (!loaded) return { kind: "unconfigured" };
   if (!multisiteEnabled()) {
     /** With multisite off only the root site is served; other sites keep their data but are unreachable. */

@@ -1,0 +1,53 @@
+# Build context for docker/Dockerfile.all (compose files build from the repo
+# root). The image installs and builds everything itself, so host
+# dependencies, build output, runtime state and secrets stay out of it.
+
+**/node_modules
+**/dist
+**/.turbo
+**/.vite
+**/*.tsbuildinfo
+**/coverage
+**/.DS_Store
+**/*.log
+
+.git
+.github
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.zip
+
+# Runtime state of a local installation
+uploads
+storage
+tmp
+.cache
+.updates
+install-token
+data/installed.json
+packages-installed
+css-providers-installed
+static-export
+static-export-sites
+.hosting-backup
+
+# Compiled public scripts and vendor copies are rebuilt in the image
+public/js/*.js
+public/js/*.js.map
+public/js/manifest.json
+public/vendor
+
+# Runtime copies of installed extensions; only the tracked ones ship
+plugins/*
+!plugins/README.md
+!plugins/hello-world
+themes/*
+!themes/README.md
+!themes/default

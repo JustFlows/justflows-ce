@@ -32,6 +32,7 @@ export {
 } from "./hooks.js";
 export type {
   PublicPageContext,
+  HtmlAlternate,
   AccountSection,
   AccountCard,
   AccountAction,
@@ -147,6 +148,8 @@ export {
   LocalizedTextSchema,
   ADMIN_MENU_DOMAINS,
   PLUGIN_ID_RE,
+  PLUGIN_ID_MESSAGE,
+  addPublisherNamespaceIssues,
   RELATIVE_ADMIN_PATH_RE,
   pluginAdminBasePath,
   resolvePluginAdminPath,
@@ -182,6 +185,7 @@ export type {
   PluginCreatedUser,
   PluginUserCreateResult,
   PluginRoleUser,
+  PluginUserSecondFactors,
   PluginUserRoleResult,
   PluginUserTarget,
   PluginUsersApi,
@@ -331,8 +335,13 @@ export type {
   AccessResource,
 } from "./capabilities.js";
 
-// Licensing — extension license validation (Marketplace: GPL-compatible)
-export { isGplCompatibleLicense, gplLicenseValidationMessage } from "./license.js";
+// Licensing — extension license validation (GPL-compatible, or closed with a Marketplace signature)
+export {
+  isAcceptedManifestLicense,
+  isClosedLicense,
+  isGplCompatibleLicense,
+  gplLicenseValidationMessage,
+} from "./license.js";
 
 // Templates — the theme template-hierarchy contract
 export {
@@ -376,6 +385,16 @@ export type { CacheStore, CacheStoreDefinition, CacheStoreStatus } from "./cache
 export type { SpamCheckBackend, SpamCheckInput, SpamCheckResult } from "./spam.js";
 
 export { pluginApiUrl, isValidPluginApiNamespace } from "./api-urls.js";
+export {
+  OFFICIAL_PUBLISHER_NAMESPACE,
+  PUBLISHER_NAMESPACE_RE,
+  RESERVED_PUBLISHER_NAMESPACES,
+  extensionNamespace,
+  extensionIdNamespaceIssue,
+  isAssignablePublisherNamespace,
+  isApiNamespaceAllowedForExtension,
+  isOfficialExtensionId,
+} from "./publisher-namespace.js";
 
 export {
   escapeHtml,

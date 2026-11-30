@@ -2,6 +2,7 @@
 
 import type { CacheRevalidateTrigger } from "@justflows/sdk";
 import type { StaticExportManifest } from "./manifest.js";
+import { isSitemapPath } from "../rendering/sitemap-route.js";
 
 export interface AffectedSelection {
   /** URL paths to re-crawl. Empty with `all: true` means "everything". */
@@ -58,7 +59,7 @@ export function computeAffected(
     if (hitsId || hitsGroup || route.deps.dynamicList || route.path === "/") {
       paths.add(route.path);
     }
-    if (/\/(sitemap\.xml)$/i.test(route.path)) paths.add(route.path);
+    if (isSitemapPath(route.path)) paths.add(route.path);
   }
   paths.add("/sitemap.xml");
 

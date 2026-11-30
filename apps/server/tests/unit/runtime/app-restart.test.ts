@@ -5,10 +5,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   launchArgs,
+  parseServerRelaunch,
   planAppRestart,
   relaunchExecArgv,
   requestAppRestart,
   restartHelperSource,
+  serverRelaunchEnv,
   type RestartMethod,
   type RestartProbe,
 } from "../../../src/lib/runtime/app-restart.js";
@@ -250,6 +252,53 @@ describe("planAppRestart", () => {
     expect(launchArgs(plan.launch!)).toEqual(["reexec", "/opt/justflows", "80", "/usr/bin/node", "/opt/justflows/server.js"]);
   });
 
+  /**
+   * A plain `node server.js` has no process manager. The server hands its own
+   * start command to the update worker, so the relaunch works where `/proc`
+   * does not exist (macOS, Windows) and keeps the server's Node flags.
+   */
+  it("restarts a plain node server from the command the server handed to the worker", () => {
+    const relaunch = parseServerRelaunch(
+      serverRelaunchEnv({
+        pid: 80,
+        execPath: "/usr/local/bin/node",
+        execArgv: ["--inspect=9229", "--max-old-space-size=2048"],
+        argv: ["/usr/local/bin/node", "/opt/justflows/server.js"],
+      }),
+    );
+    const plan = planAppRestart(
+      "/opt/justflows",
+      probe({
+        platform: "darwin",
+        worker: true,
+        ppid: 80,
+        argv: ["/usr/local/bin/node", "/opt/justflows/apps/server/dist/lib/updates/core-update-worker.js"],
+        relaunch,
+      }),
+    );
+    expect(plan.ok).toBe(true);
+    expect(plan.method).toBe("reexec");
+    expect(launchArgs(plan.launch!)).toEqual([
+      "reexec",
+      "/opt/justflows",
+      "80",
+      "/usr/local/bin/node",
+      "--max-old-space-size=2048",
+      "/opt/justflows/server.js",
+    ]);
+  });
+
+  it("ignores a handed-over command for another process or with unsafe values", () => {
+    const relaunch = { pid: 81, file: "/usr/bin/node", args: ["/opt/justflows/server.js"] };
+    const plan = planAppRestart("/opt/justflows", probe({ worker: true, ppid: 80, relaunch }));
+    expect(plan.ok).toBe(false);
+    expect(parseServerRelaunch(JSON.stringify({ ...relaunch, file: "node" }))).toBeNull();
+    expect(parseServerRelaunch(JSON.stringify({ ...relaunch, args: ["a\nb"] }))).toBeNull();
+    expect(parseServerRelaunch(JSON.stringify({ ...relaunch, pid: 1 }))).toBeNull();
+    expect(parseServerRelaunch("not json")).toBeNull();
+    expect(parseServerRelaunch(undefined)).toBeNull();
+  });
+
   it("refuses a restart command that climbs out of its directory", () => {
     const plan = planAppRestart("/opt/justflows", probe({ execPath: "/usr/bin/../bin/node" }));
     expect(plan.ok).toBe(false);
@@ -319,6 +368,38 @@ describe("requestAppRestart", () => {
 });
 
 describe("restart helper", () => {
+  /**
+   * The new server must not start while the old one still holds the port: the
+   * helper waits for the old process to exit, even when it takes a while.
+   */
+  it("starts the server again only after the old process has exited", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jf-reexec-"));
+    const marker = path.join(dir, "started.json");
+    /** Started through a short-lived parent, so the old server is reaped when it exits, as a shell would. */
+    const serverCode = "process.on('SIGTERM',()=>setTimeout(()=>process.exit(0),1500));setInterval(()=>{},1000)";
+    const starter = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        `const c=require('child_process').spawn(process.execPath,['-e',${JSON.stringify(serverCode)}],{detached:true,stdio:'ignore'});c.unref();console.log(c.pid)`,
+      ],
+      { encoding: "utf8" },
+    );
+    const oldPid = Number(starter.stdout.trim());
+    expect(oldPid).toBeGreaterThan(1);
+    const relaunched = `const fs=require('fs');let alive=true;try{process.kill(${oldPid},0)}catch{alive=false}fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify({alive,env:process.env.JF_SERVER_RELAUNCH??null}))`;
+    const helper = spawnSync(
+      process.execPath,
+      ["-e", restartHelperSource, "--", "reexec", dir, String(oldPid), process.execPath, "-e", relaunched],
+      { encoding: "utf8", timeout: 20_000, env: { ...process.env, JF_SERVER_RELAUNCH: "{}" } },
+    );
+    expect(helper.status).toBe(0);
+    for (let i = 0; i < 100 && !fs.existsSync(marker); i++) spawnSync(process.execPath, ["-e", "setTimeout(()=>{},50)"]);
+    const started = JSON.parse(fs.readFileSync(marker, "utf8")) as { alive: boolean; env: string | null };
+    fs.rmSync(dir, { recursive: true, force: true });
+    expect(started).toEqual({ alive: false, env: null });
+  }, 30_000);
+
   it("is valid JavaScript and refuses to signal pid 1 or a unit that is not a service name", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jf-restart-helper-"));
     const file = path.join(dir, "helper.js");

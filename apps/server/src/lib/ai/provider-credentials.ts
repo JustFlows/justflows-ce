@@ -6,6 +6,7 @@ import { decryptSecret, encryptSecret } from "../security/secret-box.js";
 import { allowPrivateAiEndpoints } from "./ai-settings.js";
 import { assertOutboundUrl, OutboundUrlError } from "./safe-fetch.js";
 import { getProviderAdapter, PROVIDER_IDS, type ProviderConfig, type ProviderId } from "./providers/index.js";
+import { sqlTimestamp as sqlTime } from "../database/sql-time.js";
 
 /**
  * Stored AI provider credentials (#159).
@@ -40,10 +41,6 @@ export class CredentialError extends Error {}
 
 function scopeKey(scope: CredentialScope): string {
   return scope.kind === "site" ? "site" : `user:${scope.userId}`;
-}
-
-function sqlTime(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 export function isProviderId(value: unknown): value is ProviderId {

@@ -30,6 +30,13 @@ interface MarketplaceItem {
   version: string;
   author?: string;
   publisher?: string;
+  /** SPDX license. `LicenseRef-<name>` marks closed source. */
+  license?: string;
+  /**
+   * Set by the registry from the owning publisher account (justflows-ce#272).
+   * Older registries omit it; only the official namespace counts then.
+   */
+  official?: boolean;
   downloads: number;
   category: string;
   type: "plugin" | "theme";
@@ -46,9 +53,9 @@ interface MarketplaceItem {
   };
 }
 
-export function listingIsVisible(item: MarketplaceItem): boolean {
-  if (typeof item.registry?.listed === "boolean") return item.registry.listed;
-  return true;
+/** Same rule as the SDK's `isClosedLicense`: an SPDX `LicenseRef-<name>` license. */
+export function isClosedLicense(license: string | undefined): boolean {
+  return typeof license === "string" && /^LicenseRef-[A-Za-z0-9][A-Za-z0-9.-]{0,63}$/.test(license.trim());
 }
 
 export function listingIsPaid(item: MarketplaceItem): boolean {
@@ -144,7 +151,11 @@ export default function MarketplacePage() {
         };
         if (cancelled) return;
         setAllowBeta(settings.marketplace_allow_beta === true);
-        setItems(Array.isArray(market.items) ? market.items.filter(listingIsVisible) : []);
+        /**
+         * The server already dropped hidden listings. It alone knows whether
+         * this install is the platform, which also sees platform-only ones.
+         */
+        setItems(Array.isArray(market.items) ? market.items : []);
         setInstalled(installedPackageIds(plugins.plugins ?? [], themes.themes ?? []));
       } catch (err: unknown) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
@@ -285,6 +296,14 @@ export default function MarketplacePage() {
                     {comingSoon && <span className="jf-badge jf-badge--warn">{t("marketplace.comingSoon")}</span>}
                     {beta && <span className="jf-badge jf-badge--warn">{t("marketplace.beta")}</span>}
                     {paid && <span className="jf-badge">{priceLabel ?? t("common.paid")}</span>}
+                    {(item.official ?? item.id.startsWith("justflows.")) ? (
+                      <span className="jf-badge jf-badge--info">{t("marketplace.official")}</span>
+                    ) : (
+                      <span className="jf-badge jf-badge--warn" title={t("marketplace.thirdPartyHint")}>{t("marketplace.thirdParty")}</span>
+                    )}
+                    {isClosedLicense(item.license) && (
+                      <span className="jf-badge" title={t("marketplace.closedSourceHint")}>{t("marketplace.closedSource")}</span>
+                    )}
                     {isInstalled && <ExtensionUpdateBadge state={updates} type={item.type} id={item.id} />}
                     <span className="jf-meta" style={{ marginInlineStart: "auto" }}>
                       ↓ {item.downloads.toLocaleString()}

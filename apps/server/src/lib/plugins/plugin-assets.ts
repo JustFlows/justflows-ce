@@ -12,6 +12,8 @@ import { pageAssetTags, readMarkupAssets, readPerPageStyles } from "../rendering
 import { getSiteId } from "../themes/themes-db.js";
 import { pluginsDir } from "./plugins-db.js";
 import { resolvePathUnderBase } from "../security/safe-path.js";
+import { openNoFollowSync } from "../security/open-no-follow.js";
+import { escapeHtml as esc } from "@justflows/sdk";
 
 /**
  * Client-side assets a plugin ships in its own package (`manifest.assets`). The
@@ -74,13 +76,22 @@ const IMAGE_CONTENT_TYPES: Record<string, string> = {
 };
 const REL_IMAGE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*\.(svg|png|jpe?g|webp|avif|gif)$/i;
 
-let cache: {
+interface AssetState {
   at: number;
   sets: PluginAssetSet[];
   js: AssetBundle | null;
   css: AssetBundle | null;
-} | null = null;
+}
+
+/**
+ * Memo per site. Each site has its own active plugins, so one shared entry
+ * would put the site that filled it last into every other site's pages: its
+ * bundle tag (a 404 elsewhere) or its plugin scripts.
+ */
+const cache = new Map<string, AssetState>();
 const TTL_MS = 15_000;
+/** Most sites one process keeps; the least recently built entry goes first. */
+const MAX_CACHED_SITES = 500;
 
 function bundlingEnabled(): boolean {
   return parseEnvBool(process.env.PLUGIN_ASSETS_BUNDLE, true);
@@ -205,10 +216,7 @@ export function readBlockAssets(
   return { blocks, markup, versions };
 }
 
-async function loadPluginAssetSets(): Promise<PluginAssetSet[]> {
-  const siteId = await getSiteId();
-  if (!siteId) return [];
-
+async function loadPluginAssetSets(siteId: string): Promise<PluginAssetSet[]> {
   const db = await getDb();
   const siteRows = await db.query<{ plugin_id: string; manifest: string | Record<string, unknown> }>(
     // Ordered so the concatenated bundle (and its content hash / URL) is stable
@@ -309,21 +317,23 @@ export function buildBundle(
   };
 }
 
-async function getState(): Promise<{
-  sets: PluginAssetSet[];
-  js: AssetBundle | null;
-  css: AssetBundle | null;
-}> {
+async function getState(): Promise<Omit<AssetState, "at">> {
+  const siteId = await getSiteId().catch(() => null);
+  if (!siteId) return { sets: [], js: null, css: null };
   const now = Date.now();
-  if (cache && now - cache.at < TTL_MS) return cache;
-  const sets = await loadPluginAssetSets().catch(() => [] as PluginAssetSet[]);
-  cache = {
+  const hit = cache.get(siteId);
+  if (hit && now - hit.at < TTL_MS) return hit;
+  const sets = await loadPluginAssetSets(siteId).catch(() => [] as PluginAssetSet[]);
+  const state: AssetState = {
     at: now,
     sets,
     js: buildBundle(sets, "js"),
     css: buildBundle(sets, "css"),
   };
-  return cache;
+  cache.delete(siteId);
+  cache.set(siteId, state);
+  while (cache.size > MAX_CACHED_SITES) cache.delete(cache.keys().next().value!);
+  return state;
 }
 
 async function getPluginAssetSets(): Promise<PluginAssetSet[]> {
@@ -332,11 +342,7 @@ async function getPluginAssetSets(): Promise<PluginAssetSet[]> {
 
 /** Drop the memo — call after a plugin activates / deactivates. */
 export function clearPluginAssetsCache(): void {
-  cache = null;
-}
-
-function esc(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  cache.clear();
 }
 
 /**
@@ -389,7 +395,7 @@ function readAssetText(baseDir: string, rel: string): string | null {
   const abs = resolvePathUnderBase(baseDir, rel);
   if (!abs) return null;
   try {
-    const fd = fs.openSync(abs, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    const fd = openNoFollowSync(abs, fs.constants.O_RDONLY);
     try {
       const stat = fs.fstatSync(fd);
       return stat.isFile() && stat.size <= 512 * 1024 ? fs.readFileSync(fd, "utf8") : null;

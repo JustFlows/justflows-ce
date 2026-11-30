@@ -1,4 +1,5 @@
 import { getDb } from "../database/db.js";
+import { onTableWrite } from "../database/table-writes.js";
 import {
   DEFAULT_DATE_FORMAT,
   DEFAULT_START_OF_WEEK,
@@ -9,7 +10,8 @@ import {
 } from "../i18n/datetime-format.js";
 import { listAssignableRoles } from "../auth/assignable-roles.js";
 import { USER_ROLE_VALUES } from "../auth/rbac.js";
-import { getSiteId, getSiteSetting } from "./site-settings.js";
+import { getSiteId, getSiteSettings } from "./site-settings.js";
+import { forgetRequestMemo, requestMemo } from "../runtime/request-memo.js";
 
 export interface GeneralSettings {
   adminEmail: string;
@@ -67,8 +69,18 @@ async function fallbackAdminEmail(siteId: string): Promise<string> {
   }
 }
 
+const GENERAL_SETTINGS_MEMO = "general-settings:";
+
+onTableWrite(["site_settings", "site_memberships", "users"], () => forgetRequestMemo(GENERAL_SETTINGS_MEMO));
+
+/** Read in one query, once per request; every caller gets its own copy. */
 export async function getGeneralSettings(siteId?: string | null): Promise<GeneralSettings> {
   const id = siteId ?? (await getSiteId());
+  if (!id) return readGeneralSettings(null);
+  return structuredClone(await requestMemo(`${GENERAL_SETTINGS_MEMO}${id}`, () => readGeneralSettings(id)));
+}
+
+async function readGeneralSettings(id: string | null): Promise<GeneralSettings> {
   if (!id) {
     return {
       adminEmail: "",
@@ -83,27 +95,26 @@ export async function getGeneralSettings(siteId?: string | null): Promise<Genera
     };
   }
 
-  const [
-    storedEmail,
-    usersCanRegister,
-    defaultRoleRaw,
-    passwordResetEnabledRaw,
-    passwordResetRolesRaw,
-    timezoneRaw,
-    dateFormat,
-    timeFormat,
-    startOfWeekRaw,
-  ] = await Promise.all([
-    getSiteSetting<string>(id, "admin_email"),
-    getSiteSetting<boolean>(id, "users_can_register"),
-    getSiteSetting<string>(id, "default_role"),
-    getSiteSetting<boolean>(id, "password_reset_enabled"),
-    getSiteSetting<string[]>(id, "password_reset_roles"),
-    getSiteSetting<string>(id, "timezone"),
-    getSiteSetting<string>(id, "date_format"),
-    getSiteSetting<string>(id, "time_format"),
-    getSiteSetting<number>(id, "start_of_week"),
+  const stored = await getSiteSettings(id, [
+    "admin_email",
+    "users_can_register",
+    "default_role",
+    "password_reset_enabled",
+    "password_reset_roles",
+    "timezone",
+    "date_format",
+    "time_format",
+    "start_of_week",
   ]);
+  const storedEmail = stored["admin_email"];
+  const usersCanRegister = stored["users_can_register"];
+  const defaultRoleRaw = stored["default_role"];
+  const passwordResetEnabledRaw = stored["password_reset_enabled"];
+  const passwordResetRolesRaw = stored["password_reset_roles"];
+  const timezoneRaw = stored["timezone"];
+  const dateFormat = stored["date_format"];
+  const timeFormat = stored["time_format"];
+  const startOfWeekRaw = stored["start_of_week"];
 
   const timezone = asString(timezoneRaw, DEFAULT_TIMEZONE);
   const defaultRole = asString(defaultRoleRaw, "subscriber");

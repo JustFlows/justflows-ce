@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
 import { DocumentRevisionConflictError, revisionOf } from "../database/document-revision.js";
 import { runAllMigrations } from "../database/run-migrations.js";
+import { sqlTimestamp as nowSql } from "../database/sql-time.js";
+import { parseJsonColumn as parseJson } from "../database/json-column.js";
 
 /**
  * Storage for per-site theme template overrides in the dedicated
@@ -21,26 +23,6 @@ export async function ensureThemeTemplatesTable(): Promise<void> {
   const db = await getDb();
   const driver = process.env.DB_DRIVER as "postgres" | "mysql" | "mariadb";
   await runAllMigrations(db, driver);
-}
-
-function nowSql(): string {
-  return new Date()
-    .toISOString()
-    .replace("T", " ")
-    .replace(/\.\d+Z$/, "");
-}
-
-function parseJson<T>(value: unknown): T | null {
-  if (value == null) return null;
-  if (typeof value === "string") {
-    if (!value) return null;
-    try {
-      return JSON.parse(value) as T;
-    } catch {
-      return null;
-    }
-  }
-  return value as T;
 }
 
 interface Row {

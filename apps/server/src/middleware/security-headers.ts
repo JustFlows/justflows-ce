@@ -33,6 +33,20 @@ export function requestArea(path: string): RequestArea {
 }
 
 /**
+ * Files a browser never runs as a document or a worker, so a Content-Security-
+ * Policy on their own response does nothing. They still get every other
+ * header, but skip the page-only CSP additions (theme media, CAPTCHA, custom
+ * code, plugin sources), each of which costs lookups on every file request.
+ * SVG, HTML, and other scripts (`/sw.js` is a worker) keep the full policy.
+ */
+const PASSIVE_FILE = /\.(?:css|map|png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|mp3|ogg|wav|m4a)$/i;
+const PAGE_SCRIPT = /^\/js\/[^/]+\.m?js$/i;
+
+export function isPassiveFileRequest(path: string): boolean {
+  return PASSIVE_FILE.test(path) || PAGE_SCRIPT.test(path);
+}
+
+/**
  * `req.secure` is authoritative now that the app sets `trust proxy` (see
  * server.ts), because Express only honours X-Forwarded-Proto from a trusted
  * hop. Reading the header directly, as this used to, meant any client could
@@ -52,15 +66,13 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       const ctx = { area: res.locals.jfPrivateContent ? "admin" as const : requestArea(internalPath), secure: isSecureRequest(req) };
       apply(res, config, ctx);
       if (config.removeServerHeader) res.removeHeader("Server");
-      if (ctx.area === "public") {
+      const pageOnly = !isPassiveFileRequest(req.path);
+      if (ctx.area === "public" && pageOnly) {
         const { getThemeMediaOriginsForCsp, withThemeMediaCsp } = await import("../lib/themes/theme-media-csp.js");
         try {
           const origins = await getThemeMediaOriginsForCsp();
           if (origins.length) {
-            for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-              const current = res.getHeader(name);
-              if (typeof current === "string") res.setHeader(name, withThemeMediaCsp(current, origins));
-            }
+            rewriteCsp(res, (value) => withThemeMediaCsp(value, origins));
           }
         } catch { /* Retain the owner's original policy if theme discovery fails. */ }
 
@@ -68,15 +80,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           await import("../lib/comments/comments-captcha-csp.js");
         const captchaProvider = await getCaptchaProviderForCsp();
         if (captchaProvider !== "none") {
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const current = res.getHeader(name);
-            const value = Array.isArray(current)
-              ? current.join("; ")
-              : typeof current === "string"
-                ? current
-                : "";
-            if (value) res.setHeader(name, withCaptchaCsp(value, captchaProvider));
-          }
+          rewriteCsp(res, (value) => withCaptchaCsp(value, captchaProvider));
         }
 
         // Exported pages carry an inline `window.__JF_ORIGIN__` stamp. The hash
@@ -85,15 +89,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           const { getStaticExportConfig } = await import("../lib/static-export/config.js");
           const { withOriginStampCsp } = await import("../lib/static-export/origin-stamp.js");
           const { originUrl } = getStaticExportConfig();
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const current = res.getHeader(name);
-            const value = Array.isArray(current)
-              ? current.join("; ")
-              : typeof current === "string"
-                ? current
-                : "";
-            if (value) res.setHeader(name, withOriginStampCsp(value, originUrl));
-          }
+          rewriteCsp(res, (value) => withOriginStampCsp(value, originUrl));
         } catch {
           // A broken export config must not cost the page its other CSP additions.
         }
@@ -102,7 +98,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
        * Custom code (justflows-ce#94): each live inline snippet is allowed by its
        * hash, external ones by the operator's allowlist. Public pages only.
        */
-      if (ctx.area === "public") {
+      if (ctx.area === "public" && pageOnly) {
         try {
           const { getSiteId } = await import("../lib/settings/site-settings.js");
           const siteId = await getSiteId();
@@ -110,18 +106,13 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           const custom = siteId ? await customCodeCsp(siteId) : null;
           if (custom) {
             const { applyCspSources } = await import("../lib/security/csp-sources.js");
-            for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-              const value = headerValue(res.getHeader(name));
-              if (!value) continue;
-              const withSources = applyCspSources(value, {
-                "script-src": custom.script,
-                ...(value.includes("script-src-elem") ? { "script-src-elem": custom.script } : {}),
-                "connect-src": custom.connect,
-                "img-src": custom.img,
-                "frame-src": custom.frame,
-              });
-              res.setHeader(name, withCustomCodeHashes(withSources, custom.hashes));
-            }
+            rewriteCsp(res, (value) => withCustomCodeHashes(applyCspSources(value, {
+              "script-src": custom.script,
+              ...(value.includes("script-src-elem") ? { "script-src-elem": custom.script } : {}),
+              "connect-src": custom.connect,
+              "img-src": custom.img,
+              "frame-src": custom.frame,
+            }), custom.hashes));
           }
         } catch {
           /** A broken custom code setting keeps the policy already on the response. */
@@ -132,7 +123,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       try {
         const { getRuntimeHooks } = await import("../lib/plugins/plugin-runtime.js");
         const hooks = getRuntimeHooks();
-        if (hooks.has("security.cspSources")) {
+        if (pageOnly && hooks.has("security.cspSources")) {
           const { getSiteId } = await import("../lib/settings/site-settings.js");
           const { applyCspSources } = await import("../lib/security/csp-sources.js");
           const siteId = (await getSiteId()) ?? "";
@@ -142,10 +133,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
             { siteId, area: ctx.area },
             { siteId, source: "http" },
           );
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const value = headerValue(res.getHeader(name));
-            if (value) res.setHeader(name, applyCspSources(value, contribution));
-          }
+          rewriteCsp(res, (value) => applyCspSources(value, contribution));
         }
       } catch {
         // A plugin that throws keeps the policy already on the response.
@@ -155,12 +143,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       try {
         const origins = await getSiteCspOrigins();
         if (origins.length) {
-          for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-            const value = headerValue(res.getHeader(name));
-            if (value) {
-              res.setHeader(name, withSiteOriginCsp(value, origins, { frameAncestors: ctx.area === "public" }));
-            }
-          }
+          rewriteCsp(res, (value) => withSiteOriginCsp(value, origins, { frameAncestors: ctx.area === "public" }));
           const corp = headerValue(res.getHeader("Cross-Origin-Resource-Policy"));
           if (corp) res.setHeader("Cross-Origin-Resource-Policy", crossOriginResourcePolicyForHosts(corp, origins));
           // SAMEORIGIN cannot name the platform address. frame-ancestors does.
@@ -179,6 +162,16 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       apply(res, defaultConfig(), { area: requestArea(req.path), secure: isSecureRequest(req) });
     })
     .finally(next);
+}
+
+const CSP_HEADERS = ["Content-Security-Policy", "Content-Security-Policy-Report-Only"] as const;
+
+/** Rewrite each Content-Security-Policy header the response carries; an absent or empty one is left alone. */
+function rewriteCsp(res: Response, rewrite: (value: string) => string): void {
+  for (const name of CSP_HEADERS) {
+    const value = headerValue(res.getHeader(name));
+    if (value) res.setHeader(name, rewrite(value));
+  }
 }
 
 function headerValue(current: number | string | string[] | undefined): string {

@@ -38,6 +38,13 @@ function wipeCacheStorageSync(): void {
   }
 }
 
+/** `CACHE_MEMORY_MAX_MB` caps the memory driver; unset or out of range keeps the default. */
+export function memoryLimitsFromEnv(env: NodeJS.ProcessEnv = process.env): { maxBytes?: number } {
+  const mb = Number((env.CACHE_MEMORY_MAX_MB ?? "").trim());
+  if (!Number.isFinite(mb) || mb < 8 || mb > 4096) return {};
+  return { maxBytes: Math.floor(mb * 1024 * 1024) };
+}
+
 function resolveCacheOptions() {
   try {
     const config = loadConfig();
@@ -73,10 +80,16 @@ function attachObserver(cache: JfCache): JfCache {
 
 /** Shared Justflows cache (jf-cache). Configure via CACHE_ENABLED, CACHE_DRIVER, etc. */
 export function getJfCache(): JfCache {
-  const opts = resolveCacheOptions();
   // The singleton is often created on the first request (security headers),
   // which on a fresh install is before `.env` exists. Recreate when the
   // enabled flag changes so CACHE_ENABLED=0 actually takes effect.
+  /**
+   * This runs many times per request. Only the enabled flag can change an
+   * existing instance, and both option paths read it the same way, so the
+   * full configuration is parsed only when an instance is built.
+   */
+  if (instance && instanceEnabled === parseEnvBool(process.env.CACHE_ENABLED, false)) return scopedInstance!;
+  const opts = resolveCacheOptions();
   if (!instance || instanceEnabled !== opts.enabled) {
     /** A plugin store is attached later, when its plugin registers it; until then the cache is bypassed. */
     const pluginStore = isCacheStoreDriver(opts.driver);
@@ -85,7 +98,7 @@ export function getJfCache(): JfCache {
       createJfCache(
         pluginStore
           ? { enabled: opts.enabled, ttlSeconds: opts.ttlSeconds, adapter: cacheStoreAdapter() }
-          : { ...opts, driver: opts.driver === "memory" ? "memory" : "filesystem" },
+          : { ...opts, driver: opts.driver === "memory" ? "memory" : "filesystem", memoryLimits: memoryLimitsFromEnv() },
       ),
     );
     instance.setKeyScope(scopeCacheKey);

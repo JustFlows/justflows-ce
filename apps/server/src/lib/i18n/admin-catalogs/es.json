@@ -3029,7 +3029,12 @@
     "betaDisabledHint": "Las instalaciones beta están desactivadas en este sitio.",
     "betaSettingsLink": "Cambiar en Ajustes",
     "betaDisabledButton": "Beta — no activada",
-    "betaInstallConfirm": "{name} es una versión beta. Puede ser inestable, perder datos o cambiar antes de su versión estable. ¿Instalarla de todos modos?"
+    "betaInstallConfirm": "{name} es una versión beta. Puede ser inestable, perder datos o cambiar antes de su versión estable. ¿Instalarla de todos modos?",
+    "official": "Oficial",
+    "thirdParty": "De terceros",
+    "thirdPartyHint": "Publicado por un editor externo, no por Justflows. Los plugins se ejecutan con acceso a tu servidor, así que instala solo los de editores en los que confíes.",
+    "closedSource": "Código cerrado",
+    "closedSourceHint": "El código fuente no es público. Los revisores de Justflows tienen el código, y solo se pueden instalar versiones firmadas del Marketplace."
   },
   "extensionUpdates": {
     "checking": "Buscando actualizaciones…",
@@ -3224,6 +3229,7 @@
           "otherSite": "Las actualizaciones del núcleo se comprueban en el sitio de la plataforma.",
           "remediationCurrent": "No hay ninguna actualización del núcleo pendiente.",
           "remediationAvailable": "Instala la versión desde Actualizaciones. Esta página no la instala.",
+          "remediationAvailableImage": "Reconstruye la imagen de Docker con esta versión y recrea el contenedor. Este sitio se ejecuta desde una imagen, así que no se actualiza desde Actualizaciones.",
           "remediationUnknown": "Abre Actualizaciones y busca una versión.",
           "remediationOtherSite": "Una administración de la plataforma comprueba las actualizaciones del núcleo en el sitio principal."
         },
@@ -4924,7 +4930,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Modo de exportación",
+      "modeFull": "Completo: generar todas las páginas por adelantado",
+      "modeOnDemand": "Bajo demanda: generar cada página en su primera visita",
+      "modeHint": "Bajo demanda, la app sirve cada página desde su archivo mientras está actualizado. Los cambios marcan los archivos como obsoletos en lugar de regenerarlos, y el siguiente visitante recibe el archivo anterior mientras se genera una copia nueva en segundo plano. Envía a los visitantes a la app, no directamente a la carpeta de exportación.",
+      "ttlLabel": "Actualizar tras (segundos)",
+      "renderCapLabel": "Renderizados en segundo plano por proceso",
+      "siteRenderCapLabel": "Renderizados en segundo plano por sitio",
+      "capsHint": "Por encima de estos límites se sirve el archivo guardado y la actualización espera, para que un rastreador no ralentice el sitio.",
+      "onDemandBadge": "Bajo demanda: {pages} páginas generadas · {stale} obsoletas",
+      "autoRebuildOnDemand": "La regeneración automática está desactivada en el modo bajo demanda: las páginas se actualizan al visitarlas",
+      "refreshPages": "Actualizar todas las páginas",
+      "refreshPagesHint": "marca todas las páginas de este sitio como obsoletas. No se genera nada ahora: cada página se regenera en su próxima visita y se purga la CDN.",
+      "refreshPagesDone": "Todas las páginas están marcadas como obsoletas. Se actualizarán en su próxima visita.",
+      "refreshPagesFailed": "No se pudieron actualizar las páginas."
     },
     "title": "Herramientas",
     "subtitle": "Importación, exportación y utilidades del sitio",
@@ -5073,6 +5093,13 @@
       "restarting": "Reiniciando",
       "done": "Hecho",
       "failed": "Error"
+    },
+    "image": {
+      "title": "Las actualizaciones llegan con la imagen de Docker",
+      "body": "Este sitio se ejecuta desde una imagen de Docker. Los archivos que cambian dentro del contenedor se pierden al recrearlo, así que el núcleo no se actualiza desde esta página.",
+      "howTo": "Descarga la nueva versión, vuelve a construir la imagen y recrea el contenedor. Con el archivo de Compose incluido:",
+      "dataKept": "El contenido, los archivos subidos, los ajustes y los plugins y temas instalados están en volúmenes y se conservan.",
+      "rowHint": "Actualiza reconstruyendo la imagen de Docker"
     }
   },
   "users": {
@@ -5427,7 +5454,7 @@
         "one": "{count} permiso",
         "other": "{count} permisos"
       },
-      "userTools": "Herramientas de usuarios y roles",
+      "userTools": "Puede modificar usuarios y roles",
       "revoke": "Revocar",
       "revokeConfirm": "¿Revocar el acceso de {name}? Dejará de funcionar de inmediato."
     },
@@ -5482,7 +5509,7 @@
         "admin": "Todo lo que puedes hacer tú.",
         "read": "Leer contenido, medios y ajustes sin cambiar nada."
       },
-      "userTools": "Permitir también las herramientas de usuarios y roles",
+      "userTools": "Permitir también añadir, modificar y eliminar usuarios y roles",
       "createKey": "Crear una clave para {client}",
       "enableFirst": "Primero activa MCP y la API de gestión.",
       "noCapabilities": "No tienes ninguno de los permisos que necesita este ajuste.",
@@ -5658,6 +5685,10 @@
     "signupAllowListPlaceholder": "person@example.com\nexample.org",
     "signupBlockListPlaceholder": "spammer@example.com\nunwanted.example",
     "signupEmailPolicyHint": "Una dirección o dominio por línea, o separados por comas; máximo 1.000 por lista. Se ignoran las mayúsculas. Los dominios incluyen subdominios. Los bloqueos tienen prioridad; las entradas permitidas evitan el bloqueo de correo desechable. En modo solo lista permitida, se rechazan las demás direcciones. Se aplica a nuevos registros públicos de espacios de trabajo.",
+    "signupVerifyTitle": "Verificación del correo",
+    "signupVerifyEmail": "Enviar un correo de verificación antes de crear el sitio",
+    "signupVerifyHours": "Enlace válido (horas)",
+    "signupVerifyHint": "Los nuevos propietarios reciben un enlace por correo. Su sitio solo se crea cuando lo confirman. Un registro que no se confirma en este plazo se elimina y la dirección del sitio vuelve a quedar libre.",
     "signupEnabled": "Permitir que los visitantes creen su propio espacio de trabajo",
     "signupHint": "Los visitantes usan la página de registro, no esta pantalla. Introduce un nombre de host como example.com o localhost. Un sitio llamado my-site estará entonces en my-site.example.com. Esos sitios usan la base de datos de esta instalación. Una base de datos independiente solo está disponible si creas el espacio de trabajo aquí e introduces la conexión.",
     "signupDatabaseHint": "Every new signup creates a workspace in this database. This installation, including the platform site, stays on its own database. The password is stored here and is not shown again.",
@@ -5708,6 +5739,15 @@
     "siteUsers": "Usuarios",
     "siteUsersIntro": "Gestiona las cuentas de este sitio web, estén donde estén guardadas, incluidos los sitios con usuarios aislados o una base de datos separada.",
     "manageUsers": "Gestionar usuarios",
+    "caches": "Cachés",
+    "cachesIntro": "Elimina la exportación estática de este sitio, la caché del servidor y las páginas en caché del CDN. Úsalo tras un despliegue o cuando los visitantes vean una versión antigua. Las páginas se generan en directo hasta la próxima exportación.",
+    "flushCaches": "Vaciar cachés",
+    "flushingCaches": "Vaciando…",
+    "flushCachesConfirm": "¿Vaciar las cachés de este sitio? Se elimina la exportación estática, así que las páginas se generan en directo hasta la próxima exportación.",
+    "flushCachesDoneExport": "Cachés vaciadas. Se eliminó la exportación estática.",
+    "flushCachesDone": "Cachés vaciadas. No había exportación estática que eliminar.",
+    "flushCachesPartial": "Cachés vaciadas, pero parte de la exportación estática no se eliminó: {reasons}",
+    "flushCachesFailed": "No se pudieron vaciar las cachés.",
     "siteUsersSaveFailed": "No se pudo guardar este usuario.",
     "siteUserPasswordReset": "Contraseña cambiada. Se cerró la sesión del usuario en todas partes.",
     "siteUserCreated": "Usuario añadido.",
