@@ -50,8 +50,19 @@ macOS `tar` otherwise adds `._*` AppleDouble files; `COPYFILE_DISABLE=1`
 avoids that.
 
 Install by dropping the file on Admin → **Plugins**. The host does not run
-`npm install`, compile TypeScript, or build CSS from the archive — ship ready-to-run
-JavaScript and assets.
+`npm install`, compile TypeScript, or build CSS from a plugin or theme archive —
+ship ready-to-run JavaScript and assets.
+
+The one exception is a CSS provider that declares npm `dependencies` (and
+optionally a Tailwind `postInstall` build). The host installs them when the
+provider is activated, and only from a `package-lock.json` the provider ships
+next to its `justflows.json`: lockfile version 2 or later, its root
+dependencies equal to the manifest's, and every package a `https` registry
+download with a `sha512` integrity hash. The host runs `npm ci --ignore-scripts`,
+so each download is checked against the lockfile, and the lockfile is covered by
+the package's signature. A provider with dependencies and no valid lockfile is
+not built. Generate the lockfile with `node scripts/lock-css-providers.mjs
+<provider-dir>`; it installs from the same `package.json` the host writes.
 
 Optional `registry` on `justflows.json` controls plugin-registry listing
 (commercial flag, publisher visibility, coming-soon, free/paid and price). See
