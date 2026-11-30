@@ -59,6 +59,9 @@ describe("UpdatesPage", () => {
     expect(await screen.findByRole("button", { name: "Update to v1.1.0" })).toBeInTheDocument();
     expect(screen.getByText("Upload Justflows update")).toBeInTheDocument();
     expect(screen.queryByText("Updates come with the Docker image")).not.toBeInTheDocument();
+    /** Automatic updates name the installed major line, not a fixed 0.x. */
+    expect(screen.getByText("1.x")).toBeInTheDocument();
+    expect(screen.getByText("v1.x.y")).toBeInTheDocument();
   });
 
   /** In a container an in-place update fails and would be lost; the page says how to update instead. */
