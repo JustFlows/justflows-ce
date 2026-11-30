@@ -3198,7 +3198,12 @@
     "betaDisabledHint": "Встановлення бета-версій вимкнено для цього сайту.",
     "betaSettingsLink": "Змінити в Налаштуваннях",
     "betaDisabledButton": "Бета — не ввімкнено",
-    "betaInstallConfirm": "{name} — бета-версія. Вона може бути нестабільною, втратити дані або змінитися до стабільного релізу. Все одно встановити?"
+    "betaInstallConfirm": "{name} — бета-версія. Вона може бути нестабільною, втратити дані або змінитися до стабільного релізу. Все одно встановити?",
+    "official": "Офіційний",
+    "thirdParty": "Сторонній",
+    "thirdPartyHint": "Опубліковано стороннім видавцем, а не Justflows. Плагіни працюють із доступом до вашого сервера, тож встановлюйте лише плагіни від видавців, яким довіряєте.",
+    "closedSource": "Закритий код",
+    "closedSourceHint": "Вихідний код не публічний. Рецензенти Justflows мають код, і встановити можна лише підписані випуски з Marketplace."
   },
   "extensionUpdates": {
     "checking": "Перевірка оновлень…",
@@ -3863,6 +3868,7 @@
           "otherSite": "Оновлення ядра перевіряються на сайті платформи.",
           "remediationCurrent": "Оновлення ядра не очікує.",
           "remediationAvailable": "Встановіть випуск в Оновленнях. Ця сторінка його не встановлює.",
+          "remediationAvailableImage": "Перезберіть образ Docker з цим випуском і створіть контейнер заново. Цей сайт працює з образу, тому не оновлюється в Оновленнях.",
           "remediationUnknown": "Відкрийте Оновлення і перевірте випуск.",
           "remediationOtherSite": "Адміністратор платформи перевіряє оновлення ядра на головному сайті."
         },
@@ -5272,7 +5278,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Режим експорту",
+      "modeFull": "Повний: створювати всі сторінки заздалегідь",
+      "modeOnDemand": "На вимогу: створювати кожну сторінку під час першого відвідування",
+      "modeHint": "У режимі на вимогу застосунок віддає кожну сторінку з її файлу, поки він актуальний. Зміни позначають файли як застарілі замість того, щоб створювати їх заново; наступний відвідувач отримує старий файл, поки нова копія створюється у фоні. Спрямовуйте відвідувачів до застосунку, а не безпосередньо до папки експорту.",
+      "ttlLabel": "Оновлювати через (секунд)",
+      "renderCapLabel": "Фонових рендерів на процес",
+      "siteRenderCapLabel": "Фонових рендерів на сайт",
+      "capsHint": "Понад ці ліміти віддається збережений файл, а оновлення чекає, щоб пошуковий робот не сповільнював сайт.",
+      "onDemandBadge": "На вимогу: створено сторінок {pages} · застарілих {stale}",
+      "autoRebuildOnDemand": "Автоматичне перебудовування вимкнено в режимі на вимогу: сторінки оновлюються під час відвідування",
+      "refreshPages": "Оновити всі сторінки",
+      "refreshPagesHint": "позначає всі сторінки цього сайту як застарілі. Зараз нічого не створюється: кожна сторінка створюється заново під час наступного відвідування, а кеш CDN очищується.",
+      "refreshPagesDone": "Усі сторінки позначено як застарілі. Вони оновляться під час наступного відвідування.",
+      "refreshPagesFailed": "Не вдалося оновити сторінки."
     },
     "status": {
       "disabled": "Вимкнено",
@@ -5381,6 +5401,13 @@
       "restarting": "Перезапуск",
       "done": "Готово",
       "failed": "Не вдалося"
+    },
+    "image": {
+      "title": "Оновлення надходять разом з образом Docker",
+      "body": "Цей сайт працює з образу Docker. Файли, змінені всередині контейнера, втрачаються, коли його створюють заново, тому ядро не оновлюється з цієї сторінки.",
+      "howTo": "Завантажте новий випуск, перезберіть образ і створіть контейнер заново. З доданим файлом Compose:",
+      "dataKept": "Вміст, завантажені файли, налаштування, а також встановлені плагіни й теми зберігаються на томах і залишаються.",
+      "rowHint": "Оновлення через перезбирання образу Docker"
     }
   },
   "users": {
@@ -5586,7 +5613,7 @@
         "many": "{count} дозволів",
         "other": "{count} дозволи"
       },
-      "userTools": "Інструменти користувачів і ролей",
+      "userTools": "Може змінювати користувачів і ролі",
       "revoke": "Відкликати",
       "revokeConfirm": "Відкликати доступ для {name}? Він одразу перестане працювати."
     },
@@ -5641,7 +5668,7 @@
         "admin": "Усе, що можете ви самі.",
         "read": "Читання вмісту, медіа й налаштувань без жодних змін."
       },
-      "userTools": "Дозволити також інструменти користувачів і ролей",
+      "userTools": "Дозволити також додавати, змінювати й видаляти користувачів і ролі",
       "createKey": "Створити ключ для {client}",
       "enableFirst": "Спочатку ввімкніть MCP і API керування.",
       "noCapabilities": "У вас немає жодного з дозволів, потрібних для цього набору.",
@@ -5819,6 +5846,10 @@
     "signupAllowListPlaceholder": "person@example.com\nexample.org",
     "signupBlockListPlaceholder": "spammer@example.com\nunwanted.example",
     "signupEmailPolicyHint": "Одна адреса або домен на рядок чи через кому; до 1000 у списку. Регістр не враховується. Домени включають піддомени. Блокування має пріоритет; дозволені записи обходять блокування тимчасової пошти. Режим лише дозволених відхиляє інші адреси. Правила діють для нових публічних реєстрацій робочих просторів.",
+    "signupVerifyTitle": "Підтвердження email",
+    "signupVerifyEmail": "Надсилати лист для підтвердження перед створенням сайту",
+    "signupVerifyHours": "Посилання дійсне (годин)",
+    "signupVerifyHint": "Нові власники отримують посилання електронною поштою. Сайт створюється лише після підтвердження. Реєстрацію, не підтверджену за цей час, буде видалено, а адреса сайту знову стане вільною.",
     "signupEnabled": "Дозволити відвідувачам створювати власний робочий простір",
     "signupHint": "Відвідувачі користуються сторінкою реєстрації, а не цим екраном. Введіть ім’я хоста, наприклад example.com або localhost. Сайт з назвою my-site тоді буде доступний за адресою my-site.example.com. Ці сайти використовують базу даних цієї інсталяції. Окрема база даних доступна лише тоді, коли ви створюєте робочий простір тут і вказуєте підключення.",
     "signupDatabaseHint": "Every new signup creates a workspace in this database. This installation, including the platform site, stays on its own database. The password is stored here and is not shown again.",
@@ -5869,6 +5900,15 @@
     "siteUsers": "Користувачі",
     "siteUsersIntro": "Керуйте обліковими записами цього сайту, де б вони не зберігалися, зокрема з ізольованими користувачами чи окремою базою даних.",
     "manageUsers": "Керувати користувачами",
+    "caches": "Кеш",
+    "cachesIntro": "Видаляє статичний експорт цього сайту, серверний кеш і сторінки в кеші CDN. Використовуйте після розгортання або коли відвідувачі бачать стару версію. До наступного експорту сторінки формуються наживо.",
+    "flushCaches": "Очистити кеш",
+    "flushingCaches": "Очищення…",
+    "flushCachesConfirm": "Очистити кеш цього сайту? Статичний експорт буде видалено, тож до наступного експорту сторінки формуватимуться наживо.",
+    "flushCachesDoneExport": "Кеш очищено. Статичний експорт видалено.",
+    "flushCachesDone": "Кеш очищено. Статичного експорту для видалення не було.",
+    "flushCachesPartial": "Кеш очищено, але частину статичного експорту не видалено: {reasons}",
+    "flushCachesFailed": "Не вдалося очистити кеш.",
     "siteUsersSaveFailed": "Не вдалося зберегти користувача.",
     "siteUserPasswordReset": "Пароль змінено. Користувача виведено з усіх сеансів.",
     "siteUserCreated": "Користувача додано.",

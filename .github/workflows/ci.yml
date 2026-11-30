@@ -4,6 +4,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
     branches: [main, develop, developers]
+  # Only the codeql job runs on these: code scanning closes an alert on the
+  # default branch only when that branch itself is analyzed, and pull requests
+  # never analyze main. Every other job is gated on the pull request's base.
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -148,16 +154,23 @@ jobs:
       - run: pnpm --filter "@justflows/server..." build
       # Each suite runs on its own database with its own flag, and the runner
       # fails when a suite runs no tests, so none can be skipped silently.
-      # content-scheduling and search are left out until their fixtures are
-      # brought up to date (justflows-ce#319).
       - name: Real-database suites
-        run: >-
-          node scripts/run-database-suites.mjs
-          security-migrations job-queue plugin-rows plugin-schema builder
-          builder-upgrade content-visibility agent-isolation ai-byok backup
+        run: node scripts/run-database-suites.mjs
+
+  # Builds the production image the compose files use, so a change that breaks
+  # it (a missing runtime file, a build-order gap) fails here, not on a server.
+  docker-image:
+    if: github.base_ref == 'develop' || github.base_ref == 'developers'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build docker/Dockerfile.all
+        run: docker build -f docker/Dockerfile.all -t justflows:ci .
 
   codeql:
-    if: github.base_ref == 'develop' || github.base_ref == 'developers'
+    if: >-
+      github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      github.base_ref == 'develop' || github.base_ref == 'developers'
     runs-on: ubuntu-latest
     permissions:
       contents: read

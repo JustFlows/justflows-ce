@@ -2,6 +2,7 @@
 
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
 import { CORE_RELEASE_PUBLIC_KEYS } from "./package-trust.js";
+import { readBoundedJson } from "../http/read-bounded.js";
 
 /**
  * Plugin trust state (justflows-ce#270).
@@ -314,9 +315,7 @@ export async function loadAttestationFeed(): Promise<AttestationFeedState> {
 async function requestEnvelope(): Promise<unknown> {
   const res = await fetch(ATTESTATIONS_URL, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Attestation feed responded ${res.status}`);
-  const text = await res.text();
-  if (Buffer.byteLength(text, "utf8") > MAX_ATTESTATION_ENVELOPE_BYTES) throw new Error("Attestation feed is too large");
-  return JSON.parse(text);
+  return readBoundedJson(res, MAX_ATTESTATION_ENVELOPE_BYTES);
 }
 
 /** Fetch the feed and keep it if it is authentic, current, and not older. Failures keep what is stored. */

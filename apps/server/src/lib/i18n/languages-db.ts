@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
+import { onTableWrite } from "../database/table-writes.js";
+import { forgetRequestMemo, requestMemo } from "../runtime/request-memo.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { DEFAULT_CONTENT_LOCALE, metaForCode, matchActiveLocale, normalizeLocale, type LanguageMeta } from "./locales.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface LanguageRow {
   id: string;
@@ -24,10 +27,6 @@ export interface Language {
   isDefault: boolean;
   isActive: boolean;
   sortOrder: number;
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function toBool(v: boolean | number | string): boolean {
@@ -65,10 +64,23 @@ export async function ensureDefaultLanguages(siteId?: string): Promise<void> {
   );
 }
 
+const LANGUAGES_MEMO = "languages:";
+
+onTableWrite(["languages"], () => forgetRequestMemo(LANGUAGES_MEMO));
+
+/**
+ * A page render asks for the languages several times (active codes, default
+ * locale, switcher, permalinks); one request reads them once. Every caller
+ * gets its own copies.
+ */
 export async function listLanguages(siteId?: string, activeOnly = false): Promise<Language[]> {
   const sid = siteId ?? (await getSiteId());
   if (!sid) return [];
+  const languages = await requestMemo(`${LANGUAGES_MEMO}${sid}:${activeOnly ? "active" : "all"}`, () => readLanguages(sid, activeOnly));
+  return languages.map((language) => ({ ...language }));
+}
 
+async function readLanguages(sid: string, activeOnly: boolean): Promise<Language[]> {
   await ensureDefaultLanguages(sid);
   const db = await getDb();
 

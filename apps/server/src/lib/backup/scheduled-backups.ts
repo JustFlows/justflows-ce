@@ -5,6 +5,7 @@ import { getControlDb } from "../database/db.js";
 import { registerCoreJob } from "../jobs/core-jobs.js";
 import { sqlTime, type JobQueueRow } from "../jobs/job-queue-db.js";
 import { getDurableJobQueue } from "../plugins/plugin-jobs.js";
+import type { QueuedJobResult } from "../jobs/job-queue.js";
 import { getJustflowsVersion } from "../runtime/version.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { deliverBackup, type BackupDestination } from "./destinations.js";
@@ -15,6 +16,7 @@ import { decryptSecret, encryptSecret } from "../security/secret-box.js";
 export const AUTOMATIC_BACKUP_JOB = "backup.automatic";
 const AUTOMATIC_BACKUP_SCAN_JOB = "backup.schedule-scan";
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const NO_PASSPHRASE = "The automatic backup has no passphrase. Set one in Tools → Backup.";
 
 export type BackupFrequency = "daily" | "weekly" | "monthly";
 export type BackupScheduleScope = "root" | "subsites" | "all" | "network";
@@ -154,9 +156,12 @@ export async function saveBackupSchedule(siteId: string, update: BackupScheduleU
     sqlTime(stamp.getTime()),
     siteId,
   ];
+  /** Saving acknowledges the last failure: its error described the settings being replaced. */
   const changed = await db.execute(
     `UPDATE backup_schedules SET enabled = ?, frequency = ?, time_utc = ?, weekday = ?, day_of_month = ?,
-       scope = ?, destination = ?, next_run_at = ?, passphrase_ciphertext = ?, updated_at = ? WHERE site_id = ?`,
+       scope = ?, destination = ?, next_run_at = ?, passphrase_ciphertext = ?, updated_at = ?,
+       last_error = NULL, last_status = CASE WHEN last_status = 'failed' THEN NULL ELSE last_status END
+       WHERE site_id = ?`,
     values,
   );
   if (changed === 0) {
@@ -167,13 +172,14 @@ export async function saveBackupSchedule(siteId: string, update: BackupScheduleU
       [siteId, ...values.slice(0, 10)],
     );
   }
+  if (!input.enabled) await pruneDisabledScheduleRuns(db, siteId).catch(() => undefined);
   return backupScheduleSettings(siteId);
 }
 
 async function artifactsForRun(siteId: string, settings: BackupScheduleInput): Promise<BackupArtifact[]> {
   const stored = (await rowForSite(await getControlDb(), siteId))?.passphrase_ciphertext;
   const passphrase = decryptSecret(stored ?? "");
-  if (!passphrase) throw new Error("The automatic backup has no passphrase. Set one in Tools → Backup.");
+  if (!passphrase) throw new Error(NO_PASSPHRASE);
   const options = {
     passphrase,
     createdAt: new Date().toISOString(),
@@ -195,10 +201,18 @@ async function artifactsForRun(siteId: string, settings: BackupScheduleInput): P
   return artifacts;
 }
 
-async function runAutomaticBackup(row: JobQueueRow) {
-  const payload = row.payload as Partial<BackupScheduleInput> | undefined;
+async function runAutomaticBackup(row: JobQueueRow): Promise<QueuedJobResult> {
+  const payload = row.payload as (Partial<BackupScheduleInput> & { manual?: boolean }) | undefined;
   const siteId = row.siteId;
-  if (!siteId || !payload) return { success: false, message: "Automatic backup job has no site or schedule" };
+  if (!siteId || !payload) return { success: false, message: "Automatic backup job has no site or schedule", final: true };
+  const current = await rowForSite(await getControlDb(), siteId);
+  /**
+   * A scheduled run queued before the schedule was turned off, or retried
+   * after, has nothing to do; "Run now" runs whatever the schedule says.
+   */
+  if (!payload.manual && !state(current).enabled) {
+    return { success: true, message: "Skipped: automatic backups are off" };
+  }
   const settings = state({
     site_id: siteId,
     enabled: true,
@@ -236,22 +250,55 @@ async function runAutomaticBackup(row: JobQueueRow) {
       "UPDATE backup_schedules SET last_finished_at = ?, last_status = 'failed', last_error = ?, updated_at = ? WHERE site_id = ?",
       [sqlTime(Date.now()), message, sqlTime(Date.now()), siteId],
     );
-    return { success: false, message };
+    /** Retrying cannot add a passphrase, so that failure gets no further attempts. */
+    return { success: false, message, final: message === NO_PASSPHRASE };
   }
 }
 
-export async function enqueueAutomaticBackup(siteId: string, input?: BackupScheduleInput): Promise<string> {
+/** `manual` marks a "Run now" run, which runs even while the schedule is off. */
+export async function enqueueAutomaticBackup(siteId: string, input?: BackupScheduleInput, options: { manual?: boolean } = {}): Promise<string> {
   const settings = input ?? (await backupScheduleSettings(siteId));
   return getDurableJobQueue().enqueue(AUTOMATIC_BACKUP_JOB, {
     siteId,
-    payload: settings,
+    payload: { ...settings, manual: options.manual === true },
     maxAttempts: 3,
   });
+}
+
+/**
+ * Drop the queued and failed scheduled runs of sites whose automatic backups
+ * are off (or of one site): they would only be skipped, and a failure left
+ * from before describes settings that no longer apply. A "Run now" run stays,
+ * since the operator started it.
+ */
+export async function pruneDisabledScheduleRuns(db: Pick<DbClient, "query" | "run">, siteId?: string): Promise<number> {
+  const rows = await db.query<{ id: string; payload: unknown }>(
+    `SELECT q.id, q.payload FROM job_queue q
+     LEFT JOIN backup_schedules b ON b.site_id = q.site_id
+     WHERE q.job_name = ? AND q.status IN ('queued', 'failed') AND (b.enabled IS NULL OR b.enabled = ?)${siteId ? " AND q.site_id = ?" : ""}
+     LIMIT 200`,
+    siteId ? [AUTOMATIC_BACKUP_JOB, false, siteId] : [AUTOMATIC_BACKUP_JOB, false],
+  );
+  let removed = 0;
+  for (const row of rows) {
+    let manual = false;
+    try {
+      const payload = typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload;
+      manual = Boolean(payload && typeof payload === "object" && (payload as { manual?: unknown }).manual === true);
+    } catch {
+      manual = false;
+    }
+    if (manual) continue;
+    await db.run("DELETE FROM job_queue WHERE id = ? AND status IN ('queued', 'failed')", [String(row.id)]);
+    removed += 1;
+  }
+  return removed;
 }
 
 async function scanDueBackups(): Promise<{ success: boolean; message: string }> {
   const db = await getControlDb();
   const now = Date.now();
+  await pruneDisabledScheduleRuns(db).catch(() => undefined);
   const due = await db.query<ScheduleRow>(
     "SELECT * FROM backup_schedules WHERE enabled = ? AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at LIMIT 20",
     [true, sqlTime(now)],
@@ -287,7 +334,8 @@ let started = false;
 export function startScheduledBackupJobs(): void {
   if (started) return;
   started = true;
-  getDurableJobQueue().register(AUTOMATIC_BACKUP_JOB, { maxAttempts: 3, run: runAutomaticBackup });
+  /** Network backups of large installations can take longer than the queue's default deadline. */
+  getDurableJobQueue().register(AUTOMATIC_BACKUP_JOB, { maxAttempts: 3, timeoutMs: 6 * 60 * 60_000, run: runAutomaticBackup });
   registerCoreJob({ name: AUTOMATIC_BACKUP_SCAN_JOB, schedule: "* * * * *", handler: scanDueBackups });
   registerCoreJob({
     name: "backup.job-cleanup",

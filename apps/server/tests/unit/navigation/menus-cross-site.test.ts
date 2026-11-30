@@ -33,10 +33,11 @@ function contentRow(id: string, siteId: string, title: string, status: string, e
   };
 }
 
-const state: { content: Array<Record<string, unknown>>; menuItems: unknown[]; writes: number } = {
+const state: { content: Array<Record<string, unknown>>; menuItems: unknown[]; writes: number; contentSql: string[] } = {
   content: [],
   menuItems: [],
   writes: 0,
+  contentSql: [],
 };
 
 function queryContent(sql: string, params: unknown[]): Array<Record<string, unknown>> {
@@ -62,7 +63,10 @@ function queryContent(sql: string, params: unknown[]): Array<Record<string, unkn
 vi.mock("../../../src/lib/database/db.js", () => ({
   getDb: async () => ({
     query: async (sql: string, params: unknown[] = []) => {
-      if (/FROM content\b/.test(sql)) return queryContent(sql, params);
+      if (/FROM content\b/.test(sql)) {
+        state.contentSql.push(sql);
+        return queryContent(sql, params);
+      }
       if (/FROM menus\b/.test(sql)) {
         return [{ id: "m1", site_id: SITE_A, slug: "primary", name: "Primary", items: JSON.stringify(state.menuItems), design: null, draft_items: null, draft_design: null }];
       }
@@ -110,6 +114,7 @@ beforeEach(() => {
   ];
   state.menuItems = [];
   state.writes = 0;
+  state.contentSql = [];
 });
 
 describe("menu content links stay on their own site", () => {
@@ -124,6 +129,16 @@ describe("menu content links stay on their own site", () => {
     const items = [{ id: "1", label: "", type: "page" as const, contentId: OWN_PAGE }];
     const resolved = await resolveMenuItems(items, "en", "en", false, { siteId: SITE_A });
     expect(resolved).toEqual([expect.objectContaining({ label: "About us", url: "/about-us" })]);
+  });
+
+  it("reads only the columns a link needs, never the page body", async () => {
+    const items = [{ id: "1", label: "", type: "page" as const, contentId: OWN_PAGE }];
+    await resolveMenuItems(items, "nl", "en", false, { siteId: SITE_A });
+    expect(state.contentSql.length).toBeGreaterThan(0);
+    for (const sql of state.contentSql) {
+      expect(sql).not.toMatch(/SELECT \*/);
+      expect(sql).not.toMatch(/\bblocks\b/);
+    }
   });
 
   it("does not pick up another site's translation that shares a group id", async () => {

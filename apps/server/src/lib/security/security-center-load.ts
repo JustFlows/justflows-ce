@@ -23,6 +23,7 @@ import {
   parseCoreVersion,
 } from "../updates/core-release-check.js";
 import { classifyTrustedProxy } from "./trusted-proxy.js";
+import { coreUpdateMode } from "../updates/core-update-mode.js";
 
 function sqlNow(): string {
   return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
@@ -243,6 +244,7 @@ export async function loadSecurityCenter(): Promise<SecurityCenterReport> {
     minimumNodeMajor: readMinimumNodeMajor(),
     coreVersion,
     update: classifyUpdate(coreVersion),
+    coreUpdates: coreUpdateMode(),
     advisories,
     debugEnabled: debug.enabled,
     production,

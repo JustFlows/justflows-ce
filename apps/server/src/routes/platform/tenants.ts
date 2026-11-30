@@ -168,6 +168,16 @@ router.put("/sites/:id", async (req, res) => {
   res.status(result.ok ? 200 : result.status).json(result.ok ? result.site : { error: result.error });
 });
 
+router.post("/sites/:id/flush-caches", rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false }), async (req, res) => {
+  try {
+    const { flushSiteCaches } = await import("../../lib/tenancy/site-cache-flush.js");
+    const outcome = await flushSiteCaches(String(req.params.id), req.session!.userId);
+    res.status(outcome.ok ? 200 : outcome.status).json(outcome.ok ? outcome.result : { error: outcome.error });
+  } catch (error) {
+    sendServerError(res, "platform site cache flush", error);
+  }
+});
+
 function operatorOf(req: Request): PlatformOperator {
   return { userId: req.session!.userId, ip: req.ip ?? null, userAgent: req.get("user-agent") ?? null };
 }
@@ -421,6 +431,8 @@ const SettingsSchema = z.object({
   signupDatabaseMode: z.enum(["current", "separate"]).optional(),
   baseDomain: z.string().max(253),
   database: DatabaseSchema.optional(),
+  signupVerifyEmail: z.boolean().optional(),
+  signupVerifyHours: z.number().int().min(1).max(168).optional(),
 });
 
 router.put("/settings", async (req, res) => {
@@ -443,6 +455,8 @@ router.put("/settings", async (req, res) => {
     baseDomain,
     database: body.data.database,
     signupEmailPolicy: body.data.signupEmailPolicy,
+    signupVerifyEmail: body.data.signupVerifyEmail,
+    signupVerifyHours: body.data.signupVerifyHours,
   });
   if (!built.ok) {
     res.status(400).json({ error: built.error });

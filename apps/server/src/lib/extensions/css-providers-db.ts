@@ -7,6 +7,7 @@ import { runAllMigrations } from "../database/run-migrations.js";
 import { ensureCssProviderBuild } from "./css-provider-install.js";
 import { getSiteId } from "../themes/themes-db.js";
 import { InvalidInputError } from "../http/invalid-input-error.js";
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 export interface CssProviderRow {
   id: string;
@@ -43,10 +44,6 @@ export async function ensureCssProvidersTable(): Promise<void> {
   const db = await getDb();
   const driver = process.env.DB_DRIVER as "postgres" | "mysql" | "mariadb";
   await runAllMigrations(db, driver);
-}
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function parseRow(row: CssProviderRow): CssProviderRow {

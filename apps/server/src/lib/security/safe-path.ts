@@ -10,29 +10,39 @@ export function resolvePathUnderBase(baseDir: string, ...segments: string[]): st
     return null;
   }
 
-  let realBase = base;
-  try {
-    realBase = fs.realpathSync(base);
-  } catch {
-    // base may not exist yet
-  }
+  /** Resolved the same way as the candidate, so a base that does not exist yet compares like for like. */
+  const realBase = realpathOfNearestExisting(base);
 
-  let realCandidate = candidate;
-  try {
-    realCandidate = fs.realpathSync(candidate);
-  } catch {
-    // file may not exist yet — compare resolved paths instead
-    if (candidate !== realBase && !candidate.startsWith(realBase + path.sep)) {
-      return null;
-    }
-    return candidate;
-  }
+  /**
+   * A path that does not exist yet is judged by its deepest existing ancestor,
+   * resolved, plus the rest. Comparing the unresolved path with the resolved
+   * base refused every new path when the base itself ran through a symlink
+   * (macOS /var, a symlinked hosting root), and a symlinked parent must still
+   * not lead outside the base.
+   */
+  const realCandidate = realpathOfNearestExisting(candidate);
 
   if (realCandidate !== realBase && !realCandidate.startsWith(realBase + path.sep)) {
     return null;
   }
 
   return candidate;
+}
+
+/** `realpath` of the deepest existing ancestor, with the missing remainder appended. */
+function realpathOfNearestExisting(target: string): string {
+  let existing = target;
+  const missing: string[] = [];
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(existing), ...missing.reverse());
+    } catch {
+      const parent = path.dirname(existing);
+      if (parent === existing) return target;
+      missing.push(path.basename(existing));
+      existing = parent;
+    }
+  }
 }
 
 /** Only compiled JavaScript entrypoints may be dynamically imported. */

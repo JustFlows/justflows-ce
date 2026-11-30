@@ -31,7 +31,7 @@ singular when there's only one entry.
 - Package directory name and npm name are the same slug: `packages/plugin-api` ⇒ `@justflows/plugin-api`.
 - Every package has a single barrel at `src/index.ts`. Consumers import the
   package by its public export, not by deep path, unless the package
-  explicitly documents subpath exports (e.g. `packages/database/src/schema/*`).
+  explicitly documents subpath exports.
 - Source files are `kebab-case.ts` throughout `packages/*/src`. No camelCase
   or PascalCase filenames — this holds with zero exceptions today; keep it
   that way.
@@ -284,10 +284,6 @@ to match the rules above:
   admin application's nested translation bundle vs. the public site's flat one), and
   the parallel `-catalogs` suffix makes that distinction explicit instead of
   one directory looking like the unqualified default.
-- `packages/auth/src` no longer wraps single-file concerns in their own
-  subdirectories: `password/hash.ts` → `password.ts`,
-  `capabilities/index.ts` → `capabilities.ts`, `session/types.ts` →
-  `session.ts`, matching the flat style of `sdk`, `updater`, and `jobs`.
 
 ## Admin notice focus
 

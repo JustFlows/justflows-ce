@@ -8,6 +8,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
 import { envFilePath } from "../runtime/jf-root.js";
+import { notifyTableWrite, notifyTransaction } from "./table-writes.js";
 import { recordDatabaseTiming } from "../runtime/diagnostics.js";
 
 /** Load .env from repo root (survives Plesk restarts). */
@@ -65,6 +66,11 @@ export async function runWithControlDatabase<T>(client: DbClient, fn: () => Prom
   finally { context.active = false; }
 }
 
+/** True inside `runWithControlDatabase`: reads must see that transaction, not a cached copy. */
+export function controlDatabaseHeld(): boolean {
+  return controlDatabase.getStore()?.active === true;
+}
+
 /** Run `fn` so `getDb()` returns this connection instead of the installation database. */
 export function runWithDatabase<T>(client: DbClient, fn: () => T): T {
   return requestDatabase.run(client, fn);
@@ -77,6 +83,25 @@ export interface DbConnectionConfig {
   database: string;
   username: string;
   password: string;
+  /** Most open connections in this pool. Defaults to {@link SECONDARY_POOL_MAX}. */
+  poolMax?: number;
+}
+
+/**
+ * Pool size for databases other than the installation database (one pool per
+ * separate tenant database, plus short-lived provisioning clients). Kept small
+ * because a server can hold many of these at once.
+ */
+export const SECONDARY_POOL_MAX = 5;
+
+/**
+ * Pool size for the installation database, which serves every request on a
+ * shared install: `DATABASE_POOL_MAX`, default 10. Five connections queued
+ * requests behind slow queries under load.
+ */
+export function controlPoolMax(env: NodeJS.ProcessEnv = process.env): number {
+  const value = Number((env.DATABASE_POOL_MAX ?? "").trim() || 10);
+  return Number.isInteger(value) && value >= 1 ? Math.min(value, 100) : 10;
 }
 
 const ZONELESS_TIMESTAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
@@ -104,21 +129,22 @@ export const PG_UTC_TIMESTAMP = {
 };
 
 function instrumentClient(client: DbClient): DbClient {
-  const timed = <TArgs extends unknown[], TResult>(fn: (...args: TArgs) => Promise<TResult>) =>
+  const timed = <TArgs extends unknown[], TResult>(fn: (...args: TArgs) => Promise<TResult>, after?: (args: TArgs) => void) =>
     async (...args: TArgs): Promise<TResult> => {
       const started = performance.now();
       try {
         return await fn(...args);
       } finally {
         recordDatabaseTiming(performance.now() - started);
+        after?.(args);
       }
     };
   return {
     ...client,
-    run: timed(client.run.bind(client)),
+    run: timed(client.run.bind(client), notifyTableWrite),
     query: timed(client.query.bind(client)) as DbClient["query"],
-    execute: timed(client.execute.bind(client)),
-    transaction: timed(client.transaction.bind(client)) as DbClient["transaction"],
+    execute: timed(client.execute.bind(client), notifyTableWrite),
+    transaction: timed(client.transaction.bind(client), notifyTransaction) as DbClient["transaction"],
     reserve: client.reserve?.bind(client),
     close: client.close.bind(client),
   };
@@ -148,6 +174,7 @@ export async function getControlDb(): Promise<DbClient> {
     database: process.env.DB_NAME ?? "justflows",
     username: process.env.DB_USER ?? "",
     password: process.env.DB_PASSWORD ?? "",
+    poolMax: controlPoolMax(),
   });
   return _client;
 }
@@ -178,7 +205,7 @@ export async function createDbClient(config: DbConnectionConfig): Promise<DbClie
     const { default: postgres } = await import("postgres");
     const url = `postgres://${encodeURIComponent(username)}:${encodeURIComponent(password)}@${host}:${port}/${database}`;
     const sql = postgres(url, {
-      max: 5,
+      max: config.poolMax ?? SECONDARY_POOL_MAX,
       ssl: useSsl ? { rejectUnauthorized } : false,
       types: { utcTimestamp: PG_UTC_TIMESTAMP },
     });
@@ -255,7 +282,7 @@ export async function createDbClient(config: DbConnectionConfig): Promise<DbClie
       password,
       database,
       waitForConnections: true,
-      connectionLimit: 5,
+      connectionLimit: config.poolMax ?? SECONDARY_POOL_MAX,
       // The application writes UTC DATETIME values, including content deadlines.
       timezone: "Z",
       ...(useSsl ? { ssl: { minVersion: "TLSv1.2", rejectUnauthorized } } : {}),

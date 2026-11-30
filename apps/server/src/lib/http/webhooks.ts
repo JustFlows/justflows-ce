@@ -7,6 +7,7 @@ import { getDb, type DbClient } from "../database/db.js";
 import { decryptSecret, encryptSecret } from "../security/secret-box.js";
 import { pinnedFetch } from "../security/pinned-fetch.js";
 import { validateWebhookUrl } from "../security/webhook-url.js";
+import { sqlTimestamp as sqlTime } from "../database/sql-time.js";
 
 export const CORE_WEBHOOK_EVENTS = [
   "content.created",
@@ -57,10 +58,6 @@ function bool(value: unknown): boolean {
 }
 function date(value: unknown): string {
   return value instanceof Date ? value.toISOString() : String(value);
-}
-/** `YYYY-MM-DD HH:MM:SS` — the shape MySQL DATETIME accepts and SQLite sorts correctly. */
-function sqlTime(value: Date = new Date()): string {
-  return value.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 function endpoint(row: Record<string, unknown>): WebhookEndpoint {
   return {

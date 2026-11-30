@@ -1,3 +1,4 @@
+import { escapeHtml as escAttr } from "@justflows/sdk";
 const SAFE_RELATIVE = /^\/(?!\/)/;
 
 export function sanitizeFaviconUrl(url: string | undefined | null): string {
@@ -27,10 +28,6 @@ export function faviconMime(url: string): string | undefined {
   if (path.endsWith(".gif")) return "image/gif";
   if (path.endsWith(".jpg") || path.endsWith(".jpeg")) return "image/jpeg";
   return undefined;
-}
-
-function escAttr(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
 /** `<link rel="icon">` tags for the public document head. */

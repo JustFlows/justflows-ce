@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: MIT
+import express from "express";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+
+/**
+ * Public signup with "Send a verification email" on: the signup answers 202
+ * without creating anything, the link opens a page whose button confirms,
+ * and a GET alone never creates the site.
+ */
+const mocks = vi.hoisted(() => ({
+  query: vi.fn(),
+  create: vi.fn(async () => ({ ok: true, hostname: "demo.example.com" })),
+  start: vi.fn(async () => ({ ok: true, expiresAt: "2026-12-01T12:00:00.000Z" })),
+  find: vi.fn(),
+  confirm: vi.fn(),
+}));
+vi.mock("../../../../src/lib/database/db.js", () => ({ getControlDb: async () => ({ query: mocks.query }) }));
+vi.mock("../../../../src/lib/tenancy/provision.js", () => ({ createWorkspace: mocks.create }));
+vi.mock("../../../../src/lib/security/rate-limit.js", () => ({ clientIp: () => "test", consumeRateLimit: () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock("../../../../src/lib/tenancy/pending-signups.js", () => ({
+  startPendingSignup: mocks.start,
+  findPendingSignup: mocks.find,
+  confirmPendingSignup: mocks.confirm,
+}));
+const { default: router } = await import("../../../../src/routes/public/signup.js");
+
+let server: Server;
+let base: string;
+beforeAll(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+  app.use("/api/signup", router);
+  server = app.listen(0);
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/signup`;
+});
+afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+beforeEach(() => {
+  for (const mock of [mocks.create, mocks.start, mocks.find, mocks.confirm]) mock.mockClear();
+  mocks.query.mockResolvedValue([{ value: { signupEnabled: true, baseDomain: "example.com", signupVerifyEmail: true, signupVerifyHours: 48 } }]);
+});
+
+const signup = () =>
+  fetch(base, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "Ada@Example.com", password: "long-test-password", displayName: "Ada", siteName: "Demo", slug: "demo" }),
+  });
+const token = "A".repeat(43);
+
+it("mails a link instead of creating the site", async () => {
+  const res = await signup();
+  expect(res.status).toBe(202);
+  expect(await res.json()).toMatchObject({ ok: true, pending: true, hostname: "demo.example.com", email: "ada@example.com" });
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.start).toHaveBeenCalledWith(
+    expect.objectContaining({ email: "ada@example.com", hostname: "demo.example.com", siteUrl: expect.stringContaining("demo.example.com") }),
+    { hours: 48, verifyBaseUrl: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/api\/signup\/verify$/) },
+  );
+});
+
+it("creates the site at once while verification is off", async () => {
+  mocks.query.mockResolvedValue([{ value: { signupEnabled: true, baseDomain: "example.com" } }]);
+  expect((await signup()).status).toBe(201);
+  expect(mocks.start).not.toHaveBeenCalled();
+  expect(mocks.create).toHaveBeenCalledOnce();
+});
+
+it("passes on why a signup cannot wait for confirmation", async () => {
+  mocks.start.mockResolvedValueOnce({ ok: false, status: 409, error: "That hostname is already in use." } as never);
+  const res = await signup();
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "That hostname is already in use." });
+});
+
+it("opens a confirmation page that does not confirm by itself", async () => {
+  mocks.find.mockResolvedValueOnce({ siteName: "Demo <b>", hostname: "demo.example.com", email: "ada@example.com" });
+  const res = await fetch(`${base}/verify?token=${token}`);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  const html = await res.text();
+  expect(html).toContain('<form method="post" action="/api/signup/verify">');
+  expect(html).toContain(`value="${token}"`);
+  expect(html).toContain("Demo &lt;b&gt;");
+  expect(mocks.confirm).not.toHaveBeenCalled();
+});
+
+it("says when a link is unknown or expired", async () => {
+  mocks.find.mockResolvedValueOnce(null);
+  const res = await fetch(`${base}/verify?token=nope`);
+  expect(res.status).toBe(410);
+  expect(await res.text()).toContain("already used or has expired");
+});
+
+it("creates the site on confirmation and links to its sign-in", async () => {
+  mocks.confirm.mockResolvedValueOnce({ ok: true, hostname: "demo.example.com", url: "https://demo.example.com", adminUrl: "https://demo.example.com/admin" });
+  const res = await fetch(`${base}/verify`, { method: "POST", body: new URLSearchParams({ token }), redirect: "manual" });
+  expect(mocks.confirm).toHaveBeenCalledWith(token);
+  expect(res.status).toBe(201);
+  expect(await res.text()).toContain('href="https://demo.example.com/admin"');
+});
+
+it("explains a confirmation that could not create the site", async () => {
+  mocks.confirm.mockResolvedValueOnce({ ok: false, status: 409, error: "That hostname is already in use." });
+  const res = await fetch(`${base}/verify`, { method: "POST", body: new URLSearchParams({ token }) });
+  expect(res.status).toBe(409);
+  expect(await res.text()).toContain("That hostname is already in use.");
+});

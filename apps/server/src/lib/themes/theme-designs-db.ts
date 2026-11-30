@@ -2,6 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
+import { sqlTimestamp as nowSql } from "../database/sql-time.js";
+import { parseJsonColumn as parseJson } from "../database/json-column.js";
 
 /**
  * Storage for per-theme customization documents in the dedicated
@@ -21,23 +23,6 @@ import { getDb } from "../database/db.js";
  */
 
 export type ThemeDesignKind = "mods" | "home" | "blog";
-
-function nowSql(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
-
-function parseJson<T>(value: unknown): T | null {
-  if (value == null) return null;
-  if (typeof value === "string") {
-    if (!value) return null;
-    try {
-      return JSON.parse(value) as T;
-    } catch {
-      return null;
-    }
-  }
-  return value as T;
-}
 
 interface Row {
   doc: unknown;

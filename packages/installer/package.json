@@ -18,7 +18,6 @@
     "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit"
   },
   "dependencies": {
-    "@justflows/auth": "file:../auth",
     "@justflows/core": "file:../core",
     "@justflows/sdk": "file:../sdk",
     "semver": "^7.8.5",

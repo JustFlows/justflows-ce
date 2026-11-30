@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
 import { getTenantContext } from "../tenancy/context.js";
-
-function now(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
-}
+import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /**
  * The `key` column, quoted for the active driver.

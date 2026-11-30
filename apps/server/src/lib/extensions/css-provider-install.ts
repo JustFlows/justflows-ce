@@ -34,6 +34,66 @@ export function isSafeNpmRange(range: string): boolean {
   return !NPM_RANGE_FORBIDDEN.test(range) && NPM_RANGE_RE.test(range);
 }
 
+/** The provider's own folder: its installed package, or the bundled copy. */
+function providerDir(manifest: Record<string, unknown>): string | null {
+  for (const key of ["installedPath", "bundledPath"] as const) {
+    const value = manifest[key];
+    if (typeof value === "string" && value) return value;
+  }
+  return null;
+}
+
+/** The package.json the build installs from; scripts/lock-css-providers.mjs writes the same one. */
+function buildPackageJson(dependencies: Record<string, string>): Record<string, unknown> {
+  return { name: "justflows-css-provider-build", private: true, version: "1.0.0", dependencies };
+}
+
+/**
+ * The provider's `package-lock.json`, checked against its manifest.
+ *
+ * A build runs code from npm (the Tailwind CLI and its dependencies). Without
+ * a lockfile every transitive package resolved to whatever the registry
+ * served that day, outside anything Justflows signs. The lockfile ships inside
+ * the provider package, so its signature and integrity baseline cover it, and
+ * `npm ci` verifies each download against its `integrity` hash. A provider
+ * with npm dependencies and no valid lockfile is not built.
+ */
+export function readProviderLockfile(manifest: Record<string, unknown>): string {
+  const dependencies = getProviderNpmDependencies(manifest);
+  const dir = providerDir(manifest);
+  const file = dir ? resolvePathUnderBase(dir, "package-lock.json") : null;
+  let text: string;
+  try {
+    if (!file) throw new Error("no provider folder");
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    throw new Error("This CSS provider has npm dependencies but no package-lock.json, so its build is not pinned.");
+  }
+  let lock: { lockfileVersion?: unknown; packages?: Record<string, Record<string, unknown>> };
+  try {
+    lock = JSON.parse(text) as typeof lock;
+  } catch {
+    throw new Error("This CSS provider's package-lock.json is not valid JSON.");
+  }
+  if (typeof lock.lockfileVersion !== "number" || lock.lockfileVersion < 2 || !lock.packages) {
+    throw new Error("This CSS provider's package-lock.json must use lockfile version 2 or later.");
+  }
+  const rootDeps = (lock.packages[""]?.dependencies ?? {}) as Record<string, unknown>;
+  const sameDeps =
+    Object.keys(rootDeps).length === Object.keys(dependencies).length &&
+    Object.entries(dependencies).every(([name, range]) => rootDeps[name] === range);
+  if (!sameDeps) throw new Error("This CSS provider's package-lock.json does not match its dependencies.");
+  for (const [key, entry] of Object.entries(lock.packages)) {
+    if (!key) continue;
+    const resolved = typeof entry.resolved === "string" ? entry.resolved : "";
+    const integrity = typeof entry.integrity === "string" ? entry.integrity : "";
+    if (entry.link || !/^sha512-[A-Za-z0-9+/]+=*$/.test(integrity) || !resolved.startsWith("https://")) {
+      throw new Error(`This CSS provider's package-lock.json does not pin "${key}" to a registry download with an integrity hash.`);
+    }
+  }
+  return text;
+}
+
 export function getProviderNpmDependencies(manifest: Record<string, unknown>): Record<string, string> {
   const raw = manifest.dependencies ?? manifest.npmDependencies;
   if (!raw || typeof raw !== "object") return {};
@@ -183,8 +243,21 @@ export function cssProviderBuildKey(manifest: Record<string, unknown> | null): s
     installedPath: typeof manifest.installedPath === "string" ? manifest.installedPath : null,
     bundledPath: typeof manifest.bundledPath === "string" ? manifest.bundledPath : null,
     registry: process.env.NPM_REGISTRY || "https://registry.npmjs.org/",
+    /** A new lockfile is a new build; builds made before lockfiles are never reused. */
+    lockfile: lockfileDigest(manifest),
   };
   return createHash("sha256").update(JSON.stringify(source)).digest("hex").slice(0, 24);
+}
+
+/** The lockfile's hash for the build key, or null when there is none (the build then refuses). */
+function lockfileDigest(manifest: Record<string, unknown>): string | null {
+  const dir = providerDir(manifest);
+  const file = dir ? resolvePathUnderBase(dir, "package-lock.json") : null;
+  try {
+    return file ? createHash("sha256").update(fs.readFileSync(file)).digest("hex") : null;
+  } catch {
+    return null;
+  }
 }
 
 const BUILD_KEY_RE = /^[a-f0-9]{24}$/;
@@ -213,22 +286,22 @@ async function buildInto(manifest: Record<string, unknown>, key: string, finalDi
   const staging = path.join(buildsRoot(), `.staging-${key}-${randomUUID()}`);
   await fsp.mkdir(staging, { recursive: true });
   try {
-    const packageJson = {
-      name: "justflows-css-provider-build",
-      private: true,
-      version: "1.0.0",
-      dependencies: getProviderNpmDependencies(manifest),
-    };
+    const lockfile = readProviderLockfile(manifest);
+    const packageJson = buildPackageJson(getProviderNpmDependencies(manifest));
     await fsp.writeFile(path.join(staging, "package.json"), `${JSON.stringify(packageJson, null, 2)}\n`, "utf-8");
+    await fsp.writeFile(path.join(staging, "package-lock.json"), lockfile, "utf-8");
     await runCommand(
       resolveNpmBin(),
       [
-        "install",
+        /** `ci` installs exactly the lockfile and fails on any integrity mismatch. */
+        "ci",
         "--omit=dev",
         // Does not sandbox the install: runPostInstall executes a binary out of
         // the tree this produces. It only stops a package's own lifecycle scripts
         // from running before we get there.
         "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
         "--registry",
         process.env.NPM_REGISTRY || "https://registry.npmjs.org/",
       ],

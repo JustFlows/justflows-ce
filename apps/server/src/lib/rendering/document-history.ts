@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
+import { sqlTimestamp as nowSql } from "../database/sql-time.js";
 
 /**
  * Version history for site-wide builder documents that have no content
@@ -37,10 +38,6 @@ export function isDocumentHistoryKind(value: unknown): value is DocumentHistoryK
 /** History key for a theme template override: one theme's slug. */
 export function themeTemplateHistoryKey(themeId: string, slug: string): string {
   return `${themeId}/${slug}`;
-}
-
-function nowSql(): string {
-  return new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
 
 function iso(value: unknown): string {

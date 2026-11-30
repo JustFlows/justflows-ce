@@ -2,7 +2,7 @@ import { contentTypePolicy, publicContentTypeSql } from "@justflows/content";
 import { getContentTypeSettings } from "./content-types-db.js";
 import { getDb } from "../database/db.js";
 import { getSiteId } from "../settings/site-settings.js";
-import { serializeContentRow, type ContentResponse } from "./content-api.js";
+import { CONTENT_LISTING_COLUMNS, CONTENT_SUMMARY_COLUMNS, serializeContentRow, type ContentResponse } from "./content-api.js";
 import { overlayWorkingOnRow } from "./content-revisions.js";
 import { getDefaultLocale, resolveContentLocale } from "../i18n/languages-db.js";
 import { getJfCache } from "../cache/jf-cache.js";
@@ -172,12 +172,19 @@ export async function getTranslationAlternates(
   );
 }
 
-export async function listPublishedContent(siteId: string): Promise<ContentResponse[]> {
-  const cacheKey = `${CONTENT_CACHE_PREFIX}published-list:${siteId}`;
+/**
+ * Every published entry's identity for building URLs: sitemaps and static
+ * export discovery. Blocks, fields and excerpts are not loaded (they come back
+ * empty), because parsing and caching every body is what ran large sites out
+ * of memory. Load an entry by id when its content is needed.
+ */
+export async function listPublishedContentRefs(siteId: string): Promise<ContentResponse[]> {
+  const cacheKey = `${CONTENT_CACHE_PREFIX}published-refs:${siteId}`;
   const items = await getJfCache().remember(cacheKey, await contentCacheTtl(), async () => {
     const db = await getDb();
     const rows = await db.query<Record<string, unknown>>(
-      `SELECT * FROM content WHERE site_id = ? AND status = 'published' AND ${publicContentTypeSql()} ORDER BY updated_at DESC`,
+      `SELECT ${CONTENT_SUMMARY_COLUMNS}
+       FROM content WHERE site_id = ? AND status = 'published' AND ${publicContentTypeSql()} ORDER BY updated_at DESC`,
       [siteId],
     );
     return rows.map((row) => serializeContentRow(row));
@@ -205,7 +212,7 @@ export async function listPublishedPostsPage(
     const db = await getDb();
     const [rows, countRows] = await Promise.all([
       db.query<Record<string, unknown>>(
-        `SELECT * FROM content WHERE site_id = ? AND type = 'post' AND locale = ? AND status = 'published' AND ${visible.sql}
+        `SELECT ${CONTENT_LISTING_COLUMNS} FROM content WHERE site_id = ? AND type = 'post' AND locale = ? AND status = 'published' AND ${visible.sql}
          ORDER BY published_at DESC, created_at DESC LIMIT ? OFFSET ?`,
         [siteId, locale, ...visible.params, limit, offset],
       ),

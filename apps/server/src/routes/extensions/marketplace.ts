@@ -24,6 +24,7 @@ import {
   approvedPermissionsDetail,
   MAX_APPROVED_PERMISSIONS,
 } from "../../lib/plugins/plugin-permission-approval.js";
+import { MAX_CATALOG_BYTES, readBoundedText } from "../../lib/http/read-bounded.js";
 
 const router = Router();
 
@@ -49,7 +50,7 @@ router.get("/", requireRole("administrator"), async (req, res) => {
       headers: marketplaceRequestHeaders(),
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    const body = await upstream.text();
+    const body = await readBoundedText(upstream, MAX_CATALOG_BYTES);
     // Always JSON. Echoing the upstream Content-Type would let a compromised or
     // misconfigured registry serve text/html from this site's origin.
     res

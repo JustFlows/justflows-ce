@@ -3029,7 +3029,12 @@
     "betaDisabledHint": "Beta-Installationen sind für diese Website deaktiviert.",
     "betaSettingsLink": "In den Einstellungen ändern",
     "betaDisabledButton": "Beta — nicht aktiviert",
-    "betaInstallConfirm": "{name} ist eine Beta-Version. Sie kann instabil sein, Daten verlieren oder sich vor der stabilen Veröffentlichung ändern. Trotzdem installieren?"
+    "betaInstallConfirm": "{name} ist eine Beta-Version. Sie kann instabil sein, Daten verlieren oder sich vor der stabilen Veröffentlichung ändern. Trotzdem installieren?",
+    "official": "Offiziell",
+    "thirdParty": "Drittanbieter",
+    "thirdPartyHint": "Von einem externen Anbieter veröffentlicht, nicht von Justflows. Plugins laufen mit Zugriff auf Ihren Server. Installieren Sie nur Plugins von Anbietern, denen Sie vertrauen.",
+    "closedSource": "Closed Source",
+    "closedSourceHint": "Der Quellcode ist nicht öffentlich. Die Prüfer von Justflows haben den Code, und nur signierte Marketplace-Versionen lassen sich installieren."
   },
   "extensionUpdates": {
     "checking": "Suche nach Updates…",
@@ -3224,6 +3229,7 @@
           "otherSite": "Core-Updates werden auf der Plattform-Website geprüft.",
           "remediationCurrent": "Es wartet kein Core-Update.",
           "remediationAvailable": "Installieren Sie das Release unter Updates. Diese Seite installiert es nicht.",
+          "remediationAvailableImage": "Bauen Sie das Docker-Image mit diesem Release neu und erstellen Sie den Container neu. Diese Website läuft aus einem Image und wird daher nicht unter Updates aktualisiert.",
           "remediationUnknown": "Öffnen Sie Updates und prüfen Sie auf ein Release.",
           "remediationOtherSite": "Eine Plattform-Administration prüft Core-Updates auf der Hauptwebsite."
         },
@@ -4924,7 +4930,21 @@
       "storageHint": "Uses the installation’s existing S3 connection and a separate folder per site. The local folder stages exports before uploading. Clear removes both local and deployed files.",
       "responseUnavailable": "The export API returned an unexpected response (HTTP {status}). Check export status before retrying; the export may still be running.",
       "pollingUnavailable": "Export status is no longer available. Refresh Tools to check the result before starting another export.",
-      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log."
+      "descriptionHtmlOnly": "Export published HTML pages to object storage. Media, styles and scripts keep their existing URLs and are served by the live site or CDN. Exports run in the background with a live progress log.",
+      "modeLabel": "Exportmodus",
+      "modeFull": "Vollständig: alle Seiten vorab erstellen",
+      "modeOnDemand": "Bei Bedarf: jede Seite beim ersten Aufruf erstellen",
+      "modeHint": "Bei Bedarf liefert die App jede Seite aus ihrer Datei aus, solange sie aktuell ist. Änderungen markieren Dateien als veraltet, statt sie neu zu erstellen. Der nächste Besucher erhält die alte Datei, während im Hintergrund eine neue Fassung erstellt wird. Leite Besucher zur App, nicht direkt zum Exportordner.",
+      "ttlLabel": "Aktualisieren nach (Sekunden)",
+      "renderCapLabel": "Hintergrund-Renderings pro Prozess",
+      "siteRenderCapLabel": "Hintergrund-Renderings pro Website",
+      "capsHint": "Über diesen Grenzen wird die gespeicherte Datei ausgeliefert und die Aktualisierung wartet, damit ein Crawler die Website nicht verlangsamt.",
+      "onDemandBadge": "Bei Bedarf: {pages} Seiten erstellt · {stale} veraltet",
+      "autoRebuildOnDemand": "Automatische Neuerstellung ist im Bedarfsmodus aus: Seiten werden beim Aufruf aktualisiert",
+      "refreshPages": "Alle Seiten aktualisieren",
+      "refreshPagesHint": "markiert alle Seiten dieser Website als veraltet. Jetzt wird nichts erstellt: Jede Seite wird beim nächsten Aufruf neu erstellt, und der CDN-Cache wird geleert.",
+      "refreshPagesDone": "Alle Seiten sind als veraltet markiert. Sie werden beim nächsten Aufruf aktualisiert.",
+      "refreshPagesFailed": "Die Seiten konnten nicht aktualisiert werden."
     },
     "title": "Tools",
     "subtitle": "Import, Export und Werkzeuge für die Website",
@@ -5073,6 +5093,13 @@
       "restarting": "Wird neu gestartet",
       "done": "Fertig",
       "failed": "Fehlgeschlagen"
+    },
+    "image": {
+      "title": "Updates kommen mit dem Docker-Image",
+      "body": "Diese Website läuft aus einem Docker-Image. Dateien, die im Container geändert werden, gehen verloren, sobald der Container neu erstellt wird. Deshalb wird der Kern nicht auf dieser Seite aktualisiert.",
+      "howTo": "Laden Sie das neue Release herunter, bauen Sie das Image neu und erstellen Sie den Container neu. Mit der mitgelieferten Compose-Datei:",
+      "dataKept": "Inhalte, Uploads, Einstellungen sowie installierte Plugins und Themes liegen auf Volumes und bleiben erhalten.",
+      "rowHint": "Aktualisierung durch Neubau des Docker-Images"
     }
   },
   "users": {
@@ -5427,7 +5454,7 @@
         "one": "{count} Berechtigung",
         "other": "{count} Berechtigungen"
       },
-      "userTools": "Werkzeuge für Benutzer und Rollen",
+      "userTools": "Kann Benutzer und Rollen ändern",
       "revoke": "Widerrufen",
       "revokeConfirm": "Zugriff für {name} widerrufen? Er endet sofort."
     },
@@ -5482,7 +5509,7 @@
         "admin": "Alles, was Sie selbst dürfen.",
         "read": "Inhalte, Medien und Einstellungen lesen, ohne etwas zu ändern."
       },
-      "userTools": "Auch die Werkzeuge für Benutzer und Rollen erlauben",
+      "userTools": "Auch das Hinzufügen, Ändern und Entfernen von Benutzern und Rollen erlauben",
       "createKey": "Schlüssel für {client} erstellen",
       "enableFirst": "Schalten Sie zuerst MCP und die Verwaltungs-API ein.",
       "noCapabilities": "Sie haben keine der Berechtigungen, die diese Vorgabe braucht.",
@@ -5658,6 +5685,10 @@
     "signupAllowListPlaceholder": "person@example.com\nexample.org",
     "signupBlockListPlaceholder": "spammer@example.com\nunwanted.example",
     "signupEmailPolicyHint": "Eine E-Mail-Adresse oder Domain pro Zeile oder durch Kommas getrennt; maximal 1.000 pro Liste. Groß-/Kleinschreibung wird ignoriert. Domains schließen Subdomains ein. Sperren haben Vorrang; zugelassene Einträge umgehen die Wegwerf-E-Mail-Sperre. Bei ausschließlicher Zulassungsliste werden andere Adressen abgelehnt. Gilt für neue öffentliche Arbeitsbereich-Registrierungen.",
+    "signupVerifyTitle": "E-Mail-Bestätigung",
+    "signupVerifyEmail": "Vor dem Erstellen der Website eine Bestätigungs-E-Mail senden",
+    "signupVerifyHours": "Link gültig (Stunden)",
+    "signupVerifyHint": "Neue Inhaber erhalten einen Link per E-Mail. Ihre Website wird erst erstellt, nachdem sie ihn bestätigt haben. Eine Anmeldung, die nicht innerhalb dieser Zeit bestätigt wird, wird gelöscht, und die Website-Adresse ist wieder frei.",
     "signupEnabled": "Besucher eigene Arbeitsbereiche erstellen lassen",
     "signupHint": "Besucher nutzen die Registrierungsseite, nicht diese Ansicht. Geben Sie einen Hostnamen wie example.com oder localhost ein. Eine Website namens my-site ist dann unter my-site.example.com erreichbar. Diese Websites verwenden die Datenbank dieser Installation. Eine separate Datenbank ist nur verfügbar, wenn Sie den Arbeitsbereich hier erstellen und die Verbindung angeben.",
     "signupDatabaseHint": "Every new signup creates a workspace in this database. This installation, including the platform site, stays on its own database. The password is stored here and is not shown again.",
@@ -5708,6 +5739,15 @@
     "siteUsers": "Benutzer",
     "siteUsersIntro": "Verwalte die Konten dieser Website, egal wo sie gespeichert sind – auch bei isolierten Benutzern oder einer separaten Datenbank.",
     "manageUsers": "Benutzer verwalten",
+    "caches": "Caches",
+    "cachesIntro": "Entfernt den statischen Export dieser Website, den Server-Cache und die im CDN zwischengespeicherten Seiten. Nach einem Deployment nutzen oder wenn Besucher eine alte Version sehen. Bis zum nächsten Export werden Seiten live erzeugt.",
+    "flushCaches": "Caches leeren",
+    "flushingCaches": "Wird geleert…",
+    "flushCachesConfirm": "Die Caches dieser Website leeren? Der statische Export wird entfernt, Seiten werden bis zum nächsten Export live erzeugt.",
+    "flushCachesDoneExport": "Caches geleert. Der statische Export wurde entfernt.",
+    "flushCachesDone": "Caches geleert. Es gab keinen statischen Export zum Entfernen.",
+    "flushCachesPartial": "Caches geleert, aber ein Teil des statischen Exports wurde nicht entfernt: {reasons}",
+    "flushCachesFailed": "Die Caches konnten nicht geleert werden.",
     "siteUsersSaveFailed": "Dieser Benutzer konnte nicht gespeichert werden.",
     "siteUserPasswordReset": "Passwort geändert. Der Benutzer wurde überall abgemeldet.",
     "siteUserCreated": "Benutzer hinzugefügt.",
