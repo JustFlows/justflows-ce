@@ -444,6 +444,8 @@ export default function UpdatesPage() {
   }
 
   const busy = uploading || installing || restarting;
+  /** Automatic updates stay inside the installed major line, so name that line rather than a fixed `0.x`. */
+  const majorLine = /^(\d+)\./.exec(currentVersion)?.[1] ?? "0";
   const phaseLabel = phase ? phaseLabelFor(phase) : null;
 
   return (
@@ -631,14 +633,14 @@ export default function UpdatesPage() {
               onChange={(e) => toggleAutoUpdate(e.target.checked)}
             />
             <span>
-              {t("updates.autoUpdate.checkboxText1")} <code className="jf-code">0.x</code>{" "}
+              {t("updates.autoUpdate.checkboxText1")} <code className="jf-code">{`${majorLine}.x`}</code>{" "}
               {t("updates.autoUpdate.checkboxText2")}
             </span>
           </label>
           <p className="jf-prose">
             {t("updates.autoUpdate.description1")}{" "}
             <code className="jf-code">v{currentVersion}</code> {t("updates.autoUpdate.description2")}{" "}
-            <code className="jf-code">v0.x.y</code>
+            <code className="jf-code">{`v${majorLine}.x.y`}</code>
             {t("updates.autoUpdate.description3")}
           </p>
           {!autoUpdate.available && (
