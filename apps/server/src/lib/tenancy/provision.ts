@@ -64,7 +64,8 @@ export interface CreateWorkspaceInput {
   siteName: string;
   hostname: string;
   siteUrl?: string;
-  admin: WorkspaceAdmin;
+  /** A confirmed public signup passes the password hash it stored, never the password. */
+  admin: SiteAdministrator;
   database?: DatabaseTarget;
   actorId: string | null;
   platformOperator?: boolean;
@@ -238,7 +239,7 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<Prov
       email: input.admin.email,
       username: input.admin.username,
       displayName: input.admin.displayName,
-      passwordHash: await hashPassword(input.admin.password),
+      passwordHash: "passwordHash" in input.admin ? input.admin.passwordHash : await hashPassword(input.admin.password),
     }, stamp, { requireNew: input.requireNewOwner });
     await db.run("UPDATE tenants SET owner_user_id = ? WHERE id = ?", [rootOwner.userId, tenantId]);
     if (rootOwner.created) {

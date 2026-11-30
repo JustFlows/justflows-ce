@@ -71,6 +71,8 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     if (multisiteEnabled()) {
       const { startDeletedSitePurgeJob } = await import("./lib/tenancy/purge-deleted-job.js");
       startDeletedSitePurgeJob();
+      const { startPendingSignupPurgeJob } = await import("./lib/tenancy/pending-signups.js");
+      startPendingSignupPurgeJob();
     }
     const { startCommentSpamPurgeJob } = await import("./lib/comments/comments-spam-purge.js");
     startCommentSpamPurgeJob();

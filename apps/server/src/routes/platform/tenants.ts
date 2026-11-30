@@ -431,6 +431,8 @@ const SettingsSchema = z.object({
   signupDatabaseMode: z.enum(["current", "separate"]).optional(),
   baseDomain: z.string().max(253),
   database: DatabaseSchema.optional(),
+  signupVerifyEmail: z.boolean().optional(),
+  signupVerifyHours: z.number().int().min(1).max(168).optional(),
 });
 
 router.put("/settings", async (req, res) => {
@@ -453,6 +455,8 @@ router.put("/settings", async (req, res) => {
     baseDomain,
     database: body.data.database,
     signupEmailPolicy: body.data.signupEmailPolicy,
+    signupVerifyEmail: body.data.signupVerifyEmail,
+    signupVerifyHours: body.data.signupVerifyHours,
   });
   if (!built.ok) {
     res.status(400).json({ error: built.error });

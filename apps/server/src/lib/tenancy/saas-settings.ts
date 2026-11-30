@@ -20,6 +20,14 @@ export interface SaasSettings {
   signupDatabase: SignupDatabasePublic | null;
   /** Days a website stays marked deleted before it is removed. 0 disables the job. */
   purgeAfterDays: number;
+  /**
+   * Public signup mails a link first and creates the workspace only when the
+   * link is confirmed, so a mistyped address never gets a site it cannot
+   * sign in to.
+   */
+  signupVerifyEmail: boolean;
+  /** Hours a verification link stays valid. An unconfirmed signup is deleted after that. */
+  signupVerifyHours: number;
 }
 
 export interface SignupDatabaseInput {
@@ -45,6 +53,15 @@ interface StoredSaasSettings {
   baseDomain: string;
   signupDatabase?: StoredSignupDatabase;
   purgeAfterDays: number;
+  signupVerifyEmail: boolean;
+  signupVerifyHours: number;
+}
+
+/** 1 hour to 7 days; 24 hours when unset. */
+export function clampSignupVerifyHours(value: unknown, fallback = 24): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 168) return fallback;
+  return parsed;
 }
 
 /** 0 keeps a deleted website until an operator removes it. */
@@ -89,6 +106,8 @@ export function readSaasSettings(value: unknown): SaasSettings | null {
         }
       : null,
     purgeAfterDays: clampPurgeAfterDays(stored.purgeAfterDays),
+    signupVerifyEmail: stored.signupVerifyEmail,
+    signupVerifyHours: stored.signupVerifyHours,
   };
 }
 
@@ -116,9 +135,16 @@ export function buildSaasSettings(
     baseDomain: string;
     database?: SignupDatabaseInput | null;
     signupEmailPolicy?: SignupEmailPolicy;
+    /** Left out, the stored choice stays. */
+    signupVerifyEmail?: boolean;
+    signupVerifyHours?: number;
   },
 ): { ok: true; stored: StoredSaasSettings } | { ok: false; error: string } {
   const prior = parseStored(previous);
+  const verification = {
+    signupVerifyEmail: input.signupVerifyEmail ?? prior?.signupVerifyEmail ?? false,
+    signupVerifyHours: clampSignupVerifyHours(input.signupVerifyHours ?? prior?.signupVerifyHours),
+  };
   const priorDatabase = prior?.signupDatabase;
   const signupDatabaseMode = input.signupDatabaseMode ?? prior?.signupDatabaseMode ?? "current";
   if (signupDatabaseMode === "current") {
@@ -131,6 +157,7 @@ export function buildSaasSettings(
         baseDomain: input.baseDomain,
         ...(priorDatabase ? { signupDatabase: priorDatabase } : {}),
         purgeAfterDays: clampPurgeAfterDays(prior?.purgeAfterDays),
+        ...verification,
       },
     };
   }
@@ -156,6 +183,7 @@ export function buildSaasSettings(
       baseDomain: input.baseDomain,
       signupDatabase: { host, port, database: name, username, passwordCiphertext },
       purgeAfterDays: clampPurgeAfterDays(prior?.purgeAfterDays),
+      ...verification,
     },
   };
 }
@@ -170,6 +198,8 @@ export function withPurgeAfterDays(previous: unknown, days: number): StoredSaasS
     baseDomain: prior?.baseDomain ?? "",
     ...(prior?.signupDatabase ? { signupDatabase: prior.signupDatabase } : {}),
     purgeAfterDays: clampPurgeAfterDays(days, 30),
+    signupVerifyEmail: prior?.signupVerifyEmail === true,
+    signupVerifyHours: clampSignupVerifyHours(prior?.signupVerifyHours),
   };
 }
 
@@ -190,6 +220,8 @@ function parseStored(value: unknown): StoredSaasSettings | null {
     baseDomain?: unknown;
     signupDatabase?: unknown;
     purgeAfterDays?: unknown;
+    signupVerifyEmail?: unknown;
+    signupVerifyHours?: unknown;
   };
   return {
     signupEmailPolicy: SignupEmailPolicySchema.parse(record.signupEmailPolicy ?? defaultSignupEmailPolicy()),
@@ -198,6 +230,8 @@ function parseStored(value: unknown): StoredSaasSettings | null {
     baseDomain: typeof record.baseDomain === "string" ? record.baseDomain : "",
     signupDatabase: parseDatabase(record.signupDatabase),
     purgeAfterDays: clampPurgeAfterDays(record.purgeAfterDays),
+    signupVerifyEmail: record.signupVerifyEmail === true,
+    signupVerifyHours: clampSignupVerifyHours(record.signupVerifyHours),
   };
 }
 
