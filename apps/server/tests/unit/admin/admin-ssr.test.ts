@@ -9,6 +9,7 @@ describe("admin SSR", () => {
     expect(paths).toContain("/api/site/identity");
     expect(paths).toContain("/api/updates");
     expect(paths).toContain("/api/plugins/admin-menu");
+    expect(paths).toContain("/api/preferences");
     expect(paths).toContain("/api/i18n/en");
     expect(paths).toContain("/api/i18n/nl");
     for (const locale of ["pl", "uk", "ru"]) {

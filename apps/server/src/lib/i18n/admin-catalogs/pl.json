@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Panel administracyjny",
+    "dashboard": "Start",
     "domains": {
       "content": "Treść",
       "commerce": "Sklep",
-      "appearance": "Wygląd",
+      "appearance": "Projekt",
       "users": "Użytkownicy",
-      "extensions": "Rozszerzenia",
+      "extensions": "Wtyczki",
       "tools": "Narzędzia",
       "security": "Bezpieczeństwo",
       "system": "Ustawienia",
@@ -60,7 +60,11 @@
     "securityPasskeys": "Klucze dostępu",
     "dataRequests": "Wnioski o dane",
     "securityCustomCode": "Własny kod",
-    "securitySignIn": "Logowanie"
+    "securitySignIn": "Logowanie",
+    "groups": {
+      "settings": "Ustawienia",
+      "settingsGeneral": "Ogólne"
+    }
   },
   "webhooks": {
     "title": "Haki internetowe",
@@ -3147,6 +3151,10 @@
       "system": "Systemowy",
       "light": "Jasny",
       "dark": "Ciemny"
+    },
+    "developerMode": {
+      "label": "Tryb deweloperski",
+      "hint": "Pokaż ekrany techniczne, takie jak typy treści, klucze API, webhooki i nagłówki bezpieczeństwa."
     }
   },
   "mediaField": {

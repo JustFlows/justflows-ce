@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Панель керування",
+    "dashboard": "Головна",
     "domains": {
       "content": "Вміст",
       "commerce": "Магазин",
-      "appearance": "Зовнішній вигляд",
+      "appearance": "Дизайн",
       "users": "Користувачі",
-      "extensions": "Розширення",
+      "extensions": "Плагіни",
       "tools": "Інструменти",
       "security": "Безпека",
       "system": "Налаштування",
@@ -60,7 +60,11 @@
     "securityPasskeys": "Ключі доступу",
     "dataRequests": "Запити щодо даних",
     "securityCustomCode": "Власний код",
-    "securitySignIn": "Вхід"
+    "securitySignIn": "Вхід",
+    "groups": {
+      "settings": "Налаштування",
+      "settingsGeneral": "Загальні"
+    }
   },
   "webhooks": {
     "title": "Веб-хуки",
@@ -3147,6 +3151,10 @@
       "system": "Системна",
       "light": "Світла",
       "dark": "Темна"
+    },
+    "developerMode": {
+      "label": "Режим розробника",
+      "hint": "Показувати технічні розділи: типи контенту, ключі API, вебхуки та заголовки безпеки."
     }
   },
   "mediaField": {

@@ -3,7 +3,19 @@ import { Outlet, useLocation } from "react-router-dom";
 import { Link, Navigate, NavLink } from "../admin-router";
 import { adminBasePath } from "../admin-path";
 import { ADMIN_UI_LOCALES, useT, type AdminUiLocale } from "../i18n/I18nProvider";
-import { ADMIN_DASHBOARD, canAccessPath, filterDomainsByRole, findDomainForPath, isDomainActive, navLabel, pluginCapabilities, pluginPageRoles } from "../config/admin-nav";
+import {
+  ADMIN_DASHBOARD,
+  canAccessPath,
+  filterDomainsByRole,
+  filterDomainsForMode,
+  findDomainForPath,
+  groupSiblings,
+  isDomainActive,
+  navLabel,
+  pluginCapabilities,
+  pluginPageRoles,
+  sidebarEntries,
+} from "../config/admin-nav";
 import DomainSubnav from "./DomainSubnav";
 import { usePluginMenu } from "./PluginMenuProvider";
 import { useSession, useSessionRole } from "./SessionProvider";
@@ -13,6 +25,7 @@ import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
 import { Icon, NavGlyph } from "./Icon";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { DeveloperModeProvider, useDeveloperMode } from "./DeveloperModeProvider";
 
 /** Sidebar entry that opens the assistant panel, for users with ai:use. */
 function AssistantButton() {
@@ -27,8 +40,39 @@ function AssistantButton() {
   );
 }
 
+/** Sidebar switch for Developer mode: shows or hides the technical screens. */
+function DeveloperModeSwitch() {
+  const { t } = useT();
+  const { enabled, setEnabled } = useDeveloperMode();
+  return (
+    <div className="jf-sidebar__row">
+      <span className="jf-sidebar__label" id="jf-devmode-label">
+        {t("shell.developerMode.label")}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-labelledby="jf-devmode-label"
+        title={t("shell.developerMode.hint")}
+        className="jf-switch"
+        onClick={() => setEnabled(!enabled)}
+      />
+    </div>
+  );
+}
+
 export default function AdminShell() {
+  return (
+    <DeveloperModeProvider>
+      <AdminShellLayout />
+    </DeveloperModeProvider>
+  );
+}
+
+function AdminShellLayout() {
   const { pathname } = useLocation();
+  const { enabled: developerMode } = useDeveloperMode();
   const { t, locale, setLocale } = useT();
   const [navOpen, setNavOpen] = useState(false);
   const [version, setVersion] = useState(
@@ -50,7 +94,13 @@ export default function AdminShell() {
       }
     : undefined;
   const domains = useMemo(() => filterDomainsByRole(allDomains, role, audience), [allDomains, role, audience]);
-  const activeDomain = findDomainForPath(pathname, domains);
+  /** What the menu shows: technical screens only in Developer mode, plus the page the user is on. */
+  const visibleDomains = useMemo(
+    () => filterDomainsForMode(domains, developerMode, pathname),
+    [domains, developerMode, pathname],
+  );
+  const activeDomain = findDomainForPath(pathname, visibleDomains);
+  const activeGroup = activeDomain ? groupSiblings(activeDomain, visibleDomains) : [];
   // A role's own capabilities can only be known once /api/auth/me resolves —
   // usually already true from SSR. Never bounce on that first, unresolved
   // render; only once we actually know the role lacks access.
@@ -119,17 +169,29 @@ export default function AdminShell() {
             {t(ADMIN_DASHBOARD.key)}
           </NavLink>
 
-          {domains.map((domain) => (
-            <Link
-              key={domain.key}
-              to={domain.items[0].to}
-              className="jf-nav__link"
-              aria-current={isDomainActive(domain, pathname) ? "page" : undefined}
-            >
-              <NavGlyph icon={domain.icon} />
-              {navLabel(t, domain, locale)}
-            </Link>
-          ))}
+          {sidebarEntries(visibleDomains).map((entry) =>
+            entry.kind === "domain" ? (
+              <Link
+                key={entry.domain.key}
+                to={entry.domain.items[0].to}
+                className="jf-nav__link"
+                aria-current={isDomainActive(entry.domain, pathname) ? "page" : undefined}
+              >
+                <NavGlyph icon={entry.domain.icon} />
+                {navLabel(t, entry.domain, locale)}
+              </Link>
+            ) : (
+              <Link
+                key={`group:${entry.group}`}
+                to={entry.domains[0].items[0].to}
+                className="jf-nav__link"
+                aria-current={entry.domains.some((domain) => isDomainActive(domain, pathname)) ? "page" : undefined}
+              >
+                <NavGlyph icon="settings" />
+                {t(`nav.groups.${entry.group}`)}
+              </Link>
+            ),
+          )}
           <AssistantButton />
         </nav>
 
@@ -149,6 +211,7 @@ export default function AdminShell() {
               </option>
             ))}
           </select>
+          <DeveloperModeSwitch />
           <div className="jf-sidebar__row">
             <button type="button" className="jf-sidebar__signout" onClick={logout}>
               {t("common.signOut")}
@@ -203,7 +266,9 @@ export default function AdminShell() {
           </div>
         ) : null}
         {/* One page is already the sidebar item — don't repeat it as a top bar. */}
-        {activeDomain && activeDomain.items.length > 1 && <DomainSubnav domain={activeDomain} />}
+        {activeDomain && (activeDomain.items.length > 1 || activeGroup.length > 1) && (
+          <DomainSubnav domain={activeDomain} group={activeGroup} />
+        )}
         {/* The shell stays on screen while the next page's chunk loads. */}
         <Suspense fallback={<RouteFallback />}>
           <Outlet />

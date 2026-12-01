@@ -10,6 +10,11 @@ export type NavItem = {
   end?: boolean;
   /** Kept at the end of its domain — plugin pages are inserted above it. */
   trailing?: boolean;
+  /**
+   * A technical screen shown only in Developer mode. Display only: the page
+   * stays reachable by URL and search, and the server still checks access.
+   */
+  developer?: boolean;
 };
 
 import { internalAdminPath } from "../admin-path";
@@ -25,6 +30,12 @@ export type NavDomain = {
   /** A line-icon name from `components/Icon.tsx`, a same-origin image path such as a plugin logo, or an emoji. */
   icon: string;
   items: NavItem[];
+  /**
+   * Sections in the same group share one sidebar entry. The settings group
+   * (General, People, Security, Maintenance) appears as "Settings", and its
+   * sections become the first row of tabs.
+   */
+  group?: "settings";
 };
 
 /** One admin page contributed by an installed plugin. */
@@ -188,7 +199,8 @@ export const ADMIN_DASHBOARD: NavItem = {
 };
 
 /**
- * Pages the core always ships. Plugin pages are not
+ * Pages the core always ships, in sidebar order: Content, Design, plugin
+ * sections, Plugins, then one Settings entry for the settings group. Plugin pages are not
  * listed here — they come from `/api/plugins/admin-menu` and only exist while
  * the plugin that owns them is installed.
  */
@@ -199,18 +211,12 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     icon: "file",
     items: [
       { key: "nav.content", to: "/admin/content", icon: "file" },
-      { key: "nav.contentTypes", to: "/admin/content-types", icon: "box" },
+      { key: "nav.contentTypes", to: "/admin/content-types", icon: "box", developer: true },
       { key: "nav.taxonomies", to: "/admin/taxonomies", icon: "tag" },
       { key: "nav.media", to: "/admin/media", icon: "image" },
       { key: "nav.comments", to: "/admin/comments", icon: "chat" },
       { key: "nav.trash",  to: "/admin/trash", icon: "trash" },
     ],
-  },
-  {
-    key: "nav.domains.commerce",
-    slug: "commerce",
-    icon: "bag",
-    items: [],
   },
   {
     key: "nav.domains.appearance",
@@ -226,17 +232,10 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     ],
   },
   {
-    // People-management is its own concern, not a System setting — WordPress
-    // gives it a top-level menu too. Data requests sit beside it: everything
-    // the site and its plugins keep about one person, by account or email.
-    key: "nav.domains.users",
-    slug: "users",
-    icon: "users",
-    items: [
-      { key: "nav.users", to: "/admin/users", icon: "users" },
-      { key: "nav.usersAccount", to: "/admin/users/me", icon: "user" },
-      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "lock" },
-    ],
+    key: "nav.domains.commerce",
+    slug: "commerce",
+    icon: "bag",
+    items: [],
   },
   {
     key: "nav.domains.extensions",
@@ -251,57 +250,74 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     ],
   },
   {
-    // Maintenance / operations pages pulled out of System — these are things
-    // you *do* to the site, not settings you configure.
-    key: "nav.domains.tools",
-    slug: "tools",
-    icon: "wrench",
-    items: [
-      { key: "nav.tools", to: "/admin/tools", icon: "wrench" },
-      { key: "nav.diagnostics", to: "/admin/health", icon: "pulse" },
-      { key: "nav.updates", to: "/admin/updates", icon: "refresh" },
-    ],
-  },
-  {
-    key: "nav.domains.security",
-    slug: "security",
-    icon: "shield",
-    items: [
-      { key: "nav.securityCenter", to: "/admin/security", icon: "shield", end: true },
-      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "server" },
-      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "search" },
-      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "gauge" },
-      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "list" },
-      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "puzzle" },
-      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "route" },
-      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "fingerprint" },
-      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "code" },
-      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "login" },
-      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "history" },
-    ],
-  },
-  {
     // Formerly "System" — now only the pages that are genuinely site-wide
     // configuration. Users and Tools/Diagnostics/Updates have moved out to
     // their own sidebar groups. Slug stays `system` so plugin pages that
     // target `domain: "system"` keep landing here.
     key: "nav.domains.system",
     slug: "system",
+    group: "settings",
     icon: "settings",
     items: [
       { key: "nav.settings", to: "/admin/settings", icon: "settings" },
-      { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "link" },
-      { key: "nav.pwa", to: "/admin/settings/pwa", icon: "phone" },
-      { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "image" },
+      { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "link", developer: true },
+      { key: "nav.pwa", to: "/admin/settings/pwa", icon: "phone", developer: true },
+      { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "image", developer: true },
       { key: "nav.redirects", to: "/admin/redirects", icon: "redirect" },
       { key: "nav.emails", to: "/admin/emails", icon: "mail" },
       { key: "nav.languages", to: "/admin/languages", icon: "globe" },
-      { key: "nav.webhooks", to: "/admin/webhooks", icon: "webhook" },
-      { key: "nav.apiKeys", to: "/admin/settings/api", icon: "key" },
+      { key: "nav.webhooks", to: "/admin/webhooks", icon: "webhook", developer: true },
+      { key: "nav.apiKeys", to: "/admin/settings/api", icon: "key", developer: true },
       { key: "nav.ai", to: "/admin/settings/ai", icon: "sparkles" },
-      { key: "nav.cdn", to: "/admin/settings/cdn", icon: "cloud" },
-      { key: "nav.storage", to: "/admin/settings/storage", icon: "database" },
+      { key: "nav.cdn", to: "/admin/settings/cdn", icon: "cloud", developer: true },
+      { key: "nav.storage", to: "/admin/settings/storage", icon: "database", developer: true },
       { key: "nav.siteDomains", to: "/admin/settings/domains", icon: "link" },
+    ],
+  },
+  {
+    // People-management is its own concern, not a System setting — WordPress
+    // gives it a top-level menu too. Data requests sit beside it: everything
+    // the site and its plugins keep about one person, by account or email.
+    key: "nav.domains.users",
+    slug: "users",
+    group: "settings",
+    icon: "users",
+    items: [
+      { key: "nav.users", to: "/admin/users", icon: "users" },
+      { key: "nav.usersAccount", to: "/admin/users/me", icon: "user" },
+      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "lock" },
+    ],
+  },
+  {
+    key: "nav.domains.security",
+    slug: "security",
+    group: "settings",
+    icon: "shield",
+    items: [
+      { key: "nav.securityCenter", to: "/admin/security", icon: "shield", end: true },
+      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "server", developer: true },
+      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "search", developer: true },
+      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "gauge", developer: true },
+      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "list", developer: true },
+      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "puzzle", developer: true },
+      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "route" },
+      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "fingerprint" },
+      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "code", developer: true },
+      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "login" },
+      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "history" },
+    ],
+  },
+  {
+    // Maintenance / operations pages pulled out of System — these are things
+    // you *do* to the site, not settings you configure.
+    key: "nav.domains.tools",
+    slug: "tools",
+    group: "settings",
+    icon: "wrench",
+    items: [
+      { key: "nav.tools", to: "/admin/tools", icon: "wrench" },
+      { key: "nav.diagnostics", to: "/admin/health", icon: "pulse", developer: true },
+      { key: "nav.updates", to: "/admin/updates", icon: "refresh" },
     ],
   },
   {
@@ -382,6 +398,53 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
   if (sections.size === 0) return merged;
   const at = merged.findIndex((domain) => domain.slug === "extensions");
   return [...merged.slice(0, at), ...sections.values(), ...merged.slice(at)];
+}
+
+/**
+ * Drop Developer-mode items unless Developer mode is on. The page the user is
+ * on stays listed, so a bookmark or search result still shows its own tab.
+ * Sections left with no items are dropped.
+ */
+export function filterDomainsForMode(domains: NavDomain[], developerMode: boolean, pathname: string): NavDomain[] {
+  if (developerMode) return domains;
+  const current = internalAdminPath(pathname);
+  return domains
+    .map((domain) => ({
+      ...domain,
+      items: domain.items.filter((item) => !item.developer || matchesNavItem(current, item)),
+    }))
+    .filter((domain) => domain.items.length > 0);
+}
+
+/** One sidebar row: a section, or a group of sections shown as a single entry. */
+export type SidebarEntry =
+  | { kind: "domain"; domain: NavDomain }
+  | { kind: "group"; group: "settings"; domains: NavDomain[] };
+
+/** Sidebar rows in order; a group sits where its first section would be. */
+export function sidebarEntries(domains: NavDomain[]): SidebarEntry[] {
+  const entries: SidebarEntry[] = [];
+  const groups = new Map<string, Extract<SidebarEntry, { kind: "group" }>>();
+  for (const domain of domains) {
+    if (!domain.group) {
+      entries.push({ kind: "domain", domain });
+      continue;
+    }
+    const existing = groups.get(domain.group);
+    if (existing) {
+      existing.domains.push(domain);
+      continue;
+    }
+    const entry = { kind: "group" as const, group: domain.group, domains: [domain] };
+    groups.set(domain.group, entry);
+    entries.push(entry);
+  }
+  return entries;
+}
+
+/** The sections that share a group with `domain`, or none when it has no group. */
+export function groupSiblings(domain: NavDomain, domains: NavDomain[]): NavDomain[] {
+  return domain.group ? domains.filter((other) => other.group === domain.group) : [];
 }
 
 function matchesNavItem(pathname: string, item: NavItem): boolean {

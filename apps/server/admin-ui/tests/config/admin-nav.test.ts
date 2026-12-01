@@ -6,6 +6,8 @@ import {
   contentEditorNav,
   contentEditorsFor,
   filterDomainsByRole,
+  filterDomainsForMode,
+  groupSiblings,
   isDomainActive,
   localizedLabel,
   navLabel,
@@ -14,7 +16,10 @@ import {
   pluginPageRoles,
   pluginSectionSlug,
   parsePluginSections,
+  sidebarEntries,
 } from "../../src/config/admin-nav";
+import { isIconName } from "../../src/components/Icon";
+import { developerModeDefault } from "../../src/components/DeveloperModeProvider";
 
 describe("navRuleFor", () => {
   it("matches a nested route to its owning nav rule", () => {
@@ -412,5 +417,80 @@ describe("navLabel", () => {
   it("falls back to the core catalog, then the English label", () => {
     expect(navLabel(t, item, "de")).toBe("Formulieren (core)");
     expect(navLabel((key) => key, { ...item, key: "plugin.justflows.contact.forms" }, "de")).toBe("Forms");
+  });
+});
+
+describe("admin redesign navigation", () => {
+  const paths = (domains: typeof ADMIN_NAV_DOMAINS) => domains.flatMap((domain) => domain.items.map((item) => item.to));
+
+  it("names a line icon for every core section and page", () => {
+    for (const domain of ADMIN_NAV_DOMAINS) {
+      expect(isIconName(domain.icon), domain.key).toBe(true);
+      for (const item of domain.items) expect(isIconName(item.icon), item.key).toBe(true);
+    }
+  });
+
+  it("hides technical screens outside Developer mode, but keeps the page the user is on", () => {
+    const simple = paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, false, "/admin"));
+    expect(simple).toContain("/admin/content");
+    expect(simple).toContain("/admin/security");
+    expect(simple).not.toContain("/admin/content-types");
+    expect(simple).not.toContain("/admin/settings/api");
+    expect(simple).not.toContain("/admin/security/headers");
+
+    expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, false, "/admin/settings/api"))).toContain("/admin/settings/api");
+    expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, true, "/admin"))).toEqual(paths(ADMIN_NAV_DOMAINS));
+  });
+
+  it("keeps every core page reachable in Developer mode", () => {
+    const all = paths(ADMIN_NAV_DOMAINS);
+    expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, true, "/admin")).sort()).toEqual([...all].sort());
+  });
+
+  it("shows Settings, People, Security and Maintenance as one sidebar entry", () => {
+    const entries = sidebarEntries(ADMIN_NAV_DOMAINS);
+    const groups = entries.filter((entry) => entry.kind === "group");
+    expect(groups).toHaveLength(1);
+    const group = groups[0]!;
+    expect(group.kind === "group" ? group.domains.map((domain) => domain.slug) : []).toEqual([
+      "system",
+      "users",
+      "security",
+      "tools",
+    ]);
+    const order = entries.map((entry) => (entry.kind === "domain" ? entry.domain.slug : entry.group));
+    expect(order.indexOf("content")).toBeLessThan(order.indexOf("appearance"));
+    expect(order.indexOf("extensions")).toBeLessThan(order.indexOf("settings"));
+  });
+
+  it("lists a grouped section's siblings and none for an ungrouped one", () => {
+    const security = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "security")!;
+    const content = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "content")!;
+    expect(groupSiblings(security, ADMIN_NAV_DOMAINS)).toHaveLength(4);
+    expect(groupSiblings(content, ADMIN_NAV_DOMAINS)).toEqual([]);
+  });
+
+  it("puts plugin sections between Design and Plugins", () => {
+    const domains = buildNavDomains([
+      {
+        pluginId: "justflows.acme",
+        id: "home",
+        label: "Acme",
+        path: "/admin/plugins/justflows.acme",
+        icon: "calendar",
+        domain: "plugin",
+        section: { label: "Acme", icon: "calendar" },
+      },
+    ]);
+    const slugs = domains.map((domain) => domain.slug);
+    const at = slugs.indexOf(pluginSectionSlug("justflows.acme"));
+    expect(at).toBeGreaterThan(slugs.indexOf("appearance"));
+    expect(at).toBeLessThan(slugs.indexOf("extensions"));
+  });
+
+  it("turns Developer mode on by default only for administrators", () => {
+    expect(developerModeDefault("administrator")).toBe(true);
+    expect(developerModeDefault("editor")).toBe(false);
+    expect(developerModeDefault(null)).toBe(false);
   });
 });

@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Panel",
+    "dashboard": "Inicio",
     "domains": {
       "content": "Contenido",
       "commerce": "Tienda",
-      "appearance": "Apariencia",
+      "appearance": "Diseño",
       "users": "Usuarios",
-      "extensions": "Extensiones",
+      "extensions": "Plugins",
       "tools": "Herramientas",
       "security": "Seguridad",
       "system": "Ajustes",
@@ -60,7 +60,11 @@
     "securityPasskeys": "Llaves de acceso",
     "dataRequests": "Solicitudes de datos",
     "securityCustomCode": "Código personalizado",
-    "securitySignIn": "Inicio de sesión"
+    "securitySignIn": "Inicio de sesión",
+    "groups": {
+      "settings": "Ajustes",
+      "settingsGeneral": "General"
+    }
   },
   "webhooks": {
     "title": "Webhooks",
@@ -2396,6 +2400,10 @@
       "system": "Sistema",
       "light": "Claro",
       "dark": "Oscuro"
+    },
+    "developerMode": {
+      "label": "Modo desarrollador",
+      "hint": "Mostrar pantallas técnicas como tipos de contenido, claves API, webhooks y cabeceras de seguridad."
     }
   },
   "mediaField": {

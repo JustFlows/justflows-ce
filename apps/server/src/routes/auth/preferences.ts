@@ -18,12 +18,24 @@ const DashboardWelcomeSchema = z
   .strict();
 
 /**
+ * Developer mode: shows the technical admin screens (content types, API keys,
+ * webhooks, CDN, security headers…). Display only; never grants access.
+ * Unset means the role default: on for administrators, off for everyone else.
+ */
+const DeveloperModeSchema = z
+  .object({
+    enabled: z.boolean(),
+  })
+  .strict();
+
+/**
  * The only preference keys the admin UI may read or write for its own user.
  * Anything not listed here is rejected so the table cannot be filled with
  * arbitrary keys.
  */
 const PREFERENCE_SCHEMAS = {
   dashboard_welcome: DashboardWelcomeSchema,
+  developer_mode: DeveloperModeSchema,
 } as const;
 
 type PreferenceKey = keyof typeof PREFERENCE_SCHEMAS;

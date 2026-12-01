@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Start",
     "domains": {
       "content": "Inhoud",
       "commerce": "Winkel",
-      "appearance": "Weergave",
+      "appearance": "Design",
       "users": "Gebruikers",
-      "extensions": "Extensies",
+      "extensions": "Plugins",
       "tools": "Gereedschap",
       "security": "Beveiliging",
       "system": "Instellingen",
@@ -60,7 +60,11 @@
     "securityPasskeys": "Passkeys",
     "dataRequests": "Gegevensverzoeken",
     "securityCustomCode": "Eigen code",
-    "securitySignIn": "Inloggen"
+    "securitySignIn": "Inloggen",
+    "groups": {
+      "settings": "Instellingen",
+      "settingsGeneral": "Algemeen"
+    }
   },
   "webhooks": {
     "title": "Webhooks",
@@ -2393,6 +2397,10 @@
       "system": "Systeem",
       "light": "Licht",
       "dark": "Donker"
+    },
+    "developerMode": {
+      "label": "Ontwikkelaarsmodus",
+      "hint": "Toon technische schermen zoals contenttypes, API-sleutels, webhooks en beveiligingsheaders."
     }
   },
   "mediaField": {

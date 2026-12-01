@@ -35,6 +35,12 @@ export const CORE_COOKIES: CookieDeclaration[] = [
     purpose: "Remembers the language a visitor chose.",
     duration: "1 year",
   },
+  {
+    name: "jf_admin_theme",
+    category: "preferences",
+    purpose: "Remembers whether a signed-in user picked the light or dark admin. Set only when they choose one.",
+    duration: "1 year",
+  },
 ];
 
 /**

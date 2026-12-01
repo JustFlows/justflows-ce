@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Панель управления",
+    "dashboard": "Главная",
     "domains": {
       "content": "Содержимое",
       "commerce": "Магазин",
-      "appearance": "Внешний вид",
+      "appearance": "Дизайн",
       "users": "Пользователи",
-      "extensions": "Расширения",
+      "extensions": "Плагины",
       "tools": "Инструменты",
       "security": "Безопасность",
       "system": "Настройки",
@@ -60,7 +60,11 @@
     "securityPasskeys": "Ключи доступа",
     "dataRequests": "Запросы данных",
     "securityCustomCode": "Собственный код",
-    "securitySignIn": "Вход"
+    "securitySignIn": "Вход",
+    "groups": {
+      "settings": "Настройки",
+      "settingsGeneral": "Общие"
+    }
   },
   "webhooks": {
     "title": "Вебхуки",
@@ -3147,6 +3151,10 @@
       "system": "Системная",
       "light": "Светлая",
       "dark": "Тёмная"
+    },
+    "developerMode": {
+      "label": "Режим разработчика",
+      "hint": "Показывать технические разделы: типы контента, ключи API, вебхуки и заголовки безопасности."
     }
   },
   "mediaField": {

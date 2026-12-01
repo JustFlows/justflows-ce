@@ -1,10 +1,10 @@
 {
   "nav": {
-    "dashboard": "Tableau de bord",
+    "dashboard": "Accueil",
     "domains": {
       "content": "Contenu",
       "commerce": "Boutique",
-      "appearance": "Apparence",
+      "appearance": "Design",
       "users": "Utilisateurs",
       "extensions": "Extensions",
       "tools": "Outils",
@@ -60,7 +60,11 @@
     "securityPasskeys": "Clés d’accès",
     "dataRequests": "Demandes de données",
     "securityCustomCode": "Code personnalisé",
-    "securitySignIn": "Connexion"
+    "securitySignIn": "Connexion",
+    "groups": {
+      "settings": "Paramètres",
+      "settingsGeneral": "Général"
+    }
   },
   "webhooks": {
     "title": "Webhooks",
@@ -2396,6 +2400,10 @@
       "system": "Système",
       "light": "Clair",
       "dark": "Sombre"
+    },
+    "developerMode": {
+      "label": "Mode développeur",
+      "hint": "Afficher les écrans techniques comme les types de contenu, les clés API, les webhooks et les en-têtes de sécurité."
     }
   },
   "mediaField": {
