@@ -2797,6 +2797,16 @@
       "media": "Media",
       "date": "Date",
       "select": "Select"
+    },
+    "limits": {
+      "title": "Was Redakteure hinzufügen können",
+      "hint": "Halte Einträge dieses Typs einheitlich, indem du festlegst, was der Editor anbietet. Bestehende Inhalte bleiben unverändert.",
+      "blocks": "Blöcke einschränken",
+      "blocksHint": "Nur die angehakten Blöcke können Einträgen dieses Typs hinzugefügt werden.",
+      "blocksList": "Erlaubte Blöcke",
+      "patterns": "Vorlagen einschränken",
+      "patternsHint": "Der Editor schlägt nur Vorlagen aus den angehakten Kategorien vor.",
+      "patternsList": "Vorgeschlagene Vorlagenkategorien"
     }
   },
   "trash": {

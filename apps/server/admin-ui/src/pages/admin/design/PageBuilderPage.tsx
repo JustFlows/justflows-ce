@@ -84,6 +84,8 @@ export default function PageBuilderPage() {
   const [recovery, setRecovery] = useState<RecoveryEntry | null>(null);
   const [mergeTags, setMergeTags] = useState<Record<string, string> | undefined>(undefined);
   const [blockEditor, setBlockEditor] = useState(false);
+  /** What the content type lets editors add (`settings.allowedBlocks`, `settings.patternCategories`). */
+  const [typeLimits, setTypeLimits] = useState<{ allowedBlocks?: string[]; patternCategories?: string[] }>({});
   const [revisionsOpen, setRevisionsOpen] = useState(false);
 
   /** The latest item, for saves that start from a timer. */
@@ -131,8 +133,12 @@ export default function PageBuilderPage() {
         }
         fetch(`/api/content-types/${encodeURIComponent(data.type)}`)
           .then((res) => res.json())
-          .then((body: { type?: { editor?: string } }) => {
+          .then((body: { type?: { editor?: string; settings?: { allowedBlocks?: string[] | null; patternCategories?: string[] | null } } }) => {
             setBlockEditor(body.type?.editor === "blocks");
+            setTypeLimits({
+              allowedBlocks: body.type?.settings?.allowedBlocks ?? undefined,
+              patternCategories: body.type?.settings?.patternCategories ?? undefined,
+            });
           })
           .catch(() => undefined);
         fetch(`/api/content/${encodeURIComponent(data.id)}/merge-tags`)
@@ -502,6 +508,8 @@ export default function PageBuilderPage() {
       value={item.blocks ?? { version: 1, blocks: [] }}
       onChange={(blocks) => update({ blocks })}
       isPage={isPage}
+      allowedBlockTypes={typeLimits.allowedBlocks}
+      patternCategories={typeLimits.patternCategories}
       mergeTags={mergeTags}
       contentLocale={item.locale}
       context={isPage ? "page" : "post"}

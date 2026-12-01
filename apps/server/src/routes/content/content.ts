@@ -46,6 +46,8 @@ import {
   applyDraftUpdate,
   blockLockedBody,
   lockViolationsForWrite,
+  disallowedBlocksForWrite,
+  blockNotAllowedBody,
   contentHookRef,
   createContentEntry,
   CreateContentSchema as CreateSchema,
@@ -605,6 +607,11 @@ router.patch("/:id", requireSession, async (req, res) => {
         res.status(403).json(blockLockedBody(violations));
         return;
       }
+    }
+    const refusedBlocks = await disallowedBlocksForWrite(row, String(row.type), body.data.blocks, session.siteId);
+    if (refusedBlocks.length) {
+      res.status(400).json(blockNotAllowedBody(refusedBlocks));
+      return;
     }
     const status = String(row.status);
     const wantsPublish = body.data.status === "published";

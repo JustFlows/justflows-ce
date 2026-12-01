@@ -2690,6 +2690,38 @@ select.jf-input {
   }
 }
 
+/* Several checkboxes under one label (components/ui/CheckboxGroup) */
+.jf-checkgroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.jf-checkgroup__group {
+  display: grid;
+  gap: 0.3rem;
+}
+.jf-checkgroup__title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-checkgroup__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 0.25rem 1rem;
+}
+.jf-checkgroup__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+}
+
 /* Progress bar (components/ui/ProgressBar) */
 .jf-progress {
   height: 6px;

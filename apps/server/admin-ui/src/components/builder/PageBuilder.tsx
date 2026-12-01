@@ -105,6 +105,8 @@ interface PageBuilderProps {
    * Omit for the full catalog. Blocks already in `value` keep rendering even if not in this list —
    * this only narrows what can be *added*, it does not strip existing content. */
   allowedBlockTypes?: string[];
+  /** Pattern categories the content type suggests (`settings.patternCategories`); omit for all. */
+  patternCategories?: readonly string[];
   /** Set false when embedding more than one `PageBuilder` at once (e.g. one per mega-menu region
    * inside a page that already has its own undo/redo) — each instance's ⌘Z/⌘⇧Z is a global
    * listener, so more than one live at a time means a single keypress undoes all of them. */
@@ -152,6 +154,7 @@ export default function PageBuilder({
   isPage = false,
   mergeTags,
   allowedBlockTypes,
+  patternCategories,
   enableKeyboardShortcut = true,
   flatCanvas = false,
   context,
@@ -975,6 +978,7 @@ export default function PageBuilder({
                 parentType={libraryParentType}
                 isPage={isPage}
                 headerOnly={headerOnly}
+                patternCategories={patternCategories}
               />
             }
             sitePanel={sitePanel}

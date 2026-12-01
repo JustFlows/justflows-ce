@@ -2797,6 +2797,16 @@
       "media": "Media",
       "date": "Date",
       "select": "Select"
+    },
+    "limits": {
+      "title": "Ce que les rédacteurs peuvent ajouter",
+      "hint": "Gardez les contenus de ce type cohérents en choisissant ce que l’éditeur propose. Le contenu existant reste tel quel.",
+      "blocks": "Limiter les blocs",
+      "blocksHint": "Seuls les blocs cochés peuvent être ajoutés aux contenus de ce type.",
+      "blocksList": "Blocs autorisés",
+      "patterns": "Limiter les modèles",
+      "patternsHint": "L’éditeur ne propose que les modèles des catégories cochées.",
+      "patternsList": "Catégories de modèles proposées"
     }
   },
   "trash": {

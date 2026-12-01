@@ -2781,7 +2781,17 @@
     "selectOptionsAria": "Select options",
     "removeFieldAria": "Remove field {label}",
     "addField": "+ Add field",
-    "saveFields": "Save fields"
+    "saveFields": "Save fields",
+    "limits": {
+      "title": "What editors can add",
+      "hint": "Keep entries of this type consistent by choosing what the editor offers. Content that already exists stays as it is.",
+      "blocks": "Limit blocks",
+      "blocksHint": "Only the blocks you tick can be added to entries of this type.",
+      "blocksList": "Allowed blocks",
+      "patterns": "Limit patterns",
+      "patternsHint": "The editor suggests only patterns from the categories you tick.",
+      "patternsList": "Suggested pattern categories"
+    }
   },
   "trash": {
     "loadFailed": "Could not load trash",

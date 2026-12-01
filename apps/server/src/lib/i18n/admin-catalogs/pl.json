@@ -2863,6 +2863,16 @@
       "media": "Media",
       "date": "Date",
       "select": "Select"
+    },
+    "limits": {
+      "title": "Co mogą dodawać redaktorzy",
+      "hint": "Zachowaj spójność wpisów tego typu, wybierając, co oferuje edytor. Istniejące treści pozostają bez zmian.",
+      "blocks": "Ogranicz bloki",
+      "blocksHint": "Do wpisów tego typu można dodać tylko zaznaczone bloki.",
+      "blocksList": "Dozwolone bloki",
+      "patterns": "Ogranicz wzorce",
+      "patternsHint": "Edytor proponuje tylko wzorce z zaznaczonych kategorii.",
+      "patternsList": "Proponowane kategorie wzorców"
     }
   },
   "trash": {

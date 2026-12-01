@@ -2797,6 +2797,16 @@
       "media": "Media",
       "date": "Date",
       "select": "Select"
+    },
+    "limits": {
+      "title": "Qué pueden añadir los editores",
+      "hint": "Mantén coherentes las entradas de este tipo eligiendo qué ofrece el editor. El contenido existente no cambia.",
+      "blocks": "Limitar bloques",
+      "blocksHint": "Solo los bloques marcados se pueden añadir a las entradas de este tipo.",
+      "blocksList": "Bloques permitidos",
+      "patterns": "Limitar patrones",
+      "patternsHint": "El editor solo sugiere patrones de las categorías marcadas.",
+      "patternsList": "Categorías de patrones sugeridas"
     }
   },
   "trash": {

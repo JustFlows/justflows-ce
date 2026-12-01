@@ -114,6 +114,56 @@ export async function lockViolationsForWrite(
   return blockLockViolations(sanitizeBlockDocument(base.blocks).blocks, sanitizeBlockDocument(nextBlocks).blocks);
 }
 
+/** Every block type in a document, nested blocks included. */
+export function blockTypesIn(document: unknown): Set<string> {
+  const types = new Set<string>();
+  const visit = (nodes: unknown) => {
+    if (!Array.isArray(nodes)) return;
+    for (const node of nodes) {
+      if (!node || typeof node !== "object") continue;
+      const { type, children } = node as { type?: unknown; children?: unknown };
+      if (typeof type === "string") types.add(type);
+      visit(children);
+    }
+  };
+  visit(sanitizeBlockDocument(document).blocks);
+  return types;
+}
+
+/**
+ * Block types a write would add that the entry's content type does not allow
+ * (`settings.allowedBlocks`). Types the entry already holds are kept, so an
+ * entry made before the type was limited still saves. Empty when the type
+ * allows every block or the write does not touch blocks.
+ */
+export async function disallowedBlocksForWrite(
+  row: Record<string, unknown> | null,
+  type: string,
+  nextBlocks: unknown,
+  siteId: string,
+): Promise<string[]> {
+  if (nextBlocks === undefined) return [];
+  const definition = await getContentTypeBySlug(type, siteId);
+  const allowed = definition?.settings.allowedBlocks;
+  if (!allowed) return [];
+  const allowedSet = new Set(allowed);
+  let existing = new Set<string>();
+  if (row) {
+    const working = await getWorkingRevision(String(row.id), siteId);
+    existing = blockTypesIn((working ? revisionToSnapshot(working) : rowToSnapshot(row)).blocks);
+  }
+  return [...blockTypesIn(nextBlocks)].filter((blockType) => !allowedSet.has(blockType) && !existing.has(blockType)).sort();
+}
+
+/** The 400 body for a write that adds blocks its content type does not allow. */
+export function blockNotAllowedBody(types: string[]): Record<string, unknown> {
+  return {
+    code: "block_not_allowed",
+    error: `This content type does not allow these blocks: ${types.slice(0, 20).join(", ")}.`,
+    blocks: types.slice(0, 20),
+  };
+}
+
 /** The 403 body for a write that breaks block locks. */
 export function blockLockedBody(violations: BlockLockViolation[]): Record<string, unknown> {
   return {
@@ -539,6 +589,11 @@ export async function createContentEntry(
   const registered = await getContentTypeBySlug(type, actor.siteId);
   if (!registered) {
     return { status: 400, body: { error: `Unknown content type "${type}"` } };
+  }
+  if (blocks !== undefined && registered.settings.allowedBlocks) {
+    const allowed = new Set(registered.settings.allowedBlocks);
+    const refused = [...blockTypesIn(blocks)].filter((blockType) => !allowed.has(blockType)).sort();
+    if (refused.length) return { status: 400, body: blockNotAllowedBody(refused) };
   }
   let slug = input.slug ? slugify(input.slug) : slugify(title);
   const id = randomUUID();

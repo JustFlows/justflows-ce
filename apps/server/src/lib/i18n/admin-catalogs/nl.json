@@ -2794,7 +2794,17 @@
     "removeFieldAria": "Veld {label} verwijderen",
     "addField": "+ Veld toevoegen",
     "saveFields": "Velden opslaan",
-    "fieldsHeading": "Velden ({count})"
+    "fieldsHeading": "Velden ({count})",
+    "limits": {
+      "title": "Wat redacteuren kunnen toevoegen",
+      "hint": "Houd items van dit type consistent door te kiezen wat de editor aanbiedt. Bestaande content blijft zoals hij is.",
+      "blocks": "Blokken beperken",
+      "blocksHint": "Alleen de blokken die je aanvinkt kunnen aan items van dit type worden toegevoegd.",
+      "blocksList": "Toegestane blokken",
+      "patterns": "Patronen beperken",
+      "patternsHint": "De editor stelt alleen patronen voor uit de categorieën die je aanvinkt.",
+      "patternsList": "Voorgestelde patrooncategorieën"
+    }
   },
   "trash": {
     "loadFailed": "Prullenbak kon niet worden geladen",
