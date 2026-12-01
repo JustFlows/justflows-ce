@@ -2,7 +2,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "../admin-router";
 import { useT } from "../i18n/I18nProvider";
-import { ADMIN_DASHBOARD, navLabel, type NavDomain } from "../config/admin-nav";
+import { ADMIN_DASHBOARD, localizedLabel, navLabel, type NavDomain } from "../config/admin-nav";
+import type { PluginAdminAction } from "./PluginMenuProvider";
 import type { ContentTypeMenu } from "../lib/content-type-navigation";
 import { NavGlyph } from "./Icon";
 
@@ -12,6 +13,8 @@ export type PaletteItem = {
   group: "actions" | "pages" | "content" | "assistant";
   label: string;
   hint?: string;
+  /** Extra words that find this row but are not shown. */
+  keywords?: string[];
   icon: string;
   run: () => void;
 };
@@ -25,10 +28,10 @@ function words(text: string): string[] {
  * Whether every word of the query starts a word of the label or hint, so
  * "sec head" finds "Security › Headers" and "new po" finds "New post".
  */
-export function matchesQuery(query: string, item: Pick<PaletteItem, "label" | "hint">): boolean {
+export function matchesQuery(query: string, item: Pick<PaletteItem, "label" | "hint" | "keywords">): boolean {
   const wanted = words(query);
   if (wanted.length === 0) return true;
-  const have = words(`${item.label} ${item.hint ?? ""}`);
+  const have = words(`${item.label} ${item.hint ?? ""} ${(item.keywords ?? []).join(" ")}`);
   return wanted.every((word) => have.some((candidate) => candidate.startsWith(word)));
 }
 
@@ -72,12 +75,15 @@ export function CommandPalette({
   onClose,
   domains,
   contentTypes,
+  pluginActions = [],
   assistant,
 }: {
   open: boolean;
   onClose: () => void;
   domains: NavDomain[];
   contentTypes: ContentTypeMenu[];
+  /** Actions active plugins declare, already limited to pages this user may open. */
+  pluginActions?: PluginAdminAction[];
   /** Opens the assistant panel; omitted when the viewer cannot use it. */
   assistant?: () => void;
 }) {
@@ -145,6 +151,14 @@ export function CommandPalette({
         icon: "plus",
         run: () => go(`/admin/content/new?type=${encodeURIComponent(type.slug)}`),
       })),
+      ...pluginActions.map((action) => ({
+        id: `plugin:${action.pluginId}:${action.id}`,
+        group: "actions" as const,
+        label: localizedLabel(action.label, locale),
+        keywords: action.keywords,
+        icon: action.icon ?? "plug",
+        run: () => go(action.path),
+      })),
       {
         id: "view-site",
         group: "actions",
@@ -183,7 +197,7 @@ export function CommandPalette({
     const matchedActions = actions.filter((item) => matchesQuery(q, item));
     const matchedPages = pages.filter((item) => matchesQuery(q, item)).slice(0, q ? MAX_PAGES : 6);
     return [...(q ? matchedActions : matchedActions.slice(0, 3)), ...matchedPages, ...content, ...ask];
-  }, [assistant, contentTypes, domains, hits, locale, navigate, onClose, query, t]);
+  }, [assistant, contentTypes, domains, hits, locale, navigate, onClose, pluginActions, query, t]);
 
   useEffect(() => {
     setActive((index) => Math.min(index, Math.max(items.length - 1, 0)));

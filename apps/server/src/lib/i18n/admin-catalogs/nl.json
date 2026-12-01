@@ -2401,7 +2401,10 @@
     "developerMode": {
       "label": "Ontwikkelaarsmodus",
       "hint": "Toon technische schermen zoals contenttypes, API-sleutels, webhooks en beveiligingsheaders."
-    }
+    },
+    "tabBar": "Hoofdonderdelen",
+    "create": "Nieuw",
+    "more": "Meer"
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",

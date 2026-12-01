@@ -2404,7 +2404,10 @@
     "developerMode": {
       "label": "Modo desarrollador",
       "hint": "Mostrar pantallas técnicas como tipos de contenido, claves API, webhooks y cabeceras de seguridad."
-    }
+    },
+    "tabBar": "Secciones principales",
+    "create": "Crear",
+    "more": "Más"
   },
   "mediaField": {
     "noImageSelected": "No hay ninguna imagen seleccionada",

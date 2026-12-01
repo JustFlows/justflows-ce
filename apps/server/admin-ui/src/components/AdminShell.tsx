@@ -12,14 +12,13 @@ import {
   groupSiblings,
   isDomainActive,
   navLabel,
-  pluginCapabilities,
-  pluginPageRoles,
   sidebarEntries,
   type NavDomain,
 } from "../config/admin-nav";
 import DomainSubnav from "./DomainSubnav";
 import { useContentTypeMenu, usePluginMenu } from "./PluginMenuProvider";
-import { useSession, useSessionRole } from "./SessionProvider";
+import { useSession } from "./SessionProvider";
+import { useNavAccess } from "./useNavAccess";
 import { JustflowsLogo } from "./JustflowsLogo";
 import { initialJson } from "../ssr-data";
 import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
@@ -29,6 +28,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { Switch } from "./ui/Switch";
 import { DeveloperModeProvider, useDeveloperMode } from "./DeveloperModeProvider";
 import { CommandPalette } from "./CommandPalette";
+import { MobileTabBar, type MobileTab } from "./MobileTabBar";
 
 /** Sidebar entry that opens the assistant panel, for users with ai:use. */
 function AssistantButton() {
@@ -52,12 +52,16 @@ function usesCommandKey(): boolean {
 function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () => void; domains: NavDomain[] }) {
   const { available, open: openAssistant } = useAssistant();
   const contentTypes = useContentTypeMenu();
+  const { actions } = usePluginMenu();
+  const { canOpen } = useNavAccess();
+  const pluginActions = useMemo(() => actions.filter((action) => canOpen(action.path)), [actions, canOpen]);
   return (
     <CommandPalette
       open={open}
       onClose={onClose}
       domains={domains}
       contentTypes={contentTypes}
+      pluginActions={pluginActions}
       assistant={available ? () => openAssistant() : undefined}
     />
   );
@@ -97,21 +101,11 @@ function AdminShellLayout() {
   const [version, setVersion] = useState(
     () => initialJson<{ version?: string }>("/api/updates")?.version ?? "",
   );
-  const role = useSessionRole();
   const { session } = useSession();
   // Domains carry the pages of whichever plugins are installed right now, cut
   // down to the ones this role won't hit a 403 opening.
-  const { domains: allDomains, items: pluginItems } = usePluginMenu();
-  const audience = session
-    ? {
-        installationRoot: session.installationRoot === true,
-        platformOperator: session.platformOperator === true,
-        disabledPaths: session.disabledPaths,
-        pluginPageRoles: pluginPageRoles(pluginItems),
-        pluginCapabilities: pluginCapabilities(pluginItems),
-        capabilities: session.capabilities,
-      }
-    : undefined;
+  const { domains: allDomains } = usePluginMenu();
+  const { role, audience } = useNavAccess();
   const domains = useMemo(() => filterDomainsByRole(allDomains, role, audience), [allDomains, role, audience]);
   /** What the menu shows: technical screens only in Developer mode, plus the page the user is on. */
   const visibleDomains = useMemo(
@@ -120,6 +114,20 @@ function AdminShellLayout() {
   );
   const activeDomain = findDomainForPath(pathname, visibleDomains);
   const activeGroup = activeDomain ? groupSiblings(activeDomain, visibleDomains) : [];
+  /** Phone tabs: Home, Content, Create (search with its create actions), Plugins, and the full menu. */
+  const mobileTabs = useMemo<MobileTab[]>(() => {
+    const section = (slug: string) => visibleDomains.find((domain) => domain.slug === slug);
+    const tabs: MobileTab[] = [
+      { key: "home", label: t(ADMIN_DASHBOARD.key), icon: ADMIN_DASHBOARD.icon, to: ADMIN_DASHBOARD.to, active: !activeDomain },
+    ];
+    const content = section("content");
+    if (content) tabs.push({ key: "content", label: navLabel(t, content, locale), icon: content.icon, to: content.items[0]!.to, active: activeDomain === content });
+    tabs.push({ key: "create", label: t("shell.create"), icon: "plus", onSelect: () => setPaletteOpen(true) });
+    const plugins = section("extensions");
+    if (plugins) tabs.push({ key: "plugins", label: navLabel(t, plugins, locale), icon: plugins.icon, to: plugins.items[0]!.to, active: activeDomain === plugins });
+    tabs.push({ key: "more", label: t("shell.more"), icon: "menu", onSelect: () => setNavOpen(true), expanded: navOpen });
+    return tabs;
+  }, [activeDomain, locale, navOpen, t, visibleDomains]);
   // A role's own capabilities can only be known once /api/auth/me resolves —
   // usually already true from SSR. Never bounce on that first, unresolved
   // render; only once we actually know the role lacks access.
@@ -312,6 +320,7 @@ function AdminShellLayout() {
           <Outlet />
         </Suspense>
       </main>
+      <MobileTabBar tabs={mobileTabs} />
       <PaletteHost open={paletteOpen} onClose={() => setPaletteOpen(false)} domains={domains} />
     </div>
     </AssistantProvider>

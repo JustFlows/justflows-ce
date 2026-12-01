@@ -49,6 +49,13 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### SDK 1.0.0 — admin Home cards and search actions
+
+`dashboardPanels` and `adminActions` in the plugin manifest are additive and
+optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
+`PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
+do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
 ### SDK 1.0.0 — hreflang filter
 
 The `html.alternates` filter and the `HtmlAlternate` type are additive. Pages

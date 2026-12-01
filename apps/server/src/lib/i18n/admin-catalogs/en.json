@@ -3067,7 +3067,10 @@
     "developerMode": {
       "label": "Developer mode",
       "hint": "Show technical screens such as content types, API keys, webhooks and security headers."
-    }
+    },
+    "tabBar": "Main sections",
+    "create": "Create",
+    "more": "More"
   },
   "mediaField": {
     "noImageSelected": "No image selected",

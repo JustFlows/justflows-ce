@@ -329,6 +329,38 @@ export const WorkspacePanelSchema = z.object({
 
 export type PluginWorkspacePanel = z.infer<typeof WorkspacePanelSchema>;
 
+/**
+ * A card on the admin Home page, filled by the plugin's own admin app
+ * (`/ext/<plugin id>/admin/<app>`), like a workspace panel. The card shows to
+ * users who may open the plugin's admin pages. Keep it to a summary that
+ * links into the plugin, such as today's orders or the next bookings.
+ */
+export const DashboardPanelSchema = WorkspacePanelSchema.extend({
+  /** `wide` spans the full width of Home; `small` (the default) shares a row. */
+  size: z.enum(["small", "wide"]).optional(),
+});
+
+export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;
+
+/**
+ * Something a user can do from admin search (⌘K), such as "Add a product".
+ * It opens one of the plugin's own admin pages, so a role that cannot open
+ * that page never sees the action.
+ */
+export const AdminActionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Action id must be lowercase kebab-case"),
+  /** What the action does, as a short command: "Add a product". */
+  label: LocalizedTextSchema,
+  /** Page to open, relative to `/admin/plugins/<your plugin id>` like `adminMenu` paths. */
+  path: RelativeAdminPathSchema.optional(),
+  /** An admin line-icon name (`"bag"`, `"calendar"`, `"forms"`…) or an emoji. */
+  icon: z.string().min(1).max(16).optional(),
+  /** Other words people may type to find it, such as "item" or "sku". */
+  keywords: z.array(z.string().min(1).max(30)).max(8).optional(),
+});
+
+export type PluginAdminAction = z.infer<typeof AdminActionSchema>;
+
 /** A plugin asset path: relative, no traversal, `.js`/`.mjs`/`.css` only. */
 const PluginAssetFileSchema = z
   .string()
@@ -625,6 +657,10 @@ export const PluginManifestSchema = z
     adminSection: AdminSectionSchema.optional(),
     /** Platform → Workspace cards this plugin adds. Honoured with `admin:extend`. */
     workspacePanels: z.array(WorkspacePanelSchema).max(5).optional(),
+    /** Cards on the admin Home page. Honoured with `admin:extend`. */
+    dashboardPanels: z.array(DashboardPanelSchema).max(3).optional(),
+    /** Actions offered in admin search (⌘K). Honoured with `admin:extend`. */
+    adminActions: z.array(AdminActionSchema).max(10).optional(),
     /**
      * Page to open after activation when the plugin still needs a first-run
      * setup (database topology, credentials, store identity). Relative to the
@@ -721,7 +757,7 @@ export const PluginManifestSchema = z
   // and everything downstream work in absolute `/admin/plugins/<id>/…` URLs.
   // Resolve them here, once, so a parsed manifest always carries the real path.
   // Keys are only rewritten when present, so `adminMenu` / `adminApp` /
-  // `setupPath` stay optional on the inferred type.
+  // `setupPath` / `adminActions` stay optional on the inferred type.
   .transform((manifest) => {
     const out: typeof manifest = { ...manifest };
     if (manifest.adminMenu) {
@@ -741,6 +777,12 @@ export const PluginManifestSchema = z
     }
     if (manifest.setupPath !== undefined) {
       out.setupPath = resolvePluginAdminPath(manifest.id, manifest.setupPath);
+    }
+    if (manifest.adminActions) {
+      out.adminActions = manifest.adminActions.map((action) => ({
+        ...action,
+        path: resolvePluginAdminPath(manifest.id, action.path),
+      }));
     }
     return out;
   });

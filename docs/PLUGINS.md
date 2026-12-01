@@ -537,6 +537,41 @@ workspace's settings.
 
 At most 5 workspace panels per plugin. Both panel kinds need `admin:extend`.
 
+### Home cards
+
+`dashboardPanels` adds cards to the admin Home page. Each card embeds one
+admin-app screen, like a workspace panel. Keep it to a short summary that links
+into your plugin, such as today's orders or the next bookings. A card shows
+only to users who may open your plugin's admin pages, and your routes still
+check every request.
+
+```json
+"dashboardPanels": [
+  { "id": "today", "title": { "en": "Today's orders", "nl": "Bestellingen vandaag" }, "app": "dashboard", "size": "small" }
+]
+```
+
+`size` is `small` (the default, cards share a row) or `wide` (the full width).
+At most 3 cards per plugin. Needs `admin:extend`.
+
+### Search actions
+
+`adminActions` adds commands to admin search (⌘K / Ctrl+K), such as "Add a
+product". Each action opens one of your own admin pages, so its `path` is
+relative to `/admin/plugins/<your plugin id>` like `adminMenu` paths. Users who
+cannot open that page do not see the action. Your plugin's pages are already
+searchable; add actions only for things people do.
+
+```json
+"adminActions": [
+  { "id": "add-product", "label": { "en": "Add a product", "nl": "Product toevoegen" }, "path": "products/new", "icon": "bag", "keywords": ["item", "sku"] }
+]
+```
+
+`icon` is an admin line-icon name (`bag`, `calendar`, `forms`, `mail`, `users`
+and more) or an emoji. At most 10 actions per plugin, with up to 8 `keywords`
+each. Needs `admin:extend`.
+
 ## Ship your own stylesheet
 
 Plugins own the CSS for the public components they render. Keep the source in

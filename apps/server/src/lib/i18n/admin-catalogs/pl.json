@@ -3155,7 +3155,10 @@
     "developerMode": {
       "label": "Tryb deweloperski",
       "hint": "Pokaż ekrany techniczne, takie jak typy treści, klucze API, webhooki i nagłówki bezpieczeństwa."
-    }
+    },
+    "tabBar": "Główne sekcje",
+    "create": "Utwórz",
+    "more": "Więcej"
   },
   "mediaField": {
     "noImageSelected": "Nie wybrano obrazu",

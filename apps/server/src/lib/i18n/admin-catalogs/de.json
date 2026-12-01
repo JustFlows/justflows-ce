@@ -2404,7 +2404,10 @@
     "developerMode": {
       "label": "Entwicklermodus",
       "hint": "Technische Bereiche wie Inhaltstypen, API-Schlüssel, Webhooks und Sicherheits-Header anzeigen."
-    }
+    },
+    "tabBar": "Hauptbereiche",
+    "create": "Neu",
+    "more": "Mehr"
   },
   "mediaField": {
     "noImageSelected": "Kein Bild ausgewählt",

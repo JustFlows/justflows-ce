@@ -86,6 +86,18 @@ describe("CommandPalette", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/admin/content/c1");
   });
 
+  it("finds a plugin action by its keywords and opens the plugin page", async () => {
+    const { input } = renderPalette({
+      pluginActions: [
+        { pluginId: "justflows.shop", id: "add-product", label: { en: "Add a product" }, path: "/admin/plugins/justflows.shop/products/new", keywords: ["sku"], icon: "bag" },
+      ],
+    });
+    fireEvent.change(input, { target: { value: "sku" } });
+    expect(await screen.findByRole("option", { name: /Add a product/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("location")).toHaveTextContent("/admin/plugins/justflows.shop/products/new");
+  });
+
   it("offers the assistant only when it is available", () => {
     const assistant = vi.fn();
     renderPalette({ assistant });

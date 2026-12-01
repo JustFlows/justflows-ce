@@ -299,4 +299,29 @@ describe("PluginManifestSchema — own sidebar section and workspace panels", ()
       PluginManifestSchema.parse({ ...base, workspacePanels: [{ id: "server", title: "Server", app: "../x" }] }),
     ).toThrow();
   });
+
+  it("accepts Home cards with an optional size, at most three", () => {
+    const parsed = PluginManifestSchema.parse({
+      ...base,
+      dashboardPanels: [{ id: "today", title: { en: "Today", nl: "Vandaag" }, app: "dashboard", size: "wide" }],
+    });
+    expect(parsed.dashboardPanels?.[0]?.size).toBe("wide");
+    expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: [{ id: "x", title: "X", app: "d", size: "huge" }] })).toThrow();
+    const four = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, title: "X", app: "d" }));
+    expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: four })).toThrow();
+  });
+
+  it("resolves search action paths inside the plugin's admin namespace", () => {
+    const parsed = PluginManifestSchema.parse({
+      ...base,
+      adminActions: [
+        { id: "add-product", label: "Add a product", path: "products/new", icon: "bag", keywords: ["item", "sku"] },
+        { id: "home", label: { en: "Open Acme" } },
+      ],
+    });
+    expect(parsed.adminActions?.[0]?.path).toBe(`/admin/plugins/${base.id}/products/new`);
+    expect(parsed.adminActions?.[1]?.path).toBe(`/admin/plugins/${base.id}`);
+    expect(() => PluginManifestSchema.parse({ ...base, adminActions: [{ id: "x", label: "X", path: "/admin/settings" }] })).toThrow();
+    expect(() => PluginManifestSchema.parse({ ...base, adminActions: [{ id: "x", label: "X", path: "../users" }] })).toThrow();
+  });
 });

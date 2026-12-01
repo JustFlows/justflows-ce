@@ -3,6 +3,8 @@
 import {
   ADMIN_MENU_DOMAINS,
   AdminSectionSchema,
+  LocalizedTextSchema,
+  type LocalizedText,
   pluginAdminBasePath,
   RELATIVE_ADMIN_PATH_RE,
   resolvePluginAdminPath,
@@ -157,6 +159,51 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
     setupPath: setupPath ?? undefined,
     contentType: contentType && CONTENT_TYPE_SLUG_RE.test(contentType) ? contentType : undefined,
   };
+}
+
+/** A search (⌘K) action from an active plugin, as the admin receives it. */
+export interface AdminActionEntry {
+  pluginId: string;
+  id: string;
+  label: LocalizedText;
+  /** Absolute `/admin/plugins/<id>/…` page the action opens. */
+  path: string;
+  icon?: string;
+  keywords?: string[];
+}
+
+/**
+ * Keep the search actions a stored manifest declares. Every field is
+ * re-checked, and the path must stay inside the plugin's own admin namespace.
+ * A plugin without `admin:extend` adds none.
+ */
+export function actionsFromManifest(manifest: Record<string, unknown>, pluginId: string): AdminActionEntry[] {
+  const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  if (!permissions.includes("admin:extend") || !Array.isArray(manifest.adminActions)) return [];
+  const out: AdminActionEntry[] = [];
+  const seen = new Set<string>();
+  for (const raw of manifest.adminActions.slice(0, 10)) {
+    if (!raw || typeof raw !== "object") continue;
+    const action = raw as Record<string, unknown>;
+    const id = asString(action.id);
+    const label = LocalizedTextSchema.safeParse(action.label);
+    const path = resolveAdminPath(typeof action.path === "string" ? action.path : "", pluginId);
+    if (!id || !MENU_ID_RE.test(id) || seen.has(id) || !label.success || !path) continue;
+    seen.add(id);
+    const icon = asString(action.icon);
+    const keywords = Array.isArray(action.keywords)
+      ? action.keywords.filter((word): word is string => typeof word === "string" && word.trim().length > 0).map((word) => word.trim().slice(0, 30)).slice(0, 8)
+      : [];
+    out.push({
+      pluginId,
+      id,
+      label: label.data,
+      path,
+      ...(icon && icon.length <= 16 ? { icon } : {}),
+      ...(keywords.length ? { keywords } : {}),
+    });
+  }
+  return out;
 }
 
 function manifestMenu(manifest: Record<string, unknown>, pluginId: string): AdminMenuEntry[] {
