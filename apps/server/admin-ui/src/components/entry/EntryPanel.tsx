@@ -120,7 +120,7 @@ export function EntryPanel({
   }
 
   return (
-    <div className={activeTab === "settings" ? "jf-entry" : "jf-entry jf-entry--wide"}>
+    <div className="jf-entry">
       {hint ? <p className="jf-field__hint jf-entry__hint">{hint}</p> : null}
       {pluginEditors.length > 0 && (
         <Tabs

@@ -227,9 +227,19 @@ function ensureStyles(): void {
   document.head.append(style);
 }
 
-/** Matches the admin's own collapsible sections; tokens fall back to the light admin values. */
+/**
+ * Matches the admin's own collapsible sections; tokens fall back to the light
+ * admin values. In the sidebar the collapsible row is the only structure:
+ * the shared admin classes plugins use for cards and stacks lose their
+ * padding, borders and backgrounds there, so nothing becomes a box in a box.
+ */
 const SHARED_CSS = `
 html[data-jf-surface="sidebar"], html[data-jf-surface="sidebar"] body { margin: 0; padding: 0; background: transparent; }
+html[data-jf-surface="sidebar"] .jf-stack { padding: 0; }
+html[data-jf-surface="sidebar"] .jf-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+html[data-jf-surface="sidebar"] .jf-card__head { padding: 0 0 0.5rem; border: 0; background: transparent; }
+html[data-jf-surface="sidebar"] .jf-card__body { padding: 0; }
+html[data-jf-surface="sidebar"] .jf-input, html[data-jf-surface="sidebar"] select, html[data-jf-surface="sidebar"] textarea { width: 100%; max-width: none; }
 .jf-acc { border-bottom: 1px solid var(--jf-border, #e3e6ec); }
 .jf-acc__heading { margin: 0; font: inherit; }
 .jf-acc__toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.75rem 0.25rem; border: 0; background: transparent; color: var(--jf-text, #14161c); font: inherit; font-size: 0.875rem; font-weight: 600; text-align: left; cursor: pointer; }

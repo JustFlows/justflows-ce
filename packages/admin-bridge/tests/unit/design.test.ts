@@ -21,6 +21,13 @@ describe("surface and design", () => {
     expect(inSidebar()).toBe(false);
   });
 
+  it("flattens cards and stacks in the sidebar so sections are the only structure", () => {
+    applySurface("sidebar");
+    const css = document.getElementById("jf-admin-bridge-styles")!.textContent ?? "";
+    expect(css).toContain('html[data-jf-surface="sidebar"] .jf-card { border: 0;');
+    expect(css).toContain('html[data-jf-surface="sidebar"] .jf-stack { padding: 0; }');
+  });
+
   it("follows the context's scheme, and the system when it is empty", () => {
     syncHostDesign("dark");
     expect(document.documentElement.getAttribute("data-jf-theme")).toBe("dark");

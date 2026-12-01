@@ -52,13 +52,11 @@ describe("EntryPanel with a plugin screen", () => {
     );
     const productTab = screen.getByRole("tab", { name: "Product" });
     expect(productTab).toHaveAttribute("aria-selected", "true");
-    expect(container.querySelector(".jf-entry--wide")).not.toBeNull();
     expect(screen.getByLabelText("Title", { selector: "input" })).not.toBeVisible();
     expect(vi.mocked(draft.registerSideSave)).toHaveBeenCalledWith("plugin:justflows.shop/product", expect.any(Function));
 
     fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
     expect(screen.getByLabelText("Title", { selector: "input" })).toBeVisible();
-    expect(container.querySelector(".jf-entry--wide")).toBeNull();
     expect(container.querySelector("iframe")).not.toBeNull();
   });
 });
