@@ -38,7 +38,9 @@ const MAX_ZIP_BYTES = 200 * 1024 * 1024; // 200 MB
  * npm-managed dependencies out of the way of anything hand-authored): a
  * bundled theme/plugin/provider and a site's own custom one live in the
  * same directory, so syncing it against the new package the way core code
- * is synced could delete a site's installed theme or plugin.
+ * is synced could delete a site's installed theme or plugin. Files the new
+ * package ships inside an existing bundled CSS provider are still copied:
+ * see {@link isBundledCssProviderFile}.
  */
 const PRESERVE_TOP_LEVEL = new Set([
   ".env",
@@ -193,9 +195,26 @@ function preservedTopLevelNames(): Set<string> {
   return names;
 }
 
+/**
+ * A file inside a bundled CSS provider the release itself ships.
+ *
+ * `css-providers/` stays preserved as a directory: a site's own provider
+ * lives next to the bundled ones, and pruning the directory would delete it.
+ * Skipping every file under it also left the lockfiles from 1.0 off existing
+ * installs, so activating Tailwind, Pico, Bootstrap and the rest threw and
+ * the public site answered 500. Copying only the files this package contains
+ * refreshes those bundled providers and leaves any other folder alone.
+ */
+function isBundledCssProviderFile(relativePath: string): boolean {
+  const segments = relativePath.split(path.sep);
+  const name = segments[1] ?? "";
+  return segments[0] === "css-providers" && segments.length > 2 && name !== "" && name !== "." && name !== "..";
+}
+
 function shouldPreserve(relativePath: string): boolean {
   const segments = relativePath.split(path.sep);
   const top = segments[0] ?? relativePath;
+  if (top === "css-providers" && isBundledCssProviderFile(relativePath)) return false;
   if (preservedTopLevelNames().has(top)) return true;
   if (relativePath.startsWith(".updates" + path.sep)) return true;
   if (segments.length === 1 && PRESERVE_ROOT_FILE_PATTERNS.some((re) => re.test(top))) return true;

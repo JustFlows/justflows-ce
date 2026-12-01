@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Design can switch CSS providers again, and a provider that cannot build no longer takes the public site down.** A core update kept the whole `css-providers/` directory, so the lockfiles shipped with the bundled providers never replaced the copies already on disk. Activating Tailwind, Pico, Bootstrap or any other provider with npm dependencies then failed, and every page that rendered the active provider answered 500. An update now copies the files the release ships inside those bundled providers, including `package-lock.json`, and leaves a site's own provider directory in place. A build that still fails is reported on Design and the public site renders without that stylesheet.
+
 ### Added
 
 - **Public signup can send its confirmation link to your own website.** A new **Confirmation page** field under Platform → Workspaces → Public signup sets the page the verification email links to, such as `https://example.com/signup/verify`. That page confirms through the same endpoint as JSON: `GET /api/signup/verify?token=…` with `Accept: application/json` returns the pending site, and `POST /api/signup/verify` with a JSON `{ "token": … }` body creates it and returns its addresses. A hosted platform can then keep the installation's own address out of every email and page a customer sees. Left empty, the email links to this installation's own confirmation page, as before.
