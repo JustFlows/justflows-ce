@@ -26,14 +26,14 @@ export function CollectionRail({
   const { canOpen } = useNavAccess();
   const { enabled: developerMode } = useDeveloperMode();
   const link = (to: string, label: string, icon: string, current: boolean, count?: number) => (
-    <Link key={to} to={to} className="jf-rail__link" aria-current={current ? "page" : undefined}>
-      <NavGlyph icon={icon} className="jf-rail__icon" />
-      <span className="jf-rail__label">{label}</span>
-      {count !== undefined ? <span className="jf-rail__count">{count}</span> : null}
+    <Link key={to} to={to} className="jf-collections__link" aria-current={current ? "page" : undefined}>
+      <NavGlyph icon={icon} className="jf-collections__icon" />
+      <span className="jf-collections__label">{label}</span>
+      {count !== undefined ? <span className="jf-collections__count">{count}</span> : null}
     </Link>
   );
   return (
-    <nav className="jf-rail" aria-label={t("content.list.collections")}>
+    <nav className="jf-collections" aria-label={t("content.list.collections")}>
       {link("/admin/content", t("content.list.allTypes"), "list", active === "all", total)}
       {types.map((type) =>
         link(
@@ -44,7 +44,7 @@ export function CollectionRail({
           counts.get(type.slug) ?? 0,
         ),
       )}
-      <span className="jf-rail__sep" aria-hidden="true" />
+      <span className="jf-collections__sep" aria-hidden="true" />
       {canOpen("/admin/media") ? link("/admin/media", t("nav.media"), "image", false) : null}
       {canOpen("/admin/comments") ? link("/admin/comments", t("nav.comments"), "chat", false) : null}
       {developerMode && canOpen("/admin/content-types") ? link("/admin/content-types", t("content.list.newType"), "plus", false) : null}
