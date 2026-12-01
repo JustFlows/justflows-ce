@@ -73,6 +73,18 @@ export function applyAdminThemeAttribute(html: string, cookieValue: unknown): st
   return html.replace(/<html(\s|>)/, `<html data-jf-theme="${cookieValue}"$1`);
 }
 
+/**
+ * Whether the admin sidebar shows icons only. Keep the name in sync with
+ * `ADMIN_NAV_COOKIE` in `admin-ui/src/lib/admin-nav-collapse.ts`.
+ */
+export const ADMIN_NAV_COOKIE = "jf_admin_nav";
+
+/** Mark `<html>` when the sidebar is collapsed so the first paint already shows icons only. */
+export function applyAdminNavAttribute(html: string, cookieValue: unknown): string {
+  if (cookieValue !== "collapsed") return html;
+  return html.replace(/<html(\s|>)/, '<html data-jf-nav="collapsed"$1');
+}
+
 function preferredLocale(req: Request): string {
   const cookieLocale =
     typeof req.cookies?.jf_locale === "string" ? (req.cookies.jf_locale.split("-")[0] ?? "") : "";
@@ -434,7 +446,7 @@ export async function renderAdminPage(req: Request, res: Response): Promise<void
     const appHtml = render(payload.url, payload);
     const adminAssetBase = `${payload.adminBasePath}/assets`;
     const html = await appendAdminBody(
-      applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE])
+      applyAdminNavAttribute(applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE]), req.cookies?.[ADMIN_NAV_COOKIE])
         .replaceAll('src="/assets/', `src="${adminAssetBase}/`)
         .replaceAll('href="/assets/', `href="${adminAssetBase}/`)
         .replace("<!--ssr-outlet-->", appHtml)

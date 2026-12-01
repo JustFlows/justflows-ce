@@ -5406,3 +5406,80 @@ input[type="range"] {
     outline-offset: 2px;
   }
 }
+
+/* Shell: the button that collapses the sidebar to icons */
+.jf-sidebar__collapse {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text-3);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.jf-sidebar__collapse:hover {
+  background: var(--jf-nav-hover-bg);
+  color: var(--jf-text);
+}
+.jf-sidebar__collapse:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
+}
+
+/*
+ * Collapsed sidebar (lib/admin-nav-collapse): icons only, on desktop. Labels
+ * stay in the page for screen readers; rows name themselves on hover. The
+ * phone drawer below 900px always shows the full menu.
+ */
+@media (min-width: 901px) {
+  html[data-jf-nav="collapsed"] {
+    --jf-sidebar-w: 64px;
+  }
+  html[data-jf-nav="collapsed"] :is(.jf-nav__label, .jf-site__text, .jf-usermenu__who, .jf-sidebar__collapselabel, .jf-sidebar__switch .jf-switchfield__text) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-jf-nav="collapsed"] .jf-nav__trailing {
+    display: none;
+  }
+  /* Group headings become a thin divider */
+  html[data-jf-nav="collapsed"] .jf-nav__heading {
+    height: 1px;
+    margin: 0.35rem 0.6rem;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--jf-nav-border);
+  }
+  html[data-jf-nav="collapsed"] .jf-nav {
+    padding-inline: 0.5rem;
+  }
+  html[data-jf-nav="collapsed"] :is(.jf-nav__link, .jf-site, .jf-sidebar__collapse, .jf-sidebar .jf-popover__trigger) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar__footer {
+    padding-inline: 0.5rem;
+    align-items: stretch;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar__switch {
+    justify-content: center;
+  }
+  /* The account menu opens beside the narrow bar at its normal width */
+  html[data-jf-nav="collapsed"] .jf-sidebar .jf-popover__panel {
+    inset-inline: 0 auto;
+    width: 15rem;
+  }
+}

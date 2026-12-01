@@ -58,6 +58,37 @@ describe("ShellSidebar", () => {
     expect(await screen.findByText("Northside Bakery")).toBeInTheDocument();
     await expectNoCriticalAxe(container);
   });
+
+  it("lists plugin pages before Manage plugins and Get plugins", () => {
+    const extensions = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "extensions")!;
+    const forms = { key: "plugin.justflows.forms.forms", label: "Forms", to: "/admin/plugins/justflows.forms", icon: "mail" };
+    const domains = [{ ...extensions, items: [extensions.items[0]!, forms, ...extensions.items.slice(1)] }];
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={domains} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    const names = within(screen.getByRole("group", { name: "Plugins" }))
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    expect(names).toEqual(["Forms", "Manage plugins", "Get plugins"]);
+  });
+
+  it("collapses to icons, remembers it, and names each icon on hover", async () => {
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={ADMIN_NAV_DOMAINS.filter((domain) => domain.slug === "appearance")} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Design" })).not.toHaveAttribute("title");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse menu" }));
+    expect(document.documentElement.dataset.jfNav).toBe("collapsed");
+    expect(document.cookie).toContain("jf_admin_nav=collapsed");
+    expect(await screen.findByRole("link", { name: "Design" })).toHaveAttribute("title", "Design");
+    fireEvent.click(screen.getByRole("button", { name: "Expand menu" }));
+    expect(document.documentElement.dataset.jfNav).toBeUndefined();
+    expect(document.cookie).not.toContain("jf_admin_nav=collapsed");
+  });
 });
 
 describe("ShellTopBar", () => {

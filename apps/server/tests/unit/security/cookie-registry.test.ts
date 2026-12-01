@@ -3,7 +3,7 @@ import { CORE_COOKIES, getCoreCookies } from "../../../src/lib/security/cookie-r
 
 describe("CORE_COOKIES", () => {
   it("covers session, CSRF, locale, and the admin theme", () => {
-    expect(CORE_COOKIES.map((c) => c.name).sort()).toEqual(["jf_admin_theme", "jf_csrf", "jf_locale", "jf_session"]);
+    expect(CORE_COOKIES.map((c) => c.name).sort()).toEqual(["jf_admin_nav", "jf_admin_theme", "jf_csrf", "jf_locale", "jf_session"]);
     expect(CORE_COOKIES.find((c) => c.name === "jf_session")?.category).toBe("necessary");
     expect(CORE_COOKIES.find((c) => c.name === "jf_locale")?.category).toBe("preferences");
     expect(CORE_COOKIES.find((c) => c.name === "jf_admin_theme")?.category).toBe("preferences");
@@ -12,6 +12,6 @@ describe("CORE_COOKIES", () => {
 
 describe("getCoreCookies", () => {
   it("lists only the host's own cookies; plugins declare what their markup causes", async () => {
-    expect((await getCoreCookies()).map((c) => c.name).sort()).toEqual(["jf_admin_theme", "jf_csrf", "jf_locale", "jf_session"]);
+    expect((await getCoreCookies()).map((c) => c.name).sort()).toEqual(["jf_admin_nav", "jf_admin_theme", "jf_csrf", "jf_locale", "jf_session"]);
   });
 });

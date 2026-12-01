@@ -3145,7 +3145,9 @@
     "ask": "Ask",
     "account": "Your account",
     "userMenu": "Account menu",
-    "createMenu": "Create something new"
+    "createMenu": "Create something new",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu"
   },
   "mediaField": {
     "noImageSelected": "No image selected",

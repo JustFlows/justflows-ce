@@ -3239,7 +3239,9 @@
     "ask": "Спросить",
     "account": "Ваш аккаунт",
     "userMenu": "Меню аккаунта",
-    "createMenu": "Создать что-то новое"
+    "createMenu": "Создать что-то новое",
+    "collapseMenu": "Свернуть меню",
+    "expandMenu": "Развернуть меню"
   },
   "mediaField": {
     "noImageSelected": "Нет выбранного изображения",

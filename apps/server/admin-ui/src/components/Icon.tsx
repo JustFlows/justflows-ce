@@ -216,6 +216,12 @@ const ICONS = {
   ),
   logout: <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 16l4-4-4-4M18 12H8" />,
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
+  sidebar: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12 5 5 9-10" />,
   chevron: <path d="m6 9 6 6 6-6" />,

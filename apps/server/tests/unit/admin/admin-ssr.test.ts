@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from "vitest";
-import { adminPrefetchPaths, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
+import { adminPrefetchPaths, applyAdminNavAttribute, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
 
 describe("admin SSR", () => {
   it("prefetches shared and route data for the content screen", () => {
@@ -57,5 +57,13 @@ describe("admin SSR", () => {
     expect(applyAdminThemeAttribute(template, "system")).toBe(template);
     expect(applyAdminThemeAttribute(template, '"><script>')).toBe(template);
     expect(applyAdminThemeAttribute(template, undefined)).toBe(template);
+  });
+
+  it("marks <html> only when the sidebar is collapsed", () => {
+    const template = '<!DOCTYPE html>\n<html lang="en">\n<head></head></html>';
+    expect(applyAdminNavAttribute(template, "collapsed")).toContain('<html data-jf-nav="collapsed" lang="en">');
+    expect(applyAdminNavAttribute(applyAdminThemeAttribute(template, "dark"), "collapsed")).toContain('<html data-jf-nav="collapsed" data-jf-theme="dark" lang="en">');
+    expect(applyAdminNavAttribute(template, '"><script>')).toBe(template);
+    expect(applyAdminNavAttribute(template, undefined)).toBe(template);
   });
 });

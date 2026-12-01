@@ -2469,7 +2469,9 @@
     "ask": "Vragen",
     "account": "Je account",
     "userMenu": "Accountmenu",
-    "createMenu": "Iets nieuws maken"
+    "createMenu": "Iets nieuws maken",
+    "collapseMenu": "Menu inklappen",
+    "expandMenu": "Menu uitklappen"
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",

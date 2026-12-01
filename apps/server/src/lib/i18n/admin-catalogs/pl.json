@@ -3239,7 +3239,9 @@
     "ask": "Zapytaj",
     "account": "Twoje konto",
     "userMenu": "Menu konta",
-    "createMenu": "Utwórz coś nowego"
+    "createMenu": "Utwórz coś nowego",
+    "collapseMenu": "Zwiń menu",
+    "expandMenu": "Rozwiń menu"
   },
   "mediaField": {
     "noImageSelected": "Nie wybrano obrazu",

@@ -2472,7 +2472,9 @@
     "ask": "Demander",
     "account": "Votre compte",
     "userMenu": "Menu du compte",
-    "createMenu": "Créer quelque chose"
+    "createMenu": "Créer quelque chose",
+    "collapseMenu": "Réduire le menu",
+    "expandMenu": "Développer le menu"
   },
   "mediaField": {
     "noImageSelected": "Aucune image sélectionnée",

@@ -1,15 +1,24 @@
 // SPDX-License-Identifier: MIT
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Link } from "../../admin-router";
 import { internalAdminPath } from "../../admin-path";
-import { ADMIN_DASHBOARD, contentListPath, findNavItemForPath, isDomainActive, navLabel, type NavDomain, type NavItem } from "../../config/admin-nav";
+import {
+  ADMIN_DASHBOARD,
+  contentListPath,
+  findNavItemForPath,
+  isDomainActive,
+  navLabel,
+  type NavDomain,
+  type NavItem,
+} from "../../config/admin-nav";
 import { useT } from "../../i18n/I18nProvider";
 import { NavGlyph } from "../Icon";
 import { useContentTypeMenu, usePluginMenuItems } from "../PluginMenuProvider";
 import { useSiteIdentity } from "../SiteIdentity";
 import { useDeveloperMode } from "../DeveloperModeProvider";
 import { Switch } from "../ui/Switch";
+import { setNavCollapsed, useNavCollapsed } from "../../lib/admin-nav-collapse";
 import { UserMenu } from "./UserMenu";
 
 /** Core content pages the Content group does not list: the all-entries list (each type has its own link) and the trash (reached from the list). */
@@ -20,9 +29,30 @@ const EXTENSION_LABEL: Record<string, string> = {
   "/admin/marketplace": "nav.getPlugins",
 };
 
-function NavRow({ to, icon, label, active, trailing }: { to: string; icon: string; label: string; active: boolean; trailing?: string }) {
+/** The sidebar shows icons only, so each row names itself on hover. */
+const CollapsedContext = createContext(false);
+
+function NavRow({
+  to,
+  icon,
+  label,
+  active,
+  trailing,
+}: {
+  to: string;
+  icon: string;
+  label: string;
+  active: boolean;
+  trailing?: string;
+}) {
+  const collapsed = useContext(CollapsedContext);
   return (
-    <Link to={to} className="jf-nav__link" aria-current={active ? "page" : undefined}>
+    <Link
+      to={to}
+      className="jf-nav__link"
+      aria-current={active ? "page" : undefined}
+      title={collapsed ? label : undefined}
+    >
       <NavGlyph icon={icon} />
       <span className="jf-nav__label">{label}</span>
       {trailing ? <span className="jf-nav__trailing">{trailing}</span> : null}
@@ -73,92 +103,156 @@ export function ShellSidebar({
   /** The site's address, read after mount so the server render and the first client render match. */
   const [host, setHost] = useState("");
   useEffect(() => setHost(window.location.host), []);
+  const collapsed = useNavCollapsed();
+  /** Plugin pages filed under Extensions first, then managing and getting plugins last. */
+  const extensionItems = [
+    ...(extensions?.items.filter((item) => !EXTENSION_LABEL[item.to]) ?? []),
+    ...(extensions?.items.filter((item) => EXTENSION_LABEL[item.to]) ?? []),
+  ];
 
   return (
-    <aside className="jf-sidebar" data-open={open}>
-      <a className="jf-site" href="/" target="_blank" rel="noreferrer" title={t("shell.viewSite")}>
-        {identity.logoUrl ? (
-          <img className="jf-site__logo" src={identity.logoUrl} alt="" />
-        ) : (
-          <span className="jf-site__mark" aria-hidden="true">
-            {(identity.siteTitle.trim()[0] ?? "J").toUpperCase()}
+    <CollapsedContext.Provider value={collapsed}>
+      <aside className="jf-sidebar" data-open={open}>
+        <a
+          className="jf-site"
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          title={t("shell.viewSite")}
+        >
+          {identity.logoUrl ? (
+            <img className="jf-site__logo" src={identity.logoUrl} alt="" />
+          ) : (
+            <span className="jf-site__mark" aria-hidden="true">
+              {(identity.siteTitle.trim()[0] ?? "J").toUpperCase()}
+            </span>
+          )}
+          <span className="jf-site__text">
+            <span className="jf-site__name">{identity.siteTitle}</span>
+            {host ? <span className="jf-site__host">{host}</span> : null}
           </span>
-        )}
-        <span className="jf-site__text">
-          <span className="jf-site__name">{identity.siteTitle}</span>
-          {host ? <span className="jf-site__host">{host}</span> : null}
-        </span>
-      </a>
+        </a>
 
-      <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
-        <NavRow to={ADMIN_DASHBOARD.to} icon={ADMIN_DASHBOARD.icon} label={t(ADMIN_DASHBOARD.key)} active={pathname === ADMIN_DASHBOARD.to} />
-
-        {content && (
-          <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-content">
-            <span className="jf-nav__heading" id="jf-nav-content">{t("shell.groups.content")}</span>
-            {ownTypes.map((type) => (
-              <NavRow
-                key={type.slug}
-                to={`/admin/content?type=${encodeURIComponent(type.slug)}`}
-                icon={type.slug === "page" || type.slug === "post" ? "file" : "box"}
-                label={type.settings?.pluralLabel || type.label}
-                active={pathname === "/admin/content" && typeParam === type.slug}
-              />
-            ))}
-            {content.items
-              .filter((item) => !CONTENT_HIDDEN.has(item.to))
-              .map((item) => (
-                <NavRow key={item.to} to={item.to} icon={item.icon} label={navLabel(t, item, locale)} active={isCurrent(item)} />
-              ))}
-          </div>
-        )}
-
-        {design && (
-          <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-site">
-            <span className="jf-nav__heading" id="jf-nav-site">{t("shell.groups.site")}</span>
-            <NavRow to={design.items[0]!.to} icon={design.icon} label={navLabel(t, design, locale)} active={isDomainActive(design, pathname)} />
-          </div>
-        )}
-
-        {(pluginSections.length > 0 || extensions) && (
-          <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-plugins">
-            <span className="jf-nav__heading" id="jf-nav-plugins">{t("shell.groups.plugins")}</span>
-            {pluginSections.map((section) => (
-              <NavRow key={section.slug} to={section.items[0]!.to} icon={section.icon} label={navLabel(t, section, locale)} active={isDomainActive(section, pathname)} />
-            ))}
-            {extensions?.items.map((item) => (
-              <NavRow
-                key={item.to}
-                to={item.to}
-                icon={item.icon}
-                label={EXTENSION_LABEL[item.to] ? t(EXTENSION_LABEL[item.to]!) : navLabel(t, item, locale)}
-                active={isCurrent(item)}
-              />
-            ))}
-          </div>
-        )}
-      </nav>
-
-      <div className="jf-sidebar__footer">
-        {settings.length > 0 && (
+        <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
           <NavRow
-            to={settings[0]!.items[0]!.to}
-            icon="settings"
-            label={t("nav.groups.settings")}
-            active={settings.some((section) => isDomainActive(section, pathname))}
+            to={ADMIN_DASHBOARD.to}
+            icon={ADMIN_DASHBOARD.icon}
+            label={t(ADMIN_DASHBOARD.key)}
+            active={pathname === ADMIN_DASHBOARD.to}
           />
-        )}
-        {platform && <NavRow to={platform.items[0]!.to} icon={platform.icon} label={navLabel(t, platform, locale)} active={isDomainActive(platform, pathname)} />}
-        <Switch
-          className="jf-sidebar__switch"
-          label={t("shell.developerMode.label")}
-          hint={t("shell.developerMode.hint")}
-          hideHint
-          checked={developerMode}
-          onChange={setEnabled}
-        />
-        <UserMenu onLogout={onLogout} version={version} />
-      </div>
-    </aside>
+
+          {content && (
+            <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-content">
+              <span className="jf-nav__heading" id="jf-nav-content">
+                {t("shell.groups.content")}
+              </span>
+              {ownTypes.map((type) => (
+                <NavRow
+                  key={type.slug}
+                  to={`/admin/content?type=${encodeURIComponent(type.slug)}`}
+                  icon={type.slug === "page" || type.slug === "post" ? "file" : "box"}
+                  label={type.settings?.pluralLabel || type.label}
+                  active={pathname === "/admin/content" && typeParam === type.slug}
+                />
+              ))}
+              {content.items
+                .filter((item) => !CONTENT_HIDDEN.has(item.to))
+                .map((item) => (
+                  <NavRow
+                    key={item.to}
+                    to={item.to}
+                    icon={item.icon}
+                    label={navLabel(t, item, locale)}
+                    active={isCurrent(item)}
+                  />
+                ))}
+            </div>
+          )}
+
+          {design && (
+            <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-site">
+              <span className="jf-nav__heading" id="jf-nav-site">
+                {t("shell.groups.site")}
+              </span>
+              <NavRow
+                to={design.items[0]!.to}
+                icon={design.icon}
+                label={navLabel(t, design, locale)}
+                active={isDomainActive(design, pathname)}
+              />
+            </div>
+          )}
+
+          {(pluginSections.length > 0 || extensions) && (
+            <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-plugins">
+              <span className="jf-nav__heading" id="jf-nav-plugins">
+                {t("shell.groups.plugins")}
+              </span>
+              {pluginSections.map((section) => (
+                <NavRow
+                  key={section.slug}
+                  to={section.items[0]!.to}
+                  icon={section.icon}
+                  label={navLabel(t, section, locale)}
+                  active={isDomainActive(section, pathname)}
+                />
+              ))}
+              {extensionItems.map((item) => (
+                <NavRow
+                  key={item.to}
+                  to={item.to}
+                  icon={item.icon}
+                  label={
+                    EXTENSION_LABEL[item.to]
+                      ? t(EXTENSION_LABEL[item.to]!)
+                      : navLabel(t, item, locale)
+                  }
+                  active={isCurrent(item)}
+                />
+              ))}
+            </div>
+          )}
+        </nav>
+
+        <div className="jf-sidebar__footer">
+          {settings.length > 0 && (
+            <NavRow
+              to={settings[0]!.items[0]!.to}
+              icon="settings"
+              label={t("nav.groups.settings")}
+              active={settings.some((section) => isDomainActive(section, pathname))}
+            />
+          )}
+          {platform && (
+            <NavRow
+              to={platform.items[0]!.to}
+              icon={platform.icon}
+              label={navLabel(t, platform, locale)}
+              active={isDomainActive(platform, pathname)}
+            />
+          )}
+          <Switch
+            className="jf-sidebar__switch"
+            label={t("shell.developerMode.label")}
+            hint={t("shell.developerMode.hint")}
+            hideHint
+            checked={developerMode}
+            onChange={setEnabled}
+          />
+          <UserMenu onLogout={onLogout} version={version} />
+          <button
+            type="button"
+            className="jf-sidebar__collapse"
+            onClick={() => setNavCollapsed(!collapsed)}
+            title={collapsed ? t("shell.expandMenu") : undefined}
+          >
+            <NavGlyph icon="sidebar" />
+            <span className="jf-sidebar__collapselabel">
+              {collapsed ? t("shell.expandMenu") : t("shell.collapseMenu")}
+            </span>
+          </button>
+        </div>
+      </aside>
+    </CollapsedContext.Provider>
   );
 }
