@@ -129,6 +129,20 @@ describe("core update recovery", () => {
     expect(mocks.restart).not.toHaveBeenCalled();
   });
 
+  it("refreshes bundled CSS provider files and keeps a site's own provider", async () => {
+    await write(root, "css-providers/tailwind/justflows.json", "{\"dependencies\":{}}");
+    await write(root, "css-providers/custom/justflows.json", "site provider");
+    await write(root, "css-providers-installed/builds/keep.txt", "built");
+    await write(source, "css-providers/tailwind/package-lock.json", "{\"lockfileVersion\":3}");
+    await write(source, "css-providers/tailwind/justflows.json", "{\"dependencies\":{\"tailwindcss\":\"3.4.17\"}}");
+    await write(source, "css-providers-installed/builds/keep.txt", "replaced");
+    expect((await apply()).ok).toBe(true);
+    expect(await fs.readFile(path.join(root, "css-providers/tailwind/package-lock.json"), "utf8")).toContain("lockfileVersion");
+    expect(await fs.readFile(path.join(root, "css-providers/tailwind/justflows.json"), "utf8")).toContain("3.4.17");
+    expect(await fs.readFile(path.join(root, "css-providers/custom/justflows.json"), "utf8")).toBe("site provider");
+    expect(await fs.readFile(path.join(root, "css-providers-installed/builds/keep.txt"), "utf8")).toBe("built");
+  });
+
   it("keeps the new release on success", async () => {
     expect((await apply()).ok).toBe(true);
     expect(await fs.readFile(path.join(root, "server.js"), "utf8")).toBe("new server");

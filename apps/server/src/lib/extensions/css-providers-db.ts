@@ -207,7 +207,20 @@ export async function getActiveCssProvider(siteId: string): Promise<CssProviderR
 
 async function ensureActiveProviderPackages(provider: CssProviderRow): Promise<void> {
   if (provider.provider_id === "justflows.none") return;
-  await ensureCssProviderBuild(provider.manifest);
+  try {
+    await ensureCssProviderBuild(provider.manifest);
+  } catch (err) {
+    /**
+     * The active provider's build must not take the public site down. Pages
+     * render without its stylesheet until the build succeeds, and Design can
+     * still switch to another provider.
+     */
+    const message = err instanceof Error ? err.message : "CSS provider build failed";
+    console.error(
+      "[justflows] css provider build failed",
+      JSON.stringify({ provider: provider.provider_id, message }),
+    );
+  }
 }
 
 export async function getCssProviderById(
@@ -276,13 +289,28 @@ export async function insertCssProvider(
   );
 }
 
+/**
+ * A lockfile or manifest problem is something the administrator can fix, so
+ * activation tells them that instead of a generic server error. A failed npm
+ * install stays an internal error: its output can name paths on the machine.
+ */
+function asProviderActivationError(err: unknown): Error {
+  const message = err instanceof Error ? err.message : "CSS provider build failed";
+  if (message.startsWith("This CSS provider")) return new InvalidInputError(message);
+  return err instanceof Error ? err : new Error(message);
+}
+
 export async function activateCssProvider(siteId: string, providerId: string): Promise<void> {
   const provider = await getCssProviderById(siteId, providerId);
   if (!provider) {
     throw new Error("CSS provider not found");
   }
 
-  await ensureCssProviderBuild(provider.manifest);
+  try {
+    await ensureCssProviderBuild(provider.manifest);
+  } catch (err) {
+    throw asProviderActivationError(err);
+  }
 
   const db = await getDb();
   await db.run(

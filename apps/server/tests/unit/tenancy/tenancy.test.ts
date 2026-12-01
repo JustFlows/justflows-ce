@@ -251,6 +251,7 @@ describe("saas settings", () => {
       purgeAfterDays: 30,
       signupVerifyEmail: false,
       signupVerifyHours: 24,
+      signupVerifyUrl: "",
     });
     expect(readSaasSettings('{"signupEnabled":true,"baseDomain":"justflows.com"}')).toEqual({
       signupEnabled: true,
@@ -261,6 +262,7 @@ describe("saas settings", () => {
       purgeAfterDays: 30,
       signupVerifyEmail: false,
       signupVerifyHours: 24,
+      signupVerifyUrl: "",
     });
     expect(readSaasSettings(null)).toBeNull();
   });
@@ -274,6 +276,20 @@ describe("saas settings", () => {
     const purge = withPurgeAfterDays(kept.ok ? kept.stored : null, 10);
     expect(readSaasSettings(purge)).toMatchObject({ signupVerifyEmail: true, signupVerifyHours: 48, purgeAfterDays: 10 });
     expect(readSaasSettings({ signupVerifyEmail: true, signupVerifyHours: 999 })).toMatchObject({ signupVerifyHours: 24 });
+  });
+
+  it("keeps a confirmation page address only when it is a safe https URL", () => {
+    const set = buildSaasSettings(null, { signupEnabled: true, baseDomain: "justflows.com", signupVerifyUrl: " https://justflows.com/signup/verify " });
+    expect(set.ok && readSaasSettings(set.stored)?.signupVerifyUrl).toBe("https://justflows.com/signup/verify");
+    const kept = buildSaasSettings(set.ok ? set.stored : null, { signupEnabled: true, baseDomain: "justflows.com" });
+    expect(kept.ok && readSaasSettings(kept.stored)?.signupVerifyUrl).toBe("https://justflows.com/signup/verify");
+    const cleared = buildSaasSettings(kept.ok ? kept.stored : null, { signupEnabled: true, baseDomain: "justflows.com", signupVerifyUrl: "" });
+    expect(cleared.ok && readSaasSettings(cleared.stored)?.signupVerifyUrl).toBe("");
+    for (const bad of ["http://justflows.com/verify", "javascript:alert(1)", "https://user:pw@justflows.com/", "https://justflows.com/#x", "not a url"]) {
+      expect(buildSaasSettings(null, { signupEnabled: true, baseDomain: "justflows.com", signupVerifyUrl: bad }).ok, bad).toBe(false);
+    }
+    expect(buildSaasSettings(null, { signupEnabled: true, baseDomain: "localhost", signupVerifyUrl: "http://localhost:3001/signup/verify" }).ok).toBe(true);
+    expect(readSaasSettings({ signupVerifyUrl: "ftp://x" })?.signupVerifyUrl).toBe("");
   });
 
   it("keeps the signup database password out of the platform page and reuses it when left blank", () => {
