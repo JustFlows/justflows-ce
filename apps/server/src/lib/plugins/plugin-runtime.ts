@@ -513,7 +513,7 @@ export async function ensurePluginRuntime(): Promise<void> {
           search: async (input) => {
             const { pluginCallSiteId } = await import("./request-site.js");
             const { searchUsers } = await import("../auth/users-admin.js");
-            return searchUsers(pluginCallSiteId(siteId), input.query, input.limit);
+            return searchUsers(pluginCallSiteId(siteId), input.query, input.limit, input.offset);
           },
           /** Only for an account on the calling site, so a plugin cannot probe other sites' accounts. */
           secondFactors: async (userId) => {
