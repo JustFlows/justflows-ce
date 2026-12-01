@@ -26,7 +26,8 @@ const PluginContentFrame = forwardRef<
     hidden: boolean;
     sectionId?: string;
     onDirty: (dirty: boolean) => void;
-    onSections: (sections: PluginEditorSection[]) => void;
+    /** `inline`: the frame shows every section itself (collapsible rows), so the host shows no tabs. */
+    onSections: (sections: PluginEditorSection[], inline: boolean) => void;
   }
 >(function PluginContentFrame({ item, contentId, translationGroupId, hidden, sectionId, onDirty, onSections }, ref) {
   const { locale } = useT();
@@ -50,6 +51,8 @@ const PluginContentFrame = forwardRef<
         theme,
         contentId,
         translationGroupId,
+        /** Frames here sit in the entry sidebar beside the canvas. */
+        surface: "sidebar",
         ...(sectionId ? { sectionId } : {}),
         ...(item.adminCatalogs ? { catalogs: item.adminCatalogs } : {}),
       },
@@ -102,7 +105,7 @@ const PluginContentFrame = forwardRef<
         return;
       }
       if (data.type === "sections") {
-        onSections(parsePluginSections(data.sections));
+        onSections(parsePluginSections(data.sections), data.inline === true);
         return;
       }
       if (data.type === "saved" && typeof data.requestId === "string") {

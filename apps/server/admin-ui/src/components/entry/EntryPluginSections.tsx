@@ -35,6 +35,8 @@ export function PluginEditor({
 }) {
   const frame = useRef<PluginContentFrameHandle | null>(null);
   const [sections, setSections] = useState<PluginEditorSection[]>([]);
+  /** The frame draws all its sections as collapsible rows itself. */
+  const [inline, setInline] = useState(false);
   const [section, setSection] = useState<string | undefined>(undefined);
   const key = `plugin:${editor.pluginId}/${editor.id}`;
   const { registerSideSave, setSideDirty } = draft;
@@ -50,16 +52,16 @@ export function PluginEditor({
   useEffect(() => () => setSideDirty(key, false), [key, setSideDirty]);
   /** Stable callbacks, so the frame does not re-subscribe on every render. */
   const onDirty = useCallback((dirty: boolean) => setSideDirty(key, dirty), [key, setSideDirty]);
-  const onSections = useCallback(
-    (next: PluginEditorSection[]) => setSections((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next)),
-    [],
-  );
+  const onSections = useCallback((next: PluginEditorSection[], showsInline: boolean) => {
+    setInline(showsInline);
+    setSections((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+  }, []);
 
-  const active = section && sections.some((entry) => entry.id === section) ? section : sections[0]?.id;
+  const active = inline ? undefined : section && sections.some((entry) => entry.id === section) ? section : sections[0]?.id;
 
   return (
     <div className="jf-entry__plugin" hidden={hidden}>
-      {sections.length > 1 && (
+      {!inline && sections.length > 1 && (
         <Tabs
           label={editor.label}
           value={active ?? ""}

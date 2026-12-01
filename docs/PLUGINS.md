@@ -712,10 +712,17 @@ on the content item. New entries open `/admin/content/new?type=…`; existing ro
 `listed: false`, and an `adminApp` route on that path, and the content editor
 embeds that admin app while the row is open. The host passes `contentId` and
 `translationGroupId` on the admin bridge and posts `save` when the editor
-saves. The plugin can `reportSections` so the editor lists those entries in
-its menu (Images, Pricing, Inventory, and the rest) and posts `section` when
-the operator picks one. Without sections, the editor shows one item using the
-menu label. The plugin reads and writes its own HTTP routes. Creating a content row
+saves. The embedded app shows in its own tab in the entry sidebar beside the block
+canvas (for example **Product** next to **Settings**), and the bridge context
+carries `surface: "sidebar"`. There, show every section as a collapsible row
+like the admin's own settings: call `applySurface(ctx.surface)` and
+`syncHostDesign(ctx.theme)` from `@justflows/admin-bridge`, build each section
+with `accordionSection({ title, open, onToggle })` (keep open state across
+re-renders with `createAccordionMemory()`), and publish them with
+`reportSections(sections, { inline: true })` so the host shows no tabs. An app
+that publishes sections without `inline` gets them as tabs and a `section`
+message when the operator picks one. Without sections, the tab uses the menu
+label. The plugin reads and writes its own HTTP routes. Creating a content row
 fires `content.created`. A plugin that needs a blank translation (empty title,
 excerpt, and fields, shared commerce data) filters `content.translationSeed`.
 A plugin that wants the page builder for its type filters `content.editor` and

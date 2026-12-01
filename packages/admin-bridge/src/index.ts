@@ -57,6 +57,12 @@ export interface AdminContext {
    * the content editor and has published sections with `reportSections`.
    */
   sectionId?: string;
+  /**
+   * Where the host shows the frame. `sidebar`: the narrow entry sidebar
+   * beside the block canvas, where sections read best as collapsible rows
+   * (see `accordionSection`). Absent or `page` on a full admin screen.
+   */
+  surface?: "page" | "sidebar";
 }
 
 /** One content-editor menu entry a plugin publishes for the row it is editing. */
@@ -92,10 +98,12 @@ export interface AdminBridge {
   /** Tell the host the frame has unsaved edits. */
   reportDirty(dirty: boolean): void;
   /**
-   * Publish content-editor menu entries. The host lists them beside Content
-   * and SEO and tells the frame which one is selected via `onSection`.
+   * Publish content-editor menu entries. The host lists them as tabs and
+   * tells the frame which one is selected via `onSection`. Pass
+   * `{ inline: true }` when the frame shows every section itself (as
+   * collapsible rows in the sidebar); the host then shows no tabs for them.
    */
-  reportSections(sections: AdminEditorSection[]): void;
+  reportSections(sections: AdminEditorSection[], options?: { inline?: boolean }): void;
   /** The host selected one of the sections published with `reportSections`. */
   onSection(listener: SectionListener): () => void;
   /** Ask the host to navigate elsewhere (`/admin/…` path, or an absolute URL → new tab). */
@@ -203,13 +211,13 @@ export function createAdminBridge(): AdminBridge {
     reportDirty(dirty) {
       post({ type: "dirty", dirty: dirty === true });
     },
-    reportSections(sections) {
+    reportSections(sections, options) {
       if (!Array.isArray(sections)) return;
       const clean = sections
         .filter((section) => section && typeof section.id === "string" && typeof section.label === "string")
         .slice(0, 12)
         .map((section) => ({ id: section.id.slice(0, 40), label: section.label.slice(0, 60) }));
-      post({ type: "sections", sections: clean });
+      post({ type: "sections", sections: clean, ...(options?.inline === true ? { inline: true } : {}) });
     },
     onSection(listener) {
       sectionListeners.add(listener);
@@ -264,3 +272,13 @@ export function createAdminBridge(): AdminBridge {
     },
   };
 }
+
+export {
+  ADMIN_DESIGN_TOKENS,
+  accordionSection,
+  applySurface,
+  createAccordionMemory,
+  inSidebar,
+  syncHostDesign,
+  type AdminSurface,
+} from "./design.js";
