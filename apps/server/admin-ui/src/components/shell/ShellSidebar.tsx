@@ -99,7 +99,21 @@ export function ShellSidebar({
   const settings = domains.filter((entry) => entry.group === "settings");
   const platform = domain("platform");
   /** Types a plugin lists on its own page (products, say) appear under that plugin, not here. */
-  const ownTypes = types.filter((type) => !contentListPath(pluginItems, type.slug));
+  /**
+   * Every content type is listed under Content. A type a plugin lists on its
+   * own page (Shop's products, say) links to that page; the rest open the
+   * content list for their type.
+   */
+  const typeRows = types.map((type) => {
+    const pluginList = contentListPath(pluginItems, type.slug);
+    return {
+      type,
+      to: pluginList ?? `/admin/content?type=${encodeURIComponent(type.slug)}`,
+      active: pluginList ? pathname === pluginList || pathname.startsWith(`${pluginList}/`) : pathname === "/admin/content" && typeParam === type.slug,
+    };
+  });
+  /** On a plugin's list of a content type, Content shows where you are, not the plugin too. */
+  const onTypeList = typeRows.some((row) => row.active);
   /** The site's address, read after mount so the server render and the first client render match. */
   const [host, setHost] = useState("");
   useEffect(() => setHost(window.location.host), []);
@@ -146,13 +160,13 @@ export function ShellSidebar({
               <span className="jf-nav__heading" id="jf-nav-content">
                 {t("shell.groups.content")}
               </span>
-              {ownTypes.map((type) => (
+              {typeRows.map(({ type, to, active }) => (
                 <NavRow
                   key={type.slug}
-                  to={`/admin/content?type=${encodeURIComponent(type.slug)}`}
+                  to={to}
                   icon={type.slug === "page" || type.slug === "post" ? "file" : "box"}
                   label={type.settings?.pluralLabel || type.label}
-                  active={pathname === "/admin/content" && typeParam === type.slug}
+                  active={active}
                 />
               ))}
               {content.items
@@ -194,7 +208,7 @@ export function ShellSidebar({
                   to={section.items[0]!.to}
                   icon={section.icon}
                   label={navLabel(t, section, locale)}
-                  active={isDomainActive(section, pathname)}
+                  active={!onTypeList && isDomainActive(section, pathname)}
                 />
               ))}
               {extensionItems.map((item) => (

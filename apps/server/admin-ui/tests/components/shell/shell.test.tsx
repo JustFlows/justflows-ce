@@ -47,7 +47,8 @@ describe("ShellSidebar", () => {
     const content = screen.getByRole("group", { name: "Content" });
     expect(within(content).getByRole("link", { name: "Posts" })).toHaveAttribute("aria-current", "page");
     expect(within(content).getByRole("link", { name: "Pages" })).toBeInTheDocument();
-    expect(within(content).queryByRole("link", { name: "Product" })).toBeNull();
+    /** A type a plugin lists itself is still under Content, linked to the plugin's list. */
+    expect(within(content).getByRole("link", { name: "Product" })).toHaveAttribute("href", "/admin/plugins/justflows.shop/products");
     expect(within(screen.getByRole("group", { name: "Site" })).getByRole("link", { name: "Design" })).toBeInTheDocument();
     const plugins = screen.getByRole("group", { name: "Plugins" });
     expect(within(plugins).getByRole("link", { name: "Shop" })).toBeInTheDocument();
@@ -57,6 +58,17 @@ describe("ShellSidebar", () => {
     expect(screen.queryByRole("link", { name: /Security|Webhooks|Redirects|Diagnostics/ })).toBeNull();
     expect(await screen.findByText("Northside Bakery")).toBeInTheDocument();
     await expectNoCriticalAxe(container);
+  });
+
+  it("marks a plugin's content type under Content, not the plugin too, on its list", () => {
+    const shop = { key: "plugin.justflows.shop.section", label: "Shop", slug: "plugin:justflows.shop", icon: "bag", items: [{ key: "x", label: "Products", to: "/admin/plugins/justflows.shop/products", icon: "bag" }] };
+    render(
+      <MemoryRouter initialEntries={["/admin/plugins/justflows.shop/products"]}>
+        <ShellSidebar domains={[ADMIN_NAV_DOMAINS[0]!, shop]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(within(screen.getByRole("group", { name: "Content" })).getByRole("link", { name: "Product" })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("group", { name: "Plugins" })).getByRole("link", { name: "Shop" })).not.toHaveAttribute("aria-current");
   });
 
   it("lists plugin pages before Manage plugins and Get plugins", () => {
