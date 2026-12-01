@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useT } from "../../../i18n/I18nProvider";
+import { currentAdminTheme, onAdminThemeChange } from "../../../lib/admin-theme";
 import { parsePluginSections, type PluginEditorSection, type PluginMenuItem } from "../../../config/admin-nav";
 import { internalAdminPath } from "../../../admin-path";
 
@@ -39,7 +40,7 @@ const PluginContentFrame = forwardRef<
   }, []);
 
   const sendContext = useCallback(() => {
-    const theme = document.documentElement.dataset.theme ?? "";
+    const theme = currentAdminTheme();
     post({
       type: "context",
       context: {
@@ -54,6 +55,9 @@ const PluginContentFrame = forwardRef<
       },
     });
   }, [post, locale, item.path, item.adminCatalogs, contentId, translationGroupId, sectionId]);
+
+  /** Tell the frame when the admin switches between light and dark. */
+  useEffect(() => onAdminThemeChange(sendContext), [sendContext]);
 
   useImperativeHandle(
     ref,

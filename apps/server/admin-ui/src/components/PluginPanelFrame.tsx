@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { currentAdminTheme, onAdminThemeChange } from "../lib/admin-theme";
 import { internalAdminPath, publicAdminPath } from "../admin-path";
 import { useT } from "../i18n/I18nProvider";
 
@@ -47,7 +48,7 @@ export default function PluginPanelFrame({
   }, []);
 
   const sendContext = useCallback(() => {
-    const theme = document.documentElement.dataset.theme ?? "";
+    const theme = currentAdminTheme();
     post({
       type: "context",
       context: {
@@ -61,6 +62,9 @@ export default function PluginPanelFrame({
       },
     });
   }, [post, locale, routePath, contentId, workspaceId, catalogs]);
+
+  /** Tell the frame when the admin switches between light and dark. */
+  useEffect(() => onAdminThemeChange(sendContext), [sendContext]);
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { currentAdminTheme, onAdminThemeChange } from "../../../lib/admin-theme";
 import { NavGlyph } from "../../../components/Icon";
 import { Link, Navigate, useNavigate } from "../../../admin-router";
 import { usePluginMenu } from "@components/PluginMenuProvider";
@@ -160,7 +161,7 @@ function PluginFrame({
   }, []);
 
   const sendContext = useCallback(() => {
-    const theme = document.documentElement.dataset.theme ?? "";
+    const theme = currentAdminTheme();
     post({
       type: "context",
       context: {
@@ -172,6 +173,9 @@ function PluginFrame({
       },
     });
   }, [post, locale, routePath, item.adminCatalogs]);
+
+  /** Tell the frame when the admin switches between light and dark. */
+  useEffect(() => onAdminThemeChange(sendContext), [sendContext]);
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {

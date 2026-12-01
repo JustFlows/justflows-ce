@@ -23,6 +23,23 @@ export function readAdminTheme(): AdminTheme {
   return parseAdminTheme(match?.slice(ADMIN_THEME_COOKIE.length + 1));
 }
 
+const CHANGE_EVENT = "jf-admin-theme-change";
+
+/**
+ * The scheme plugin admin frames are told about: `"light"`, `"dark"`, or `""`
+ * when the viewer follows the system setting (see `AdminContext.theme`).
+ */
+export function currentAdminTheme(): string {
+  if (typeof document === "undefined") return "";
+  return document.documentElement.dataset.jfTheme ?? "";
+}
+
+/** Run `listener` whenever the user switches the admin theme. Returns the unsubscribe. */
+export function onAdminThemeChange(listener: () => void): () => void {
+  window.addEventListener(CHANGE_EVENT, listener);
+  return () => window.removeEventListener(CHANGE_EVENT, listener);
+}
+
 /** Apply the choice to this page and remember it for a year. */
 export function applyAdminTheme(theme: AdminTheme): void {
   if (typeof document === "undefined") return;
@@ -34,4 +51,5 @@ export function applyAdminTheme(theme: AdminTheme): void {
     theme === "system"
       ? `${ADMIN_THEME_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
       : `${ADMIN_THEME_COOKIE}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
