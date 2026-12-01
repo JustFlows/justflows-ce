@@ -391,7 +391,59 @@
       "homeBadge": "Dom",
       "blogBadge": "Bloga",
       "edit": "Edytuj",
-      "publishedDraftBadge": "Opublikowano — projekt zmian"
+      "publishedDraftBadge": "Opublikowano — projekt zmian",
+      "collections": "Kolekcje",
+      "newType": "Nowy typ treści",
+      "badge": {
+        "draft": "Szkic",
+        "published": "Opublikowane",
+        "archived": "Zarchiwizowane",
+        "scheduled": "Zaplanowane"
+      },
+      "filters": {
+        "author": "Autor",
+        "anyone": "Każdy",
+        "me": "Ja",
+        "updated": "Zaktualizowano",
+        "anyTime": "Kiedykolwiek",
+        "last7": "Ostatnie 7 dni",
+        "last30": "Ostatnie 30 dni",
+        "reset": "Wyczyść filtry"
+      },
+      "views": {
+        "label": "Zapisane widoki",
+        "name": "Nazwa widoku",
+        "save": "Zapisz widok",
+        "saveCurrent": "Zapisz ten widok",
+        "remove": "Usuń widok {name}"
+      },
+      "bulk": {
+        "selected": {
+          "one": "Zaznaczono {count}",
+          "few": "Zaznaczono {count}",
+          "many": "Zaznaczono {count}",
+          "other": "Zaznaczono {count}"
+        },
+        "clear": "Wyczyść zaznaczenie",
+        "working": "Trwa…",
+        "done": {
+          "one": "Zmieniono {count} wpis.",
+          "few": "Zmieniono {count} wpisy.",
+          "many": "Zmieniono {count} wpisów.",
+          "other": "Zmieniono {count} wpisu."
+        },
+        "failed": {
+          "one": "Nie udało się zmienić {count} wpisu:",
+          "few": "Nie udało się zmienić {count} wpisów:",
+          "many": "Nie udało się zmienić {count} wpisów:",
+          "other": "Nie udało się zmienić {count} wpisu:"
+        },
+        "publish": "Opublikuj",
+        "unpublish": "Cofnij publikację",
+        "trash": "Przenieś do kosza",
+        "selectAll": "Zaznacz wszystko na tej stronie",
+        "selectRow": "Zaznacz {title}"
+      }
     },
     "new": {
       "createFailed": "Nie udało się utworzyć",

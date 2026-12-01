@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: MIT
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { initialJson } from "../ssr-data";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useSessionRole } from "./SessionProvider";
-
-const PREF_KEY = "developer_mode";
-
-type Preferences = { preferences?: Record<string, { enabled?: unknown } | undefined> };
+import { useUserPreference } from "./useUserPreference";
 
 /**
  * The saved choice, or `null` when the user never chose. Developer mode only
  * changes which screens the menu shows; the server still checks every request.
  */
-function storedChoice(data: Preferences | null | undefined): boolean | null {
-  const value = data?.preferences?.[PREF_KEY]?.enabled;
-  return typeof value === "boolean" ? value : null;
+function parseDeveloperMode(raw: unknown): { enabled: boolean } | null {
+  const enabled = (raw as { enabled?: unknown } | null | undefined)?.enabled;
+  return typeof enabled === "boolean" ? { enabled } : null;
 }
 
 /** Role default when the user never chose: administrators build sites, everyone else edits them. */
@@ -27,37 +23,10 @@ const DeveloperModeContext = createContext<DeveloperMode>({ enabled: false, setE
 
 export function DeveloperModeProvider({ children }: { children: ReactNode }) {
   const role = useSessionRole();
-  const [choice, setChoice] = useState<boolean | null>(() => storedChoice(initialJson<Preferences>("/api/preferences")));
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/preferences", { headers: { Accept: "application/json" } })
-      .then((res) => (res.ok ? (res.json() as Promise<Preferences>) : null))
-      .then((data) => {
-        if (!cancelled && data) setChoice(storedChoice(data));
-      })
-      .catch(() => {
-        /** Offline or route unavailable: keep the role default. */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const setEnabled = useCallback((enabled: boolean) => {
-    setChoice(enabled);
-    void fetch(`/api/preferences/${PREF_KEY}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled }),
-    }).catch(() => {
-      /** Best effort: the switch still applies for this visit. */
-    });
-  }, []);
-
+  const [choice, save] = useUserPreference("developer_mode", parseDeveloperMode);
   const value = useMemo(
-    () => ({ enabled: choice ?? developerModeDefault(role), setEnabled }),
-    [choice, role, setEnabled],
+    () => ({ enabled: choice?.enabled ?? developerModeDefault(role), setEnabled: (enabled: boolean) => save({ enabled }) }),
+    [choice, role, save],
   );
   return <DeveloperModeContext.Provider value={value}>{children}</DeveloperModeContext.Provider>;
 }

@@ -2,10 +2,29 @@ import { useSearchParams } from "react-router-dom";
 import { loadContentCatalog } from "../../../lib/content-catalog";
 import ContentAgenda from "../../../components/ContentAgenda";
 import { useT } from "../../../i18n/I18nProvider";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "../../../admin-router";
 import { initialJson } from "../../../ssr-data";
 import { catalogRowsForDefaultLanguage, translationGroupKey } from "../../../lib/translation-groups";
+import { useOptionalSession } from "../../../components/SessionProvider";
+import { NavGlyph } from "../../../components/Icon";
+import { Badge, type BadgeTone } from "../../../components/ui/Badge";
+import { FilterSelect } from "../../../components/ui/FilterSelect";
+import { Tabs } from "../../../components/ui/Tabs";
+import { relativeTime } from "../../../lib/relative-time";
+import {
+  CONTENT_STATUS_FILTERS,
+  DEFAULT_CONTENT_FILTERS,
+  contentFiltersToParams,
+  contentStatusCounts,
+  contentTypeCounts,
+  matchesContentFilters,
+  readContentFilters,
+  type ContentFilters,
+} from "../../../lib/content-list-filters";
+import { CollectionRail } from "./CollectionRail";
+import { BulkNotice, ContentBulkActions, BULK_LIMIT, type BulkOutcome } from "./ContentBulkActions";
+import { SavedViews } from "./SavedViews";
 
 interface ContentItem {
   id: string;
@@ -15,6 +34,7 @@ interface ContentItem {
   locale: string;
   translationGroupId?: string | null;
   status: string;
+  authorId?: string | null;
   publishOn?: string | null;
   unpublishOn?: string | null;
   updatedAt: string;
@@ -26,17 +46,24 @@ interface ContentTypeSummary {
   label: string;
 }
 
-const STATUS_FILTERS = ["all", "draft", "published", "scheduled"] as const;
-
-const STATUS_FILTER_LABEL_KEYS: Record<(typeof STATUS_FILTERS)[number], string> = {
+const STATUS_FILTER_LABEL_KEYS: Record<(typeof CONTENT_STATUS_FILTERS)[number], string> = {
   all: "content.list.statusAll",
   draft: "content.list.statusDraft",
   published: "content.list.statusPublished",
   scheduled: "content.list.statusScheduled",
 };
 
+const LIST_PANEL_ID = "jf-content-list";
+
+/**
+ * Content: one list for every content type. Types sit side by side in the
+ * collection list; status tabs, filters and saved views narrow the table, and
+ * selected rows can be published, unpublished or trashed together. Filters
+ * live in the address bar, so a view can be bookmarked, shared or saved.
+ */
 export default function ContentPage() {
-  const { t } = useT();
+  const { t, locale: uiLocale } = useT();
+  const session = useOptionalSession();
   // Admin content list always spans every language, regardless of the
   // site's default published language — that setting governs public
   // rendering, not what admins can see and manage here.
@@ -63,18 +90,26 @@ export default function ContentPage() {
   const [catalogError, setCatalogError] = useState(false);
   const [catalogBusy, setCatalogBusy] = useState(true);
   const [agenda, setAgenda] = useState(false);
-  const [searchParams] = useSearchParams();
-  const [filter, setFilter] = useState(searchParams.get("type") ?? "all");
-  useEffect(() => setFilter(searchParams.get("type") ?? "all"), [searchParams]);
-  const [localeFilter, setLocaleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = useMemo(() => readContentFilters(searchParams), [searchParams]);
+  const setFilters = useCallback(
+    (patch: Partial<ContentFilters>) => setSearchParams(contentFiltersToParams({ ...filters, ...patch }), { replace: true }),
+    [filters, setSearchParams],
+  );
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
+
+  const loadCatalog = useCallback((signal?: AbortSignal) => {
+    setCatalogBusy(true);
+    void loadContentCatalog<ContentItem>(signal ?? new AbortController().signal)
+      .then((content) => { if (!signal?.aborted) { setItems(content); setCatalogError(false); } })
+      .catch(() => { if (!signal?.aborted) setCatalogError(true); })
+      .finally(() => { if (!signal?.aborted) setCatalogBusy(false); });
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadContentCatalog<ContentItem>(controller.signal)
-      .then((content) => { if (!controller.signal.aborted) setItems(content); })
-      .catch(() => { if (!controller.signal.aborted) setCatalogError(true); })
-      .finally(() => { if (!controller.signal.aborted) setCatalogBusy(false); });
+    loadCatalog(controller.signal);
     fetch("/api/languages")
       .then((r) => r.json())
       .then((data: { languages?: Array<{ code: string; isDefault?: boolean }> }) => {
@@ -95,7 +130,7 @@ export default function ContentPage() {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [loadCatalog]);
 
   const [query, setQuery] = useState("");
   const [searchItems, setSearchItems] = useState<ContentItem[]>([]);
@@ -103,16 +138,21 @@ export default function ContentPage() {
   const [searchTotal, setSearchTotal] = useState(0);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState("");
-  useEffect(() => { setSearchPage(1); }, [query, filter, localeFilter, statusFilter]);
+  useEffect(() => { setSearchPage(1); }, [query, filters.type, filters.locale, filters.status]);
+  /** A different list means a different selection. */
+  useEffect(() => {
+    setSelected(new Set());
+    setBulkOutcome(null);
+  }, [query, searchParams]);
   useEffect(() => {
     if (!query.trim()) { setSearchItems([]); setSearchBusy(false); setSearchError(""); return; }
     const controller = new AbortController();
     setSearchBusy(true); setSearchError(""); setSearchItems([]);
     const timer = setTimeout(() => {
       const params = new URLSearchParams({ q: query, page: String(searchPage), limit: "20" });
-      if (localeFilter !== "all") params.set("locale", localeFilter);
-      if (filter !== "all") params.set("type", filter);
-      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (filters.locale !== "all") params.set("locale", filters.locale);
+      if (filters.type !== "all") params.set("type", filters.type);
+      if (filters.status !== "all") params.set("status", filters.status);
       void fetch(`/api/search?${params}`, { signal: controller.signal }).then(async response => {
         if (!response.ok) throw new Error();
         const result = await response.json();
@@ -121,7 +161,7 @@ export default function ContentPage() {
         .finally(() => { if (!controller.signal.aborted) setSearchBusy(false); });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, filter, localeFilter, statusFilter, searchPage, t]);
+  }, [query, filters.type, filters.locale, filters.status, searchPage, t]);
 
   // Translations are managed from the editor, so "All languages" lists each
   // translation group once (default-language entry first). A specific
@@ -135,242 +175,265 @@ export default function ContentPage() {
   }
   const translationsOf = (item: ContentItem) =>
     groupItems.get(translationGroupKey(item)) ?? [item];
-  const rows = localeFilter === "all" ? catalogRowsForDefaultLanguage(items, defaultLocale) : items;
+  const rows = filters.locale === "all" ? catalogRowsForDefaultLanguage(items, defaultLocale) : items;
 
-  const filtered = query.trim() ? searchItems : rows.filter(
-    (i) =>
-      (filter === "all" || i.type === filter) &&
-      (localeFilter === "all" || i.locale === localeFilter) &&
-      (statusFilter === "all" || (statusFilter === "scheduled" ? Boolean(i.publishOn || i.unpublishOn) : i.status === statusFilter)),
-  );
+  const context = useMemo(() => ({ userId: session?.id ?? null, now: Date.now() }), [session?.id, items]);
+  const filtered = query.trim() ? searchItems : rows.filter((row) => matchesContentFilters(row, filters, context));
+  const statusCounts = contentStatusCounts(rows, filters, context);
+  const typeCounts = useMemo(() => contentTypeCounts(catalogRowsForDefaultLanguage(items, defaultLocale)), [items, defaultLocale]);
+  const isFiltered = contentFiltersToParams(filters).toString() !== "";
 
-  const typeLabel = (slug: string) => types.find((t) => t.slug === slug)?.label ?? slug;
-  const primaryType = types.find((t) => t.slug === "post") ?? types[0];
+  const typeLabel = (slug: string) => types.find((type) => type.slug === slug)?.label ?? slug;
+  const activeType = filters.type !== "all" ? types.find((type) => type.slug === filters.type) : undefined;
+  const createType = activeType ?? types.find((type) => type.slug === "post") ?? types[0];
+
+  const visibleIds = filtered.map((item) => item.id).slice(0, BULK_LIMIT);
+  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < BULK_LIMIT) next.add(id);
+      return next;
+    });
+  const selectedRows = filtered.filter((item) => selected.has(item.id));
 
   return (
-    <div className="jf-page">
+    <div className="jf-page jf-content">
       <header className="jf-pagehead">
         <div className="jf-pagehead__text">
-          <h1>{t("content.list.heading")}</h1>
+          <h1>{activeType ? activeType.label : t("content.list.heading")}</h1>
           <p>{t("content.list.subtitle")}</p>
         </div>
         <div className="jf-pagehead__actions">
-          {types
-            .filter((t) => t.slug !== (primaryType?.slug ?? "post"))
-            .map((type) => (
-              <Link
-                key={type.slug}
-                to={`/admin/content/new?type=${encodeURIComponent(type.slug)}`}
-                className="jf-btn jf-btn--ghost"
-              >
-                {t("content.list.newItem", { label: type.label.toLowerCase() })}
-              </Link>
-            ))}
-          {primaryType && (
-            <Link
-              to={`/admin/content/new?type=${encodeURIComponent(primaryType.slug)}`}
-              className="jf-btn jf-btn--primary"
-            >
-              {t("content.list.newItem", { label: primaryType.label.toLowerCase() })}
+          <button className="jf-btn jf-btn--ghost" aria-pressed={agenda} onClick={() => setAgenda((value) => !value)}>
+            {t("scheduling.agenda")}
+          </button>
+          {createType && (
+            <Link to={`/admin/content/new?type=${encodeURIComponent(createType.slug)}`} className="jf-btn jf-btn--primary">
+              {t("content.list.newItem", { label: createType.label.toLowerCase() })}
             </Link>
           )}
         </div>
       </header>
 
-      <label className="jf-field" style={{ maxWidth: "22rem" }}>
-        <span className="jf-field__label">{t("search.query")}</span>
-        <input
-          className="jf-input"
-          type="search"
-          value={query}
-          maxLength={200}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      {!query.trim() && catalogBusy && <p className="jf-meta" role="status">{t("search.loading")}</p>}
-      {!query.trim() && catalogError && <div className="jf-alert jf-alert--error" role="alert">{t("search.error")}</div>}
-      {searchBusy && (
-        <p className="jf-meta" role="status">
-          {t("search.loading")}
-        </p>
-      )}
-      {searchError && (
-        <div className="jf-alert jf-alert--error" role="alert">
-          {searchError}
-        </div>
-      )}
-      {query.trim() && !searchBusy && !searchError && (
-        <nav
-          className="jf-row"
-          style={{ gap: "0.75rem", justifyContent: "center" }}
-          aria-label={t("search.pagination")}
-        >
-          <button
-            className="jf-btn jf-btn--ghost jf-btn--sm"
-            disabled={searchPage === 1}
-            onClick={() => setSearchPage((p) => p - 1)}
-          >
-            <span aria-hidden="true">← </span>
-            {t("search.previous")}
-          </button>
-          <span className="jf-meta">
-            {searchTotal} {t("search.results")}
-          </span>
-          <button
-            className="jf-btn jf-btn--ghost jf-btn--sm"
-            disabled={searchPage * 20 >= searchTotal || searchPage >= 100}
-            onClick={() => setSearchPage((p) => p + 1)}
-          >
-            {t("search.next")}
-            <span aria-hidden="true"> →</span>
-          </button>
-        </nav>
-      )}
-      <button className="jf-btn jf-btn--secondary" aria-pressed={agenda} onClick={() => setAgenda(value => !value)}>{t("scheduling.agenda")}</button>
-      <div className="jf-filterbar">
-        {["all", ...types.map((type) => type.slug)].map((typeSlug) => (
-          <button
-            key={typeSlug}
-            className="jf-chip"
-            aria-pressed={filter === typeSlug}
-            onClick={() => setFilter(typeSlug)}
-          >
-            {typeSlug === "all" ? t("content.list.allTypes") : typeLabel(typeSlug)}
-          </button>
-        ))}
-        <span className="jf-filterbar__sep" aria-hidden="true" />
-        {STATUS_FILTERS.map((s) => (
-          <button
-            key={s}
-            className="jf-chip"
-            aria-pressed={statusFilter === s}
-            onClick={() => setStatusFilter(s)}
-          >
-            {t(STATUS_FILTER_LABEL_KEYS[s])}
-          </button>
-        ))}
-        {languages.length > 1 && (
-          <>
-            <span className="jf-filterbar__sep" aria-hidden="true" />
-            {["all", ...languages.map((l) => l.code)].map((code) => (
-              <button
-                key={code}
-                className="jf-chip"
-                aria-pressed={localeFilter === code}
-                onClick={() => setLocaleFilter(code)}
-              >
-                {code === "all" ? t("content.list.allLanguages") : code}
-              </button>
-            ))}
-          </>
-        )}
-        <span className="jf-meta" style={{ marginInlineStart: "auto" }}>
-          {t("content.list.filteredCount", {
-            count: filtered.length,
-            total: query.trim() ? searchTotal : rows.length,
-          })}
-        </span>
-      </div>
+      <div className="jf-content__layout">
+        <CollectionRail types={types} counts={typeCounts} active={filters.type} total={catalogRowsForDefaultLanguage(items, defaultLocale).length} />
 
-      {agenda || statusFilter === "scheduled" ? <ContentAgenda type={filter} locale={null} /> : <div className="jf-card">
-        {query.trim() && (searchBusy || searchError) ? null : filtered.length === 0 ? (
-          <div className="jf-empty">
-            <span className="jf-empty__icon" aria-hidden="true">
-              📝
+        <div className="jf-content__main">
+          <Tabs
+            label={t("content.list.colStatus")}
+            value={filters.status}
+            panelId={LIST_PANEL_ID}
+            onChange={(status) => setFilters({ status })}
+            items={CONTENT_STATUS_FILTERS.map((status) => ({ value: status, label: t(STATUS_FILTER_LABEL_KEYS[status]), count: statusCounts[status] }))}
+          />
+
+          <div className="jf-content__filters">
+            <label className="jf-content__search">
+              <span className="jf-sr-only">{t("search.query")}</span>
+              <NavGlyph icon="search" className="jf-content__searchicon" />
+              <input
+                className="jf-input"
+                type="search"
+                value={query}
+                maxLength={200}
+                placeholder={t("search.query")}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <FilterSelect
+              label={t("content.list.filters.author")}
+              value={filters.author}
+              onChange={(author) => setFilters({ author })}
+              options={[
+                { value: "all", label: t("content.list.filters.anyone") },
+                { value: "me", label: t("content.list.filters.me") },
+              ]}
+            />
+            {languages.length > 1 && (
+              <FilterSelect
+                label={t("content.list.colLanguage")}
+                value={filters.locale}
+                onChange={(locale) => setFilters({ locale })}
+                options={[{ value: "all", label: t("content.list.allLanguages") }, ...languages.map((language) => ({ value: language.code, label: language.code }))]}
+              />
+            )}
+            <FilterSelect
+              label={t("content.list.filters.updated")}
+              value={filters.updated}
+              onChange={(updated) => setFilters({ updated })}
+              options={[
+                { value: "any", label: t("content.list.filters.anyTime") },
+                { value: "7d", label: t("content.list.filters.last7") },
+                { value: "30d", label: t("content.list.filters.last30") },
+              ]}
+            />
+            {isFiltered && (
+              <button type="button" className="jf-btn jf-btn--quiet jf-btn--sm" onClick={() => setSearchParams(contentFiltersToParams({ ...DEFAULT_CONTENT_FILTERS, type: filters.type }), { replace: true })}>
+                {t("content.list.filters.reset")}
+              </button>
+            )}
+            <span className="jf-meta jf-content__count">
+              {t("content.list.filteredCount", {
+                count: filtered.length,
+                total: query.trim() ? searchTotal : rows.length,
+              })}
             </span>
-            <span className="jf-empty__title">
-              {query.trim() ? t("search.empty") : t("content.list.emptyTitle")}
-            </span>
-            <p>
-              {items.length === 0
-                ? t("content.list.emptyCreateFirst")
-                : t("content.list.emptyNoMatches")}
+          </div>
+
+          <SavedViews filters={filters} isFiltered={isFiltered} />
+
+          {!query.trim() && catalogBusy && items.length === 0 && <p className="jf-meta" role="status">{t("search.loading")}</p>}
+          {!query.trim() && catalogError && <div className="jf-alert jf-alert--error" role="alert">{t("search.error")}</div>}
+          {searchBusy && (
+            <p className="jf-meta" role="status">
+              {t("search.loading")}
             </p>
-          </div>
-        ) : (
-          <div className="jf-tablewrap">
-            <table className="jf-table">
-              <thead>
-                <tr>
-                  <th>{t("content.list.colTitle")}</th>
-                  <th>{t("content.list.colType")}</th>
-                  <th>{t("content.list.colLanguage")}</th>
-                  <th>{t("content.list.colStatus")}</th>
-                  <th>{t("content.list.colSlug")}</th>
-                  <th>{t("content.list.colUpdated")}</th>
-                  <th>
-                    <span className="jf-sr-only">{t("common.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((item) => (
-                  <tr key={item.id}>
-                    <td className="jf-td--strong">
-                      <Link to={`/admin/content/${item.id}`}>{item.title}</Link>
-                      {translationsOf(item).some((entry) => entry.id === homePageId) ? (
-                        <span
-                          className="jf-badge jf-badge--published"
-                          style={{ marginInlineStart: "0.5rem" }}
-                        >
-                          {t("content.list.homeBadge")}
-                        </span>
-                      ) : null}
-                      {translationsOf(item).some((entry) => entry.id === blogPageId) ? (
-                        <span
-                          className="jf-badge jf-badge--published"
-                          style={{ marginInlineStart: "0.5rem" }}
-                        >
-                          {t("content.list.blogBadge")}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td>{typeLabel(item.type)}</td>
-                    <td className="jf-td--mono">
-                      {item.locale ?? "—"}
-                      {localeFilter === "all" && !query.trim()
-                        ? translationsOf(item)
-                            .filter((entry) => entry.id !== item.id)
-                            .map((entry) => (
-                              <span key={entry.id} className="jf-td--muted">
-                                {" "}+{entry.locale}
-                              </span>
-                            ))
-                        : null}
-                    </td>
-                    <td>
-                      <StatusBadge status={item.status} hasWorkingRevision={item.hasWorkingRevision} />
-                      {(item.publishOn || item.unpublishOn) && <span className="jf-badge">{t("scheduling.title")}</span>}
-                    </td>
-                    <td className="jf-td--mono">/{item.slug}</td>
-                    <td className="jf-td--muted">
-                      {new Date(item.updatedAt).toLocaleDateString()}
-                    </td>
-                    <td className="jf-td--actions">
-                      <Link to={`/admin/content/${item.id}`} className="jf-btn jf-btn--quiet">
-                        {t("content.list.edit")}
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>}
+          )}
+          {searchError && (
+            <div className="jf-alert jf-alert--error" role="alert">
+              {searchError}
+            </div>
+          )}
+          {query.trim() && !searchBusy && !searchError && (
+            <nav
+              className="jf-row"
+              style={{ gap: "0.75rem", justifyContent: "center" }}
+              aria-label={t("search.pagination")}
+            >
+              <button
+                className="jf-btn jf-btn--ghost jf-btn--sm"
+                disabled={searchPage === 1}
+                onClick={() => setSearchPage((p) => p - 1)}
+              >
+                <span aria-hidden="true">← </span>
+                {t("search.previous")}
+              </button>
+              <span className="jf-meta">
+                {searchTotal} {t("search.results")}
+              </span>
+              <button
+                className="jf-btn jf-btn--ghost jf-btn--sm"
+                disabled={searchPage * 20 >= searchTotal || searchPage >= 100}
+                onClick={() => setSearchPage((p) => p + 1)}
+              >
+                {t("search.next")}
+                <span aria-hidden="true"> →</span>
+              </button>
+            </nav>
+          )}
+
+          {selectedRows.length > 0 && (
+            <ContentBulkActions
+              selected={selectedRows}
+              onClear={() => setSelected(new Set())}
+              onDone={(outcome) => {
+                setBulkOutcome(outcome);
+                setSelected(new Set(outcome.failed.map((failure) => failure.id)));
+                loadCatalog();
+              }}
+            />
+          )}
+          {bulkOutcome && <BulkNotice outcome={bulkOutcome} />}
+
+          {agenda || filters.status === "scheduled" ? <ContentAgenda type={filters.type} locale={null} /> : <div className="jf-card" id={LIST_PANEL_ID}>
+            {query.trim() && (searchBusy || searchError) ? null : filtered.length === 0 ? (
+              <div className="jf-empty">
+                <NavGlyph icon="file" className="jf-empty__icon" />
+                <span className="jf-empty__title">
+                  {query.trim() ? t("search.empty") : t("content.list.emptyTitle")}
+                </span>
+                <p>
+                  {items.length === 0
+                    ? t("content.list.emptyCreateFirst")
+                    : t("content.list.emptyNoMatches")}
+                </p>
+              </div>
+            ) : (
+              <div className="jf-tablewrap">
+                <table className="jf-table jf-table--cards">
+                  <thead>
+                    <tr>
+                      <th className="jf-td--check">
+                        <input
+                          type="checkbox"
+                          aria-label={t("content.list.bulk.selectAll")}
+                          checked={allSelected}
+                          onChange={() => setSelected(allSelected ? new Set() : new Set(visibleIds))}
+                        />
+                      </th>
+                      <th>{t("content.list.colTitle")}</th>
+                      <th>{t("content.list.colStatus")}</th>
+                      {filters.type === "all" && <th>{t("content.list.colType")}</th>}
+                      <th>{t("content.list.colLanguage")}</th>
+                      <th>{t("content.list.colUpdated")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((item) => (
+                      <tr key={item.id} aria-selected={selected.has(item.id)}>
+                        <td className="jf-td--check">
+                          <input
+                            type="checkbox"
+                            aria-label={t("content.list.bulk.selectRow", { title: item.title || item.slug })}
+                            checked={selected.has(item.id)}
+                            onChange={() => toggle(item.id)}
+                          />
+                        </td>
+                        <td className="jf-td--strong jf-td--title">
+                          <Link to={`/admin/content/${item.id}`}>{item.title || t("palette.untitled")}</Link>
+                          {translationsOf(item).some((entry) => entry.id === homePageId) ? (
+                            <Badge tone="published">{t("content.list.homeBadge")}</Badge>
+                          ) : null}
+                          {translationsOf(item).some((entry) => entry.id === blogPageId) ? (
+                            <Badge tone="published">{t("content.list.blogBadge")}</Badge>
+                          ) : null}
+                          <span className="jf-td--slug">/{item.slug}</span>
+                        </td>
+                        <td data-label={t("content.list.colStatus")}>
+                          <StatusBadge status={item.status} hasWorkingRevision={item.hasWorkingRevision} />
+                          {(item.publishOn || item.unpublishOn) && <Badge tone="info">{t("scheduling.title")}</Badge>}
+                        </td>
+                        {filters.type === "all" && <td data-label={t("content.list.colType")}>{typeLabel(item.type)}</td>}
+                        <td className="jf-td--mono" data-label={t("content.list.colLanguage")}>
+                          {item.locale ?? "—"}
+                          {filters.locale === "all" && !query.trim()
+                            ? translationsOf(item)
+                                .filter((entry) => entry.id !== item.id)
+                                .map((entry) => (
+                                  <span key={entry.id} className="jf-td--muted">
+                                    {" "}+{entry.locale}
+                                  </span>
+                                ))
+                            : null}
+                        </td>
+                        <td className="jf-td--muted" data-label={t("content.list.colUpdated")}>
+                          <time dateTime={item.updatedAt} title={new Date(item.updatedAt).toLocaleString()}>
+                            {relativeTime(item.updatedAt, uiLocale)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>}
+        </div>
+      </div>
     </div>
   );
 }
 
+const STATUS_TONE: Record<string, BadgeTone> = { published: "published", archived: "archived", scheduled: "info", draft: "neutral" };
+
 function StatusBadge({ status, hasWorkingRevision }: { status: string; hasWorkingRevision?: boolean }) {
   const { t } = useT();
   if (status === "published" && hasWorkingRevision) {
-    return <span className="jf-badge jf-badge--info">{t("content.list.publishedDraftBadge")}</span>;
+    return <Badge tone="info">{t("content.list.publishedDraftBadge")}</Badge>;
   }
-  const variant: Record<string, string> = {
-    published: " jf-badge--published",
-    archived: " jf-badge--archived",
-    scheduled: " jf-badge--info",
-  };
-  return <span className={`jf-badge${variant[status] ?? ""}`}>{status}</span>;
+  const key = `content.list.badge.${status}`;
+  const label = t(key);
+  return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{label === key ? status : label}</Badge>;
 }

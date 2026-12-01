@@ -385,7 +385,53 @@
       "homeBadge": "Home",
       "blogBadge": "Blog",
       "edit": "Edit",
-      "publishedDraftBadge": "Published — draft changes"
+      "publishedDraftBadge": "Published — draft changes",
+      "collections": "Collections",
+      "newType": "New content type",
+      "badge": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived",
+        "scheduled": "Scheduled"
+      },
+      "filters": {
+        "author": "Written by",
+        "anyone": "Anyone",
+        "me": "Me",
+        "updated": "Updated",
+        "anyTime": "Any time",
+        "last7": "Last 7 days",
+        "last30": "Last 30 days",
+        "reset": "Clear filters"
+      },
+      "views": {
+        "label": "Saved views",
+        "name": "View name",
+        "save": "Save view",
+        "saveCurrent": "Save this view",
+        "remove": "Remove view {name}"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} selected",
+          "other": "{count} selected"
+        },
+        "clear": "Clear selection",
+        "working": "Working…",
+        "done": {
+          "one": "{count} entry changed.",
+          "other": "{count} entries changed."
+        },
+        "failed": {
+          "one": "{count} could not be changed:",
+          "other": "{count} could not be changed:"
+        },
+        "publish": "Publish",
+        "unpublish": "Unpublish",
+        "trash": "Move to trash",
+        "selectAll": "Select all on this page",
+        "selectRow": "Select {title}"
+      }
     },
     "new": {
       "createFailed": "Failed to create",

@@ -101,6 +101,16 @@ describe("/api/preferences", () => {
     expect((await req("PUT", "/developer_mode", { enabled: false, role: "administrator" })).status).toBe(400);
   });
 
+  it("PUT stores saved content views and rejects malformed ones", async () => {
+    const view = { id: "my-drafts", name: "My drafts", filters: { status: "draft", author: "me" } };
+    expect((await req("PUT", "/content_views", { views: [view] })).status).toBe(200);
+    expect((await req("GET", "/")).body).toEqual({ preferences: { content_views: { views: [view] } } });
+    expect((await req("PUT", "/content_views", { views: [{ ...view, filters: { status: "<script>" } }] })).status).toBe(400);
+    expect((await req("PUT", "/content_views", { views: [{ ...view, filters: { sort: "x" } }] })).status).toBe(400);
+    const many = Array.from({ length: 21 }, (_, i) => ({ ...view, id: `v${i}` }));
+    expect((await req("PUT", "/content_views", { views: many })).status).toBe(400);
+  });
+
   it("PUT rejects an unknown preference key", async () => {
     const r = await req("PUT", "/theme_color", { dismissed: true, collapsed: true });
     expect(r.status).toBe(400);

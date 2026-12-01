@@ -385,7 +385,53 @@
       "statusAll": "Tous",
       "statusDraft": "Brouillon",
       "statusPublished": "Publié",
-      "statusScheduled": "Planifié"
+      "statusScheduled": "Planifié",
+      "collections": "Collections",
+      "newType": "Nouveau type de contenu",
+      "badge": {
+        "draft": "Brouillon",
+        "published": "Publié",
+        "archived": "Archivé",
+        "scheduled": "Planifié"
+      },
+      "filters": {
+        "author": "Écrit par",
+        "anyone": "Tout le monde",
+        "me": "Moi",
+        "updated": "Mis à jour",
+        "anyTime": "N’importe quand",
+        "last7": "7 derniers jours",
+        "last30": "30 derniers jours",
+        "reset": "Effacer les filtres"
+      },
+      "views": {
+        "label": "Vues enregistrées",
+        "name": "Nom de la vue",
+        "save": "Enregistrer la vue",
+        "saveCurrent": "Enregistrer cette vue",
+        "remove": "Supprimer la vue {name}"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} sélectionné",
+          "other": "{count} sélectionnés"
+        },
+        "clear": "Effacer la sélection",
+        "working": "En cours…",
+        "done": {
+          "one": "{count} contenu modifié.",
+          "other": "{count} contenus modifiés."
+        },
+        "failed": {
+          "one": "{count} n’a pas pu être modifié :",
+          "other": "{count} n’ont pas pu être modifiés :"
+        },
+        "publish": "Publier",
+        "unpublish": "Dépublier",
+        "trash": "Mettre à la corbeille",
+        "selectAll": "Tout sélectionner sur cette page",
+        "selectRow": "Sélectionner {title}"
+      }
     },
     "new": {
       "createFailed": "Échec de la création",

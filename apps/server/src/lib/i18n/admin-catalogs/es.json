@@ -385,7 +385,53 @@
       "statusAll": "Todos",
       "statusDraft": "Borrador",
       "statusPublished": "Publicado",
-      "statusScheduled": "Programado"
+      "statusScheduled": "Programado",
+      "collections": "Colecciones",
+      "newType": "Nuevo tipo de contenido",
+      "badge": {
+        "draft": "Borrador",
+        "published": "Publicado",
+        "archived": "Archivado",
+        "scheduled": "Programado"
+      },
+      "filters": {
+        "author": "Escrito por",
+        "anyone": "Cualquiera",
+        "me": "Yo",
+        "updated": "Actualizado",
+        "anyTime": "Cuando sea",
+        "last7": "Últimos 7 días",
+        "last30": "Últimos 30 días",
+        "reset": "Quitar filtros"
+      },
+      "views": {
+        "label": "Vistas guardadas",
+        "name": "Nombre de la vista",
+        "save": "Guardar vista",
+        "saveCurrent": "Guardar esta vista",
+        "remove": "Eliminar la vista {name}"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} seleccionado",
+          "other": "{count} seleccionados"
+        },
+        "clear": "Quitar selección",
+        "working": "Procesando…",
+        "done": {
+          "one": "{count} entrada modificada.",
+          "other": "{count} entradas modificadas."
+        },
+        "failed": {
+          "one": "{count} no se pudo modificar:",
+          "other": "{count} no se pudieron modificar:"
+        },
+        "publish": "Publicar",
+        "unpublish": "Despublicar",
+        "trash": "Mover a la papelera",
+        "selectAll": "Seleccionar todo en esta página",
+        "selectRow": "Seleccionar {title}"
+      }
     },
     "new": {
       "createFailed": "No se pudo crear",

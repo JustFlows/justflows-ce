@@ -385,7 +385,53 @@
       "statusAll": "Alles",
       "statusDraft": "Concept",
       "statusPublished": "Gepubliceerd",
-      "statusScheduled": "Gepland"
+      "statusScheduled": "Gepland",
+      "collections": "Collecties",
+      "newType": "Nieuw contenttype",
+      "badge": {
+        "draft": "Concept",
+        "published": "Gepubliceerd",
+        "archived": "Gearchiveerd",
+        "scheduled": "Gepland"
+      },
+      "filters": {
+        "author": "Geschreven door",
+        "anyone": "Iedereen",
+        "me": "Mij",
+        "updated": "Bijgewerkt",
+        "anyTime": "Altijd",
+        "last7": "Laatste 7 dagen",
+        "last30": "Laatste 30 dagen",
+        "reset": "Filters wissen"
+      },
+      "views": {
+        "label": "Opgeslagen weergaven",
+        "name": "Naam van de weergave",
+        "save": "Weergave opslaan",
+        "saveCurrent": "Deze weergave opslaan",
+        "remove": "Weergave {name} verwijderen"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} geselecteerd",
+          "other": "{count} geselecteerd"
+        },
+        "clear": "Selectie wissen",
+        "working": "Bezig…",
+        "done": {
+          "one": "{count} item gewijzigd.",
+          "other": "{count} items gewijzigd."
+        },
+        "failed": {
+          "one": "{count} kon niet worden gewijzigd:",
+          "other": "{count} konden niet worden gewijzigd:"
+        },
+        "publish": "Publiceren",
+        "unpublish": "Depubliceren",
+        "trash": "Naar prullenbak",
+        "selectAll": "Alles op deze pagina selecteren",
+        "selectRow": "{title} selecteren"
+      }
     },
     "new": {
       "createFailed": "Aanmaken mislukt",

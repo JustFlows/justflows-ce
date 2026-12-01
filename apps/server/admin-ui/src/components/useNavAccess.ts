@@ -2,7 +2,7 @@
 import { useCallback, useMemo } from "react";
 import { canAccessPath, pluginCapabilities, pluginPageRoles, type NavAudience } from "../config/admin-nav";
 import { usePluginMenuItems } from "./PluginMenuProvider";
-import { useSession, useSessionRole } from "./SessionProvider";
+import { useOptionalSession } from "./SessionProvider";
 
 /**
  * Who is looking and which admin pages they may open, for the menu, search
@@ -13,8 +13,8 @@ export function useNavAccess(): {
   audience: NavAudience | undefined;
   canOpen: (path: string) => boolean;
 } {
-  const role = useSessionRole();
-  const { session } = useSession();
+  const session = useOptionalSession();
+  const role = session?.role ?? null;
   const pluginItems = usePluginMenuItems();
   const audience = useMemo<NavAudience | undefined>(
     () =>

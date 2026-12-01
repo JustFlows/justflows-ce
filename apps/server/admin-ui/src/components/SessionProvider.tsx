@@ -73,10 +73,19 @@ export function useSession(): SessionValue {
  * other screens, tests) can use it for per-user preferences.
  */
 export function useOptionalSessionUserId(): string | null {
-  return useContext(SessionContext)?.session?.id ?? null;
+  return useOptionalSession()?.id ?? null;
 }
 
 /** Convenience for the common case of just needing the role. */
+/**
+ * The session, or `null` before it resolves and outside a `SessionProvider`.
+ * For shared pieces that should treat "no provider" as "not signed in" rather
+ * than fail, such as page-access checks.
+ */
+export function useOptionalSession(): SessionInfo | null {
+  return useContext(SessionContext)?.session ?? null;
+}
+
 export function useSessionRole(): string | null {
   return useSession().session?.role ?? null;
 }

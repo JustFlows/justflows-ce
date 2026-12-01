@@ -385,7 +385,53 @@
       "statusAll": "Alle",
       "statusDraft": "Entwurf",
       "statusPublished": "Veröffentlicht",
-      "statusScheduled": "Geplant"
+      "statusScheduled": "Geplant",
+      "collections": "Sammlungen",
+      "newType": "Neuer Inhaltstyp",
+      "badge": {
+        "draft": "Entwurf",
+        "published": "Veröffentlicht",
+        "archived": "Archiviert",
+        "scheduled": "Geplant"
+      },
+      "filters": {
+        "author": "Verfasst von",
+        "anyone": "Alle",
+        "me": "Mir",
+        "updated": "Aktualisiert",
+        "anyTime": "Jederzeit",
+        "last7": "Letzte 7 Tage",
+        "last30": "Letzte 30 Tage",
+        "reset": "Filter zurücksetzen"
+      },
+      "views": {
+        "label": "Gespeicherte Ansichten",
+        "name": "Name der Ansicht",
+        "save": "Ansicht speichern",
+        "saveCurrent": "Diese Ansicht speichern",
+        "remove": "Ansicht {name} entfernen"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} ausgewählt",
+          "other": "{count} ausgewählt"
+        },
+        "clear": "Auswahl aufheben",
+        "working": "Wird ausgeführt…",
+        "done": {
+          "one": "{count} Eintrag geändert.",
+          "other": "{count} Einträge geändert."
+        },
+        "failed": {
+          "one": "{count} konnte nicht geändert werden:",
+          "other": "{count} konnten nicht geändert werden:"
+        },
+        "publish": "Veröffentlichen",
+        "unpublish": "Veröffentlichung aufheben",
+        "trash": "In den Papierkorb",
+        "selectAll": "Alle auf dieser Seite auswählen",
+        "selectRow": "{title} auswählen"
+      }
     },
     "new": {
       "createFailed": "Erstellen fehlgeschlagen",
