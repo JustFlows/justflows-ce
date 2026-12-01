@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: MIT
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CommandPalette, matchesQuery } from "../../src/components/CommandPalette";
+import { ADMIN_NAV_DOMAINS } from "../../src/config/admin-nav";
+import { expectNoCriticalAxe } from "../helpers/a11y";
+import { render } from "../helpers/render";
+
+function Location() {
+  return <output data-testid="location">{useLocation().pathname + useLocation().search}</output>;
+}
+
+function renderPalette(props: Partial<Parameters<typeof CommandPalette>[0]> = {}) {
+  const onClose = vi.fn();
+  const utils = render(
+    <MemoryRouter initialEntries={["/admin"]}>
+      <CommandPalette
+        open
+        onClose={onClose}
+        domains={ADMIN_NAV_DOMAINS}
+        contentTypes={[
+          { slug: "post", label: "Post" },
+          { slug: "page", label: "Page" },
+        ]}
+        {...props}
+      />
+      <Location />
+    </MemoryRouter>,
+  );
+  return { ...utils, onClose, input: screen.getByRole("combobox") };
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (String(url).startsWith("/api/search") && String(url).includes("sour")) {
+        return new Response(JSON.stringify({ items: [{ id: "c1", title: "Sourdough starter", type: "post", status: "draft" }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("matchesQuery", () => {
+  it("matches when every query word starts a word of the label or hint", () => {
+    expect(matchesQuery("sec head", { label: "Headers", hint: "Settings › Security" })).toBe(true);
+    expect(matchesQuery("new po", { label: "New Post" })).toBe(true);
+    expect(matchesQuery("eaders", { label: "Headers" })).toBe(false);
+    expect(matchesQuery("", { label: "Anything" })).toBe(true);
+  });
+});
+
+describe("CommandPalette", () => {
+  it("finds a Developer-mode page and opens it with the keyboard", async () => {
+    const { input, onClose } = renderPalette();
+    fireEvent.change(input, { target: { value: "api" } });
+    const option = await screen.findByRole("option", { name: /^API/ });
+    expect(option).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.getByTestId("location")).toHaveTextContent("/admin/settings/api");
+  });
+
+  it("offers create actions for content types", async () => {
+    const { input } = renderPalette();
+    fireEvent.change(input, { target: { value: "new post" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/admin/content/new?type=post"));
+  });
+
+  it("searches content and moves through results with the arrow keys", async () => {
+    const { input } = renderPalette();
+    fireEvent.change(input, { target: { value: "sourdough" } });
+    const hit = await screen.findByRole("option", { name: /Sourdough starter/ });
+    const options = screen.getAllByRole("option");
+    for (let i = 0; i < options.indexOf(hit); i += 1) fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(hit).toHaveAttribute("aria-selected", "true");
+    expect(input).toHaveAttribute("aria-activedescendant", hit.id);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("location")).toHaveTextContent("/admin/content/c1");
+  });
+
+  it("offers the assistant only when it is available", () => {
+    const assistant = vi.fn();
+    renderPalette({ assistant });
+    fireEvent.click(screen.getByRole("option", { name: /assistant/i }));
+    expect(assistant).toHaveBeenCalled();
+  });
+
+  it("closes on Escape and says when nothing matches", async () => {
+    const { input, onClose } = renderPalette();
+    fireEvent.change(input, { target: { value: "zzqx" } });
+    expect(await screen.findByText(/zzqx/)).toHaveAttribute("role", "status");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("has no serious accessibility violations", async () => {
+    const { container } = renderPalette();
+    await expectNoCriticalAxe(container);
+  });
+});

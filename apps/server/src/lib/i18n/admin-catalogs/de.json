@@ -6191,5 +6191,26 @@
     "selfServiceHint": "Angemeldete Mitglieder verwalten ihre eigenen Daten auf der Kontoseite „Deine Daten“. Wähle, was sie anbietet. Ist beides aus, bittet die Seite Mitglieder, dich zu kontaktieren.",
     "selfDownload": "Mitglieder können ihre Daten herunterladen",
     "selfErasure": "Mitglieder können die Löschung ihrer Daten beantragen"
+  },
+  "palette": {
+    "open": "Suchen",
+    "title": "Im Adminbereich suchen",
+    "placeholder": "Seiten, Einstellungen und Inhalte suchen…",
+    "viewSite": "Website ansehen",
+    "askAssistant": "Den Assistenten fragen",
+    "untitled": "Ohne Titel",
+    "empty": "Nichts gefunden für „{query}“.",
+    "searching": "Suche läuft…",
+    "move": "wählen",
+    "choose": "öffnen",
+    "shortcut": "Strg K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "Esc",
+    "groups": {
+      "actions": "Aktionen",
+      "pages": "Seiten",
+      "content": "Inhalte",
+      "assistant": "Assistent"
+    }
   }
 }

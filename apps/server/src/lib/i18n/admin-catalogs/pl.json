@@ -6358,5 +6358,26 @@
     "selfServiceHint": "Zalogowani członkowie zarządzają swoimi danymi na stronie konta Twoje dane. Wybierz, co ona oferuje. Gdy obie opcje są wyłączone, strona prosi członków o kontakt z Tobą.",
     "selfDownload": "Członkowie mogą pobrać swoje dane",
     "selfErasure": "Członkowie mogą poprosić o usunięcie swoich danych"
+  },
+  "palette": {
+    "open": "Szukaj",
+    "title": "Szukaj w panelu",
+    "placeholder": "Szukaj stron, ustawień i treści…",
+    "viewSite": "Zobacz witrynę",
+    "askAssistant": "Zapytaj asystenta",
+    "untitled": "Bez tytułu",
+    "empty": "Brak wyników dla „{query}”.",
+    "searching": "Szukanie…",
+    "move": "wybierz",
+    "choose": "otwórz",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "Esc",
+    "groups": {
+      "actions": "Działania",
+      "pages": "Strony",
+      "content": "Treści",
+      "assistant": "Asystent"
+    }
   }
 }

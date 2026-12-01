@@ -15,9 +15,10 @@ import {
   pluginCapabilities,
   pluginPageRoles,
   sidebarEntries,
+  type NavDomain,
 } from "../config/admin-nav";
 import DomainSubnav from "./DomainSubnav";
-import { usePluginMenu } from "./PluginMenuProvider";
+import { useContentTypeMenu, usePluginMenu } from "./PluginMenuProvider";
 import { useSession, useSessionRole } from "./SessionProvider";
 import { JustflowsLogo } from "./JustflowsLogo";
 import { initialJson } from "../ssr-data";
@@ -25,7 +26,9 @@ import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
 import { Icon, NavGlyph } from "./Icon";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { Switch } from "./ui/Switch";
 import { DeveloperModeProvider, useDeveloperMode } from "./DeveloperModeProvider";
+import { CommandPalette } from "./CommandPalette";
 
 /** Sidebar entry that opens the assistant panel, for users with ai:use. */
 function AssistantButton() {
@@ -40,25 +43,39 @@ function AssistantButton() {
   );
 }
 
+/** Whether the shortcut is ⌘K (Apple keyboards) or Ctrl+K, for the hint on the search button. */
+function usesCommandKey(): boolean {
+  return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+}
+
+/** The ⌘K palette, inside the assistant provider so it can offer "Ask the assistant". */
+function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () => void; domains: NavDomain[] }) {
+  const { available, open: openAssistant } = useAssistant();
+  const contentTypes = useContentTypeMenu();
+  return (
+    <CommandPalette
+      open={open}
+      onClose={onClose}
+      domains={domains}
+      contentTypes={contentTypes}
+      assistant={available ? () => openAssistant() : undefined}
+    />
+  );
+}
+
 /** Sidebar switch for Developer mode: shows or hides the technical screens. */
 function DeveloperModeSwitch() {
   const { t } = useT();
   const { enabled, setEnabled } = useDeveloperMode();
   return (
-    <div className="jf-sidebar__row">
-      <span className="jf-sidebar__label" id="jf-devmode-label">
-        {t("shell.developerMode.label")}
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
-        aria-labelledby="jf-devmode-label"
-        title={t("shell.developerMode.hint")}
-        className="jf-switch"
-        onClick={() => setEnabled(!enabled)}
-      />
-    </div>
+    <Switch
+      className="jf-sidebar__switch"
+      label={t("shell.developerMode.label")}
+      hint={t("shell.developerMode.hint")}
+      hideHint
+      checked={enabled}
+      onChange={setEnabled}
+    />
   );
 }
 
@@ -75,6 +92,8 @@ function AdminShellLayout() {
   const { enabled: developerMode } = useDeveloperMode();
   const { t, locale, setLocale } = useT();
   const [navOpen, setNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [commandKey, setCommandKey] = useState(false);
   const [version, setVersion] = useState(
     () => initialJson<{ version?: string }>("/api/updates")?.version ?? "",
   );
@@ -105,6 +124,19 @@ function AdminShellLayout() {
   // usually already true from SSR. Never bounce on that first, unresolved
   // render; only once we actually know the role lacks access.
   const canOpenCurrentPage = role === null || canAccessPath(role, pathname, audience);
+
+  /** ⌘K / Ctrl+K opens search from anywhere in the admin. */
+  useEffect(() => {
+    setCommandKey(usesCommandKey());
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => setNavOpen(false), [pathname]);
@@ -162,6 +194,12 @@ function AdminShellLayout() {
           <JustflowsLogo />
           <span className="jf-brand__name">Justflows</span>
         </div>
+
+        <button type="button" className="jf-navsearch" onClick={() => setPaletteOpen(true)} aria-haspopup="dialog">
+          <NavGlyph icon="search" className="jf-navsearch__icon" />
+          <span className="jf-navsearch__label">{t("palette.open")}</span>
+          <kbd className="jf-navsearch__kbd">{commandKey ? t("palette.shortcutMac") : t("palette.shortcut")}</kbd>
+        </button>
 
         <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
           <NavLink to={ADMIN_DASHBOARD.to} end={ADMIN_DASHBOARD.end} className="jf-nav__link">
@@ -274,6 +312,7 @@ function AdminShellLayout() {
           <Outlet />
         </Suspense>
       </main>
+      <PaletteHost open={paletteOpen} onClose={() => setPaletteOpen(false)} domains={domains} />
     </div>
     </AssistantProvider>
   );

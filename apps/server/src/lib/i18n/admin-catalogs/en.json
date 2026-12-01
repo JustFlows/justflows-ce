@@ -6186,5 +6186,26 @@
     "selfServiceHint": "Signed-in members manage their own data on the Your data account page. Choose what it offers. With both off, the page tells members to contact you.",
     "selfDownload": "Members can download their data",
     "selfErasure": "Members can ask for their data to be removed"
+  },
+  "palette": {
+    "open": "Search",
+    "title": "Search the admin",
+    "placeholder": "Search pages, settings and content…",
+    "viewSite": "View site",
+    "askAssistant": "Ask the assistant",
+    "untitled": "Untitled",
+    "empty": "Nothing matches “{query}”.",
+    "searching": "Searching…",
+    "move": "move",
+    "choose": "open",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "esc",
+    "groups": {
+      "actions": "Actions",
+      "pages": "Pages",
+      "content": "Content",
+      "assistant": "Assistant"
+    }
   }
 }

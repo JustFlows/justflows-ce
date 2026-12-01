@@ -6188,5 +6188,26 @@
     "selfServiceHint": "Ingelogde leden beheren hun eigen gegevens op de accountpagina Jouw gegevens. Kies wat die pagina aanbiedt. Staan beide uit, dan vraagt de pagina leden contact met je op te nemen.",
     "selfDownload": "Leden kunnen hun gegevens downloaden",
     "selfErasure": "Leden kunnen vragen hun gegevens te verwijderen"
+  },
+  "palette": {
+    "open": "Zoeken",
+    "title": "Zoeken in de beheeromgeving",
+    "placeholder": "Zoek pagina's, instellingen en content…",
+    "viewSite": "Site bekijken",
+    "askAssistant": "Vraag het de assistent",
+    "untitled": "Zonder titel",
+    "empty": "Niets gevonden voor “{query}”.",
+    "searching": "Zoeken…",
+    "move": "kiezen",
+    "choose": "openen",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "esc",
+    "groups": {
+      "actions": "Acties",
+      "pages": "Pagina's",
+      "content": "Content",
+      "assistant": "Assistent"
+    }
   }
 }

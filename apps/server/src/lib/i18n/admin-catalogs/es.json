@@ -6191,5 +6191,26 @@
     "selfServiceHint": "Los miembros con sesión iniciada gestionan sus propios datos en la página de cuenta Tus datos. Elige qué ofrece. Si ambas opciones están desactivadas, la página pide a los miembros que te contacten.",
     "selfDownload": "Los miembros pueden descargar sus datos",
     "selfErasure": "Los miembros pueden pedir que se eliminen sus datos"
+  },
+  "palette": {
+    "open": "Buscar",
+    "title": "Buscar en la administración",
+    "placeholder": "Busca páginas, ajustes y contenido…",
+    "viewSite": "Ver sitio",
+    "askAssistant": "Preguntar al asistente",
+    "untitled": "Sin título",
+    "empty": "Nada coincide con «{query}».",
+    "searching": "Buscando…",
+    "move": "elegir",
+    "choose": "abrir",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "Esc",
+    "groups": {
+      "actions": "Acciones",
+      "pages": "Páginas",
+      "content": "Contenido",
+      "assistant": "Asistente"
+    }
   }
 }

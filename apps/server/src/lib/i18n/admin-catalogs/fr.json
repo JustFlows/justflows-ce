@@ -6191,5 +6191,26 @@
     "selfServiceHint": "Les membres connectés gèrent leurs propres données sur la page de compte Vos données. Choisissez ce qu’elle propose. Si les deux sont désactivés, la page invite les membres à vous contacter.",
     "selfDownload": "Les membres peuvent télécharger leurs données",
     "selfErasure": "Les membres peuvent demander la suppression de leurs données"
+  },
+  "palette": {
+    "open": "Rechercher",
+    "title": "Rechercher dans l’administration",
+    "placeholder": "Rechercher des pages, réglages et contenus…",
+    "viewSite": "Voir le site",
+    "askAssistant": "Demander à l’assistant",
+    "untitled": "Sans titre",
+    "empty": "Aucun résultat pour « {query} ».",
+    "searching": "Recherche…",
+    "move": "choisir",
+    "choose": "ouvrir",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "Échap",
+    "groups": {
+      "actions": "Actions",
+      "pages": "Pages",
+      "content": "Contenus",
+      "assistant": "Assistant"
+    }
   }
 }
