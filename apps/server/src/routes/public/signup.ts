@@ -16,6 +16,7 @@ import { signupEmailAllowed } from "../../lib/security/signup-email-policy.js";
 import { isInstallationRootRequest } from "../../lib/tenancy/access.js";
 import { processFindSites } from "../../lib/tenancy/find-sites.js";
 import { confirmPendingSignup, findPendingSignup, startPendingSignup } from "../../lib/tenancy/pending-signups.js";
+import { listPublicSubdomains } from "../../lib/tenancy/public-subdomains.js";
 import { getJfRoot, viewsDir } from "../../lib/runtime/jf-root.js";
 
 const router = Router();
@@ -329,6 +330,40 @@ router.post("/find-sites", findSitesLimit, async (req, res) => {
     userAgent: (req.get("user-agent") ?? "").slice(0, 255) || null,
   });
   res.status(202).json({ ok: true });
+});
+
+const subdomainsLimit = rateLimit({
+  windowMs: FIND_SITES_WINDOW_MS,
+  limit: 120,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
+
+/**
+ * Public homepages on the platform's own subdomains, for the marketing sitemap.
+ * Custom domains are not included. Only the installation root answers.
+ */
+router.get("/subdomains", subdomainsLimit, async (req, res) => {
+  if (!isInstallationRootRequest()) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  const ip = clientIp(req);
+  if (!consumeRateLimit(`subdomains:ip:${ip}`, 120, FIND_SITES_WINDOW_MS)) {
+    res.setHeader("Retry-After", String(rateLimitRetryAfter(`subdomains:ip:${ip}`)));
+    res.status(429).json({ error: "Too many requests. Try again later." });
+    return;
+  }
+  const requested = Number(req.query.page ?? 1);
+  const page = Number.isInteger(requested) && requested >= 1 ? requested : 1;
+  const summary = req.query.summary === "1";
+  const listed = await listPublicSubdomains(page, summary);
+  if (listed.pages > 0 && page > listed.pages) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.json({ page: listed.page, pages: listed.pages, total: listed.total, urls: listed.urls });
 });
 
 export default router;

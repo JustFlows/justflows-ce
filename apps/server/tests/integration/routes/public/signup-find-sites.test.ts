@@ -58,3 +58,8 @@ it("only answers on the installation root site", async () => {
   expect((await find("owner@example.com")).status).toBe(404);
   expect(mocks.find).not.toHaveBeenCalled();
 });
+it("does not list subdomains from a customer site", async () => {
+  mocks.root = false;
+  const response = await fetch(endpoint.replace(/\/find-sites$/, "/subdomains"));
+  expect(response.status).toBe(404);
+});
