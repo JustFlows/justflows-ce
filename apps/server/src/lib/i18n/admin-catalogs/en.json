@@ -6210,5 +6210,51 @@
       "content": "Content",
       "assistant": "Assistant"
     }
+  },
+  "home": {
+    "greeting": {
+      "default": "Welcome back",
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "subtitle": "Here is what needs you today.",
+    "subtitleSite": "Here is what needs you on {site} today.",
+    "loading": "Loading…",
+    "setup": {
+      "title": "Finish setting up your site",
+      "progress": "{done} of {total} done",
+      "start": "Start",
+      "doneLabel": "done",
+      "steps": {
+        "identity": "Add your logo",
+        "theme": "Choose your theme and colours",
+        "page": "Publish your first page",
+        "domain": "Connect your own domain",
+        "mfa": "Turn on two-step sign in"
+      }
+    },
+    "attention": {
+      "title": "Needs your attention",
+      "comments": {
+        "one": "{count} comment waiting for approval",
+        "other": "{count} comments waiting for approval"
+      },
+      "update": "Justflows {version} is available",
+      "new": "New",
+      "review": "Review",
+      "open": "Open",
+      "clear": "Nothing needs your attention right now.",
+      "clearBadge": "All clear"
+    },
+    "drafts": {
+      "title": "Continue where you left off",
+      "all": "All content",
+      "empty": "No drafts yet. Anything you write stays a draft until you publish it.",
+      "edited": "edited {when}",
+      "goesLive": "goes live {when}",
+      "draft": "Draft",
+      "scheduled": "Scheduled"
+    }
   }
 }

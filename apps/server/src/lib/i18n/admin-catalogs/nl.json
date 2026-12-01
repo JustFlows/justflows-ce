@@ -6212,5 +6212,51 @@
       "content": "Content",
       "assistant": "Assistent"
     }
+  },
+  "home": {
+    "greeting": {
+      "default": "Welkom terug",
+      "morning": "Goedemorgen",
+      "afternoon": "Goedemiddag",
+      "evening": "Goedenavond"
+    },
+    "subtitle": "Dit vraagt vandaag om je aandacht.",
+    "subtitleSite": "Dit vraagt vandaag om je aandacht op {site}.",
+    "loading": "Laden…",
+    "setup": {
+      "title": "Maak je site af",
+      "progress": "{done} van {total} klaar",
+      "start": "Starten",
+      "doneLabel": "klaar",
+      "steps": {
+        "identity": "Voeg je logo toe",
+        "theme": "Kies je thema en kleuren",
+        "page": "Publiceer je eerste pagina",
+        "domain": "Koppel je eigen domein",
+        "mfa": "Zet inloggen in twee stappen aan"
+      }
+    },
+    "attention": {
+      "title": "Vraagt om je aandacht",
+      "comments": {
+        "one": "{count} reactie wacht op goedkeuring",
+        "other": "{count} reacties wachten op goedkeuring"
+      },
+      "update": "Justflows {version} is beschikbaar",
+      "new": "Nieuw",
+      "review": "Bekijken",
+      "open": "Openen",
+      "clear": "Er wacht nu niets op je.",
+      "clearBadge": "Alles in orde"
+    },
+    "drafts": {
+      "title": "Ga verder waar je was",
+      "all": "Alle content",
+      "empty": "Nog geen concepten. Alles wat je schrijft blijft een concept tot je het publiceert.",
+      "edited": "bewerkt {when}",
+      "goesLive": "gaat live {when}",
+      "draft": "Concept",
+      "scheduled": "Gepland"
+    }
   }
 }

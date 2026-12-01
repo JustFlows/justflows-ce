@@ -6215,5 +6215,51 @@
       "content": "Inhalte",
       "assistant": "Assistent"
     }
+  },
+  "home": {
+    "greeting": {
+      "default": "Willkommen zurück",
+      "morning": "Guten Morgen",
+      "afternoon": "Guten Tag",
+      "evening": "Guten Abend"
+    },
+    "subtitle": "Das braucht heute deine Aufmerksamkeit.",
+    "subtitleSite": "Das braucht heute auf {site} deine Aufmerksamkeit.",
+    "loading": "Wird geladen…",
+    "setup": {
+      "title": "Richte deine Website fertig ein",
+      "progress": "{done} von {total} erledigt",
+      "start": "Starten",
+      "doneLabel": "erledigt",
+      "steps": {
+        "identity": "Logo hinzufügen",
+        "theme": "Theme und Farben wählen",
+        "page": "Erste Seite veröffentlichen",
+        "domain": "Eigene Domain verbinden",
+        "mfa": "Anmeldung in zwei Schritten einschalten"
+      }
+    },
+    "attention": {
+      "title": "Braucht deine Aufmerksamkeit",
+      "comments": {
+        "one": "{count} Kommentar wartet auf Freigabe",
+        "other": "{count} Kommentare warten auf Freigabe"
+      },
+      "update": "Justflows {version} ist verfügbar",
+      "new": "Neu",
+      "review": "Prüfen",
+      "open": "Öffnen",
+      "clear": "Gerade wartet nichts auf dich.",
+      "clearBadge": "Alles in Ordnung"
+    },
+    "drafts": {
+      "title": "Weitermachen, wo du aufgehört hast",
+      "all": "Alle Inhalte",
+      "empty": "Noch keine Entwürfe. Alles, was du schreibst, bleibt ein Entwurf, bis du es veröffentlichst.",
+      "edited": "bearbeitet {when}",
+      "goesLive": "geht {when} online",
+      "draft": "Entwurf",
+      "scheduled": "Geplant"
+    }
   }
 }

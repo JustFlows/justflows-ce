@@ -6215,5 +6215,51 @@
       "content": "Contenus",
       "assistant": "Assistant"
     }
+  },
+  "home": {
+    "greeting": {
+      "default": "Bon retour",
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir"
+    },
+    "subtitle": "Voici ce qui demande votre attention aujourd’hui.",
+    "subtitleSite": "Voici ce qui demande votre attention sur {site} aujourd’hui.",
+    "loading": "Chargement…",
+    "setup": {
+      "title": "Terminez la configuration de votre site",
+      "progress": "{done} sur {total} terminées",
+      "start": "Commencer",
+      "doneLabel": "terminé",
+      "steps": {
+        "identity": "Ajouter votre logo",
+        "theme": "Choisir votre thème et vos couleurs",
+        "page": "Publier votre première page",
+        "domain": "Connecter votre propre domaine",
+        "mfa": "Activer la connexion en deux étapes"
+      }
+    },
+    "attention": {
+      "title": "Demande votre attention",
+      "comments": {
+        "one": "{count} commentaire en attente d’approbation",
+        "other": "{count} commentaires en attente d’approbation"
+      },
+      "update": "Justflows {version} est disponible",
+      "new": "Nouveau",
+      "review": "Examiner",
+      "open": "Ouvrir",
+      "clear": "Rien ne demande votre attention pour le moment.",
+      "clearBadge": "Tout va bien"
+    },
+    "drafts": {
+      "title": "Reprenez là où vous en étiez",
+      "all": "Tous les contenus",
+      "empty": "Aucun brouillon. Tout ce que vous écrivez reste un brouillon jusqu’à sa publication.",
+      "edited": "modifié {when}",
+      "goesLive": "mis en ligne {when}",
+      "draft": "Brouillon",
+      "scheduled": "Planifié"
+    }
   }
 }

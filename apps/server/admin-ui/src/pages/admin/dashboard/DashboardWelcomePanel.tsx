@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "../../../admin-router";
-import { useSession, useSessionRole } from "@components/SessionProvider";
+import { useSessionRole } from "@components/SessionProvider";
+import { NavGlyph } from "../../../components/Icon";
+import { useNavAccess } from "../../../components/useNavAccess";
 import { useT } from "../../../i18n/I18nProvider";
-import { canAccessPath } from "../../../config/admin-nav";
 import { DISCOVERY_CARDS } from "../../../config/discovery-cards";
+import { SetupChecklist, useSetupSteps } from "./SetupChecklist";
 
 const STORAGE_KEY = "jf_dashboard_welcome";
 const PREF_KEY = "dashboard_welcome";
@@ -95,16 +97,14 @@ export default function DashboardWelcomePanel({
   welcome: ReturnType<typeof useDashboardWelcome>;
 }) {
   const role = useSessionRole();
-  const { session } = useSession();
+  const { canOpen } = useNavAccess();
   const { t } = useT();
   const { state, update } = welcome;
+  const steps = useSetupSteps();
 
   if (role !== "administrator" || state.dismissed) return null;
 
-  const audience = session
-    ? { installationRoot: session.installationRoot === true, platformOperator: session.platformOperator === true, capabilities: session.capabilities }
-    : undefined;
-  const cards = DISCOVERY_CARDS.filter((card) => card.external || canAccessPath(role, card.href, audience));
+  const cards = DISCOVERY_CARDS.filter((card) => card.external || canOpen(card.href));
   const expanded = !state.collapsed;
 
   return (
@@ -137,14 +137,13 @@ export default function DashboardWelcomePanel({
         </div>
       </div>
 
+      {expanded && <SetupChecklist steps={steps} />}
       {expanded && (
         <div id="jf-welcome-grid" className="jf-welcome__grid">
           {cards.map((card) => {
             const body = (
               <>
-                <span className="jf-tile__icon" aria-hidden="true">
-                  {card.icon}
-                </span>
+                <NavGlyph icon={card.icon} className="jf-tile__icon" />
                 <div className="jf-tile__label">{t(card.titleKey)}</div>
                 <div className="jf-tile__desc">{t(card.descKey)}</div>
               </>

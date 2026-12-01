@@ -2334,6 +2334,176 @@ select.jf-input {
   margin-top: 1.25rem;
 }
 
+/* Progress bar (components/ui/ProgressBar) */
+.jf-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--jf-surface-3);
+  overflow: hidden;
+}
+.jf-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--jf-accent);
+  transition: width 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-progress__fill {
+    transition: none;
+  }
+}
+
+/* Home: setup checklist inside the welcome panel */
+.jf-setup {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+}
+.jf-setup__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.jf-setup__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.jf-setup__count {
+  font-size: 0.8rem;
+  color: var(--jf-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.jf-setup__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.jf-setup__step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--jf-border);
+  font-size: 0.9rem;
+}
+.jf-setup__step:first-child {
+  border-top: 0;
+}
+.jf-setup__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--jf-border-strong);
+}
+.jf-setup__step--done .jf-setup__mark {
+  background: var(--jf-success);
+  border-color: var(--jf-success);
+  color: var(--jf-surface);
+}
+.jf-setup__step--done .jf-setup__label {
+  color: var(--jf-text-3);
+  text-decoration: line-through;
+}
+.jf-setup__label {
+  flex: 1;
+  min-width: 0;
+}
+.jf-setup__go {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--jf-accent);
+  text-decoration: none;
+}
+.jf-setup__go:hover {
+  text-decoration: underline;
+}
+
+/* Home: two columns of cards, plugin cards flow after them */
+.jf-home__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.jf-home__wide {
+  grid-column: 1 / -1;
+}
+.jf-home__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.jf-home__row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-home__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.jf-home__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface-3);
+  color: var(--jf-text-2);
+}
+.jf-home__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-home__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.jf-home__title {
+  font-weight: 550;
+  color: var(--jf-text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.jf-home__title:hover {
+  color: var(--jf-accent);
+}
+.jf-home__meta {
+  font-size: 0.8rem;
+  color: var(--jf-text-3);
+}
+.jf-home__muted {
+  margin: 0;
+  color: var(--jf-text-2);
+}
+.jf-home__clear {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--jf-text-2);
+}
+
 .jf-dashboard__restore {
   margin-top: 1rem;
 }

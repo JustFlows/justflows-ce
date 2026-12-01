@@ -6215,5 +6215,51 @@
       "content": "Contenido",
       "assistant": "Asistente"
     }
+  },
+  "home": {
+    "greeting": {
+      "default": "Hola de nuevo",
+      "morning": "Buenos días",
+      "afternoon": "Buenas tardes",
+      "evening": "Buenas noches"
+    },
+    "subtitle": "Esto es lo que necesita tu atención hoy.",
+    "subtitleSite": "Esto es lo que necesita tu atención hoy en {site}.",
+    "loading": "Cargando…",
+    "setup": {
+      "title": "Termina de configurar tu sitio",
+      "progress": "{done} de {total} hechos",
+      "start": "Empezar",
+      "doneLabel": "hecho",
+      "steps": {
+        "identity": "Añade tu logotipo",
+        "theme": "Elige tu tema y tus colores",
+        "page": "Publica tu primera página",
+        "domain": "Conecta tu propio dominio",
+        "mfa": "Activa el inicio de sesión en dos pasos"
+      }
+    },
+    "attention": {
+      "title": "Necesita tu atención",
+      "comments": {
+        "one": "{count} comentario pendiente de aprobación",
+        "other": "{count} comentarios pendientes de aprobación"
+      },
+      "update": "Justflows {version} está disponible",
+      "new": "Nuevo",
+      "review": "Revisar",
+      "open": "Abrir",
+      "clear": "Ahora mismo no hay nada pendiente.",
+      "clearBadge": "Todo en orden"
+    },
+    "drafts": {
+      "title": "Sigue donde lo dejaste",
+      "all": "Todo el contenido",
+      "empty": "Aún no hay borradores. Todo lo que escribes es un borrador hasta que lo publicas.",
+      "edited": "editado {when}",
+      "goesLive": "se publica {when}",
+      "draft": "Borrador",
+      "scheduled": "Programado"
+    }
   }
 }

@@ -7,6 +7,7 @@
  */
 export type DiscoveryCard = {
   id: string;
+  /** A line-icon name from `components/Icon.tsx`. */
   icon: string;
   href: string;
   /** External links open in a new tab and are always shown; internal links are role-gated. */
@@ -18,7 +19,7 @@ export type DiscoveryCard = {
 export const DISCOVERY_CARDS: DiscoveryCard[] = [
   {
     id: "docs",
-    icon: "📚",
+    icon: "book",
     href: "https://justflows.com/documentation",
     external: true,
     titleKey: "dashboard.welcome.cards.docs.title",
@@ -26,7 +27,7 @@ export const DISCOVERY_CARDS: DiscoveryCard[] = [
   },
   {
     id: "marketplace",
-    icon: "🧩",
+    icon: "grid",
     href: "https://justflows.com/marketplace",
     external: true,
     titleKey: "dashboard.welcome.cards.marketplace.title",
@@ -34,7 +35,7 @@ export const DISCOVERY_CARDS: DiscoveryCard[] = [
   },
   {
     id: "updates",
-    icon: "⬆️",
+    icon: "refresh",
     href: "/admin/updates",
     external: false,
     titleKey: "dashboard.welcome.cards.updates.title",
@@ -42,7 +43,7 @@ export const DISCOVERY_CARDS: DiscoveryCard[] = [
   },
   {
     id: "roadmap",
-    icon: "🗺️",
+    icon: "route",
     href: "https://justflows.com/roadmap",
     external: true,
     titleKey: "dashboard.welcome.cards.roadmap.title",
@@ -50,7 +51,7 @@ export const DISCOVERY_CARDS: DiscoveryCard[] = [
   },
   {
     id: "community",
-    icon: "💬",
+    icon: "chat",
     href: "https://discord.gg/TMgPNwp3TP",
     external: true,
     titleKey: "dashboard.welcome.cards.community.title",

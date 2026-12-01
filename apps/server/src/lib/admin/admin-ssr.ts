@@ -94,7 +94,14 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
   ]);
   if (url.searchParams.get("preview") === "1") paths.add("/api/site/identity?preview=1");
 
-  if (pathname === "/admin") return [...paths];
+  if (pathname === "/admin") {
+    /** Home: setup steps, drafts to pick up, and plugin cards render on first paint. */
+    paths.add("/api/dashboard/setup");
+    paths.add("/api/content?status=draft&limit=5");
+    paths.add("/api/content?status=scheduled&limit=5");
+    paths.add("/api/plugins/dashboard-panels");
+    return [...paths];
+  }
   if (pathname === "/admin/content") {
     paths.add("/api/languages");
     paths.add("/api/settings");

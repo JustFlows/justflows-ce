@@ -6382,5 +6382,53 @@
       "content": "Treści",
       "assistant": "Asystent"
     }
+  },
+  "home": {
+    "greeting": {
+      "default": "Witaj ponownie",
+      "morning": "Dzień dobry",
+      "afternoon": "Dzień dobry",
+      "evening": "Dobry wieczór"
+    },
+    "subtitle": "Oto co dziś wymaga twojej uwagi.",
+    "subtitleSite": "Oto co dziś wymaga twojej uwagi w {site}.",
+    "loading": "Ładowanie…",
+    "setup": {
+      "title": "Dokończ konfigurację witryny",
+      "progress": "Ukończono {done} z {total}",
+      "start": "Zacznij",
+      "doneLabel": "gotowe",
+      "steps": {
+        "identity": "Dodaj logo",
+        "theme": "Wybierz motyw i kolory",
+        "page": "Opublikuj pierwszą stronę",
+        "domain": "Podłącz własną domenę",
+        "mfa": "Włącz logowanie dwuetapowe"
+      }
+    },
+    "attention": {
+      "title": "Wymaga twojej uwagi",
+      "comments": {
+        "one": "{count} komentarz czeka na zatwierdzenie",
+        "few": "{count} komentarze czekają na zatwierdzenie",
+        "many": "{count} komentarzy czeka na zatwierdzenie",
+        "other": "{count} komentarza czeka na zatwierdzenie"
+      },
+      "update": "Dostępny jest Justflows {version}",
+      "new": "Nowe",
+      "review": "Przejrzyj",
+      "open": "Otwórz",
+      "clear": "Teraz nic nie wymaga twojej uwagi.",
+      "clearBadge": "Wszystko w porządku"
+    },
+    "drafts": {
+      "title": "Kontynuuj, gdzie skończyłeś",
+      "all": "Wszystkie treści",
+      "empty": "Brak szkiców. Wszystko, co piszesz, pozostaje szkicem do publikacji.",
+      "edited": "edytowano {when}",
+      "goesLive": "publikacja {when}",
+      "draft": "Szkic",
+      "scheduled": "Zaplanowane"
+    }
   }
 }
