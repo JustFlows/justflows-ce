@@ -367,7 +367,6 @@
     "list": {
       "heading": "Inhoud",
       "subtitle": "Berichten, pagina's en aangepaste inhoudstypen",
-      "allTypes": "Alles",
       "allLanguages": "Alle talen",
       "emptyTitle": "Nog niets hier",
       "emptyCreateFirst": "Maak je eerste bericht of pagina om te beginnen.",
@@ -388,8 +387,6 @@
       "statusDraft": "Concept",
       "statusPublished": "Gepubliceerd",
       "statusScheduled": "Gepland",
-      "collections": "Collecties",
-      "newType": "Nieuw contenttype",
       "badge": {
         "draft": "Concept",
         "published": "Gepubliceerd",

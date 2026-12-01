@@ -367,7 +367,6 @@
     "list": {
       "heading": "Inhalt",
       "subtitle": "Beiträge, Seiten und eigene Inhaltstypen",
-      "allTypes": "Alle",
       "allLanguages": "Alle Sprachen",
       "emptyTitle": "Hier ist noch nichts",
       "emptyCreateFirst": "Erstellen Sie Ihren ersten Beitrag oder Ihre erste Seite, um zu beginnen.",
@@ -388,8 +387,6 @@
       "statusDraft": "Entwurf",
       "statusPublished": "Veröffentlicht",
       "statusScheduled": "Geplant",
-      "collections": "Sammlungen",
-      "newType": "Neuer Inhaltstyp",
       "badge": {
         "draft": "Entwurf",
         "published": "Veröffentlicht",

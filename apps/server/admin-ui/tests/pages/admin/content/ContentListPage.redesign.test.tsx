@@ -24,7 +24,7 @@ function mockFetch(refuse: string[] = []) {
       const method = (init?.method ?? "GET").toUpperCase();
       calls.push({ method, url });
       if (url.startsWith("/api/content?")) return json({ items: rows, nextCursor: null });
-      if (url === "/api/content-types") return json({ types: [{ slug: "post", label: "Post" }, { slug: "recipe", label: "Recipe" }] });
+      if (url === "/api/content-types") return json({ types: [{ slug: "post", label: "Post" }, { slug: "recipe", label: "Recipe", settings: { pluralLabel: "Recipes" } }] });
       if (url === "/api/languages") return json({ languages: [{ code: "en-US", isDefault: true }] });
       if (url === "/api/settings") return json({});
       if (url.startsWith("/api/content/") && method !== "GET") {
@@ -56,15 +56,15 @@ function renderList(path = "/admin/content") {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("one content list for every type", () => {
-  it("lists every type as a collection with counts and narrows to one", async () => {
+  it("narrows to one type, named in its plural, without repeating the menu", async () => {
     mockFetch();
     renderList("/admin/content?type=recipe");
-    const rail = await screen.findByRole("navigation", { name: "Collections" });
-    expect(within(rail).getByRole("link", { name: /Recipe/ })).toHaveAttribute("aria-current", "page");
-    expect(within(rail).getByRole("link", { name: /Post\s*2/ })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Sourdough recipe" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Rye is back" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Recipe");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Recipes");
+    /** The sidebar lists the types; the page has no second list of them. */
+    expect(screen.queryByRole("navigation", { name: "Collections" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Trash" })).toHaveAttribute("href", "/admin/trash");
   });
 
   it("filters by status tab and keeps the filter in the address bar", async () => {

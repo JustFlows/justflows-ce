@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   contentFiltersToParams,
   contentStatusCounts,
-  contentTypeCounts,
   DEFAULT_CONTENT_FILTERS,
   matchesContentFilters,
   readContentFilters,
@@ -48,7 +47,6 @@ describe("content list filters", () => {
       draft: 2,
       scheduled: 1,
     });
-    expect(Object.fromEntries(contentTypeCounts(rows))).toEqual({ post: 3, page: 1 });
   });
 });
 

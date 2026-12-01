@@ -372,7 +372,6 @@
       "statusDraft": "Draft",
       "statusPublished": "Published",
       "statusScheduled": "Scheduled",
-      "allTypes": "All",
       "allLanguages": "All languages",
       "filteredCount": "{count} of {total}",
       "emptyTitle": "Nothing here yet",
@@ -388,8 +387,6 @@
       "blogBadge": "Blog",
       "edit": "Edit",
       "publishedDraftBadge": "Published — draft changes",
-      "collections": "Collections",
-      "newType": "New content type",
       "badge": {
         "draft": "Draft",
         "published": "Published",

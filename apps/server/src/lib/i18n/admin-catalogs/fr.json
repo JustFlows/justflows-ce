@@ -367,7 +367,6 @@
     "list": {
       "heading": "Contenu",
       "subtitle": "Articles, pages et types de contenu personnalisés",
-      "allTypes": "Tous",
       "allLanguages": "Toutes les langues",
       "emptyTitle": "Rien pour le moment",
       "emptyCreateFirst": "Créez votre premier article ou votre première page pour commencer.",
@@ -388,8 +387,6 @@
       "statusDraft": "Brouillon",
       "statusPublished": "Publié",
       "statusScheduled": "Planifié",
-      "collections": "Collections",
-      "newType": "Nouveau type de contenu",
       "badge": {
         "draft": "Brouillon",
         "published": "Publié",

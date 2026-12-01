@@ -98,10 +98,3 @@ export function contentStatusCounts(
   }
   return counts;
 }
-
-/** Entries per content type, for the collection list. */
-export function contentTypeCounts(rows: readonly Pick<FilterableRow, "type">[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const row of rows) counts.set(row.type, (counts.get(row.type) ?? 0) + 1);
-  return counts;
-}

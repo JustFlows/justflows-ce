@@ -36,6 +36,11 @@ export type NavDomain = {
    * sections become the first row of tabs.
    */
   group?: "settings";
+  /**
+   * `false` when the sidebar already lists every page of this section, so no
+   * row of tabs repeats them above the page (Content).
+   */
+  tabs?: false;
 };
 
 /** One admin page contributed by an installed plugin. */
@@ -209,6 +214,7 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     key: "nav.domains.content",
     slug: "content",
     icon: "file",
+    tabs: false,
     items: [
       { key: "nav.content", to: "/admin/content", icon: "file" },
       { key: "nav.contentTypes", to: "/admin/content-types", icon: "box", developer: true },

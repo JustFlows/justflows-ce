@@ -17,12 +17,10 @@ import {
   DEFAULT_CONTENT_FILTERS,
   contentFiltersToParams,
   contentStatusCounts,
-  contentTypeCounts,
   matchesContentFilters,
   readContentFilters,
   type ContentFilters,
 } from "../../../lib/content-list-filters";
-import { CollectionRail } from "./CollectionRail";
 import { BulkNotice, ContentBulkActions, BULK_LIMIT, type BulkOutcome } from "./ContentBulkActions";
 import { SavedViews } from "./SavedViews";
 
@@ -44,6 +42,7 @@ interface ContentItem {
 interface ContentTypeSummary {
   slug: string;
   label: string;
+  settings?: { pluralLabel?: string };
 }
 
 const STATUS_FILTER_LABEL_KEYS: Record<(typeof CONTENT_STATUS_FILTERS)[number], string> = {
@@ -180,7 +179,6 @@ export default function ContentPage() {
   const context = useMemo(() => ({ userId: session?.id ?? null, now: Date.now() }), [session?.id, items]);
   const filtered = query.trim() ? searchItems : rows.filter((row) => matchesContentFilters(row, filters, context));
   const statusCounts = contentStatusCounts(rows, filters, context);
-  const typeCounts = useMemo(() => contentTypeCounts(catalogRowsForDefaultLanguage(items, defaultLocale)), [items, defaultLocale]);
   const isFiltered = contentFiltersToParams(filters).toString() !== "";
 
   const typeLabel = (slug: string) => types.find((type) => type.slug === slug)?.label ?? slug;
@@ -202,13 +200,17 @@ export default function ContentPage() {
     <div className="jf-page jf-content">
       <header className="jf-pagehead">
         <div className="jf-pagehead__text">
-          <h1>{activeType ? activeType.label : t("content.list.heading")}</h1>
-          <p>{t("content.list.subtitle")}</p>
+          <h1>{activeType ? activeType.settings?.pluralLabel || activeType.label : t("content.list.heading")}</h1>
+          {!activeType && <p>{t("content.list.subtitle")}</p>}
         </div>
         <div className="jf-pagehead__actions">
           <button className="jf-btn jf-btn--ghost" aria-pressed={agenda} onClick={() => setAgenda((value) => !value)}>
             {t("scheduling.agenda")}
           </button>
+          <Link to="/admin/trash" className="jf-btn jf-btn--ghost">
+            <NavGlyph icon="trash" />
+            {t("nav.trash")}
+          </Link>
           {createType && (
             <Link to={`/admin/content/new?type=${encodeURIComponent(createType.slug)}`} className="jf-btn jf-btn--primary">
               {t("content.list.newItem", { label: createType.label.toLowerCase() })}
@@ -216,9 +218,6 @@ export default function ContentPage() {
           )}
         </div>
       </header>
-
-      <div className="jf-content__layout">
-        <CollectionRail types={types} counts={typeCounts} active={filters.type} total={catalogRowsForDefaultLanguage(items, defaultLocale).length} />
 
         <div className="jf-content__main">
           <Tabs
@@ -421,7 +420,6 @@ export default function ContentPage() {
             )}
           </div>}
         </div>
-      </div>
     </div>
   );
 }

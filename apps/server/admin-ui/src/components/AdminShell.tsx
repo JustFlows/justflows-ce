@@ -193,7 +193,7 @@ export default function AdminShell() {
           </div>
         ) : null}
         {/* One page is already the sidebar item — don't repeat it as a top bar. */}
-        {activeDomain && !inSettings && activeDomain.items.length > 1 && <DomainSubnav domain={activeDomain} />}
+        {activeDomain && !inSettings && activeDomain.tabs !== false && activeDomain.items.length > 1 && <DomainSubnav domain={activeDomain} />}
         {/* The shell stays on screen while the next page's chunk loads. */}
         {inSettings ? (
           <SettingsFrame sections={settingsSections}>

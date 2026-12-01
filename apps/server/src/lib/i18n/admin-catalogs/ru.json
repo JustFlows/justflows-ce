@@ -378,7 +378,6 @@
       "statusDraft": "Черновик",
       "statusPublished": "Опубликовано",
       "statusScheduled": "Запланировано",
-      "allTypes": "Все",
       "allLanguages": "Все языки",
       "filteredCount": "{count} из {total}",
       "emptyTitle": "Здесь пока ничего",
@@ -394,8 +393,6 @@
       "blogBadge": "Блог",
       "edit": "Редактировать",
       "publishedDraftBadge": "Опубликовано — черновые изменения",
-      "collections": "Коллекции",
-      "newType": "Новый тип контента",
       "badge": {
         "draft": "Черновик",
         "published": "Опубликовано",

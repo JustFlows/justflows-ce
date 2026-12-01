@@ -367,7 +367,6 @@
     "list": {
       "heading": "Contenido",
       "subtitle": "Entradas, páginas y tipos de contenido personalizados",
-      "allTypes": "Todos",
       "allLanguages": "Todos los idiomas",
       "emptyTitle": "Todavía no hay nada aquí",
       "emptyCreateFirst": "Crea tu primera entrada o página para empezar.",
@@ -388,8 +387,6 @@
       "statusDraft": "Borrador",
       "statusPublished": "Publicado",
       "statusScheduled": "Programado",
-      "collections": "Colecciones",
-      "newType": "Nuevo tipo de contenido",
       "badge": {
         "draft": "Borrador",
         "published": "Publicado",
