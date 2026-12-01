@@ -1,3 +1,4 @@
+import { BlockInserter } from "./BlockInserter";
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n/I18nProvider";
 import type { BlockNode, BlockCatalogEntry } from "./types";
@@ -651,10 +652,9 @@ function AddBlockSlot({
     return b.type !== "core.column";
   });
 
-  const quick =
-    parentType || quickAll
-      ? entries.slice(0, 12)
-      : entries.filter((b) => b.category === "sections" || b.type === "core.section").slice(0, 6);
+  /** A page is built from sections, so the root offers section-shaped blocks; inside a block, everything that fits. */
+  const pickable =
+    parentType || quickAll ? entries : entries.filter((b) => b.category === "sections" || b.type === "core.section");
 
   return (
     <div ref={root} style={{ position: "relative", marginTop: "0.35rem" }}>
@@ -683,58 +683,7 @@ function AddBlockSlot({
         {label}
       </button>
       {open && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: "100%",
-            left: 0,
-            right: 0,
-            zIndex: 40,
-            background: "var(--jf-surface)",
-            color: "var(--jf-text)",
-            border: "1px solid var(--jf-border)",
-            borderRadius: 8,
-            boxShadow: "0 8px 24px rgba(15, 23, 42, 0.18)",
-            padding: "0.4rem",
-            marginBottom: "0.25rem",
-            maxHeight: 280,
-            overflow: "auto",
-          }}
-        >
-          {quick.map((b) => (
-            <button
-              key={b.type}
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onPick(b.type);
-                setOpen(false);
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "var(--jf-surface-2)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "none";
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                width: "100%",
-                gap: "0.5rem",
-                padding: "0.4rem 0.5rem",
-                border: "none",
-                background: "none",
-                color: "var(--jf-text)",
-                cursor: "pointer",
-                borderRadius: 4,
-                fontSize: "0.78rem",
-                textAlign: "left",
-              }}
-            >
-              <span aria-hidden="true">{b.icon}</span> {b.title}
-            </button>
-          ))}
-        </div>
+        <BlockInserter entries={pickable} onPick={onPick} onClose={() => setOpen(false)} className="jf-inserter--popover" />
       )}
     </div>
   );

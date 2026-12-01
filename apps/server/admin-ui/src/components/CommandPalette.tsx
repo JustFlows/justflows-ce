@@ -6,6 +6,12 @@ import { ADMIN_DASHBOARD, localizedLabel, navLabel, type NavDomain } from "../co
 import type { PluginAdminAction } from "./PluginMenuProvider";
 import type { ContentTypeMenu } from "../lib/content-type-navigation";
 import { NavGlyph } from "./Icon";
+import { matchesWords } from "../lib/match-words";
+
+/** Whether every query word starts a word of the row's label, hint or keywords. */
+export function matchesQuery(query: string, item: Pick<PaletteItem, "label" | "hint" | "keywords">): boolean {
+  return matchesWords(query, [item.label, item.hint ?? "", ...(item.keywords ?? [])]);
+}
 
 /** One row in the palette. `run` does what the row says. */
 export type PaletteItem = {
@@ -18,22 +24,6 @@ export type PaletteItem = {
   icon: string;
   run: () => void;
 };
-
-/** Lower-case words of `text`, for matching a query against labels. */
-function words(text: string): string[] {
-  return text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-}
-
-/**
- * Whether every word of the query starts a word of the label or hint, so
- * "sec head" finds "Security › Headers" and "new po" finds "New post".
- */
-export function matchesQuery(query: string, item: Pick<PaletteItem, "label" | "hint" | "keywords">): boolean {
-  const wanted = words(query);
-  if (wanted.length === 0) return true;
-  const have = words(`${item.label} ${item.hint ?? ""} ${(item.keywords ?? []).join(" ")}`);
-  return wanted.every((word) => have.some((candidate) => candidate.startsWith(word)));
-}
 
 /** Every page the viewer may open, Developer-mode pages included: search reaches everything. */
 export function pageItems(

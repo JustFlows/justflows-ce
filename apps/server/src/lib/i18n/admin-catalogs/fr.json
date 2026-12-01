@@ -2157,6 +2157,12 @@
         "moveTo": "« Déplacer vers… » dans Calques",
         "gridPlacement": "Champs de placement dans la grille, onglet Mise en page"
       }
+    },
+    "inserter": {
+      "title": "Ajouter un bloc",
+      "search": "Rechercher un bloc…",
+      "fromPlugins": "De vos extensions",
+      "empty": "Aucun bloc ne correspond à « {query} »."
     }
   },
   "dashboard": {

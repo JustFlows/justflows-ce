@@ -2157,6 +2157,12 @@
         "moveTo": "„Verschieben nach…“ in Ebenen",
         "gridPlacement": "Felder für die Rasterplatzierung im Tab Layout"
       }
+    },
+    "inserter": {
+      "title": "Block hinzufügen",
+      "search": "Block suchen…",
+      "fromPlugins": "Aus deinen Plugins",
+      "empty": "Kein Block passt zu „{query}“."
     }
   },
   "dashboard": {

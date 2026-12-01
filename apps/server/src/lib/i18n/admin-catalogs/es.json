@@ -2157,6 +2157,12 @@
         "moveTo": "«Mover a…» en Capas",
         "gridPlacement": "Campos de posición en la cuadrícula, en la pestaña Diseño"
       }
+    },
+    "inserter": {
+      "title": "Añadir un bloque",
+      "search": "Buscar un bloque…",
+      "fromPlugins": "De tus plugins",
+      "empty": "Ningún bloque coincide con «{query}»."
     }
   },
   "dashboard": {

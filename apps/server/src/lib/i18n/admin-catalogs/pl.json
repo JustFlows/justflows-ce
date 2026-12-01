@@ -2230,6 +2230,12 @@
         "moveTo": "„Przenieś do…” w Warstwach",
         "gridPlacement": "Pola położenia w siatce na karcie Układ"
       }
+    },
+    "inserter": {
+      "title": "Dodaj blok",
+      "search": "Znajdź blok…",
+      "fromPlugins": "Z twoich wtyczek",
+      "empty": "Brak bloku pasującego do „{query}”."
     }
   },
   "dashboard": {

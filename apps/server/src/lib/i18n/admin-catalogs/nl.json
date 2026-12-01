@@ -2154,6 +2154,12 @@
         "moveTo": "„Verplaatsen naar…” in Lagen",
         "gridPlacement": "Rasterplaatsing-velden op het tabblad Indeling"
       }
+    },
+    "inserter": {
+      "title": "Blok toevoegen",
+      "search": "Zoek een blok…",
+      "fromPlugins": "Van je plugins",
+      "empty": "Geen blok gevonden voor “{query}”."
     }
   },
   "dashboard": {

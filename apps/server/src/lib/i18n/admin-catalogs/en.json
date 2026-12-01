@@ -2152,6 +2152,12 @@
         "moveTo": "“Move to…” in Layers",
         "gridPlacement": "Grid placement fields in the Layout tab"
       }
+    },
+    "inserter": {
+      "title": "Add a block",
+      "search": "Find a block…",
+      "fromPlugins": "From your plugins",
+      "empty": "No block matches “{query}”."
     }
   },
   "dashboard": {

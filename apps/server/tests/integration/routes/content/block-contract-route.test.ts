@@ -124,6 +124,7 @@ describe("catalog", () => {
     const { blocks } = (await (await fetch(base)).json()) as { blocks: Array<Record<string, unknown>> };
     const entry = blocks.find((b) => b.type === "acme.pricing")!;
     expect(entry).toMatchObject({
+      source: "plugin",
       apiVersion: 1,
       version: 2,
       keywords: ["plan", "price"],
@@ -137,6 +138,7 @@ describe("catalog", () => {
     });
     expect(JSON.stringify(entry)).not.toContain("<script");
     expect(blocks.find((b) => b.type === "acme.grid")).toMatchObject({ supports: { containerLayout: true } });
+    expect(blocks.find((b) => b.type === "core.heading")).toMatchObject({ source: "core" });
     expect(blocks.find((b) => b.type === "acme.live")).toMatchObject({ deprecated: { since: "2.0.0", replacedBy: "acme.pricing" }, preview: { mode: "placeholder" } });
   });
 });
