@@ -555,18 +555,26 @@ export async function getUserRoles(
 
 export type AdditionalRoleTarget = { userId: string } | { email: string };
 
-/** Site users matching `query` in email, username, or display name, case-insensitively. */
+/**
+ * Site users matching `query` in email, username, or display name, case-insensitively.
+ * `offset` pages past the first matches. Order includes id so a page boundary is stable.
+ */
 export async function searchUsers(
   siteId: string,
   query: string,
   limit = 20,
+  offset = 0,
 ): Promise<Array<{ id: string; email: string; username: string; displayName: string; role: string }>> {
   const db = await getDb();
   const take = Math.max(1, Math.min(50, Math.trunc(limit) || 20));
+  const skip = Math.max(0, Math.min(100_000, Math.trunc(offset) || 0));
   const needle = query.trim().toLowerCase().slice(0, 100).replace(/[\\%_]/g, (char) => `\\${char}`);
   const pattern = `%${needle}%`;
   const rows = await db.query<Record<string, unknown>>(
-    "SELECT id, email, username, display_name, role FROM users WHERE site_id = ? AND (LOWER(email) LIKE ? OR LOWER(username) LIKE ? OR LOWER(display_name) LIKE ?) ORDER BY display_name, email LIMIT " + take,
+    "SELECT id, email, username, display_name, role FROM users WHERE site_id = ? AND (LOWER(email) LIKE ? OR LOWER(username) LIKE ? OR LOWER(display_name) LIKE ?) ORDER BY display_name, email, id LIMIT " +
+      take +
+      " OFFSET " +
+      skip,
     [siteId, pattern, pattern, pattern],
   );
   return rows.map((row) => ({

@@ -900,11 +900,14 @@ export interface PluginUsersApi {
   /**
    * Site users whose email, username, or display name contains `query`
    * (case-insensitive), at most `limit` (default 20, at most 50), ordered by
-   * display name. For letting staff pick an existing account. An empty query
-   * lists the first users. Requires the `users:read` manifest permission.
-   * Optional: older hosts do not provide it.
+   * display name, then email, then id. `offset` skips that many matches
+   * (default 0, at most 100000) so a caller can read the list in pages.
+   * For letting staff pick an existing account. An empty query lists users
+   * in that order. Requires the `users:read` manifest permission.
+   * Optional: older hosts do not provide it, and hosts that predate `offset`
+   * ignore it and always return the first page.
    */
-  search?(input: { query: string; limit?: number }): Promise<PluginCreatedUser[]>;
+  search?(input: { query: string; limit?: number; offset?: number }): Promise<PluginCreatedUser[]>;
   /**
    * Which second factors an account on this site has: an authenticator app
    * and a count of passkeys. Null when the user is not on this site. For
