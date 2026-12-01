@@ -28,6 +28,12 @@ export interface SaasSettings {
   signupVerifyEmail: boolean;
   /** Hours a verification link stays valid. An unconfirmed signup is deleted after that. */
   signupVerifyHours: number;
+  /**
+   * The page the verification email links to, such as a marketing site's
+   * `https://example.com/signup/verify`, which confirms through this API.
+   * Empty: this installation's own page (`/api/signup/verify`).
+   */
+  signupVerifyUrl: string;
 }
 
 export interface SignupDatabaseInput {
@@ -55,6 +61,35 @@ interface StoredSaasSettings {
   purgeAfterDays: number;
   signupVerifyEmail: boolean;
   signupVerifyHours: number;
+  signupVerifyUrl: string;
+}
+
+/**
+ * A confirmation page address: an absolute https URL (http only for
+ * localhost) without credentials or a fragment. Anything else is dropped,
+ * so the email never links somewhere unexpected.
+ */
+export function normalizeSignupVerifyUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (trimmed.length > 2048) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  const local = url.hostname === "localhost" || url.hostname.endsWith(".localhost") || url.hostname === "127.0.0.1";
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return null;
+  if (url.username || url.password || url.hash) return null;
+  return url.toString();
+}
+
+/** The confirmation page to store: the new address, or the stored one when none was sent. Null when the new one is invalid. */
+function nextSignupVerifyUrl(next: string | undefined, stored: string | undefined): string | null {
+  if (next === undefined) return stored ?? "";
+  return normalizeSignupVerifyUrl(next);
 }
 
 /** 1 hour to 7 days; 24 hours when unset. */
@@ -108,6 +143,7 @@ export function readSaasSettings(value: unknown): SaasSettings | null {
     purgeAfterDays: clampPurgeAfterDays(stored.purgeAfterDays),
     signupVerifyEmail: stored.signupVerifyEmail,
     signupVerifyHours: stored.signupVerifyHours,
+    signupVerifyUrl: stored.signupVerifyUrl,
   };
 }
 
@@ -138,12 +174,18 @@ export function buildSaasSettings(
     /** Left out, the stored choice stays. */
     signupVerifyEmail?: boolean;
     signupVerifyHours?: number;
+    signupVerifyUrl?: string;
   },
 ): { ok: true; stored: StoredSaasSettings } | { ok: false; error: string } {
   const prior = parseStored(previous);
+  const verifyUrl = nextSignupVerifyUrl(input.signupVerifyUrl, prior?.signupVerifyUrl);
+  if (verifyUrl === null) {
+    return { ok: false, error: "Confirmation page must be an https address, such as https://example.com/signup/verify." };
+  }
   const verification = {
     signupVerifyEmail: input.signupVerifyEmail ?? prior?.signupVerifyEmail ?? false,
     signupVerifyHours: clampSignupVerifyHours(input.signupVerifyHours ?? prior?.signupVerifyHours),
+    signupVerifyUrl: verifyUrl,
   };
   const priorDatabase = prior?.signupDatabase;
   const signupDatabaseMode = input.signupDatabaseMode ?? prior?.signupDatabaseMode ?? "current";
@@ -200,6 +242,7 @@ export function withPurgeAfterDays(previous: unknown, days: number): StoredSaasS
     purgeAfterDays: clampPurgeAfterDays(days, 30),
     signupVerifyEmail: prior?.signupVerifyEmail === true,
     signupVerifyHours: clampSignupVerifyHours(prior?.signupVerifyHours),
+    signupVerifyUrl: prior?.signupVerifyUrl ?? "",
   };
 }
 
@@ -222,6 +265,7 @@ function parseStored(value: unknown): StoredSaasSettings | null {
     purgeAfterDays?: unknown;
     signupVerifyEmail?: unknown;
     signupVerifyHours?: unknown;
+    signupVerifyUrl?: unknown;
   };
   return {
     signupEmailPolicy: SignupEmailPolicySchema.parse(record.signupEmailPolicy ?? defaultSignupEmailPolicy()),
@@ -232,6 +276,7 @@ function parseStored(value: unknown): StoredSaasSettings | null {
     purgeAfterDays: clampPurgeAfterDays(record.purgeAfterDays),
     signupVerifyEmail: record.signupVerifyEmail === true,
     signupVerifyHours: clampSignupVerifyHours(record.signupVerifyHours),
+    signupVerifyUrl: normalizeSignupVerifyUrl(record.signupVerifyUrl) ?? "",
   };
 }
 

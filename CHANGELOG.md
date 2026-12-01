@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Public signup can send its confirmation link to your own website.** A new **Confirmation page** field under Platform → Workspaces → Public signup sets the page the verification email links to, such as `https://example.com/signup/verify`. That page confirms through the same endpoint as JSON: `GET /api/signup/verify?token=…` with `Accept: application/json` returns the pending site, and `POST /api/signup/verify` with a JSON `{ "token": … }` body creates it and returns its addresses. A hosted platform can then keep the installation's own address out of every email and page a customer sees. Left empty, the email links to this installation's own confirmation page, as before.
+
 ## [1.0.0]
 
 ### Added

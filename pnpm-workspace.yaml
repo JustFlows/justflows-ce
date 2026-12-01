@@ -31,6 +31,7 @@ overrides:
   "qs@<6.16.0": 6.16.0
   "ip-address@<10.7.4": 10.7.4
   "esbuild@<0.25.0": 0.25.12
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
   # minimatch ReDoS (GHSA-g3hv-75wg-m249) under eslint and typescript-eslint:
   # their ranges stop at 10.x, and 11 keeps the same API.
   "minimatch@>=7.0.0 <11.0.1": ^11.0.1
