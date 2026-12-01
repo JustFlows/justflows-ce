@@ -6317,5 +6317,10 @@
       "draft": "Borrador",
       "scheduled": "Programado"
     }
+  },
+  "entry": {
+    "details": "Detalles",
+    "moreActions": "Más opciones de publicación",
+    "selectHint": "Selecciona un bloque para cambiarlo. Haz clic en una zona vacía del lienzo para volver a los ajustes de la entrada."
   }
 }

@@ -26,7 +26,7 @@ import { RouteFallback } from "./RouteFallback";
 import { Icon, NavGlyph } from "./Icon";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { Switch } from "./ui/Switch";
-import { DeveloperModeProvider, useDeveloperMode } from "./DeveloperModeProvider";
+import { useDeveloperMode } from "./DeveloperModeProvider";
 import { CommandPalette } from "./CommandPalette";
 import { MobileTabBar, type MobileTab } from "./MobileTabBar";
 
@@ -84,14 +84,6 @@ function DeveloperModeSwitch() {
 }
 
 export default function AdminShell() {
-  return (
-    <DeveloperModeProvider>
-      <AdminShellLayout />
-    </DeveloperModeProvider>
-  );
-}
-
-function AdminShellLayout() {
   const { pathname } = useLocation();
   const { enabled: developerMode } = useDeveloperMode();
   const { t, locale, setLocale } = useT();

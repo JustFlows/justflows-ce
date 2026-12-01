@@ -107,6 +107,12 @@ interface PageBuilderProps {
   allowedBlockTypes?: string[];
   /** Pattern categories the content type suggests (`settings.patternCategories`); omit for all. */
   patternCategories?: readonly string[];
+  /**
+   * What the right panel shows when no block is selected, such as the entry's
+   * settings. It receives the page JSON editor to place where it fits.
+   * Omit to show the JSON editor itself.
+   */
+  documentPanel?: (jsonPanel: ReactNode) => ReactNode;
   /** Set false when embedding more than one `PageBuilder` at once (e.g. one per mega-menu region
    * inside a page that already has its own undo/redo) — each instance's ⌘Z/⌘⇧Z is a global
    * listener, so more than one live at a time means a single keypress undoes all of them. */
@@ -155,6 +161,7 @@ export default function PageBuilder({
   mergeTags,
   allowedBlockTypes,
   patternCategories,
+  documentPanel,
   enableKeyboardShortcut = true,
   flatCanvas = false,
   context,
@@ -847,6 +854,14 @@ export default function PageBuilder({
   );
 
   const editLocked = Boolean(selectedBlock && isBlockLocked(selectedBlock, "edit"));
+  const jsonPanel = (
+    <PageJsonPanel
+      blocks={blocks}
+      {...(enableHeader && onHeaderChange ? { header: pageHeader } : {})}
+      compact={compact}
+      onApply={applyPageJson}
+    />
+  );
   const inspector =
     actionIds.length > 1 ? (
       <MultiSelectionInspector
@@ -903,13 +918,10 @@ export default function PageBuilder({
         onTabChange={(inspectorTab) => setPrefs({ inspectorTab })}
       />
       </fieldset>
+    ) : documentPanel ? (
+      documentPanel(jsonPanel)
     ) : (
-      <PageJsonPanel
-        blocks={blocks}
-        {...(enableHeader && onHeaderChange ? { header: pageHeader } : {})}
-        compact={compact}
-        onApply={applyPageJson}
-      />
+      jsonPanel
     );
 
   return (

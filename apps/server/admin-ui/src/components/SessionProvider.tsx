@@ -97,12 +97,16 @@ export function useFeatureEnabled(key: string): boolean {
   return !features.includes(key);
 }
 
-export function useCapability(capability: string): boolean {
-  const session = useSession().session;
+/** Whether a session holds a capability. Older hosts without capability lists fall back to the administrator role. */
+function sessionHasCapability(session: SessionInfo | null, capability: string): boolean {
   if (!session) return false;
   if (session.capabilities) return session.capabilities.includes(capability);
   // Compatibility with cached SSR data and older hosts during rolling updates.
   return session.role === "administrator";
+}
+
+export function useCapability(capability: string): boolean {
+  return sessionHasCapability(useSession().session, capability);
 }
 
 /**
@@ -111,10 +115,7 @@ export function useCapability(capability: string): boolean {
  * false and null, so nothing is granted by accident.
  */
 export function useOptionalCapability(capability: string): boolean {
-  const session = useContext(SessionContext)?.session;
-  if (!session) return false;
-  if (session.capabilities) return session.capabilities.includes(capability);
-  return session.role === "administrator";
+  return sessionHasCapability(useOptionalSession(), capability);
 }
 
 export function useOptionalSessionRole(): string | null {

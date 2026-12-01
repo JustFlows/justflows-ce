@@ -6312,5 +6312,10 @@
       "draft": "Draft",
       "scheduled": "Scheduled"
     }
+  },
+  "entry": {
+    "details": "Details",
+    "moreActions": "More publishing options",
+    "selectHint": "Select a block to change it. Click an empty part of the canvas to come back to the entry's settings."
   }
 }

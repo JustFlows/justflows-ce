@@ -6314,5 +6314,10 @@
       "draft": "Concept",
       "scheduled": "Gepland"
     }
+  },
+  "entry": {
+    "details": "Details",
+    "moreActions": "Meer publicatieopties",
+    "selectHint": "Selecteer een blok om het te wijzigen. Klik op een lege plek van het canvas om terug te gaan naar de instellingen van dit item."
   }
 }

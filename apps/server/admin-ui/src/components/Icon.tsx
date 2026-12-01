@@ -218,6 +218,7 @@ const ICONS = {
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12 5 5 9-10" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
   book: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7" />,
   clock: (
     <>
