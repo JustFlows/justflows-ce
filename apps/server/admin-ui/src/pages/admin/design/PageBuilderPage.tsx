@@ -9,11 +9,11 @@ import { useEntryDraft } from "@components/entry/useEntryDraft";
 import { EntryPanel } from "@components/entry/EntryPanel";
 import { entryDraftNotice } from "@components/entry/EntryDraftNotice";
 import { EntryPublishButton } from "@components/entry/EntryPublishButton";
-import { editsAsForm, useActiveLanguages, useContentTypeInfo } from "@components/entry/entry-data";
+import { useActiveLanguages, useContentTypeInfo } from "@components/entry/entry-data";
 import { usePluginMenuItems } from "@components/PluginMenuProvider";
 import EditorAiActions, { type EditorAiChanges } from "@components/ai/EditorAiActions";
 import AiErrorBoundary from "@components/ai/AiErrorBoundary";
-import { contentEditorsFor, contentListPath } from "../../../config/admin-nav";
+import { contentListPath } from "../../../config/admin-nav";
 import { useT } from "../../../i18n/I18nProvider";
 import RevisionsDialog from "@components/builder/shell/RevisionsDialog";
 import GlobalStylesPanel from "@components/builder/GlobalStylesPanel";
@@ -107,7 +107,7 @@ export default function PageBuilderPage() {
             <button type="button" className="jf-btn jf-btn--primary" onClick={draft.retry}>
               {t("builder.shell.retry")}
             </button>
-            <button type="button" className="jf-btn" onClick={() => navigate(`/admin/content/${id}`)}>
+            <button type="button" className="jf-btn" onClick={() => navigate("/admin/content")}>
               {t("common.back")}
             </button>
           </div>
@@ -159,12 +159,7 @@ export default function PageBuilderPage() {
         subtitle: `${t("pageBuilderPage.statusLine", { status: item.status })}${item.hasWorkingRevision ? t("pageBuilderPage.draftChangesSuffix") : ""}`,
         onExit: () => {
           if (dirty && !window.confirm(t("builder.shell.leaveUnsaved"))) return;
-          /** Form-first entries go back to their form; everything else to its list. */
-          navigate(
-            editsAsForm(typeInfo?.settings.editor, contentEditorsFor(menuItems, item.type).length)
-              ? `/admin/content/${id}`
-              : (contentListPath(menuItems, item.type) ?? `/admin/content?type=${encodeURIComponent(item.type)}`),
-          );
+          navigate(contentListPath(menuItems, item.type) ?? `/admin/content?type=${encodeURIComponent(item.type)}`);
         },
         saveState,
         saveError: error,

@@ -6321,6 +6321,8 @@
   "entry": {
     "details": "Détails",
     "moreActions": "Plus d’options de publication",
-    "selectHint": "Sélectionnez un bloc pour le modifier. Cliquez sur une zone vide du canevas pour revenir aux réglages du contenu."
+    "selectHint": "Sélectionnez un bloc pour le modifier. Cliquez sur une zone vide du canevas pour revenir aux réglages du contenu.",
+    "settings": "Réglages",
+    "tabs": "Sections du contenu"
   }
 }

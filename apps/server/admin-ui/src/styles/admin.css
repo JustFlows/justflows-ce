@@ -2836,6 +2836,24 @@ select.jf-input {
 .jf-entry__hint {
   margin: 0 0 0.25rem;
 }
+.jf-entry__tabs {
+  margin-bottom: 0.75rem;
+}
+.jf-entry__plugin {
+  display: grid;
+  gap: 0.75rem;
+}
+.jf-entry__plugin[hidden],
+.jf-entry__settings[hidden] {
+  display: none;
+}
+/* Fieldsets inside the panel (the schedule) line up with the other fields. */
+.jf-entry fieldset > legend {
+  padding: 0;
+}
+.jf-entry .jf-alert {
+  margin-bottom: 0.5rem;
+}
 .jf-entry__stack {
   display: grid;
   gap: 0.85rem;

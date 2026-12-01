@@ -11,7 +11,8 @@ import { Disclosure } from "../ui/Disclosure";
 import { contentListPath } from "../../config/admin-nav";
 import { useT } from "../../i18n/I18nProvider";
 import { entryPublicPath, useActiveLanguages, useEditorPanels, useSitePages, useTranslations, type ContentTypeInfo } from "./entry-data";
-import { EntryPluginSections } from "./EntryPluginSections";
+import { EntryEditorPanels, PluginEditor, usePluginEditors } from "./EntryPluginSections";
+import { Tabs } from "../ui/Tabs";
 import { EntryPublishing } from "./EntryPublishing";
 import { TypeFieldInput } from "./TypeFieldInput";
 import type { EntryDraft, EntryItem } from "./useEntryDraft";
@@ -50,6 +51,13 @@ export function EntryPanel({
   const editorPanels = useEditorPanels();
   const termsRef = useRef<ContentTermsPanelHandle | null>(null);
   const [translating, setTranslating] = useState(false);
+  /**
+   * Plugin screens that edit this type (product data, say) get their own tab,
+   * opened first: for such entries that data is the main thing to edit.
+   */
+  const pluginEditors = usePluginEditors(item.type);
+  const [tab, setTab] = useState<string | null>(null);
+  const activeTab = tab ?? (pluginEditors.length > 0 ? "plugin:0" : "settings");
   const { update, registerSideSave, setSideDirty, setError } = draft;
 
   const settings = type?.settings ?? {};
@@ -112,8 +120,24 @@ export function EntryPanel({
   }
 
   return (
-    <div className="jf-entry">
+    <div className={activeTab === "settings" ? "jf-entry" : "jf-entry jf-entry--wide"}>
       {hint ? <p className="jf-field__hint jf-entry__hint">{hint}</p> : null}
+      {pluginEditors.length > 0 && (
+        <Tabs
+          label={t("entry.tabs")}
+          value={activeTab}
+          onChange={setTab}
+          className="jf-entry__tabs"
+          items={[
+            ...pluginEditors.map((editor, index) => ({ value: `plugin:${index}`, label: editor.label })),
+            { value: "settings", label: t("entry.settings") },
+          ]}
+        />
+      )}
+      {pluginEditors.map((editor, index) => (
+        <PluginEditor key={`${editor.pluginId}/${editor.id}`} draft={draft} item={item} editor={editor} hidden={activeTab !== `plugin:${index}`} />
+      ))}
+      <div className="jf-entry__settings" hidden={activeTab !== "settings"}>
       {item.type === "account" && <div className="jf-alert" role="note">{t("content.accountNotice")}</div>}
       {item.liveChangedSinceWorking && (
         <div className="jf-alert" role="status">
@@ -213,7 +237,7 @@ export function EntryPanel({
         {item.type !== "account" && item.type !== "auth" && <ContentVisibilityPanel contentId={item.id} disabled={draft.saving !== "idle"} />}
       </div>
 
-      <EntryPluginSections draft={draft} item={item} panels={visiblePanels} publicHref={publicHref} patchField={patchField} />
+      <EntryEditorPanels item={item} panels={visiblePanels} publicHref={publicHref} patchField={patchField} />
 
       {settings.comments !== "disabled" && (
         <Disclosure title={t("content.discussionHeading")}>
@@ -269,6 +293,7 @@ export function EntryPanel({
           <p className="jf-field__hint">{t("content.deleteCannotBeUndone")}</p>
         </div>
       </Disclosure>
+      </div>
     </div>
   );
 }

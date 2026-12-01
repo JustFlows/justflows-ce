@@ -6496,6 +6496,8 @@
   "entry": {
     "details": "Szczegóły",
     "moreActions": "Więcej opcji publikacji",
-    "selectHint": "Zaznacz blok, aby go zmienić. Kliknij puste miejsce obszaru roboczego, aby wrócić do ustawień wpisu."
+    "selectHint": "Zaznacz blok, aby go zmienić. Kliknij puste miejsce obszaru roboczego, aby wrócić do ustawień wpisu.",
+    "settings": "Ustawienia",
+    "tabs": "Sekcje wpisu"
   }
 }

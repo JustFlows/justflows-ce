@@ -6321,6 +6321,8 @@
   "entry": {
     "details": "Details",
     "moreActions": "Weitere Veröffentlichungsoptionen",
-    "selectHint": "Wähle einen Block, um ihn zu ändern. Klicke auf eine leere Stelle der Arbeitsfläche, um zu den Einstellungen des Eintrags zurückzukehren."
+    "selectHint": "Wähle einen Block, um ihn zu ändern. Klicke auf eine leere Stelle der Arbeitsfläche, um zu den Einstellungen des Eintrags zurückzukehren.",
+    "settings": "Einstellungen",
+    "tabs": "Bereiche des Eintrags"
   }
 }

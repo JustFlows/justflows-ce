@@ -962,14 +962,19 @@
   color: var(--jf-text);
 }
 .jf-shell__body {
+  --jf-shell-right: 300px;
   position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 300px;
+  grid-template-columns: 240px minmax(0, 1fr) var(--jf-shell-right);
 }
 .jf-shell__body--no-left {
-  grid-template-columns: 0 minmax(0, 1fr) 300px;
+  grid-template-columns: 0 minmax(0, 1fr) var(--jf-shell-right);
+}
+/* A plugin's own screen for the entry (product data, say) gets a wider sidebar while it shows. */
+.jf-shell__body:has(.jf-entry--wide) {
+  --jf-shell-right: clamp(300px, 36vw, 480px);
 }
 .jf-shell__body--no-right {
   grid-template-columns: 240px minmax(0, 1fr) 0;

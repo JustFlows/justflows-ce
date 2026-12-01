@@ -190,13 +190,3 @@ export function entryPublicPath(locale: string, slug: string, defaultLocale: str
   const path = `/${slug}`;
   return locale === defaultLocale ? path : `/${locale}${path}`;
 }
-
-/**
- * Whether an entry is edited as a form first: its type is set to Custom
- * fields, or a plugin embeds its own editor for the type (product data, say)
- * and the type does not ask for the block builder. Everything else opens on
- * the block canvas with these settings beside it.
- */
-export function editsAsForm(editorSetting: string | undefined, pluginEditorCount: number): boolean {
-  return editorSetting === "fields" || (editorSetting !== "blocks" && pluginEditorCount > 0);
-}

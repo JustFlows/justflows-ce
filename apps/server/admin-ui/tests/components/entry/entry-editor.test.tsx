@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../../src/i18n/I18nProvider";
 import { Disclosure } from "../../../src/components/ui/Disclosure";
 import { SplitButton } from "../../../src/components/ui/SplitButton";
-import { editsAsForm } from "../../../src/components/entry/entry-data";
 import { EntryPublishButton } from "../../../src/components/entry/EntryPublishButton";
 import { useEntryDraft, type EntryDraft } from "../../../src/components/entry/useEntryDraft";
 import ContentEditPage from "../../../src/pages/admin/content/ContentEditPage";
@@ -101,16 +100,6 @@ describe("SplitButton", () => {
   });
 });
 
-describe("editsAsForm", () => {
-  it("keeps the form for Custom fields types and plugin-edited types, the canvas for the rest", () => {
-    expect(editsAsForm("auto", 0)).toBe(false);
-    expect(editsAsForm("blocks", 0)).toBe(false);
-    expect(editsAsForm("fields", 0)).toBe(true);
-    expect(editsAsForm("auto", 1)).toBe(true);
-    expect(editsAsForm("blocks", 1)).toBe(false);
-  });
-});
-
 /** Renders the publish button over a live draft, and hands the draft to the test. */
 function DraftHarness({ onDraft }: { onDraft: (draft: EntryDraft) => void }) {
   const draft = useEntryDraft("e1");
@@ -185,11 +174,9 @@ describe("opening an entry", () => {
     expect(await screen.findByTestId("path")).toHaveTextContent("/admin/content/e1/builder");
   });
 
-  it("keeps Custom fields types on the form, with the same settings and Publish button", async () => {
+  it("opens Custom fields types on the canvas too", async () => {
     typeSettings = { editor: "fields" };
     renderEntry();
-    expect(await screen.findByRole("button", { name: "More publishing options" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Title")).toHaveValue("Rye is back");
-    expect(screen.queryByTestId("path")).toBeNull();
+    expect(await screen.findByTestId("path")).toHaveTextContent("/admin/content/e1/builder");
   });
 });

@@ -21,16 +21,17 @@ function checked(value: unknown): boolean {
  * data). It saves with the entry: its unsaved state and its save are handed
  * to the draft, and the sections it publishes become tabs.
  */
-function PluginEditor({
+export function PluginEditor({
   draft,
   item,
   editor,
-  index,
+  hidden,
 }: {
   draft: EntryDraft;
   item: EntryItem;
-  editor: ReturnType<typeof contentEditorsFor>[number];
-  index: number;
+  editor: PluginEditorItem;
+  /** Kept mounted while another tab shows, so its unsaved state and save stay with the entry. */
+  hidden: boolean;
 }) {
   const frame = useRef<PluginContentFrameHandle | null>(null);
   const [sections, setSections] = useState<PluginEditorSection[]>([]);
@@ -57,7 +58,7 @@ function PluginEditor({
   const active = section && sections.some((entry) => entry.id === section) ? section : sections[0]?.id;
 
   return (
-    <Disclosure title={editor.label} defaultOpen={index === 0}>
+    <div className="jf-entry__plugin" hidden={hidden}>
       {sections.length > 1 && (
         <Tabs
           label={editor.label}
@@ -71,41 +72,42 @@ function PluginEditor({
         item={editor}
         contentId={item.id}
         translationGroupId={item.translationGroupId ?? item.id}
-        hidden={false}
+        hidden={hidden}
         sectionId={active}
         onDirty={onDirty}
         onSections={onSections}
       />
-    </Disclosure>
+    </div>
   );
 }
 
+export type PluginEditorItem = ReturnType<typeof contentEditorsFor>[number];
+
+/** Plugin screens that edit this content type (a shop's product data, say), in menu order. */
+export function usePluginEditors(type: string): PluginEditorItem[] {
+  const menuItems = usePluginMenuItems();
+  return useMemo(() => contentEditorsFor(menuItems, type), [menuItems, type]);
+}
+
 /**
- * What active plugins add to the entry: their own embedded screens, and
- * editor panels made of fields (saved in the entry's fields) or an app frame.
+ * Editor panels active plugins declare: fields saved in the entry's fields,
+ * or an app frame. (Whole plugin screens get their own tab; see `PluginEditor`.)
  */
-export function EntryPluginSections({
-  draft,
+export function EntryEditorPanels({
   item,
   panels,
   publicHref,
   patchField,
 }: {
-  draft: EntryDraft;
   item: EntryItem;
   panels: EditorPanel[];
   publicHref: string;
   patchField: (key: string, value: unknown) => void;
 }) {
   const { locale } = useT();
-  const menuItems = usePluginMenuItems();
-  const editors = useMemo(() => contentEditorsFor(menuItems, item.type), [menuItems, item.type]);
 
   return (
     <>
-      {editors.map((editor, index) => (
-        <PluginEditor key={`${editor.pluginId}/${editor.id}`} draft={draft} item={item} editor={editor} index={index} />
-      ))}
       {panels.map((panel) => {
         const title = localizedLabel(panel.title, locale);
         return (
