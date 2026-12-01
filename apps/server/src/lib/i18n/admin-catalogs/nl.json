@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Instellingen",
       "settingsGeneral": "Algemeen"
-    }
+    },
+    "getPlugins": "Plugins zoeken",
+    "managePlugins": "Plugins beheren"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -2456,7 +2458,18 @@
     },
     "tabBar": "Hoofdonderdelen",
     "create": "Nieuw",
-    "more": "Meer"
+    "more": "Meer",
+    "groups": {
+      "content": "Content",
+      "site": "Site",
+      "plugins": "Plugins"
+    },
+    "viewSite": "Site bekijken",
+    "searchPlaceholder": "Zoek of vraag iets…",
+    "ask": "Vragen",
+    "account": "Je account",
+    "userMenu": "Accountmenu",
+    "createMenu": "Iets nieuws maken"
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",
@@ -4394,6 +4407,10 @@
       "sourceManual": "door jou toegevoegd",
       "sourceLearned": "geleerd",
       "removeButton": "Verwijderen"
+    },
+    "search": {
+      "label": "Zoek in instellingen…",
+      "empty": "Geen instelling gevonden voor “{query}”."
     }
   },
   "health": {

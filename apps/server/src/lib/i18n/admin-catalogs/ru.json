@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Настройки",
       "settingsGeneral": "Общие"
-    }
+    },
+    "getPlugins": "Найти плагины",
+    "managePlugins": "Управление плагинами"
   },
   "webhooks": {
     "title": "Вебхуки",
@@ -3226,7 +3228,18 @@
     },
     "tabBar": "Основные разделы",
     "create": "Создать",
-    "more": "Ещё"
+    "more": "Ещё",
+    "groups": {
+      "content": "Контент",
+      "site": "Сайт",
+      "plugins": "Плагины"
+    },
+    "viewSite": "Открыть сайт",
+    "searchPlaceholder": "Поиск или вопрос…",
+    "ask": "Спросить",
+    "account": "Ваш аккаунт",
+    "userMenu": "Меню аккаунта",
+    "createMenu": "Создать что-то новое"
   },
   "mediaField": {
     "noImageSelected": "Нет выбранного изображения",
@@ -4976,6 +4989,10 @@
       "deleting": "Deleting…",
       "confirm": "Delete this website? This cannot be undone.",
       "failed": "Could not delete this website."
+    },
+    "search": {
+      "label": "Поиск по настройкам…",
+      "empty": "По запросу «{query}» настроек не найдено."
     }
   },
   "tools": {

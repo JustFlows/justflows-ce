@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { Icon } from "../Icon";
+import { MenuList, type MenuAction } from "./Menu";
 
-export type SplitAction = { id: string; label: string; onSelect: () => void; disabled?: boolean; danger?: boolean };
+export type SplitAction = MenuAction;
 
 /**
  * One main action with related ones in a menu: Publish, then Save as draft,
- * Schedule, Unpublish. The menu follows the WAI-ARIA menu button pattern:
- * arrow keys move, Enter chooses, Escape closes and returns focus.
+ * Schedule, Unpublish. The menu is the shared `MenuList`.
  */
 export function SplitButton({
   label,
@@ -26,30 +26,11 @@ export function SplitButton({
   const id = useId();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement | null>(null);
-  const items = useRef<(HTMLButtonElement | null)[]>([]);
-  const enabled = actions.filter((action) => !action.disabled);
-
-  useEffect(() => {
-    if (!open) return;
-    items.current.find(Boolean)?.focus();
-    const onDocument = (event: MouseEvent) => {
-      const root = toggle.current?.parentElement;
-      if (root && !root.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDocument);
-    return () => document.removeEventListener("mousedown", onDocument);
-  }, [open]);
-
-  function close(focusToggle = true) {
+  const close = useCallback((restoreFocus: boolean) => {
     setOpen(false);
-    if (focusToggle) toggle.current?.focus();
-  }
-
-  function move(from: number, step: number) {
-    const list = items.current.filter(Boolean) as HTMLButtonElement[];
-    if (list.length === 0) return;
-    list[(from + step + list.length) % list.length]?.focus();
-  }
+    if (restoreFocus) toggle.current?.focus();
+  }, []);
+  const enabled = actions.filter((action) => !action.disabled);
 
   return (
     <span className="jf-split-btn">
@@ -62,7 +43,7 @@ export function SplitButton({
         className="jf-btn jf-btn--primary jf-split-btn__toggle"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={`${id}-menu`}
+        aria-controls={open ? `${id}-menu` : undefined}
         aria-label={menuLabel}
         disabled={disabled || enabled.length === 0}
         onClick={() => setOpen((value) => !value)}
@@ -75,39 +56,7 @@ export function SplitButton({
       >
         <Icon name="chevron" size={14} />
       </button>
-      {open ? (
-        <div className="jf-split-btn__menu" role="menu" id={`${id}-menu`} aria-label={menuLabel}>
-          {enabled.map((action, index) => (
-            <button
-              key={action.id}
-              ref={(element) => {
-                items.current[index] = element;
-              }}
-              type="button"
-              role="menuitem"
-              className={action.danger ? "jf-split-btn__item jf-split-btn__item--danger" : "jf-split-btn__item"}
-              onClick={() => {
-                close(false);
-                action.onSelect();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  move(index, 1);
-                } else if (event.key === "ArrowUp") {
-                  event.preventDefault();
-                  move(index, -1);
-                } else if (event.key === "Escape" || event.key === "Tab") {
-                  if (event.key === "Escape") event.preventDefault();
-                  close(event.key === "Escape");
-                }
-              }}
-            >
-              {action.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {open ? <MenuList id={`${id}-menu`} label={menuLabel} actions={actions} onClose={close} className="jf-menu--end" /> : null}
     </span>
   );
 }

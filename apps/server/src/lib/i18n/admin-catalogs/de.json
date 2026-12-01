@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Einstellungen",
       "settingsGeneral": "Allgemein"
-    }
+    },
+    "getPlugins": "Plugins finden",
+    "managePlugins": "Plugins verwalten"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -2459,7 +2461,18 @@
     },
     "tabBar": "Hauptbereiche",
     "create": "Neu",
-    "more": "Mehr"
+    "more": "Mehr",
+    "groups": {
+      "content": "Inhalte",
+      "site": "Website",
+      "plugins": "Plugins"
+    },
+    "viewSite": "Website ansehen",
+    "searchPlaceholder": "Suchen oder fragen…",
+    "ask": "Fragen",
+    "account": "Dein Konto",
+    "userMenu": "Kontomenü",
+    "createMenu": "Etwas Neues erstellen"
   },
   "mediaField": {
     "noImageSelected": "Kein Bild ausgewählt",
@@ -4397,6 +4410,10 @@
       "deleting": "Deleting…",
       "confirm": "Delete this website? This cannot be undone.",
       "failed": "Could not delete this website."
+    },
+    "search": {
+      "label": "Einstellungen durchsuchen…",
+      "empty": "Keine Einstellung passt zu „{query}“."
     }
   },
   "health": {

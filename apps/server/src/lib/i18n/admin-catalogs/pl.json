@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Ustawienia",
       "settingsGeneral": "Ogólne"
-    }
+    },
+    "getPlugins": "Znajdź wtyczki",
+    "managePlugins": "Zarządzaj wtyczkami"
   },
   "webhooks": {
     "title": "Haki internetowe",
@@ -3226,7 +3228,18 @@
     },
     "tabBar": "Główne sekcje",
     "create": "Utwórz",
-    "more": "Więcej"
+    "more": "Więcej",
+    "groups": {
+      "content": "Treści",
+      "site": "Witryna",
+      "plugins": "Wtyczki"
+    },
+    "viewSite": "Zobacz witrynę",
+    "searchPlaceholder": "Szukaj lub zapytaj…",
+    "ask": "Zapytaj",
+    "account": "Twoje konto",
+    "userMenu": "Menu konta",
+    "createMenu": "Utwórz coś nowego"
   },
   "mediaField": {
     "noImageSelected": "Nie wybrano obrazu",
@@ -4976,6 +4989,10 @@
       "deleting": "Deleting…",
       "confirm": "Delete this website? This cannot be undone.",
       "failed": "Could not delete this website."
+    },
+    "search": {
+      "label": "Szukaj w ustawieniach…",
+      "empty": "Brak ustawienia pasującego do „{query}”."
     }
   },
   "tools": {

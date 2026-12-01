@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Settings",
       "settingsGeneral": "General"
-    }
+    },
+    "getPlugins": "Get plugins",
+    "managePlugins": "Manage plugins"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -3132,7 +3134,18 @@
     },
     "tabBar": "Main sections",
     "create": "Create",
-    "more": "More"
+    "more": "More",
+    "groups": {
+      "content": "Content",
+      "site": "Site",
+      "plugins": "Plugins"
+    },
+    "viewSite": "View site",
+    "searchPlaceholder": "Search or ask anything…",
+    "ask": "Ask",
+    "account": "Your account",
+    "userMenu": "Account menu",
+    "createMenu": "Create something new"
   },
   "mediaField": {
     "noImageSelected": "No image selected",
@@ -4832,6 +4845,10 @@
       "sourceManual": "added by you",
       "sourceLearned": "learned",
       "removeButton": "Remove"
+    },
+    "search": {
+      "label": "Search settings…",
+      "empty": "No setting matches “{query}”."
     }
   },
   "tools": {

@@ -416,37 +416,6 @@ export function filterDomainsForMode(domains: NavDomain[], developerMode: boolea
     .filter((domain) => domain.items.length > 0);
 }
 
-/** One sidebar row: a section, or a group of sections shown as a single entry. */
-export type SidebarEntry =
-  | { kind: "domain"; domain: NavDomain }
-  | { kind: "group"; group: "settings"; domains: NavDomain[] };
-
-/** Sidebar rows in order; a group sits where its first section would be. */
-export function sidebarEntries(domains: NavDomain[]): SidebarEntry[] {
-  const entries: SidebarEntry[] = [];
-  const groups = new Map<string, Extract<SidebarEntry, { kind: "group" }>>();
-  for (const domain of domains) {
-    if (!domain.group) {
-      entries.push({ kind: "domain", domain });
-      continue;
-    }
-    const existing = groups.get(domain.group);
-    if (existing) {
-      existing.domains.push(domain);
-      continue;
-    }
-    const entry = { kind: "group" as const, group: domain.group, domains: [domain] };
-    groups.set(domain.group, entry);
-    entries.push(entry);
-  }
-  return entries;
-}
-
-/** The sections that share a group with `domain`, or none when it has no group. */
-export function groupSiblings(domain: NavDomain, domains: NavDomain[]): NavDomain[] {
-  return domain.group ? domains.filter((other) => other.group === domain.group) : [];
-}
-
 function matchesNavItem(pathname: string, item: NavItem): boolean {
   if (item.end) return pathname === item.to;
   return pathname === item.to || pathname.startsWith(`${item.to}/`);

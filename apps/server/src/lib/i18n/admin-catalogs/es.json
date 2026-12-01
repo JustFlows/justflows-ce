@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Ajustes",
       "settingsGeneral": "General"
-    }
+    },
+    "getPlugins": "Conseguir plugins",
+    "managePlugins": "Gestionar plugins"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -2459,7 +2461,18 @@
     },
     "tabBar": "Secciones principales",
     "create": "Crear",
-    "more": "Más"
+    "more": "Más",
+    "groups": {
+      "content": "Contenido",
+      "site": "Sitio",
+      "plugins": "Plugins"
+    },
+    "viewSite": "Ver sitio",
+    "searchPlaceholder": "Busca o pregunta…",
+    "ask": "Preguntar",
+    "account": "Tu cuenta",
+    "userMenu": "Menú de la cuenta",
+    "createMenu": "Crear algo nuevo"
   },
   "mediaField": {
     "noImageSelected": "No hay ninguna imagen seleccionada",
@@ -4397,6 +4410,10 @@
       "deleting": "Deleting…",
       "confirm": "Delete this website? This cannot be undone.",
       "failed": "Could not delete this website."
+    },
+    "search": {
+      "label": "Buscar ajustes…",
+      "empty": "Ningún ajuste coincide con «{query}»."
     }
   },
   "health": {

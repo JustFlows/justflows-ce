@@ -64,7 +64,9 @@
     "groups": {
       "settings": "Налаштування",
       "settingsGeneral": "Загальні"
-    }
+    },
+    "getPlugins": "Знайти плагіни",
+    "managePlugins": "Керування плагінами"
   },
   "webhooks": {
     "title": "Веб-хуки",
@@ -3226,7 +3228,18 @@
     },
     "tabBar": "Основні розділи",
     "create": "Створити",
-    "more": "Ще"
+    "more": "Ще",
+    "groups": {
+      "content": "Контент",
+      "site": "Сайт",
+      "plugins": "Плагіни"
+    },
+    "viewSite": "Відкрити сайт",
+    "searchPlaceholder": "Пошук або запитання…",
+    "ask": "Запитати",
+    "account": "Ваш акаунт",
+    "userMenu": "Меню акаунта",
+    "createMenu": "Створити щось нове"
   },
   "mediaField": {
     "noImageSelected": "Зображення не вибрано",
@@ -4976,6 +4989,10 @@
       "deleting": "Deleting…",
       "confirm": "Delete this website? This cannot be undone.",
       "failed": "Could not delete this website."
+    },
+    "search": {
+      "label": "Пошук у налаштуваннях…",
+      "empty": "За запитом «{query}» налаштувань не знайдено."
     }
   },
   "tools": {

@@ -1,49 +1,32 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Link, Navigate, NavLink } from "../admin-router";
+import { Link, Navigate } from "../admin-router";
 import { adminBasePath } from "../admin-path";
-import { ADMIN_UI_LOCALES, useT, type AdminUiLocale } from "../i18n/I18nProvider";
+import { useT } from "../i18n/I18nProvider";
 import {
   ADMIN_DASHBOARD,
   canAccessPath,
   filterDomainsByRole,
   filterDomainsForMode,
   findDomainForPath,
-  groupSiblings,
-  isDomainActive,
   navLabel,
-  sidebarEntries,
   type NavDomain,
 } from "../config/admin-nav";
 import DomainSubnav from "./DomainSubnav";
 import { useContentTypeMenu, usePluginMenu } from "./PluginMenuProvider";
 import { useSession } from "./SessionProvider";
 import { useNavAccess } from "./useNavAccess";
-import { JustflowsLogo } from "./JustflowsLogo";
 import { initialJson } from "../ssr-data";
 import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
-import { Icon, NavGlyph } from "./Icon";
-import { ThemeSwitch } from "./ThemeSwitch";
-import { Switch } from "./ui/Switch";
 import { useDeveloperMode } from "./DeveloperModeProvider";
 import { CommandPalette } from "./CommandPalette";
 import { MobileTabBar, type MobileTab } from "./MobileTabBar";
+import { ShellSidebar } from "./shell/ShellSidebar";
+import { ShellTopBar } from "./shell/ShellTopBar";
+import { SettingsFrame } from "./shell/SettingsFrame";
 
-/** Sidebar entry that opens the assistant panel, for users with ai:use. */
-function AssistantButton() {
-  const { t } = useT();
-  const { available, open } = useAssistant();
-  if (!available) return null;
-  return (
-    <button type="button" className="jf-nav__link jf-nav__button" onClick={() => open()}>
-      <NavGlyph icon="sparkles" />
-      {t("ai.assistant.title")}
-    </button>
-  );
-}
-
-/** Whether the shortcut is ⌘K (Apple keyboards) or Ctrl+K, for the hint on the search button. */
+/** Whether the shortcut is ⌘K (Apple keyboards) or Ctrl+K, for the hint in the search field. */
 function usesCommandKey(): boolean {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
@@ -67,26 +50,10 @@ function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () =>
   );
 }
 
-/** Sidebar switch for Developer mode: shows or hides the technical screens. */
-function DeveloperModeSwitch() {
-  const { t } = useT();
-  const { enabled, setEnabled } = useDeveloperMode();
-  return (
-    <Switch
-      className="jf-sidebar__switch"
-      label={t("shell.developerMode.label")}
-      hint={t("shell.developerMode.hint")}
-      hideHint
-      checked={enabled}
-      onChange={setEnabled}
-    />
-  );
-}
-
 export default function AdminShell() {
   const { pathname } = useLocation();
   const { enabled: developerMode } = useDeveloperMode();
-  const { t, locale, setLocale } = useT();
+  const { t, locale } = useT();
   const [navOpen, setNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [commandKey, setCommandKey] = useState(false);
@@ -105,7 +72,9 @@ export default function AdminShell() {
     [domains, developerMode, pathname],
   );
   const activeDomain = findDomainForPath(pathname, visibleDomains);
-  const activeGroup = activeDomain ? groupSiblings(activeDomain, visibleDomains) : [];
+  /** Settings, people, security and maintenance pages open inside the one Settings page. */
+  const settingsSections = useMemo(() => visibleDomains.filter((domain) => domain.group === "settings"), [visibleDomains]);
+  const inSettings = activeDomain?.group === "settings";
   /** Phone tabs: Home, Content, Create (search with its create actions), Plugins, and the full menu. */
   const mobileTabs = useMemo<MobileTab[]>(() => {
     const section = (slug: string) => visibleDomains.find((domain) => domain.slug === slug);
@@ -189,95 +158,15 @@ export default function AdminShell() {
         onClick={() => setNavOpen(false)}
       />
 
-      <aside className="jf-sidebar" data-open={navOpen}>
-        <div className="jf-brand">
-          <JustflowsLogo />
-          <span className="jf-brand__name">Justflows</span>
-        </div>
-
-        <button type="button" className="jf-navsearch" onClick={() => setPaletteOpen(true)} aria-haspopup="dialog">
-          <NavGlyph icon="search" className="jf-navsearch__icon" />
-          <span className="jf-navsearch__label">{t("palette.open")}</span>
-          <kbd className="jf-navsearch__kbd">{commandKey ? t("palette.shortcutMac") : t("palette.shortcut")}</kbd>
-        </button>
-
-        <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
-          <NavLink to={ADMIN_DASHBOARD.to} end={ADMIN_DASHBOARD.end} className="jf-nav__link">
-            <NavGlyph icon={ADMIN_DASHBOARD.icon} />
-            {t(ADMIN_DASHBOARD.key)}
-          </NavLink>
-
-          {sidebarEntries(visibleDomains).map((entry) =>
-            entry.kind === "domain" ? (
-              <Link
-                key={entry.domain.key}
-                to={entry.domain.items[0].to}
-                className="jf-nav__link"
-                aria-current={isDomainActive(entry.domain, pathname) ? "page" : undefined}
-              >
-                <NavGlyph icon={entry.domain.icon} />
-                {navLabel(t, entry.domain, locale)}
-              </Link>
-            ) : (
-              <Link
-                key={`group:${entry.group}`}
-                to={entry.domains[0].items[0].to}
-                className="jf-nav__link"
-                aria-current={entry.domains.some((domain) => isDomainActive(domain, pathname)) ? "page" : undefined}
-              >
-                <NavGlyph icon="settings" />
-                {t(`nav.groups.${entry.group}`)}
-              </Link>
-            ),
-          )}
-          <AssistantButton />
-        </nav>
-
-        <div className="jf-sidebar__footer">
-          <label className="jf-sidebar__label" htmlFor="jf-ui-locale">
-            {t("languages.uiLanguage")}
-          </label>
-          <select
-            id="jf-ui-locale"
-            className="jf-sidebar__select"
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as AdminUiLocale)}
-          >
-            {ADMIN_UI_LOCALES.map((code) => (
-              <option key={code} value={code}>
-                {code.toUpperCase()}
-              </option>
-            ))}
-          </select>
-          <DeveloperModeSwitch />
-          <div className="jf-sidebar__row">
-            <button type="button" className="jf-sidebar__signout" onClick={logout}>
-              {t("common.signOut")}
-            </button>
-            <ThemeSwitch />
-          </div>
-          <div className="jf-sidebar__version">
-            {version ? `Justflows v${version}` : "Justflows"}
-          </div>
-        </div>
-      </aside>
+      <ShellSidebar domains={visibleDomains} open={navOpen} onLogout={() => void logout()} version={version} />
 
       <main className="jf-main">
-        {/* Mobile-only bar: the sidebar is a drawer below 900px, so every
-            page needs a way to open it. */}
-        <div className="jf-mobilebar">
-          <button
-            type="button"
-            className="jf-navtoggle"
-            onClick={() => setNavOpen(true)}
-            aria-label={t("shell.openNavigation")}
-            aria-expanded={navOpen}
-          >
-            <Icon name="menu" />
-          </button>
-          <JustflowsLogo />
-          <span className="jf-brand__name">Justflows</span>
-        </div>
+        <ShellTopBar
+          onSearch={() => setPaletteOpen(true)}
+          onOpenNav={() => setNavOpen(true)}
+          navOpen={navOpen}
+          shortcut={commandKey ? t("palette.shortcutMac") : t("palette.shortcut")}
+        />
 
         {session?.passkeyEnrollmentRequired && !pathname.endsWith("/users/me") ? (
           <div className="jf-banner jf-banner--warn" role="status">
@@ -304,13 +193,19 @@ export default function AdminShell() {
           </div>
         ) : null}
         {/* One page is already the sidebar item — don't repeat it as a top bar. */}
-        {activeDomain && (activeDomain.items.length > 1 || activeGroup.length > 1) && (
-          <DomainSubnav domain={activeDomain} group={activeGroup} />
-        )}
+        {activeDomain && !inSettings && activeDomain.items.length > 1 && <DomainSubnav domain={activeDomain} />}
         {/* The shell stays on screen while the next page's chunk loads. */}
-        <Suspense fallback={<RouteFallback />}>
-          <Outlet />
-        </Suspense>
+        {inSettings ? (
+          <SettingsFrame sections={settingsSections}>
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
+          </SettingsFrame>
+        ) : (
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
+        )}
       </main>
       <MobileTabBar tabs={mobileTabs} />
       <PaletteHost open={paletteOpen} onClose={() => setPaletteOpen(false)} domains={domains} />

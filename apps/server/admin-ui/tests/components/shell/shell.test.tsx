@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: MIT
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ADMIN_NAV_DOMAINS } from "../../../src/config/admin-nav";
+import { ShellSidebar } from "../../../src/components/shell/ShellSidebar";
+import { ShellTopBar } from "../../../src/components/shell/ShellTopBar";
+import { SettingsFrame } from "../../../src/components/shell/SettingsFrame";
+import { initialsOf } from "../../../src/components/shell/UserMenu";
+import { MenuButton } from "../../../src/components/ui/MenuButton";
+import { expectNoCriticalAxe } from "../../helpers/a11y";
+import { render } from "../../helpers/render";
+
+vi.mock("../../../src/components/PluginMenuProvider", () => ({
+  useContentTypeMenu: () => [
+    { slug: "page", label: "Page", settings: { pluralLabel: "Pages" } },
+    { slug: "post", label: "Post", settings: { pluralLabel: "Posts" } },
+    { slug: "product", label: "Product" },
+  ],
+  usePluginMenuItems: () => [
+    { pluginId: "justflows.shop", id: "products", label: "Products", path: "/admin/plugins/justflows.shop/products", icon: "bag", domain: "plugin", contentType: "product" },
+  ],
+}));
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ siteTitle: "Northside Bakery" }) }) as Response));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function Location() {
+  const location = useLocation();
+  return <output data-testid="at">{location.pathname + location.search}</output>;
+}
+
+describe("ShellSidebar", () => {
+  it("lists only where people work, grouped as Content, Site and Plugins, with Settings at the bottom", async () => {
+    const shop = { key: "plugin.justflows.shop.section", label: "Shop", slug: "plugin:justflows.shop", icon: "bag", items: [{ key: "x", label: "Products", to: "/admin/plugins/justflows.shop/products", icon: "bag" }] };
+    const domains = [...ADMIN_NAV_DOMAINS.filter((domain) => domain.slug !== "platform"), shop].map((domain) => ({
+      ...domain,
+      items: domain.items.filter((item) => !item.developer),
+    }));
+    const { container } = render(
+      <MemoryRouter initialEntries={["/admin/content?type=post"]}>
+        <ShellSidebar domains={domains} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    const content = screen.getByRole("group", { name: "Content" });
+    expect(within(content).getByRole("link", { name: "Posts" })).toHaveAttribute("aria-current", "page");
+    expect(within(content).getByRole("link", { name: "Pages" })).toBeInTheDocument();
+    expect(within(content).queryByRole("link", { name: "Product" })).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Site" })).getByRole("link", { name: "Design" })).toBeInTheDocument();
+    const plugins = screen.getByRole("group", { name: "Plugins" });
+    expect(within(plugins).getByRole("link", { name: "Shop" })).toBeInTheDocument();
+    expect(within(plugins).getByRole("link", { name: "Get plugins" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
+    /** Security, system and tools pages are not menu items any more. */
+    expect(screen.queryByRole("link", { name: /Security|Webhooks|Redirects|Diagnostics/ })).toBeNull();
+    expect(await screen.findByText("Northside Bakery")).toBeInTheDocument();
+    await expectNoCriticalAxe(container);
+  });
+});
+
+describe("ShellTopBar", () => {
+  it("has search, View site and a Create menu for each content type", () => {
+    const onSearch = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellTopBar onSearch={onSearch} onOpenNav={vi.fn()} navOpen={false} shortcut="⌘K" />
+        <Location />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Search or ask anything/ }));
+    expect(onSearch).toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "View site" })).toHaveAttribute("href", "/");
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "New Post" }));
+    expect(screen.getByTestId("at")).toHaveTextContent("/admin/content/new?type=post");
+  });
+});
+
+describe("SettingsFrame", () => {
+  const sections = ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings");
+
+  it("lists every settings page by section and finds them by name", async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/admin/settings"]}>
+        <Routes>
+          <Route path="*" element={<SettingsFrame sections={sections}><p>Page</p></SettingsFrame>} />
+        </Routes>
+        <Location />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("group", { name: "General" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Security" })).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search settings…" });
+    fireEvent.change(search, { target: { value: "redir" } });
+    expect(screen.getByRole("link", { name: /Redirects/ })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Security" })).toBeNull();
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/redirects"));
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText(/No setting matches/)).toHaveTextContent("zzz");
+    await expectNoCriticalAxe(container);
+  });
+});
+
+describe("shared pieces", () => {
+  it("makes avatar initials from an email", () => {
+    expect(initialsOf("sam.kerr@bakery.test")).toBe("SK");
+    expect(initialsOf("dirk@example.com")).toBe("DI");
+  });
+
+  it("MenuButton opens with the arrow key and closes on Escape, returning focus", async () => {
+    const onSelect = vi.fn();
+    render(<MenuButton label="Create" menuLabel="Create something new" actions={[{ id: "a", label: "New page", onSelect }]} />);
+    const button = screen.getByRole("button", { name: "Create" });
+    fireEvent.keyDown(button, { key: "ArrowDown" });
+    const item = await screen.findByRole("menuitem", { name: "New page" });
+    await waitFor(() => expect(item).toHaveFocus());
+    fireEvent.keyDown(item, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+});

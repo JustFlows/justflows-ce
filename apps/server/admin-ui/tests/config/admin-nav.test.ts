@@ -7,7 +7,6 @@ import {
   contentEditorsFor,
   filterDomainsByRole,
   filterDomainsForMode,
-  groupSiblings,
   isDomainActive,
   localizedLabel,
   navLabel,
@@ -16,7 +15,6 @@ import {
   pluginPageRoles,
   pluginSectionSlug,
   parsePluginSections,
-  sidebarEntries,
 } from "../../src/config/admin-nav";
 import { isIconName } from "../../src/components/Icon";
 import { developerModeDefault } from "../../src/components/DeveloperModeProvider";
@@ -447,27 +445,13 @@ describe("admin redesign navigation", () => {
     expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, true, "/admin")).sort()).toEqual([...all].sort());
   });
 
-  it("shows Settings, People, Security and Maintenance as one sidebar entry", () => {
-    const entries = sidebarEntries(ADMIN_NAV_DOMAINS);
-    const groups = entries.filter((entry) => entry.kind === "group");
-    expect(groups).toHaveLength(1);
-    const group = groups[0]!;
-    expect(group.kind === "group" ? group.domains.map((domain) => domain.slug) : []).toEqual([
+  it("keeps Settings, Users, Security and Tools in the settings group, in that order", () => {
+    expect(ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings").map((domain) => domain.slug)).toEqual([
       "system",
       "users",
       "security",
       "tools",
     ]);
-    const order = entries.map((entry) => (entry.kind === "domain" ? entry.domain.slug : entry.group));
-    expect(order.indexOf("content")).toBeLessThan(order.indexOf("appearance"));
-    expect(order.indexOf("extensions")).toBeLessThan(order.indexOf("settings"));
-  });
-
-  it("lists a grouped section's siblings and none for an ungrouped one", () => {
-    const security = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "security")!;
-    const content = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "content")!;
-    expect(groupSiblings(security, ADMIN_NAV_DOMAINS)).toHaveLength(4);
-    expect(groupSiblings(content, ADMIN_NAV_DOMAINS)).toEqual([]);
   });
 
   it("puts plugin sections between Design and Plugins", () => {

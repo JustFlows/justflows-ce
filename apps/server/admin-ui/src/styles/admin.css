@@ -56,7 +56,7 @@
   /* Layout */
   --jf-sidebar-w: 244px;
   --jf-topbar-h: 60px;
-  --jf-mobilebar-h: 0px; /* becomes a real height once the drawer kicks in */
+  --jf-mobilebar-h: 56px; /* the shell's top bar; sticky page bars sit below it */
   --jf-gutter: clamp(1rem, 0.4rem + 2vw, 2.25rem);
   --jf-content-max: 1600px;
 
@@ -637,86 +637,7 @@ textarea {
   flex-shrink: 0;
 }
 
-.jf-sidebar__label {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--jf-text-3);
-  font-weight: 600;
-}
-
-.jf-sidebar__select {
-  width: 100%;
-  padding: 0.375rem 0.5rem;
-  font-size: 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--jf-border);
-  background: var(--jf-surface-2);
-  color: var(--jf-text);
-  cursor: pointer;
-}
-
-.jf-sidebar__signout {
-  background: none;
-  border: none;
-  color: var(--jf-text-2);
-  font-size: 0.78rem;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-  font-weight: 500;
-}
-.jf-sidebar__signout:hover {
-  color: var(--jf-text);
-}
-
-.jf-sidebar__version {
-  font-size: 0.68rem;
-  color: var(--jf-text-3);
-}
-
-.jf-sidebar__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-/* Sidebar search button: opens the ⌘K palette */
-.jf-navsearch {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0.75rem 0.625rem 0;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--jf-border);
-  border-radius: var(--jf-radius-sm);
-  background: var(--jf-surface-2);
-  color: var(--jf-text-3);
-  font: inherit;
-  font-size: 0.85rem;
-  text-align: left;
-  cursor: pointer;
-}
-.jf-navsearch:hover {
-  border-color: var(--jf-border-strong);
-  color: var(--jf-text-2);
-}
-.jf-navsearch:focus-visible {
-  outline: none;
-  box-shadow: var(--jf-ring);
-}
-.jf-navsearch__icon {
-  display: inline-flex;
-}
-.jf-navsearch__icon .jf-icon {
-  width: 16px;
-  height: 16px;
-}
-.jf-navsearch__label {
-  flex: 1;
-}
-.jf-navsearch__kbd,
+.jf-topsearch__kbd,
 .jf-palette__kbd {
   font: 500 0.7rem/1 var(--jf-font-mono);
   padding: 0.2rem 0.35rem;
@@ -982,19 +903,6 @@ textarea {
   flex-shrink: 0;
 }
 
-.jf-mobilebar {
-  display: none;
-  position: sticky;
-  top: 0;
-  z-index: 35;
-  align-items: center;
-  gap: 0.6rem;
-  height: var(--jf-mobilebar-h);
-  padding-inline: 0.75rem;
-  background: color-mix(in srgb, var(--jf-bg) 88%, transparent);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--jf-border);
-}
 
 .jf-scrim {
   display: none;
@@ -1015,7 +923,6 @@ textarea {
 @media (max-width: 900px) {
   :root {
     --jf-sidebar-w: 260px;
-    --jf-mobilebar-h: 52px;
   }
 
   .jf-tabbar {
@@ -1064,9 +971,6 @@ textarea {
 
   .jf-navtoggle {
     display: inline-flex;
-  }
-  .jf-mobilebar {
-    display: flex;
   }
 
   .jf-sidebar {
@@ -2794,10 +2698,14 @@ select.jf-input {
   border-left: 1px solid color-mix(in srgb, var(--jf-accent-contrast) 30%, transparent);
   padding-inline: 0.45rem;
 }
-.jf-split-btn__menu {
+.jf-menubutton {
+  position: relative;
+  display: inline-flex;
+}
+/* Menu list (components/ui/Menu), shared by SplitButton and MenuButton */
+.jf-menu {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
   z-index: 50;
   min-width: 12rem;
   display: grid;
@@ -2807,7 +2715,16 @@ select.jf-input {
   background: var(--jf-surface);
   box-shadow: var(--jf-shadow-lg);
 }
-.jf-split-btn__item {
+.jf-menu--end {
+  right: 0;
+}
+.jf-menu--start {
+  left: 0;
+}
+.jf-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   padding: 0.5rem 0.65rem;
   border: 0;
   border-radius: var(--jf-radius-sm);
@@ -2816,15 +2733,24 @@ select.jf-input {
   font: inherit;
   font-size: 0.875rem;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
-.jf-split-btn__item:hover,
-.jf-split-btn__item:focus-visible {
+.jf-menu__item:hover,
+.jf-menu__item:focus-visible {
   outline: none;
   background: var(--jf-accent-soft);
 }
-.jf-split-btn__item--danger {
+.jf-menu__item--danger {
   color: var(--jf-danger);
+}
+.jf-menu__icon {
+  display: inline-flex;
+  color: var(--jf-text-3);
+}
+.jf-menu__icon .jf-icon {
+  width: 16px;
+  height: 16px;
 }
 
 /* An entry's settings (components/entry/EntryPanel), beside the canvas or as a form */
@@ -2982,6 +2908,393 @@ select.jf-input {
   padding: 0.75rem;
   font-size: 0.85rem;
   color: var(--jf-text-2);
+}
+
+/* Shell: site identity at the top of the sidebar */
+.jf-site {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: var(--jf-mobilebar-h);
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--jf-nav-border);
+  color: var(--jf-text);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.jf-site:hover .jf-site__name {
+  color: var(--jf-accent);
+}
+.jf-site:focus-visible {
+  outline: none;
+  box-shadow: inset var(--jf-ring);
+}
+.jf-site__mark,
+.jf-site__logo {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--jf-radius-sm);
+}
+.jf-site__mark {
+  display: grid;
+  place-items: center;
+  background: var(--jf-accent);
+  color: var(--jf-accent-contrast);
+  font-weight: 700;
+}
+.jf-site__logo {
+  object-fit: contain;
+}
+.jf-site__text {
+  display: grid;
+  min-width: 0;
+}
+.jf-site__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+.jf-site__host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+
+/* Shell: sidebar groups (Content, Site, Plugins) */
+.jf-nav__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 0.6rem;
+}
+.jf-nav__heading {
+  padding: 0.35rem 0.7rem 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-nav__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jf-nav__trailing {
+  font: 500 0.72rem var(--jf-font-mono);
+  color: var(--jf-text-3);
+}
+
+/* Shell: the signed-in user (components/shell/UserMenu) on a Popover */
+.jf-popover {
+  position: relative;
+}
+.jf-popover__trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jf-popover__trigger:hover {
+  background: var(--jf-nav-hover-bg);
+}
+.jf-popover__trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
+}
+.jf-popover__panel {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 50;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+  box-shadow: var(--jf-shadow-lg);
+}
+.jf-popover__panel[hidden] {
+  display: none;
+}
+.jf-popover__panel--top {
+  bottom: calc(100% + 6px);
+}
+.jf-popover__panel--bottom {
+  top: calc(100% + 6px);
+}
+.jf-usermenu__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--jf-warning-soft);
+  color: var(--jf-warning);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.jf-usermenu__who {
+  display: grid;
+  min-width: 0;
+}
+.jf-usermenu__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+.jf-usermenu__role {
+  font-size: 0.72rem;
+  color: var(--jf-text-3);
+}
+.jf-usermenu__row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.jf-usermenu__row:hover,
+.jf-usermenu__row:focus-visible {
+  outline: none;
+  background: var(--jf-accent-soft);
+}
+.jf-usermenu__icon {
+  display: inline-flex;
+  color: var(--jf-text-3);
+}
+.jf-usermenu__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-usermenu__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.82rem;
+  color: var(--jf-text-2);
+}
+.jf-usermenu__field select {
+  width: auto;
+}
+.jf-usermenu__version {
+  margin: 0;
+  padding: 0.3rem 0.5rem 0;
+  border-top: 1px solid var(--jf-border);
+  font-size: 0.7rem;
+  color: var(--jf-text-3);
+}
+
+/* Shell: the bar above every page (components/shell/ShellTopBar) */
+.jf-topbar-shell {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--jf-mobilebar-h);
+  padding-inline: var(--jf-gutter);
+  background: color-mix(in srgb, var(--jf-surface) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--jf-border);
+  flex-shrink: 0;
+}
+.jf-topbar-shell__spacer {
+  flex: 1;
+}
+.jf-topsearch {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 1 26rem;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-bg);
+  color: var(--jf-text-3);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: text;
+}
+.jf-topsearch:hover {
+  border-color: var(--jf-border-strong);
+}
+.jf-topsearch:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
+}
+.jf-topsearch__icon {
+  display: inline-flex;
+}
+.jf-topsearch__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-topsearch__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jf-topbar-shell .jf-btn {
+  gap: 0.4rem;
+}
+@media (max-width: 720px) {
+  .jf-topbar-shell__label,
+  .jf-topsearch__kbd {
+    display: none;
+  }
+}
+
+/* The one Settings page (components/shell/SettingsFrame) */
+.jf-settings {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+  flex: 1;
+  min-height: 0;
+}
+.jf-settings__nav {
+  position: sticky;
+  top: var(--jf-mobilebar-h);
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  max-height: calc(100dvh - var(--jf-mobilebar-h));
+  overflow-y: auto;
+  padding: 1.25rem 0.75rem 1.5rem 1rem;
+  border-inline-end: 1px solid var(--jf-border);
+}
+.jf-settings__title {
+  margin: 0;
+  padding-inline: 0.5rem;
+  font-size: 1.1rem;
+}
+.jf-settings__search {
+  position: relative;
+  display: block;
+}
+.jf-settings__search .jf-input {
+  padding-left: 2rem;
+}
+.jf-settings__searchicon {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jf-text-3);
+  pointer-events: none;
+}
+.jf-settings__searchicon .jf-icon {
+  width: 15px;
+  height: 15px;
+}
+.jf-settings__group {
+  display: grid;
+  gap: 1px;
+  margin-bottom: 0.5rem;
+}
+.jf-settings__heading {
+  padding: 0.35rem 0.5rem 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-settings__link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--jf-radius-sm);
+  color: var(--jf-text-2);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.jf-settings__link:hover {
+  background: var(--jf-surface-3);
+  color: var(--jf-text);
+}
+.jf-settings__link[aria-current="page"] {
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+  font-weight: 600;
+}
+.jf-settings__link:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
+}
+.jf-settings__icon {
+  display: inline-flex;
+  color: inherit;
+}
+.jf-settings__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-settings__text {
+  display: grid;
+  min-width: 0;
+}
+.jf-settings__hint {
+  font-size: 0.72rem;
+  color: var(--jf-text-3);
+}
+.jf-settings__empty {
+  margin: 0;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--jf-text-2);
+}
+.jf-settings__page {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 900px) {
+  .jf-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jf-settings__nav {
+    position: static;
+    max-height: none;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--jf-border);
+  }
 }
 
 /* Progress bar (components/ui/ProgressBar) */
