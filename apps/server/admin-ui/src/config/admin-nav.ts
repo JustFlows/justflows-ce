@@ -363,7 +363,12 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
 
   const slugs = new Set(ADMIN_NAV_DOMAINS.map((domain) => domain.slug));
   const listed = pluginItems.filter((item) => item.listed !== false);
-  const own = listed.filter((item) => item.domain === "plugin" && item.section);
+  /**
+   * Pages a plugin files under Commerce (Shop, Quotes…) become that plugin's
+   * own section, named after its first page, so the sidebar shows one row per
+   * plugin and the plugin's pages appear as tabs once it is open.
+   */
+  const own = listed.filter((item) => (item.domain === "plugin" && item.section) || item.domain === "commerce");
 
   const merged = ADMIN_NAV_DOMAINS.map((domain) => {
     const owned = listed.filter(
@@ -380,19 +385,19 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
 
   const sections = new Map<string, NavDomain>();
   for (const item of own) {
-    const section = item.section!;
     const existing = sections.get(item.pluginId);
     if (existing) {
       existing.items.push(toNavItem(item));
       continue;
     }
+    const page = toNavItem(item);
     sections.set(item.pluginId, {
-      key: `plugin.${item.pluginId}.section`,
-      label: section.label,
-      labels: section.labels,
+      key: item.section ? `plugin.${item.pluginId}.section` : page.key,
+      label: item.section?.label ?? item.label,
+      labels: item.section ? item.section.labels : item.labels,
       slug: pluginSectionSlug(item.pluginId),
-      icon: section.icon,
-      items: [toNavItem(item)],
+      icon: item.section?.icon ?? item.icon,
+      items: [page],
     });
   }
   if (sections.size === 0) return merged;

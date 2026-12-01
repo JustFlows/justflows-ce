@@ -254,7 +254,7 @@ describe("content editor plugin sections", () => {
 });
 
 describe("buildNavDomains", () => {
-  it("places a commerce plugin page in the commerce sidebar domain", () => {
+  it("gives each commerce plugin one section, named after its first page", () => {
     const domains = buildNavDomains([
       {
         pluginId: "justflows.store",
@@ -274,13 +274,16 @@ describe("buildNavDomains", () => {
         domain: "commerce",
       },
     ]);
-    const commerce = domains.find((d) => d.slug === "commerce");
+    const commerce = domains.find((d) => d.slug === "plugin:justflows.store");
+    expect(commerce?.label).toBe("Store");
+    expect(commerce?.icon).toBe("🛍");
     expect(commerce?.items.map((item) => item.to)).toEqual(["/admin/plugins/justflows.store", "/admin/plugins/justflows.store/products"]);
     expect(commerce?.items[0]?.end).toBe(true);
-    expect(filterDomainsByRole(domains, "administrator").map((d) => d.slug)).toContain("commerce");
+    expect(filterDomainsByRole(domains, "administrator").map((d) => d.slug)).toContain("plugin:justflows.store");
     const storePath = "/admin/plugins/justflows.store";
     expect(isDomainActive(commerce!, storePath)).toBe(true);
     expect(isDomainActive(domains.find((d) => d.slug === "extensions")!, storePath)).toBe(false);
+    expect(domains.find((d) => d.slug === "commerce")?.items).toEqual([]);
   });
 
   it("lets a plugin page name the roles that may open it", () => {

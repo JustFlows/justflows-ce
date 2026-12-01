@@ -64,7 +64,6 @@ export function ShellSidebar({
 
   const content = domain("content");
   const design = domain("appearance");
-  const commerce = domain("commerce");
   const pluginSections = domains.filter((entry) => entry.slug.startsWith("plugin:"));
   const extensions = domain("extensions");
   const settings = domains.filter((entry) => entry.group === "settings");
@@ -121,12 +120,9 @@ export function ShellSidebar({
           </div>
         )}
 
-        {(commerce || pluginSections.length > 0 || extensions) && (
+        {(pluginSections.length > 0 || extensions) && (
           <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-plugins">
             <span className="jf-nav__heading" id="jf-nav-plugins">{t("shell.groups.plugins")}</span>
-            {commerce?.items.map((item) => (
-              <NavRow key={item.to} to={item.to} icon={item.icon} label={navLabel(t, item, locale)} active={isCurrent(item)} />
-            ))}
             {pluginSections.map((section) => (
               <NavRow key={section.slug} to={section.items[0]!.to} icon={section.icon} label={navLabel(t, section, locale)} active={isDomainActive(section, pathname)} />
             ))}
