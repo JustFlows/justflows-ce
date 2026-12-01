@@ -219,6 +219,48 @@ const ICONS = {
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12 5 5 9-10" />,
   chevron: <path d="m6 9 6 6 6-6" />,
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  cookie: (
+    <>
+      <path d="M12 3a9 9 0 1 0 9 9 4 4 0 0 1-5-5 4 4 0 0 1-4-4z" />
+      <path d="M8.5 9.5h.01M15.5 15.5h.01M10 15h.01" />
+    </>
+  ),
+  truck: (
+    <>
+      <path d="M2 6h11v10H2zM13 10h4l4 4v2h-8" />
+      <circle cx="6.5" cy="17.5" r="1.5" />
+      <circle cx="16.5" cy="17.5" r="1.5" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20M6 15h4" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </>
+  ),
+  receipt: <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3" />,
+  flask: <path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4A1.5 1.5 0 0 0 20 19l-6-10V3M7 15h10" />,
+  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  play: <path d="m7 4 13 8-13 8z" />,
+  store: <path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6" />,
+  download: <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />,
+  percent: (
+    <>
+      <path d="M19 5 5 19" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="17" cy="17" r="2.5" />
+    </>
+  ),
+  inbox: <path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z" />,
+  pencil: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" />,
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />,
   book: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7" />,
   clock: (
     <>
@@ -240,6 +282,31 @@ export type IconName = keyof typeof ICONS;
 /** Whether a nav `icon` string names one of the admin's line icons. */
 export function isIconName(value: string): value is IconName {
   return Object.prototype.hasOwnProperty.call(ICONS, value);
+}
+
+/**
+ * Line icons for the emoji plugin manifests often use, so menus look the same
+ * whatever a plugin declared. Keyed by the symbol, never by plugin; anything
+ * not listed still shows as declared.
+ */
+const ICON_FOR_SYMBOL: Record<string, IconName> = {
+  "📊": "chart", "📈": "chart", "📅": "calendar", "🗓": "calendar", "🗒": "list", "📋": "list", "👥": "users",
+  "🧑‍🤝‍🧑": "users", "👤": "user", "✅": "check", "⏳": "clock", "🎟": "tag", "🏷": "tag", "🔖": "tag", "🛎": "bell",
+  "📍": "pin", "🧰": "wrench", "🧪": "flask", "🛡": "shield", "🍪": "cookie", "🛍": "bag", "🛒": "bag", "🏪": "store",
+  "📦": "box", "📥": "download", "🗂": "folder", "📁": "folder", "🧾": "receipt", "💳": "card", "🚚": "truck",
+  "%": "percent", "💸": "receipt", "📧": "mail", "✉": "mail", "💬": "chat", "⚡": "bolt", "🔗": "link", "✎": "pencil",
+  "▶": "play", "📝": "file", "🧱": "database", "🔎": "search", "🔍": "search", "🔌": "plug", "⚙": "settings",
+  "🔒": "lock", "🔑": "key", "🌐": "globe", "📱": "phone", "🎨": "brush", "🖼": "image", "♻": "trash",
+};
+
+/** A few plain words plugins have used as icons. */
+const ICON_FOR_WORD: Record<string, IconName> = { files: "folder", forms: "forms" };
+
+/** The line icon a declared nav icon stands for, if any: a name, a known symbol (emoji variation marks ignored), or a word. */
+export function lineIconFor(value: string): IconName | null {
+  if (isIconName(value)) return value;
+  const symbol = value.replace(/\uFE0F/g, "").trim();
+  return ICON_FOR_SYMBOL[symbol] ?? ICON_FOR_WORD[symbol.toLowerCase()] ?? null;
 }
 
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
@@ -267,10 +334,11 @@ export function Icon({ name, size = 18, className }: { name: IconName; size?: nu
  * as a plugin logo, or an emoji from an older plugin manifest.
  */
 export function NavGlyph({ icon, className = "jf-nav__icon" }: { icon: string; className?: string }) {
-  if (isIconName(icon)) {
+  const name = lineIconFor(icon);
+  if (name) {
     return (
       <span className={className} aria-hidden="true">
-        <Icon name={icon} />
+        <Icon name={name} />
       </span>
     );
   }
