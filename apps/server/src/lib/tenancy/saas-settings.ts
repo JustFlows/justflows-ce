@@ -86,6 +86,12 @@ export function normalizeSignupVerifyUrl(value: unknown): string | null {
   return url.toString();
 }
 
+/** The confirmation page to store: the new address, or the stored one when none was sent. Null when the new one is invalid. */
+function nextSignupVerifyUrl(next: string | undefined, stored: string | undefined): string | null {
+  if (next === undefined) return stored ?? "";
+  return normalizeSignupVerifyUrl(next);
+}
+
 /** 1 hour to 7 days; 24 hours when unset. */
 export function clampSignupVerifyHours(value: unknown, fallback = 24): number {
   const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
@@ -172,7 +178,7 @@ export function buildSaasSettings(
   },
 ): { ok: true; stored: StoredSaasSettings } | { ok: false; error: string } {
   const prior = parseStored(previous);
-  const verifyUrl = input.signupVerifyUrl === undefined ? (prior?.signupVerifyUrl ?? "") : normalizeSignupVerifyUrl(input.signupVerifyUrl);
+  const verifyUrl = nextSignupVerifyUrl(input.signupVerifyUrl, prior?.signupVerifyUrl);
   if (verifyUrl === null) {
     return { ok: false, error: "Confirmation page must be an https address, such as https://example.com/signup/verify." };
   }
