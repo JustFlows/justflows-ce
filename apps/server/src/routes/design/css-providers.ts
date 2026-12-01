@@ -144,7 +144,7 @@ router.post("/:id/activate", requireRole("administrator"), async (req, res) => {
     await revalidateOnUpdate("cssProviders");
     res.json({ ok: true });
   } catch (err) {
-    sendServerError(res, "css-providers", err);
+    sendInputOrServerError(res, "css-providers", err);
   }
 });
 
