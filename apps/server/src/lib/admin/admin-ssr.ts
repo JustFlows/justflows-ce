@@ -58,6 +58,21 @@ export function serializeAdminSsrData(value: unknown): string {
   );
 }
 
+/**
+ * The admin's own light/dark choice. Keep the name in sync with
+ * `ADMIN_THEME_COOKIE` in `admin-ui/src/lib/admin-theme.ts`.
+ */
+export const ADMIN_THEME_COOKIE = "jf_admin_theme";
+
+/**
+ * Put the saved admin theme on `<html>` so the first paint already uses it.
+ * Only the two fixed values are written; anything else follows the OS.
+ */
+export function applyAdminThemeAttribute(html: string, cookieValue: unknown): string {
+  if (cookieValue !== "light" && cookieValue !== "dark") return html;
+  return html.replace(/<html(\s|>)/, `<html data-jf-theme="${cookieValue}"$1`);
+}
+
 function preferredLocale(req: Request): string {
   const cookieLocale =
     typeof req.cookies?.jf_locale === "string" ? (req.cookies.jf_locale.split("-")[0] ?? "") : "";
@@ -411,7 +426,7 @@ export async function renderAdminPage(req: Request, res: Response): Promise<void
     const appHtml = render(payload.url, payload);
     const adminAssetBase = `${payload.adminBasePath}/assets`;
     const html = await appendAdminBody(
-      template
+      applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE])
         .replaceAll('src="/assets/', `src="${adminAssetBase}/`)
         .replaceAll('href="/assets/', `href="${adminAssetBase}/`)
         .replace("<!--ssr-outlet-->", appHtml)

@@ -3141,7 +3141,13 @@
   "shell": {
     "closeNavigation": "Zamknij nawigację",
     "adminNavLabel": "Administrator",
-    "openNavigation": "Otwórz nawigację"
+    "openNavigation": "Otwórz nawigację",
+    "theme": {
+      "label": "Wygląd",
+      "system": "Systemowy",
+      "light": "Jasny",
+      "dark": "Ciemny"
+    }
   },
   "mediaField": {
     "noImageSelected": "Nie wybrano obrazu",

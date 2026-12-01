@@ -11,16 +11,8 @@ import { JustflowsLogo } from "./JustflowsLogo";
 import { initialJson } from "../ssr-data";
 import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
-
-/** Emoji, or a same-origin image path such as a plugin logo. */
-function NavGlyph({ icon }: { icon: string }) {
-  const image = icon.startsWith("/");
-  return (
-    <span className={image ? "jf-nav__icon jf-nav__icon--image" : "jf-nav__icon"} aria-hidden="true">
-      {image ? <img src={icon} alt="" /> : icon}
-    </span>
-  );
-}
+import { Icon, NavGlyph } from "./Icon";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 /** Sidebar entry that opens the assistant panel, for users with ai:use. */
 function AssistantButton() {
@@ -29,9 +21,7 @@ function AssistantButton() {
   if (!available) return null;
   return (
     <button type="button" className="jf-nav__link jf-nav__button" onClick={() => open()}>
-      <span className="jf-nav__icon" aria-hidden="true">
-        ✦
-      </span>
+      <NavGlyph icon="sparkles" />
       {t("ai.assistant.title")}
     </button>
   );
@@ -125,9 +115,7 @@ export default function AdminShell() {
 
         <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
           <NavLink to={ADMIN_DASHBOARD.to} end={ADMIN_DASHBOARD.end} className="jf-nav__link">
-            <span className="jf-nav__icon" aria-hidden="true">
-              {ADMIN_DASHBOARD.icon}
-            </span>
+            <NavGlyph icon={ADMIN_DASHBOARD.icon} />
             {t(ADMIN_DASHBOARD.key)}
           </NavLink>
 
@@ -161,9 +149,12 @@ export default function AdminShell() {
               </option>
             ))}
           </select>
-          <button type="button" className="jf-sidebar__signout" onClick={logout}>
-            {t("common.signOut")}
-          </button>
+          <div className="jf-sidebar__row">
+            <button type="button" className="jf-sidebar__signout" onClick={logout}>
+              {t("common.signOut")}
+            </button>
+            <ThemeSwitch />
+          </div>
           <div className="jf-sidebar__version">
             {version ? `Justflows v${version}` : "Justflows"}
           </div>
@@ -181,23 +172,10 @@ export default function AdminShell() {
             aria-label={t("shell.openNavigation")}
             aria-expanded={navOpen}
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M3 6h18M3 12h18M3 18h18" />
-            </svg>
+            <Icon name="menu" />
           </button>
           <JustflowsLogo />
-          <span className="jf-brand__name" style={{ color: "var(--jf-text)" }}>
-            Justflows
-          </span>
+          <span className="jf-brand__name">Justflows</span>
         </div>
 
         {session?.passkeyEnrollmentRequired && !pathname.endsWith("/users/me") ? (

@@ -4,47 +4,54 @@
    ========================================================================== */
 
 :root {
-  /* Neutrals */
-  --jf-bg: #f6f7f9;
+  /* Neutrals: cool greys with a faint indigo bias */
+  --jf-bg: #f5f6f8;
   --jf-surface: #ffffff;
-  --jf-surface-2: #f8fafc;
-  --jf-surface-3: #f1f5f9;
-  --jf-border: #e4e8ee;
-  --jf-border-strong: #cbd5e1;
+  --jf-surface-2: #f8f9fb;
+  --jf-surface-3: #eff1f5;
+  --jf-border: #e3e6ec;
+  --jf-border-strong: #cdd2dc;
 
   /* Text */
-  --jf-text: #0f172a;
-  --jf-text-2: #475569;
-  --jf-text-3: #64748b;
+  --jf-text: #14161c;
+  --jf-text-2: #4f5665;
+  --jf-text-3: #6b7282;
 
   /* Brand + intent */
   --jf-accent: #4f46e5;
   --jf-accent-hover: #4338ca;
-  --jf-accent-soft: #eef2ff;
+  --jf-accent-soft: #eef0ff;
   --jf-accent-contrast: #ffffff;
-  --jf-success: #15803d;
-  --jf-success-soft: #dcfce7;
-  --jf-warning: #b45309;
-  --jf-warning-soft: #fef3c7;
-  --jf-danger: #dc2626;
-  --jf-danger-soft: #fef2f2;
-  --jf-danger-border: #fecaca;
-
-  /* Sidebar */
-  --jf-nav-bg: #0f172a;
-  --jf-nav-text: #94a3b8;
-  --jf-nav-text-active: #ffffff;
-  --jf-nav-active-bg: rgba(255, 255, 255, 0.08);
-  --jf-nav-border: rgba(255, 255, 255, 0.07);
+  --jf-success: #157a45;
+  --jf-success-soft: #e2f5ea;
+  --jf-warning: #a15c07;
+  --jf-warning-soft: #fdf1dc;
+  --jf-danger: #c62a2a;
+  --jf-danger-soft: #fdeceb;
+  --jf-danger-border: #f7c6c3;
 
   /* Shape + depth */
+  --jf-shadow-sm: 0 1px 2px rgba(20, 22, 28, 0.05);
+  --jf-shadow: 0 1px 2px rgba(20, 22, 28, 0.05), 0 8px 24px -12px rgba(20, 22, 28, 0.16);
+  --jf-shadow-lg: 0 24px 48px -24px rgba(20, 22, 28, 0.35);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
+
+  /* Sidebar: follows the surface, so it is light in light mode and dark in dark mode */
+  --jf-nav-bg: var(--jf-surface);
+  --jf-nav-text: var(--jf-text-2);
+  --jf-nav-text-active: var(--jf-accent);
+  --jf-nav-active-bg: var(--jf-accent-soft);
+  --jf-nav-hover-bg: var(--jf-surface-3);
+  --jf-nav-border: var(--jf-border);
+
+  /* Editor top bars stay dark in both schemes */
+  --jf-chrome-bg: #14161c;
+  --jf-chrome-border: rgba(255, 255, 255, 0.07);
+
+  /* Shape */
   --jf-radius-sm: 8px;
   --jf-radius: 12px;
   --jf-radius-lg: 16px;
-  --jf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --jf-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.14);
-  --jf-shadow-lg: 0 24px 48px -24px rgba(15, 23, 42, 0.35);
-  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
 
   /* Layout */
   --jf-sidebar-w: 244px;
@@ -53,48 +60,86 @@
   --jf-gutter: clamp(1rem, 0.4rem + 2vw, 2.25rem);
   --jf-content-max: 1600px;
 
+  /* Inter is bundled with the admin build (the CSP allows only same-origin fonts) */
   --jf-font:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --jf-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 
   color-scheme: light;
 }
 
+/*
+ * Dark: follows the OS unless the user picked Light or Dark in the sidebar,
+ * which sets `data-jf-theme` on <html> (server-rendered from a cookie).
+ */
 @media (prefers-color-scheme: dark) {
   :root:not([data-jf-theme="light"]) {
-    --jf-bg: #0b1020;
-    --jf-surface: #121829;
-    --jf-surface-2: #171e31;
-    --jf-surface-3: #1d2539;
-    --jf-border: #242c42;
-    --jf-border-strong: #33405e;
+    --jf-bg: #0d0f13;
+    --jf-surface: #15181e;
+    --jf-surface-2: #1a1e25;
+    --jf-surface-3: #20242c;
+    --jf-border: #262b34;
+    --jf-border-strong: #353c48;
 
-    --jf-text: #e8ecf5;
-    --jf-text-2: #a6b0c6;
-    --jf-text-3: #94a3b8;
+    --jf-text: #e8eaf0;
+    --jf-text-2: #a7aebc;
+    --jf-text-3: #8a91a0;
 
-    --jf-accent: #818cf8;
-    --jf-accent-hover: #a5b4fc;
-    --jf-accent-soft: #1e2547;
-    --jf-accent-contrast: #0b1020;
-    --jf-success: #4ade80;
-    --jf-success-soft: #10281b;
-    --jf-warning: #fbbf24;
-    --jf-warning-soft: #2a2010;
-    --jf-danger: #f87171;
-    --jf-danger-soft: #2a1417;
-    --jf-danger-border: #4c1d21;
-
-    --jf-nav-bg: #0a0f1d;
-    --jf-nav-text: #8b95ad;
-    --jf-nav-border: rgba(255, 255, 255, 0.06);
+    --jf-accent: #8e90fa;
+    --jf-accent-hover: #a9abfc;
+    --jf-accent-soft: #1f2142;
+    --jf-accent-contrast: #0d0f13;
+    --jf-success: #4cc785;
+    --jf-success-soft: #12291d;
+    --jf-warning: #e6a74a;
+    --jf-warning-soft: #2d2210;
+    --jf-danger: #f07a74;
+    --jf-danger-soft: #301615;
+    --jf-danger-border: #5a2422;
 
     --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --jf-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
     --jf-shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+    --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+
+    --jf-chrome-bg: #0a0c10;
 
     color-scheme: dark;
   }
+}
+
+:root[data-jf-theme="dark"] {
+  --jf-bg: #0d0f13;
+  --jf-surface: #15181e;
+  --jf-surface-2: #1a1e25;
+  --jf-surface-3: #20242c;
+  --jf-border: #262b34;
+  --jf-border-strong: #353c48;
+
+  --jf-text: #e8eaf0;
+  --jf-text-2: #a7aebc;
+  --jf-text-3: #8a91a0;
+
+  --jf-accent: #8e90fa;
+  --jf-accent-hover: #a9abfc;
+  --jf-accent-soft: #1f2142;
+  --jf-accent-contrast: #0d0f13;
+  --jf-success: #4cc785;
+  --jf-success-soft: #12291d;
+  --jf-warning: #e6a74a;
+  --jf-warning-soft: #2d2210;
+  --jf-danger: #f07a74;
+  --jf-danger-soft: #301615;
+  --jf-danger-border: #5a2422;
+
+  --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --jf-shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+
+  --jf-chrome-bg: #0a0c10;
+
+  color-scheme: dark;
 }
 
 /*
@@ -103,69 +148,70 @@
  * (selection, hints, drop zones) has to match the page behind it.
  */
 .jf-admin-scheme-light {
-  /* Neutrals */
-  --jf-bg: #f6f7f9;
+  /* Neutrals: cool greys with a faint indigo bias */
+  --jf-bg: #f5f6f8;
   --jf-surface: #ffffff;
-  --jf-surface-2: #f8fafc;
-  --jf-surface-3: #f1f5f9;
-  --jf-border: #e4e8ee;
-  --jf-border-strong: #cbd5e1;
+  --jf-surface-2: #f8f9fb;
+  --jf-surface-3: #eff1f5;
+  --jf-border: #e3e6ec;
+  --jf-border-strong: #cdd2dc;
 
   /* Text */
-  --jf-text: #0f172a;
-  --jf-text-2: #475569;
-  --jf-text-3: #64748b;
+  --jf-text: #14161c;
+  --jf-text-2: #4f5665;
+  --jf-text-3: #6b7282;
 
   /* Brand + intent */
   --jf-accent: #4f46e5;
   --jf-accent-hover: #4338ca;
-  --jf-accent-soft: #eef2ff;
+  --jf-accent-soft: #eef0ff;
   --jf-accent-contrast: #ffffff;
-  --jf-success: #15803d;
-  --jf-success-soft: #dcfce7;
-  --jf-warning: #b45309;
-  --jf-warning-soft: #fef3c7;
-  --jf-danger: #dc2626;
-  --jf-danger-soft: #fef2f2;
-  --jf-danger-border: #fecaca;
+  --jf-success: #157a45;
+  --jf-success-soft: #e2f5ea;
+  --jf-warning: #a15c07;
+  --jf-warning-soft: #fdf1dc;
+  --jf-danger: #c62a2a;
+  --jf-danger-soft: #fdeceb;
+  --jf-danger-border: #f7c6c3;
 
   /* Shape + depth */
-  --jf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --jf-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.14);
-  --jf-shadow-lg: 0 24px 48px -24px rgba(15, 23, 42, 0.35);
+  --jf-shadow-sm: 0 1px 2px rgba(20, 22, 28, 0.05);
+  --jf-shadow: 0 1px 2px rgba(20, 22, 28, 0.05), 0 8px 24px -12px rgba(20, 22, 28, 0.16);
+  --jf-shadow-lg: 0 24px 48px -24px rgba(20, 22, 28, 0.35);
   --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
 
   color-scheme: light;
 }
 
 .jf-admin-scheme-dark {
-  --jf-bg: #0b1020;
-  --jf-surface: #121829;
-  --jf-surface-2: #171e31;
-  --jf-surface-3: #1d2539;
-  --jf-border: #242c42;
-  --jf-border-strong: #33405e;
+  --jf-bg: #0d0f13;
+  --jf-surface: #15181e;
+  --jf-surface-2: #1a1e25;
+  --jf-surface-3: #20242c;
+  --jf-border: #262b34;
+  --jf-border-strong: #353c48;
 
-  --jf-text: #e8ecf5;
-  --jf-text-2: #a6b0c6;
-  --jf-text-3: #94a3b8;
+  --jf-text: #e8eaf0;
+  --jf-text-2: #a7aebc;
+  --jf-text-3: #8a91a0;
 
-  --jf-accent: #818cf8;
-  --jf-accent-hover: #a5b4fc;
-  --jf-accent-soft: #1e2547;
-  --jf-accent-contrast: #0b1020;
-  --jf-success: #4ade80;
-  --jf-success-soft: #10281b;
-  --jf-warning: #fbbf24;
-  --jf-warning-soft: #2a2010;
-  --jf-danger: #f87171;
-  --jf-danger-soft: #2a1417;
-  --jf-danger-border: #4c1d21;
+  --jf-accent: #8e90fa;
+  --jf-accent-hover: #a9abfc;
+  --jf-accent-soft: #1f2142;
+  --jf-accent-contrast: #0d0f13;
+  --jf-success: #4cc785;
+  --jf-success-soft: #12291d;
+  --jf-warning: #e6a74a;
+  --jf-warning-soft: #2d2210;
+  --jf-danger: #f07a74;
+  --jf-danger-soft: #301615;
+  --jf-danger-border: #5a2422;
 
   --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --jf-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
   --jf-shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.8);
-  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+
 
   color-scheme: dark;
 }
@@ -419,6 +465,7 @@ textarea {
   flex-shrink: 0;
   background: var(--jf-nav-bg);
   color: var(--jf-nav-text);
+  border-right: 1px solid var(--jf-nav-border);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -448,7 +495,7 @@ textarea {
 }
 
 .jf-brand__name {
-  color: #fff;
+  color: var(--jf-text);
   font-weight: 700;
   font-size: 0.975rem;
   letter-spacing: -0.01em;
@@ -479,22 +526,33 @@ textarea {
 }
 
 .jf-nav__link:hover {
-  background: var(--jf-nav-active-bg);
-  color: #e2e8f0;
+  background: var(--jf-nav-hover-bg);
+  color: var(--jf-text);
 }
 
-.jf-nav__link[aria-current="page"] {
+.jf-nav__link[aria-current="page"],
+.jf-nav__link.active {
   background: var(--jf-nav-active-bg);
   color: var(--jf-nav-text-active);
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--jf-accent);
+}
+
+.jf-nav__link:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
 }
 
 .jf-nav__icon {
   width: 18px;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 0.9rem;
-  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.jf-icon {
+  display: block;
   flex-shrink: 0;
 }
 
@@ -554,9 +612,20 @@ textarea {
 }
 
 .jf-domainnav__icon {
+  display: inline-flex;
+  align-items: center;
   font-size: 0.85rem;
-  opacity: 0.85;
   flex-shrink: 0;
+}
+.jf-domainnav__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-domainnav__icon--image img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 4px;
 }
 
 .jf-sidebar__footer {
@@ -572,7 +641,7 @@ textarea {
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #64748b;
+  color: var(--jf-text-3);
   font-weight: 600;
 }
 
@@ -581,16 +650,16 @@ textarea {
   padding: 0.375rem 0.5rem;
   font-size: 0.75rem;
   border-radius: 6px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #e2e8f0;
+  border: 1px solid var(--jf-border);
+  background: var(--jf-surface-2);
+  color: var(--jf-text);
   cursor: pointer;
 }
 
 .jf-sidebar__signout {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--jf-text-2);
   font-size: 0.78rem;
   cursor: pointer;
   padding: 0;
@@ -598,12 +667,52 @@ textarea {
   font-weight: 500;
 }
 .jf-sidebar__signout:hover {
-  color: #e2e8f0;
+  color: var(--jf-text);
 }
 
 .jf-sidebar__version {
   font-size: 0.68rem;
-  color: #475569;
+  color: var(--jf-text-3);
+}
+
+.jf-sidebar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* System / Light / Dark switch */
+.jf-themeswitch {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface-3);
+}
+.jf-themeswitch__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--jf-text-3);
+  cursor: pointer;
+}
+.jf-themeswitch__option:hover {
+  color: var(--jf-text);
+}
+.jf-themeswitch__option[aria-checked="true"] {
+  background: var(--jf-surface);
+  color: var(--jf-text);
+  box-shadow: var(--jf-shadow-sm);
+}
+.jf-themeswitch__option:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
 }
 
 /* Mobile drawer */
@@ -1716,6 +1825,11 @@ select.jf-input {
   font-size: 1.75rem;
   opacity: 0.65;
 }
+.jf-empty__icon .jf-icon,
+.jf-empty__icon--image img {
+  width: 28px;
+  height: 28px;
+}
 .jf-empty__title {
   font-weight: 650;
   color: var(--jf-text-2);
@@ -1852,7 +1966,19 @@ select.jf-input {
   font-size: 1.35rem;
   line-height: 1;
   margin-bottom: 0.6rem;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+}
+.jf-tile__icon--image img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 .jf-tile__label {
   font-weight: 650;
@@ -2395,10 +2521,10 @@ select.jf-input {
   gap: 0.6rem;
   flex-wrap: wrap;
   padding: 0.6rem 1rem;
-  background: var(--jf-nav-bg);
+  background: var(--jf-chrome-bg);
   color: #e2e8f0;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--jf-nav-border);
+  border-bottom: 1px solid var(--jf-chrome-border);
 }
 
 .jf-editor__title {

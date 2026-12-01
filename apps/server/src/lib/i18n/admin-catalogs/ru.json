@@ -3141,7 +3141,13 @@
   "shell": {
     "closeNavigation": "Закрытое плавание",
     "adminNavLabel": "Административные органы",
-    "openNavigation": "Открытое судоходство"
+    "openNavigation": "Открытое судоходство",
+    "theme": {
+      "label": "Оформление",
+      "system": "Системная",
+      "light": "Светлая",
+      "dark": "Тёмная"
+    }
   },
   "mediaField": {
     "noImageSelected": "Нет выбранного изображения",

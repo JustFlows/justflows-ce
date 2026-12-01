@@ -2390,7 +2390,13 @@
   "shell": {
     "closeNavigation": "Cerrar la navegación",
     "adminNavLabel": "Admin",
-    "openNavigation": "Abrir la navegación"
+    "openNavigation": "Abrir la navegación",
+    "theme": {
+      "label": "Apariencia",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    }
   },
   "mediaField": {
     "noImageSelected": "No hay ninguna imagen seleccionada",

@@ -3053,7 +3053,13 @@
   "shell": {
     "closeNavigation": "Close navigation",
     "adminNavLabel": "Admin",
-    "openNavigation": "Open navigation"
+    "openNavigation": "Open navigation",
+    "theme": {
+      "label": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "mediaField": {
     "noImageSelected": "No image selected",

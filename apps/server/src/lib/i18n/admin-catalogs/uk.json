@@ -3141,7 +3141,13 @@
   "shell": {
     "closeNavigation": "Закрити навігацію",
     "adminNavLabel": "адмін",
-    "openNavigation": "Відкрити навігацію"
+    "openNavigation": "Відкрити навігацію",
+    "theme": {
+      "label": "Оформлення",
+      "system": "Системна",
+      "light": "Світла",
+      "dark": "Темна"
+    }
   },
   "mediaField": {
     "noImageSelected": "Зображення не вибрано",

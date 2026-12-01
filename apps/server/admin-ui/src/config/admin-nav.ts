@@ -22,7 +22,7 @@ export type NavDomain = {
   labels?: Record<string, string>;
   /** Matches the `domain` a plugin names in its manifest. */
   slug: string;
-  /** Emoji, or a same-origin image path such as a plugin logo. */
+  /** A line-icon name from `components/Icon.tsx`, a same-origin image path such as a plugin logo, or an emoji. */
   icon: string;
   items: NavItem[];
 };
@@ -183,7 +183,7 @@ export function contentListPath(
 export const ADMIN_DASHBOARD: NavItem = {
   key: "nav.dashboard",
   to: "/admin",
-  icon: "⊞",
+  icon: "home",
   end: true,
 };
 
@@ -196,30 +196,30 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
   {
     key: "nav.domains.content",
     slug: "content",
-    icon: "📝",
+    icon: "file",
     items: [
-      { key: "nav.content", to: "/admin/content", icon: "📝" },
-      { key: "nav.contentTypes", to: "/admin/content-types", icon: "🗂" },
-      { key: "nav.taxonomies", to: "/admin/taxonomies", icon: "🏷" },
-      { key: "nav.media", to: "/admin/media", icon: "🖼" },
-      { key: "nav.comments", to: "/admin/comments", icon: "💬" },
-      { key: "nav.trash",  to: "/admin/trash", icon: "♻" },
+      { key: "nav.content", to: "/admin/content", icon: "file" },
+      { key: "nav.contentTypes", to: "/admin/content-types", icon: "box" },
+      { key: "nav.taxonomies", to: "/admin/taxonomies", icon: "tag" },
+      { key: "nav.media", to: "/admin/media", icon: "image" },
+      { key: "nav.comments", to: "/admin/comments", icon: "chat" },
+      { key: "nav.trash",  to: "/admin/trash", icon: "trash" },
     ],
   },
   {
     key: "nav.domains.commerce",
     slug: "commerce",
-    icon: "🛍",
+    icon: "bag",
     items: [],
   },
   {
     key: "nav.domains.appearance",
     slug: "appearance",
-    icon: "🎨",
+    icon: "brush",
     items: [
-      { key: "nav.themes", to: "/admin/themes", icon: "🎨" },
-      { key: "nav.design", to: "/admin/design", icon: "🎛" },
-      { key: "nav.widgets", to: "/admin/widgets", icon: "▥" },
+      { key: "nav.themes", to: "/admin/themes", icon: "brush" },
+      { key: "nav.design", to: "/admin/design", icon: "sliders" },
+      { key: "nav.widgets", to: "/admin/widgets", icon: "layout" },
       // Menus moved into Themes → Customize → Menus, alongside Header/Footer/
       // Templates — it's a theme-builder concern, not a separate top-level
       // page. The /admin/menus route still works for old links/bookmarks.
@@ -231,23 +231,23 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     // the site and its plugins keep about one person, by account or email.
     key: "nav.domains.users",
     slug: "users",
-    icon: "👤",
+    icon: "users",
     items: [
-      { key: "nav.users", to: "/admin/users", icon: "👤" },
-      { key: "nav.usersAccount", to: "/admin/users/me", icon: "🔑" },
-      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "🔒" },
+      { key: "nav.users", to: "/admin/users", icon: "users" },
+      { key: "nav.usersAccount", to: "/admin/users/me", icon: "user" },
+      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "lock" },
     ],
   },
   {
     key: "nav.domains.extensions",
     slug: "extensions",
-    icon: "🔌",
+    icon: "plug",
     items: [
       // `end` so the Plugins tab is active only on the list itself — every
       // plugin page now lives under `/admin/plugins/<pluginId>` and lights up
       // its own entry instead.
-      { key: "nav.plugins", to: "/admin/plugins", icon: "🔌", end: true },
-      { key: "nav.marketplace", to: "/admin/marketplace", icon: "🛒", trailing: true },
+      { key: "nav.plugins", to: "/admin/plugins", icon: "plug", end: true },
+      { key: "nav.marketplace", to: "/admin/marketplace", icon: "grid", trailing: true },
     ],
   },
   {
@@ -255,29 +255,29 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     // you *do* to the site, not settings you configure.
     key: "nav.domains.tools",
     slug: "tools",
-    icon: "🔧",
+    icon: "wrench",
     items: [
-      { key: "nav.tools", to: "/admin/tools", icon: "🔧" },
-      { key: "nav.diagnostics", to: "/admin/health", icon: "🩺" },
-      { key: "nav.updates", to: "/admin/updates", icon: "⬆" },
+      { key: "nav.tools", to: "/admin/tools", icon: "wrench" },
+      { key: "nav.diagnostics", to: "/admin/health", icon: "pulse" },
+      { key: "nav.updates", to: "/admin/updates", icon: "refresh" },
     ],
   },
   {
     key: "nav.domains.security",
     slug: "security",
-    icon: "🔒",
+    icon: "shield",
     items: [
-      { key: "nav.securityCenter", to: "/admin/security", icon: "🛡", end: true },
-      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "🌐" },
-      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "🔍" },
-      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "📊" },
-      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "📑" },
-      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "🧩" },
-      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "🛣" },
-      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "🗝" },
-      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "⌨" },
-      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "🚪" },
-      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "📜" },
+      { key: "nav.securityCenter", to: "/admin/security", icon: "shield", end: true },
+      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "server" },
+      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "search" },
+      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "gauge" },
+      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "list" },
+      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "puzzle" },
+      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "route" },
+      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "fingerprint" },
+      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "code" },
+      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "login" },
+      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "history" },
     ],
   },
   {
@@ -287,32 +287,32 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     // target `domain: "system"` keep landing here.
     key: "nav.domains.system",
     slug: "system",
-    icon: "⚙",
+    icon: "settings",
     items: [
-      { key: "nav.settings", to: "/admin/settings", icon: "⚙" },
-      { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "↗" },
-      { key: "nav.pwa", to: "/admin/settings/pwa", icon: "📱" },
-      { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "🖼" },
-      { key: "nav.redirects", to: "/admin/redirects", icon: "↪" },
-      { key: "nav.emails", to: "/admin/emails", icon: "✉" },
-      { key: "nav.languages", to: "/admin/languages", icon: "🌐" },
-      { key: "nav.webhooks", to: "/admin/webhooks", icon: "↗" },
-      { key: "nav.apiKeys", to: "/admin/settings/api", icon: "🔑" },
-      { key: "nav.ai", to: "/admin/settings/ai", icon: "✦" },
-      { key: "nav.cdn", to: "/admin/settings/cdn", icon: "☁" },
-      { key: "nav.storage", to: "/admin/settings/storage", icon: "🗄" },
-      { key: "nav.siteDomains", to: "/admin/settings/domains", icon: "🔗" },
+      { key: "nav.settings", to: "/admin/settings", icon: "settings" },
+      { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "link" },
+      { key: "nav.pwa", to: "/admin/settings/pwa", icon: "phone" },
+      { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "image" },
+      { key: "nav.redirects", to: "/admin/redirects", icon: "redirect" },
+      { key: "nav.emails", to: "/admin/emails", icon: "mail" },
+      { key: "nav.languages", to: "/admin/languages", icon: "globe" },
+      { key: "nav.webhooks", to: "/admin/webhooks", icon: "webhook" },
+      { key: "nav.apiKeys", to: "/admin/settings/api", icon: "key" },
+      { key: "nav.ai", to: "/admin/settings/ai", icon: "sparkles" },
+      { key: "nav.cdn", to: "/admin/settings/cdn", icon: "cloud" },
+      { key: "nav.storage", to: "/admin/settings/storage", icon: "database" },
+      { key: "nav.siteDomains", to: "/admin/settings/domains", icon: "link" },
     ],
   },
   {
     key: "nav.domains.platform",
     slug: "platform",
-    icon: "🏢",
+    icon: "building",
     items: [
-      { key: "nav.workspaces", to: "/admin/platform/workspaces", icon: "🏢" },
-      { key: "nav.sites", to: "/admin/platform/sites", icon: "🌐" },
-      { key: "nav.defaults", to: "/admin/platform/defaults", icon: "⚖" },
-      { key: "nav.customDomains", to: "/admin/platform/domains", icon: "🔗" },
+      { key: "nav.workspaces", to: "/admin/platform/workspaces", icon: "building" },
+      { key: "nav.sites", to: "/admin/platform/sites", icon: "globe" },
+      { key: "nav.defaults", to: "/admin/platform/defaults", icon: "scale" },
+      { key: "nav.customDomains", to: "/admin/platform/domains", icon: "link" },
     ],
   },
 ];

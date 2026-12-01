@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { NavGlyph } from "../../../components/Icon";
 import { Link, Navigate, useNavigate } from "../../../admin-router";
 import { usePluginMenu } from "@components/PluginMenuProvider";
 import { navLabel, type PluginMenuItem } from "../../../config/admin-nav";
@@ -516,9 +517,7 @@ function PluginContentTypeList({
           </div>
         ) : items.length === 0 ? (
           <div className="jf-empty">
-            <span className="jf-empty__icon" aria-hidden="true">
-              {icon}
-            </span>
+            <NavGlyph icon={icon} className="jf-empty__icon" />
             <span className="jf-empty__title">{t("pluginPage.listEmptyTitle", { section: heading })}</span>
             <p>{t("pluginPage.listEmptyBody", { type: typeLabel.toLowerCase() })}</p>
           </div>
@@ -632,9 +631,7 @@ function PluginOverviewLanding({
       <div className="jf-tiles">
         {pages.map((page) => (
           <Link key={page.path} to={page.path} className="jf-tile">
-            <span className="jf-tile__icon" aria-hidden="true">
-              {page.icon}
-            </span>
+            <NavGlyph icon={page.icon} className="jf-tile__icon" />
             <div className="jf-tile__label">{pluginHeading(t, page, locale)}</div>
           </Link>
         ))}

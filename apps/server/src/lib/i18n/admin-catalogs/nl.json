@@ -2387,7 +2387,13 @@
   "shell": {
     "closeNavigation": "Navigatie sluiten",
     "adminNavLabel": "Beheer",
-    "openNavigation": "Navigatie openen"
+    "openNavigation": "Navigatie openen",
+    "theme": {
+      "label": "Weergave",
+      "system": "Systeem",
+      "light": "Licht",
+      "dark": "Donker"
+    }
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",

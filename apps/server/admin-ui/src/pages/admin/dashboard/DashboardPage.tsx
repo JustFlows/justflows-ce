@@ -1,5 +1,6 @@
 import { useContentTypeMenu } from "../../../components/PluginMenuProvider";
 import { contentTypeQuickActions } from "../../../lib/content-type-navigation";
+import { NavGlyph } from "../../../components/Icon";
 import { Link } from "../../../admin-router";
 import { canAccessPath } from "../../../config/admin-nav";
 import { useSessionRole } from "@components/SessionProvider";
@@ -7,12 +8,12 @@ import { useT } from "../../../i18n/I18nProvider";
 import DashboardWelcomePanel, { useDashboardWelcome } from "./DashboardWelcomePanel";
 
 const tiles = [
-  { key: "content", href: "/admin/content", icon: "📝" },
-  { key: "media", href: "/admin/media", icon: "🖼" },
-  { key: "plugins", href: "/admin/plugins", icon: "🔌" },
-  { key: "themes", href: "/admin/themes", icon: "🎨" },
-  { key: "users", href: "/admin/users", icon: "👤" },
-  { key: "settings", href: "/admin/settings", icon: "⚙" },
+  { key: "content", href: "/admin/content", icon: "file" },
+  { key: "media", href: "/admin/media", icon: "image" },
+  { key: "plugins", href: "/admin/plugins", icon: "plug" },
+  { key: "themes", href: "/admin/themes", icon: "brush" },
+  { key: "users", href: "/admin/users", icon: "users" },
+  { key: "settings", href: "/admin/settings", icon: "settings" },
 ] as const;
 
 export default function AdminDashboard() {
@@ -40,7 +41,7 @@ export default function AdminDashboard() {
       <div className="jf-tiles">
         {visibleTiles.map((item) => (
           <Link key={item.href} to={item.href} className="jf-tile">
-            <span className="jf-tile__icon" aria-hidden="true">{item.icon}</span>
+            <NavGlyph icon={item.icon} className="jf-tile__icon" />
             <div className="jf-tile__label">{t(`nav.${item.key}`)}</div>
             <div className="jf-tile__desc">{t(`dashboard.tiles.${item.key}`)}</div>
           </Link>

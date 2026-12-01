@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **A calmer admin with a light/dark switch.** The admin now uses the Inter typeface, served with the admin itself so no font loads from another site, and a refreshed colour palette. The sidebar is light in light mode and dark in dark mode. Emoji menu icons are replaced by line icons. A new System / Light / Dark switch at the bottom of the sidebar keeps your choice in this browser, and the page opens in that scheme without a flash. Plugins can use the same icons by naming one (`"forms"`, `"calendar"`, `"bag"` and more) as the `icon` of a menu page or section. Emoji and image icons still work.
+
 ## [1.0.1]
 
 ### Fixed

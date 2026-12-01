@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import { NavGlyph } from "../../../components/Icon";
 import { Link, Navigate } from "../../../admin-router";
 import { usePluginMenuItems } from "@components/PluginMenuProvider";
 import { useSessionRole } from "@components/SessionProvider";
@@ -242,7 +243,7 @@ export default function PluginSettingsPage() {
             <div className="jf-tiles">
               {subPages.map((page) => (
                 <Link key={page.path} to={page.path} className="jf-tile">
-                  <span className="jf-tile__icon" aria-hidden="true">{page.icon}</span>
+                  <NavGlyph icon={page.icon} className="jf-tile__icon" />
                   <div className="jf-tile__label">
                     {page.labelKey && t(page.labelKey) !== page.labelKey ? t(page.labelKey) : page.label}
                   </div>

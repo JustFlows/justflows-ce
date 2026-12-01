@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from "vitest";
-import { adminPrefetchPaths, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
+import { adminPrefetchPaths, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
 
 describe("admin SSR", () => {
   it("prefetches shared and route data for the content screen", () => {
@@ -47,5 +47,14 @@ describe("admin SSR", () => {
     expect(serialized).not.toContain("<");
     expect(serialized).not.toContain("\u2028");
     expect(JSON.parse(serialized)).toEqual({ value: "</script><script>alert(1)</script>\u2028" });
+  });
+
+  it("puts only a known admin theme on <html>", () => {
+    const template = '<!DOCTYPE html>\n<html lang="en">\n<head></head></html>';
+    expect(applyAdminThemeAttribute(template, "dark")).toContain('<html data-jf-theme="dark" lang="en">');
+    expect(applyAdminThemeAttribute(template, "light")).toContain('<html data-jf-theme="light" lang="en">');
+    expect(applyAdminThemeAttribute(template, "system")).toBe(template);
+    expect(applyAdminThemeAttribute(template, '"><script>')).toBe(template);
+    expect(applyAdminThemeAttribute(template, undefined)).toBe(template);
   });
 });
