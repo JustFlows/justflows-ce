@@ -23,6 +23,7 @@ interface Overview {
     purgeAfterDays?: number;
     signupVerifyEmail?: boolean;
     signupVerifyHours?: number;
+    signupVerifyUrl?: string;
   } | null;
   installationPort?: number;
 }
@@ -173,6 +174,7 @@ export default function PlatformPage() {
         database,
         signupVerifyEmail: form.get("signupVerifyEmail") === "on",
         signupVerifyHours: Number(form.get("signupVerifyHours") ?? 24),
+        signupVerifyUrl: String(form.get("signupVerifyUrl") ?? ""),
       }),
     });
     const body = await res.json() as { error?: string; settings?: Overview["settings"] };
@@ -400,8 +402,9 @@ function readSignupSettings(value: Overview["settings"] | string | null | undefi
   signupDatabase: NonNullable<Overview["settings"]>["signupDatabase"];
   signupVerifyEmail: boolean;
   signupVerifyHours: number;
+  signupVerifyUrl: string;
 } {
-  const empty = { signupEmailPolicy: undefined, signupEnabled: false, signupDatabaseMode: "current" as const, baseDomain: "", signupDatabase: null, signupVerifyEmail: false, signupVerifyHours: 24 };
+  const empty = { signupEmailPolicy: undefined, signupEnabled: false, signupDatabaseMode: "current" as const, baseDomain: "", signupDatabase: null, signupVerifyEmail: false, signupVerifyHours: 24, signupVerifyUrl: "" };
   let raw: unknown = value;
   for (let depth = 0; depth < 2 && typeof raw === "string"; depth += 1) {
     try {
@@ -421,6 +424,7 @@ function readSignupSettings(value: Overview["settings"] | string | null | undefi
     signupDatabase: database && typeof database.host === "string" ? database : null,
     signupVerifyEmail: record.signupVerifyEmail === true,
     signupVerifyHours: typeof record.signupVerifyHours === "number" ? record.signupVerifyHours : 24,
+    signupVerifyUrl: typeof record.signupVerifyUrl === "string" ? record.signupVerifyUrl : "",
   };
 }
 
@@ -432,7 +436,7 @@ function readSignupSettings(value: Overview["settings"] | string | null | undefi
 function signupFormKey(settings: Overview["settings"] | undefined): string {
   const signup = readSignupSettings(settings);
   const database = signup.signupDatabase;
-  return `${JSON.stringify(signup.signupEmailPolicy)}:${signup.signupEnabled}:${signup.signupDatabaseMode}:${signup.baseDomain}:${database?.host ?? ""}:${database?.port ?? ""}:${signup.signupVerifyEmail}:${signup.signupVerifyHours}`;
+  return `${JSON.stringify(signup.signupEmailPolicy)}:${signup.signupEnabled}:${signup.signupDatabaseMode}:${signup.baseDomain}:${database?.host ?? ""}:${database?.port ?? ""}:${signup.signupVerifyEmail}:${signup.signupVerifyHours}:${signup.signupVerifyUrl}`;
 }
 
 function SignupSettingsForm({
@@ -543,9 +547,13 @@ function SignupSettingsForm({
         <legend className="jf-field__label">{t("platform.signupVerifyTitle")}</legend>
         <label className="jf-checkrow"><input type="checkbox" name="signupVerifyEmail" defaultChecked={signup.signupVerifyEmail} /><span>{t("platform.signupVerifyEmail")}</span></label>
         <p className="jf-field__hint">{t("platform.signupVerifyHint")}</p>
+        <p className="jf-field__hint">{t("platform.signupVerifyUrlHint")}</p>
         <div className="jf-grid jf-grid--2">
           <Field label={t("platform.signupVerifyHours")}>
             <input className="jf-input" name="signupVerifyHours" type="number" min={1} max={168} step={1} required defaultValue={signup.signupVerifyHours} />
+          </Field>
+          <Field label={t("platform.signupVerifyUrl")}>
+            <input className="jf-input jf-input--mono" name="signupVerifyUrl" type="url" maxLength={2048} defaultValue={signup.signupVerifyUrl} placeholder={t("platform.signupVerifyUrlPlaceholder")} />
           </Field>
         </div>
       </fieldset>

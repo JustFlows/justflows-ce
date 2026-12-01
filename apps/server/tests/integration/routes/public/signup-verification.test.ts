@@ -109,3 +109,30 @@ it("explains a confirmation that could not create the site", async () => {
   expect(res.status).toBe(409);
   expect(await res.text()).toContain("That hostname is already in use.");
 });
+
+it("links to the platform's own website when a confirmation page is set", async () => {
+  mocks.query.mockResolvedValue([{ value: { signupEnabled: true, baseDomain: "example.com", signupVerifyEmail: true, signupVerifyUrl: "https://www.example.com/signup/verify" } }]);
+  expect((await signup()).status).toBe(202);
+  expect(mocks.start).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ verifyBaseUrl: "https://www.example.com/signup/verify" }));
+});
+
+/** That website's page reads and confirms the signup as JSON, so visitors never see this installation's address. */
+it("answers a website's confirmation page in JSON", async () => {
+  mocks.find.mockResolvedValueOnce({ siteName: "Demo", hostname: "demo.example.com", email: "ada@example.com" });
+  const read = await fetch(`${base}/verify?token=${token}`, { headers: { accept: "application/json" } });
+  expect(read.status).toBe(200);
+  expect(await read.json()).toEqual({ ok: true, siteName: "Demo", hostname: "demo.example.com", email: "ada@example.com" });
+  mocks.find.mockResolvedValueOnce(null);
+  const gone = await fetch(`${base}/verify?token=${token}`, { headers: { accept: "application/json" } });
+  expect(gone.status).toBe(410);
+  expect(await gone.json()).toMatchObject({ code: "link_expired" });
+
+  mocks.confirm.mockResolvedValueOnce({ ok: true, hostname: "demo.example.com", url: "https://demo.example.com", adminUrl: "https://demo.example.com/admin" });
+  const done = await fetch(`${base}/verify`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ token }) });
+  expect(done.status).toBe(201);
+  expect(await done.json()).toEqual({ ok: true, hostname: "demo.example.com", url: "https://demo.example.com", adminUrl: "https://demo.example.com/admin" });
+  mocks.confirm.mockResolvedValueOnce({ ok: false, status: 409, error: "That hostname is already in use." });
+  const taken = await fetch(`${base}/verify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
+  expect(taken.status).toBe(409);
+  expect(await taken.json()).toEqual({ error: "That hostname is already in use." });
+});

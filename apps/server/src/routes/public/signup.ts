@@ -105,7 +105,14 @@ router.post("/", signupLimit, async (req, res) => {
         siteUrl: origin,
         username,
       },
-      { hours: settings.signupVerifyHours, verifyBaseUrl: verifyPageUrl(req.protocol ?? "http", req.host ?? req.get("host") ?? "") },
+      {
+        hours: settings.signupVerifyHours,
+        /**
+         * A hosted platform links to its own website's confirmation page,
+         * which calls this API; otherwise the link opens this installation's page.
+         */
+        verifyBaseUrl: settings.signupVerifyUrl || verifyPageUrl(req.protocol ?? "http", req.host ?? req.get("host") ?? ""),
+      },
     );
     if (!pending.ok) {
       res.status(pending.status).json({ error: pending.error, ...(pending.code ? { code: pending.code } : {}) });
@@ -203,9 +210,23 @@ const verifyLimit = rateLimit({
  * the site is created by the button's POST, so a mail scanner that opens the
  * link does not confirm the signup.
  */
+/** A website's confirmation page calls these routes for JSON instead of the built-in page. */
+function wantsJson(req: { accepts: (types: string[]) => string | false }): boolean {
+  return req.accepts(["html", "json"]) === "json";
+}
+
 router.get("/verify", verifyLimit, async (req, res) => {
   const token = typeof req.query.token === "string" ? req.query.token : "";
   const pending = await findPendingSignup(token);
+  if (wantsJson(req)) {
+    res.set("Cache-Control", "no-store");
+    if (!pending) {
+      res.status(410).json({ error: "This link was already used or has expired.", code: "link_expired" });
+      return;
+    }
+    res.json({ ok: true, siteName: pending.siteName, hostname: pending.hostname, email: pending.email });
+    return;
+  }
   if (!pending) {
     await sendVerifyPage(res, { status: 410, title: "Link expired", lines: EXPIRED_LINES });
     return;
@@ -223,6 +244,18 @@ router.get("/verify", verifyLimit, async (req, res) => {
 router.post("/verify", verifyLimit, async (req, res) => {
   const token = typeof req.body?.token === "string" ? req.body.token : "";
   const result = await confirmPendingSignup(token);
+  if (req.is("application/json")) {
+    res.set("Cache-Control", "no-store");
+    if (result.ok) {
+      res.status(201).json({ ok: true, hostname: result.hostname, url: result.url, adminUrl: result.adminUrl });
+      return;
+    }
+    res.status(result.status).json({
+      error: result.error,
+      ...(result.status === 410 ? { code: "link_expired" } : result.code ? { code: result.code } : {}),
+    });
+    return;
+  }
   /**
    * A link, not a redirect: browsers apply this page's `form-action 'self'`
    * to a redirect after the POST, which would block the site's own address.
