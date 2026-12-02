@@ -46,6 +46,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Settings search finds every setting.** Search on the Settings page and in ⌘K now also finds the site address, the comment and spam rules (reply depth, comment length, comments per page, reCAPTCHA score, hold and auto-spam thresholds, minimum time to submit, link threshold, spam retention), the sender name, Reply-To, envelope sender and sending rate, the daily AI limit, Delete website, and the PWA, Placeholders, Health, Header grade, File integrity and Web server pages by what they do, in every admin language. A test fails when a field on the General or AI settings page has no search entry. ([#358](https://github.com/JustFlows/justflows-ce/issues/358))
 
+- **Fields, switches and keyboard focus are easier to see.** Text fields, input groups and the off state of switches have a darker edge that meets the WCAG 2.2 AA 3:1 contrast for controls in light and dark (`--jf-control-border`). Sidebar links, tabs, filters, switches, menus and the other controls that showed keyboard focus as a pale tint now show a solid 2px accent ring. Plugin screens get the same through `@justflows/admin-bridge`. A test checks every text and control colour pair in each colour scheme. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

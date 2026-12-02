@@ -15,6 +15,7 @@ export const ADMIN_DESIGN_TOKENS = [
   "--jf-surface-3",
   "--jf-border",
   "--jf-border-strong",
+  "--jf-control-border",
   "--jf-text",
   "--jf-text-2",
   "--jf-text-3",

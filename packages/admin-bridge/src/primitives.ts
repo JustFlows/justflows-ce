@@ -20,7 +20,7 @@ const PRIMITIVES_STYLE_ID = "jf-admin-bridge-primitives";
 const TOKENS_CSS = `
 :where(:root) {
   --jf-bg: #f5f6f8; --jf-surface: #ffffff; --jf-surface-2: #f8f9fb; --jf-surface-3: #eff1f5;
-  --jf-border: #e3e6ec; --jf-border-strong: #cdd2dc;
+  --jf-border: #e3e6ec; --jf-border-strong: #cdd2dc; --jf-control-border: #838a97;
   --jf-text: #14161c; --jf-text-2: #4f5665; --jf-text-3: #646b7a;
   --jf-accent: #4f46e5; --jf-accent-hover: #4338ca; --jf-accent-soft: #eef0ff; --jf-accent-contrast: #ffffff;
   --jf-success: #157a45; --jf-success-soft: #e2f5ea; --jf-warning: #a15c07; --jf-warning-soft: #fdf1dc;
@@ -34,7 +34,7 @@ const TOKENS_CSS = `
 }
 :where(:root[data-jf-theme="dark"]) {
   --jf-bg: #0d0f13; --jf-surface: #15181e; --jf-surface-2: #1a1e25; --jf-surface-3: #20242c;
-  --jf-border: #262b34; --jf-border-strong: #353c48;
+  --jf-border: #262b34; --jf-border-strong: #353c48; --jf-control-border: #6a7180;
   --jf-text: #e8eaf0; --jf-text-2: #a7aebc; --jf-text-3: #8a91a0;
   --jf-accent: #8e90fa; --jf-accent-hover: #a9abfc; --jf-accent-soft: #1f2142; --jf-accent-contrast: #0d0f13;
   --jf-success: #4cc785; --jf-success-soft: #12291d; --jf-warning: #e6a74a; --jf-warning-soft: #2d2210;
@@ -50,7 +50,7 @@ const TOKENS_CSS = `
 const PRIMITIVES_CSS = `
 .jf-icon { display: block; flex-shrink: 0; }
 .jf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: var(--jf-radius-sm); border: 1px solid transparent; background: var(--jf-surface); color: var(--jf-text); font: inherit; font-size: 0.83rem; font-weight: 600; line-height: 1.35; cursor: pointer; white-space: nowrap; text-decoration: none; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
-.jf-btn:focus-visible { outline: none; box-shadow: var(--jf-ring); }
+.jf-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--jf-accent); }
 .jf-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .jf-btn--primary { background: var(--jf-accent); color: var(--jf-accent-contrast); box-shadow: var(--jf-shadow-sm); }
 .jf-btn--primary:hover:not(:disabled) { background: var(--jf-accent-hover); }
@@ -64,7 +64,7 @@ const PRIMITIVES_CSS = `
 .jf-field { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
 .jf-field__label { font-size: 0.78rem; font-weight: 600; color: var(--jf-text-2); }
 .jf-field__hint { font-size: 0.72rem; color: var(--jf-text-3); }
-.jf-input { width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; background: var(--jf-surface); border: 1px solid var(--jf-border-strong); border-radius: var(--jf-radius-sm); font: inherit; font-size: 0.875rem; color: var(--jf-text); }
+.jf-input { width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; background: var(--jf-surface); border: 1px solid var(--jf-control-border); border-radius: var(--jf-radius-sm); font: inherit; font-size: 0.875rem; color: var(--jf-text); }
 .jf-input::placeholder { color: var(--jf-text-3); }
 .jf-input:focus { outline: none; border-color: var(--jf-accent); box-shadow: var(--jf-ring); }
 .jf-input:disabled { background: var(--jf-surface-3); cursor: not-allowed; opacity: 0.7; }

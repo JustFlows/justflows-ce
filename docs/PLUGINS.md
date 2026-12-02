@@ -518,6 +518,13 @@ bridge.ready();
 | `accordionSection` | The collapsible section the admin's settings use (Disclosure). |
 | `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS` | The admin's line icons, 24×24 and stroked with `currentColor`. |
 
+**Contrast.** The admin's colours meet WCAG 2.2 AA in light and dark. When you
+draw your own controls, keep text on `--jf-text`, `--jf-text-2` or
+`--jf-text-3`, draw the edges of fields and switches with
+`--jf-control-border` (3:1 on every surface), and show keyboard focus as a solid
+2px `--jf-accent` ring (`box-shadow: 0 0 0 2px var(--jf-accent)`), not a pale
+tint.
+
 **Icons by name.** Wherever a manifest takes an icon (`adminMenu`,
 `adminSection`, `adminActions`), name one of the admin's line icons instead of
 an emoji, so your plugin's rows look like core's in light and dark:
