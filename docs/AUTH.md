@@ -215,7 +215,11 @@ the new default. An edited policy that still blocks it stops passkey sign-in.
 ## Required second factor
 
 **Settings → Security → Sign-in** lists the roles that must use a second factor: an
-authenticator app or a passkey. The server enforces it. An account in such a
+authenticator app or a passkey. The Security page's **Signing in** card has one
+switch for the common case, **Two-step sign in for staff**: it requires a
+second factor for every staff role (administrator, editor, author, contributor)
+and leaves other roles as they are, after a warning to check your own account
+first. When only some staff roles are covered, the card names them. The server enforces it. An account in such a
 role without either can still sign in, but every admin API except `GET
 /api/auth/me` and the ones under `/api/auth/2fa`, `/api/auth/passkeys`,
 `/api/auth/password`, `/api/auth/sessions`, `/api/auth/identities` and

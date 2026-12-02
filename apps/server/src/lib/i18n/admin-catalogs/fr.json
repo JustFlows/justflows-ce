@@ -4115,6 +4115,25 @@
       },
       "fixIt": "Corriger",
       "score": "{passed} vérifications sur {total} réussies"
+    },
+    "quick": {
+      "title": "Connexion",
+      "twoStep": "Connexion en deux étapes pour l’équipe",
+      "twoStepHint": "L’équipe confirme avec une clé d’accès ou un code d’application. Bloque la plupart des prises de contrôle de compte.",
+      "twoStepSome": "Obligatoire pour l’instant pour {roles}. Activez pour l’exiger de toute l’équipe.",
+      "hideAdmin": "Masquer l’adresse de l’administration",
+      "hideAdminHint": "Déplacez l’administration hors de /admin pour que les robots ne la trouvent pas.",
+      "change": "Modifier",
+      "setUp": "Configurer",
+      "wrongPasswords": "Bloquer les mots de passe erronés répétés",
+      "wrongPasswordsHint": "La connexion est suspendue 15 minutes après 10 mots de passe erronés pour un compte, ou 20 depuis une même adresse.",
+      "alwaysOn": "Toujours actif",
+      "allSignIn": "Tous les réglages de connexion",
+      "advanced": "Avancé",
+      "advancedSummary": "En-têtes de sécurité, intégrité des fichiers, journal d’audit, serveur web",
+      "turnOn": "Activer",
+      "ownAccount": "Vérifiez votre propre compte",
+      "otherSettings": "Autres réglages de sécurité"
     }
   },
   "emails": {

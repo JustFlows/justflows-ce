@@ -4782,6 +4782,25 @@
       },
       "fixIt": "Napraw",
       "score": "Przechodzi {passed} z {total} sprawdzeń"
+    },
+    "quick": {
+      "title": "Logowanie",
+      "twoStep": "Logowanie dwuetapowe dla zespołu",
+      "twoStepHint": "Zespół potwierdza kluczem dostępu lub kodem z aplikacji. Powstrzymuje większość przejęć kont.",
+      "twoStepSome": "Teraz wymagane dla: {roles}. Włącz, aby wymagać od całego zespołu.",
+      "hideAdmin": "Ukryj adres panelu",
+      "hideAdminHint": "Przenieś panel z /admin, aby boty go nie znalazły.",
+      "change": "Zmień",
+      "setUp": "Skonfiguruj",
+      "wrongPasswords": "Blokuj powtarzające się błędne hasła",
+      "wrongPasswordsHint": "Logowanie wstrzymuje się na 15 minut po 10 błędnych hasłach dla jednego konta lub 20 z jednego adresu.",
+      "alwaysOn": "Zawsze włączone",
+      "allSignIn": "Wszystkie ustawienia logowania",
+      "advanced": "Zaawansowane",
+      "advancedSummary": "Nagłówki bezpieczeństwa, integralność plików, dziennik audytu, serwer WWW",
+      "turnOn": "Włącz",
+      "ownAccount": "Sprawdź swoje konto",
+      "otherSettings": "Inne ustawienia bezpieczeństwa"
     }
   },
   "settings": {

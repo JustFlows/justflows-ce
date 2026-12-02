@@ -5743,3 +5743,34 @@ input[type="range"] {
   flex: 1;
   min-width: 0;
 }
+
+/* Security: "Signing in" in plain words (pages/admin/security/SigningInCard) */
+.jf-signin {
+  display: grid;
+  gap: 0;
+}
+.jf-signin__row {
+  align-items: center;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-signin > .jf-signin__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.jf-signin__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+.jf-signin__more {
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+}
+.jf-signin__links {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}

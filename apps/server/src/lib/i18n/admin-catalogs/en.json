@@ -4634,6 +4634,25 @@
       },
       "fixIt": "Fix it",
       "score": "{passed} of {total} checks pass"
+    },
+    "quick": {
+      "title": "Signing in",
+      "twoStep": "Two-step sign in for staff",
+      "twoStepHint": "Staff confirm with a passkey or an app code. Stops most account takeovers.",
+      "twoStepSome": "Required now for {roles}. Turn on to require it for all staff.",
+      "hideAdmin": "Hide the admin address",
+      "hideAdminHint": "Move the admin away from /admin so bots cannot find it.",
+      "change": "Change",
+      "setUp": "Set up",
+      "wrongPasswords": "Block repeated wrong passwords",
+      "wrongPasswordsHint": "Signing in pauses for 15 minutes after 10 wrong passwords for one account, or 20 from one address.",
+      "alwaysOn": "Always on",
+      "allSignIn": "All sign-in settings",
+      "advanced": "Advanced",
+      "advancedSummary": "Security headers, file integrity, audit log, web server",
+      "turnOn": "Turn on",
+      "ownAccount": "Check your own account",
+      "otherSettings": "Other security settings"
     }
   },
   "settings": {

@@ -4115,6 +4115,25 @@
       },
       "fixIt": "Arreglarlo",
       "score": "{passed} de {total} comprobaciones superadas"
+    },
+    "quick": {
+      "title": "Inicio de sesión",
+      "twoStep": "Inicio de sesión en dos pasos para el equipo",
+      "twoStepHint": "El equipo confirma con una llave de acceso o un código de una app. Frena la mayoría de los robos de cuenta.",
+      "twoStepSome": "Obligatorio ahora para {roles}. Actívalo para exigirlo a todo el equipo.",
+      "hideAdmin": "Ocultar la dirección de administración",
+      "hideAdminHint": "Mueve la administración fuera de /admin para que los bots no la encuentren.",
+      "change": "Cambiar",
+      "setUp": "Configurar",
+      "wrongPasswords": "Bloquear contraseñas incorrectas repetidas",
+      "wrongPasswordsHint": "El inicio de sesión se pausa 15 minutos tras 10 contraseñas incorrectas para una cuenta, o 20 desde una misma dirección.",
+      "alwaysOn": "Siempre activo",
+      "allSignIn": "Todos los ajustes de inicio de sesión",
+      "advanced": "Avanzado",
+      "advancedSummary": "Cabeceras de seguridad, integridad de archivos, registro de auditoría, servidor web",
+      "turnOn": "Activar",
+      "ownAccount": "Revisa tu propia cuenta",
+      "otherSettings": "Otros ajustes de seguridad"
     }
   },
   "emails": {

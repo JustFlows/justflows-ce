@@ -4112,6 +4112,25 @@
       },
       "fixIt": "Oplossen",
       "score": "{passed} van {total} controles slagen"
+    },
+    "quick": {
+      "title": "Inloggen",
+      "twoStep": "Tweestaps inloggen voor medewerkers",
+      "twoStepHint": "Medewerkers bevestigen met een passkey of een code uit een app. Houdt de meeste accountkapingen tegen.",
+      "twoStepSome": "Nu verplicht voor {roles}. Zet aan om het voor alle medewerkers te verplichten.",
+      "hideAdmin": "Het beheeradres verbergen",
+      "hideAdminHint": "Verplaats het beheer weg van /admin zodat bots het niet vinden.",
+      "change": "Wijzigen",
+      "setUp": "Instellen",
+      "wrongPasswords": "Herhaalde verkeerde wachtwoorden blokkeren",
+      "wrongPasswordsHint": "Inloggen pauzeert 15 minuten na 10 verkeerde wachtwoorden voor één account, of 20 vanaf één adres.",
+      "alwaysOn": "Altijd aan",
+      "allSignIn": "Alle inloginstellingen",
+      "advanced": "Geavanceerd",
+      "advancedSummary": "Beveiligingsheaders, bestandsintegriteit, auditlog, webserver",
+      "turnOn": "Aanzetten",
+      "ownAccount": "Controleer je eigen account",
+      "otherSettings": "Andere beveiligingsinstellingen"
     }
   },
   "emails": {

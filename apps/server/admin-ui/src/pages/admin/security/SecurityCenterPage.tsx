@@ -5,6 +5,7 @@ import { useT } from "../../../i18n/I18nProvider";
 import { PageSkeleton } from "./components";
 import { securityCenterCopy } from "./security-center-copy";
 import { SecuritySummary } from "./SecuritySummary";
+import { SigningInCard } from "./SigningInCard";
 import {
   adminHref,
   attentionChecks,
@@ -93,6 +94,8 @@ export default function SecurityCenterPage() {
       {report && checks.length > 0 && (
         <SecuritySummary checks={checks} checkedAt={t("security.center.checked", { time: formatChecked(report.checkedAt) })} />
       )}
+
+      <SigningInCard />
 
       {report?.auditAvailable && (
         <p>

@@ -4115,6 +4115,25 @@
       },
       "fixIt": "Beheben",
       "score": "{passed} von {total} Prüfungen bestanden"
+    },
+    "quick": {
+      "title": "Anmeldung",
+      "twoStep": "Zweistufige Anmeldung für Mitarbeiter",
+      "twoStepHint": "Mitarbeiter bestätigen mit einem Passkey oder einem Code aus einer App. Verhindert die meisten Kontoübernahmen.",
+      "twoStepSome": "Derzeit Pflicht für {roles}. Einschalten, um es für alle Mitarbeiter zu verlangen.",
+      "hideAdmin": "Admin-Adresse verbergen",
+      "hideAdminHint": "Den Admin von /admin wegverlegen, damit Bots ihn nicht finden.",
+      "change": "Ändern",
+      "setUp": "Einrichten",
+      "wrongPasswords": "Wiederholte falsche Passwörter blockieren",
+      "wrongPasswordsHint": "Die Anmeldung pausiert 15 Minuten nach 10 falschen Passwörtern für ein Konto oder 20 von einer Adresse.",
+      "alwaysOn": "Immer an",
+      "allSignIn": "Alle Anmeldeeinstellungen",
+      "advanced": "Erweitert",
+      "advancedSummary": "Sicherheits-Header, Dateiintegrität, Audit-Log, Webserver",
+      "turnOn": "Einschalten",
+      "ownAccount": "Eigenes Konto prüfen",
+      "otherSettings": "Weitere Sicherheitseinstellungen"
     }
   },
   "emails": {
