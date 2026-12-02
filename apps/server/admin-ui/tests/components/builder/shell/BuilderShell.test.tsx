@@ -123,6 +123,37 @@ describe("BuilderShell", () => {
     expect(blocks).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("puts Preview and the less-used bar controls behind More, which phones show", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <Controlled
+          isPage
+          shellBar={{
+            title: "About us",
+            onExit: () => {},
+            previewUrl: "/about",
+            actions: <button type="button">Save</button>,
+            secondaryActions: <button type="button">Revisions</button>,
+          }}
+        />
+      </I18nProvider>,
+    );
+    const more = await screen.findByRole("button", { name: "More" });
+    const panel = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(within(panel).getByRole("link", { name: /Preview/ })).toHaveAttribute("href", "/about");
+    expect(within(panel).getByRole("button", { name: "Revisions" })).toBeInTheDocument();
+    /** Save stays in the bar itself. */
+    expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
+    expect(panel).not.toHaveAttribute("data-open");
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(panel).toHaveAttribute("data-open", "true");
+    within(panel).getByRole("button", { name: "Revisions" }).focus();
+    await user.keyboard("{Escape}");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("renders the stand-alone top bar with save state and exit", async () => {
     const user = userEvent.setup();
     const onExit = vi.fn();

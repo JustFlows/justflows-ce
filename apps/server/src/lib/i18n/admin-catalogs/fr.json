@@ -1670,6 +1670,7 @@
       "conflictPart": "Quelqu’un d’autre a enregistré ceci après son ouverture. Vos modifications sont toujours là et n’ont pas été enregistrées.",
       "overwritePartConfirm": "Remplacer la version plus récente par la vôtre ? Les modifications de l’autre personne seront perdues.",
       "revisions": "Révisions",
+      "more": "Plus",
       "revisionsLoading": "Chargement des versions…",
       "revisionsEmpty": "Aucune version antérieure pour l’instant. Chaque enregistrement en ajoute une.",
       "revisionsPick": "Choisissez une version pour voir ce que sa restauration changerait.",

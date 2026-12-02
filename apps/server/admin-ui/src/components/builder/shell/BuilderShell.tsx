@@ -52,8 +52,10 @@ export interface BuilderShellBar {
   saveState?: BuilderSaveState;
   saveError?: string;
   previewUrl?: string | null;
-  /** Context-specific controls (header picker, save, publish). */
+  /** The main controls (save, publish), always in the bar. */
   actions?: ReactNode;
+  /** Less-used controls (header picker, AI actions, revisions); on phones they sit behind More with Preview. */
+  secondaryActions?: ReactNode;
   /** A message that needs a decision (conflict, recovered changes), shown under the bar. */
   notice?: ReactNode;
 }
@@ -389,6 +391,9 @@ function useNarrowShell(): boolean {
 /** The top bar of a stand-alone builder: exit, identity, save state, preview, actions. */
 export function ShellBar({ bar }: { bar: BuilderShellBar }) {
   const { t } = useT();
+  const moreId = useId();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const hasMore = Boolean(bar.previewUrl || bar.secondaryActions);
   const saveLabel =
     bar.saveState === "saving"
       ? t("common.saving")
@@ -421,10 +426,33 @@ export function ShellBar({ bar }: { bar: BuilderShellBar }) {
         >
           {saveLabel}
         </span>
-        {bar.previewUrl && (
-          <a className="jf-btn jf-btn--onbar" href={bar.previewUrl} target="_blank" rel="noreferrer">
-            {t("pageBuilderPage.preview")} <span aria-hidden="true">↗</span>
-          </a>
+        {hasMore && (
+          <button
+            type="button"
+            className="jf-btn jf-btn--onbar jf-editor__more"
+            aria-expanded={moreOpen}
+            aria-controls={moreId}
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            {t("builder.shell.more")}
+          </button>
+        )}
+        {hasMore && (
+          <div
+            id={moreId}
+            className="jf-editor__secondary"
+            data-open={moreOpen ? "true" : undefined}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setMoreOpen(false);
+            }}
+          >
+            {bar.previewUrl && (
+              <a className="jf-btn jf-btn--onbar" href={bar.previewUrl} target="_blank" rel="noreferrer">
+                {t("pageBuilderPage.preview")} <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            {bar.secondaryActions}
+          </div>
         )}
         {bar.actions}
       </div>

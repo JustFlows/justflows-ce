@@ -165,7 +165,8 @@ export default function PageBuilderPage() {
         saveError: error,
         previewUrl,
         notice,
-        actions: (
+        actions: <EntryPublishButton draft={draft} item={item} />,
+        secondaryActions: (
           <>
             {isPage && (
               <HeaderRefField
@@ -189,7 +190,6 @@ export default function PageBuilderPage() {
             <button type="button" className="jf-btn jf-btn--onbar" onClick={() => setRevisionsOpen(true)}>
               {t("builder.shell.revisions")}
             </button>
-            <EntryPublishButton draft={draft} item={item} />
           </>
         ),
       }}

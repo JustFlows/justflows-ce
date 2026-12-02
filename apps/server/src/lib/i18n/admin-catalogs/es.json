@@ -1670,6 +1670,7 @@
       "conflictPart": "Otra persona guardó esto después de que lo abrieras. Tus cambios siguen aquí y no se han guardado.",
       "overwritePartConfirm": "¿Reemplazar la versión más reciente por la tuya? Los cambios de la otra persona se perderán.",
       "revisions": "Revisiones",
+      "more": "Más",
       "revisionsLoading": "Cargando versiones…",
       "revisionsEmpty": "Aún no hay versiones anteriores. Cada guardado añade una.",
       "revisionsPick": "Elige una versión para ver qué cambiaría al restaurarla.",

@@ -1665,6 +1665,7 @@
       "conflictPart": "Someone else saved this after you opened it. Your changes are still here and have not been saved.",
       "overwritePartConfirm": "Replace the newer version with yours? The other person’s changes will be lost.",
       "revisions": "Revisions",
+      "more": "More",
       "revisionsLoading": "Loading versions…",
       "revisionsEmpty": "No earlier versions yet. Each save adds one.",
       "revisionsPick": "Pick a version to see what restoring it would change.",

@@ -3891,6 +3891,28 @@ a.jf-home__title:hover {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+/* Preview, the header picker and revisions: in the bar on wide screens, behind More on phones */
+.jf-editor__more {
+  display: none;
+}
+.jf-editor__secondary {
+  display: contents;
+}
+@media (max-width: 720px) {
+  .jf-editor__more {
+    display: inline-flex;
+  }
+  .jf-editor__secondary {
+    display: none;
+  }
+  .jf-editor__secondary[data-open="true"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    order: 10;
+    width: 100%;
+  }
+}
 
 .jf-editor__body {
   flex: 1;
