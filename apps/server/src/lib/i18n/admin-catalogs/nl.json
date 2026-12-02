@@ -2566,7 +2566,8 @@
       "creatingAccount": "Account aanmaken…",
       "createAccountCta": "Account aanmaken →",
       "haveAccount": "Heb je al een account?",
-      "displayNameLabel": "Weergavenaam"
+      "displayNameLabel": "Weergavenaam",
+      "honeypotLabel": "Laat dit veld leeg"
     },
     "resetPassword": {
       "minLength": "Het wachtwoord moet minstens {min} tekens lang zijn",
@@ -4291,7 +4292,7 @@
       "title": "Lidmaatschap",
       "allowRegistration": "Iedereen kan zich registreren",
       "registrationHintBefore": "Als dit is aangevinkt, kunnen bezoekers een account aanmaken op",
-      "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder.",
+      "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder. Een CAPTCHA die onder Reacties aanstaat, is op dit formulier ook verplicht.",
       "defaultRoleLabel": "Standaardrol voor nieuwe gebruikers",
       "roles": {
         "subscriber": "Abonnee",
@@ -4554,11 +4555,17 @@
       "headerGrade": "beveiligingsscore, cijfer, headers controleren",
       "integrity": "gewijzigde bestanden, manipulatie, malware, checksums",
       "webServer": "nginx, apache, caddy, serverconfiguratie",
-      "deleteWebsite": "site verwijderen, website opheffen, website sluiten"
+      "deleteWebsite": "site verwijderen, website opheffen, website sluiten",
+      "justflowsNews": "justflows nieuws, aankondigingen, aanbiedingen, marketing, dashboard nieuws"
     },
     "collapseMenu": "Instellingenmenu inklappen",
     "expandMenu": "Instellingenmenu uitklappen",
-    "allSettings": "Alle instellingen"
+    "allSettings": "Alle instellingen",
+    "justflowsNews": {
+      "title": "Nieuws van Justflows",
+      "label": "Nieuws en aanbiedingen van Justflows tonen op Home",
+      "hint": "Aankondigingen, nieuwe versies, evenementen en aanbiedingen voor site-eigenaren. Je site haalt ze op bij api.justflows.com en stuurt niets over deze site mee."
+    }
   },
   "health": {
     "clipboard": {
@@ -6491,7 +6498,19 @@
       "scheduled": "Gepland",
       "failed": "Je concepten konden niet worden geladen."
     },
-    "retry": "Opnieuw proberen"
+    "retry": "Opnieuw proberen",
+    "news": {
+      "title": "Van Justflows",
+      "more": "Lees meer",
+      "dismiss": "Verbergen",
+      "newTab": "(opent in een nieuw tabblad)",
+      "kinds": {
+        "news": "Nieuws",
+        "release": "Nieuwe versie",
+        "event": "Evenement",
+        "offer": "Aanbieding"
+      }
+    }
   },
   "entry": {
     "details": "Details",

@@ -2495,7 +2495,8 @@
       "registrationFailed": "Registration failed",
       "creatingAccount": "Creating account…",
       "createAccountCta": "Create account →",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "honeypotLabel": "Leave this field empty"
     },
     "forgotPassword": {
       "heading": "Reset your password",
@@ -4726,7 +4727,7 @@
       "title": "Membership",
       "allowRegistration": "Anyone can register",
       "registrationHintBefore": "When checked, visitors can create an account at",
-      "registrationHintAfter": ". New accounts receive the default role below.",
+      "registrationHintAfter": ". New accounts receive the default role below. A CAPTCHA turned on under Discussion is required on this form too.",
       "defaultRoleLabel": "New User Default Role",
       "roles": {
         "subscriber": "Subscriber",
@@ -4992,11 +4993,17 @@
       "headerGrade": "security score, grade, check headers",
       "integrity": "file changes, tampering, malware, checksums",
       "webServer": "nginx, apache, caddy, server configuration",
-      "deleteWebsite": "delete site, remove website, close website, shut down"
+      "deleteWebsite": "delete site, remove website, close website, shut down",
+      "justflowsNews": "justflows news, announcements, offers, marketing, dashboard news"
     },
     "collapseMenu": "Collapse settings menu",
     "expandMenu": "Expand settings menu",
-    "allSettings": "All settings"
+    "allSettings": "All settings",
+    "justflowsNews": {
+      "title": "News from Justflows",
+      "label": "Show news and offers from Justflows on Home",
+      "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site."
+    }
   },
   "tools": {
     "backup": {
@@ -6489,7 +6496,19 @@
       "scheduled": "Scheduled",
       "failed": "Your drafts could not be loaded."
     },
-    "retry": "Try again"
+    "retry": "Try again",
+    "news": {
+      "title": "From Justflows",
+      "more": "Read more",
+      "dismiss": "Dismiss",
+      "newTab": "(opens in a new tab)",
+      "kinds": {
+        "news": "News",
+        "release": "New release",
+        "event": "Event",
+        "offer": "Offer"
+      }
+    }
   },
   "entry": {
     "details": "Details",

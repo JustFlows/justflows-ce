@@ -2569,7 +2569,8 @@
       "creatingAccount": "Creando cuenta…",
       "createAccountCta": "Crear cuenta →",
       "haveAccount": "¿Ya tienes una cuenta?",
-      "displayNameLabel": "Nombre visible"
+      "displayNameLabel": "Nombre visible",
+      "honeypotLabel": "Deja este campo vacío"
     },
     "resetPassword": {
       "minLength": "La contraseña debe tener al menos {min} caracteres",
@@ -4294,7 +4295,7 @@
       "title": "Registro de usuarios",
       "allowRegistration": "Cualquiera puede registrarse",
       "registrationHintBefore": "Si está marcado, los visitantes pueden crear una cuenta en",
-      "registrationHintAfter": ". Las cuentas nuevas reciben el rol predeterminado de abajo.",
+      "registrationHintAfter": ". Las cuentas nuevas reciben el rol predeterminado de abajo. Un CAPTCHA activado en Comentarios también se exige en este formulario.",
       "defaultRoleLabel": "Rol predeterminado de los usuarios nuevos",
       "roles": {
         "subscriber": "Suscriptor",
@@ -4557,11 +4558,17 @@
       "headerGrade": "puntuación de seguridad, nota, comprobar cabeceras",
       "integrity": "archivos modificados, manipulación, malware, sumas de comprobación",
       "webServer": "nginx, apache, caddy, configuración del servidor",
-      "deleteWebsite": "eliminar sitio, borrar web, cerrar sitio"
+      "deleteWebsite": "eliminar sitio, borrar web, cerrar sitio",
+      "justflowsNews": "noticias de justflows, anuncios, ofertas, marketing, noticias del panel"
     },
     "collapseMenu": "Contraer el menú de ajustes",
     "expandMenu": "Expandir el menú de ajustes",
-    "allSettings": "Todos los ajustes"
+    "allSettings": "Todos los ajustes",
+    "justflowsNews": {
+      "title": "Noticias de Justflows",
+      "label": "Mostrar noticias y ofertas de Justflows en Inicio",
+      "hint": "Anuncios, nuevas versiones, eventos y ofertas para propietarios de sitios. Tu sitio los obtiene de api.justflows.com y no envía nada sobre este sitio."
+    }
   },
   "health": {
     "clipboard": {
@@ -6494,7 +6501,19 @@
       "scheduled": "Programado",
       "failed": "No se pudieron cargar tus borradores."
     },
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "news": {
+      "title": "De Justflows",
+      "more": "Leer más",
+      "dismiss": "Ocultar",
+      "newTab": "(se abre en una pestaña nueva)",
+      "kinds": {
+        "news": "Noticia",
+        "release": "Nueva versión",
+        "event": "Evento",
+        "offer": "Oferta"
+      }
+    }
   },
   "entry": {
     "details": "Detalles",

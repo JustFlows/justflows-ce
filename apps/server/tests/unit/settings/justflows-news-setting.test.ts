@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MIT
+import { describe, expect, it, vi } from "vitest";
+
+const stored = new Map<string, unknown>();
+vi.mock("../../../src/lib/database/db.js", () => ({ getDb: async () => ({ query: async () => [], run: async () => undefined }) }));
+vi.mock("../../../src/lib/settings/site-settings.js", () => ({
+  getSiteId: async () => "root",
+  setSiteSetting: async (_site: string, key: string, value: unknown) => void stored.set(key, value),
+  settingsKeyColumn: () => "setting_key",
+}));
+vi.mock("../../../src/lib/email/mail.js", () => ({
+  getMailConfig: async () => ({}),
+  PLATFORM_MAIL_TRANSPORT: "platform",
+  saveMailConfig: async () => undefined,
+  siteMailScope: async () => ({ root: true, ownAllowed: true }),
+  toPublicMailSettings: () => ({}),
+}));
+vi.mock("../../../src/lib/security/audit-log.js", () => ({ auditLog: async () => undefined }));
+vi.mock("../../../src/lib/cache/cache-revalidate.js", () => ({ revalidateOnUpdate: async () => undefined }));
+
+const { applySettingsChange, SettingsSchema } = await import("../../../src/lib/settings/settings-admin.js");
+
+describe("News from Justflows setting", () => {
+  it("accepts on and off, and nothing else", () => {
+    expect(SettingsSchema.safeParse({ justflows_news: false }).success).toBe(true);
+    expect(SettingsSchema.safeParse({ justflows_news: "no" }).success).toBe(false);
+  });
+
+  it("stores the owner's choice as a site setting", async () => {
+    const result = await applySettingsChange({ justflows_news: false }, { siteId: "root", userId: "u1", role: "administrator" });
+    expect(result.status).toBe(200);
+    expect(stored.get("justflows_news")).toBe(false);
+  });
+});

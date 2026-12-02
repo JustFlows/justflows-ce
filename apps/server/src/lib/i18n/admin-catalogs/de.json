@@ -2569,7 +2569,8 @@
       "creatingAccount": "Konto wird erstellt…",
       "createAccountCta": "Konto erstellen →",
       "haveAccount": "Sie haben bereits ein Konto?",
-      "displayNameLabel": "Anzeigename"
+      "displayNameLabel": "Anzeigename",
+      "honeypotLabel": "Dieses Feld leer lassen"
     },
     "resetPassword": {
       "minLength": "Das Passwort muss mindestens {min} Zeichen lang sein",
@@ -4294,7 +4295,7 @@
       "title": "Mitgliedschaft",
       "allowRegistration": "Jeder kann sich registrieren",
       "registrationHintBefore": "Wenn aktiviert, können Besucher ein Konto anlegen unter",
-      "registrationHintAfter": ". Neue Konten erhalten die unten gewählte Standardrolle.",
+      "registrationHintAfter": ". Neue Konten erhalten die unten gewählte Standardrolle. Ein unter Kommentare aktiviertes CAPTCHA ist auf diesem Formular ebenfalls Pflicht.",
       "defaultRoleLabel": "Standardrolle für neue Benutzer",
       "roles": {
         "subscriber": "Abonnent",
@@ -4557,11 +4558,17 @@
       "headerGrade": "Sicherheitswert, Note, Header prüfen",
       "integrity": "geänderte Dateien, Manipulation, Malware, Prüfsummen",
       "webServer": "nginx, apache, caddy, Serverkonfiguration",
-      "deleteWebsite": "Website löschen, Website entfernen, Website schließen"
+      "deleteWebsite": "Website löschen, Website entfernen, Website schließen",
+      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News"
     },
     "collapseMenu": "Einstellungsmenü einklappen",
     "expandMenu": "Einstellungsmenü ausklappen",
-    "allSettings": "Alle Einstellungen"
+    "allSettings": "Alle Einstellungen",
+    "justflowsNews": {
+      "title": "Neuigkeiten von Justflows",
+      "label": "Neuigkeiten und Angebote von Justflows auf Home zeigen",
+      "hint": "Ankündigungen, neue Versionen, Veranstaltungen und Angebote für Website-Betreiber. Deine Website lädt sie von api.justflows.com und sendet nichts über diese Website."
+    }
   },
   "health": {
     "clipboard": {
@@ -6494,7 +6501,19 @@
       "scheduled": "Geplant",
       "failed": "Deine Entwürfe konnten nicht geladen werden."
     },
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "news": {
+      "title": "Von Justflows",
+      "more": "Weiterlesen",
+      "dismiss": "Ausblenden",
+      "newTab": "(öffnet in einem neuen Tab)",
+      "kinds": {
+        "news": "Neuigkeit",
+        "release": "Neue Version",
+        "event": "Veranstaltung",
+        "offer": "Angebot"
+      }
+    }
   },
   "entry": {
     "details": "Details",

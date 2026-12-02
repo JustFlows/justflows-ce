@@ -45,6 +45,7 @@ Justflows Community Edition is extended with plugins, themes, and CSS providers.
 | [Builder 2.0 release](BUILDER-RELEASE.md)           | Evidence per acceptance criterion, upgrade and rollback, rollout      |
 | [Block editor contract](BLOCK-CONTRACT.md)           | Optional fields plugin blocks declare for the builder                 |
 | [Security advisories](SECURITY-ADVISORIES.md)         | Signed advisory feed, check results, and publishing                   |
+| [News from Justflows](JUSTFLOWS-NEWS.md)              | The Home news card: what is sent, turning it off, and the feed format |
 | [Media and responsive images](MEDIA.md)               | Derivative generation, formats, focal point, regeneration, and the web server file for `/uploads` |
 | [Local testing and extensions](TESTING-EXTENSIONS.md) | Workspace commands, database suites, and extension testing            |
 | [Cache](CACHE.md)                                     | `ctx.cache` and revalidation                                          |

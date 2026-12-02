@@ -61,6 +61,8 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     startExtensionAutoUpdateJob();
     const { startAdvisoryRefreshJob } = await import("./lib/security/security-advisories.js");
     await startAdvisoryRefreshJob();
+    const { startJustflowsNewsJob } = await import("./lib/admin/justflows-news.js");
+    await startJustflowsNewsJob();
     const { startPluginTrustJobs } = await import("./lib/extensions/plugin-trust.js");
     await startPluginTrustJobs();
     const { startTrashPurgeJob } = await import("./lib/content/trash.js");

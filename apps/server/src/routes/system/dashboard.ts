@@ -65,4 +65,58 @@ router.put("/setup/theme-steps/:id", setupLimit, requireRole("administrator"), a
   }
 });
 
+/** Per user: the news items this administrator dismissed (ids, newest last). */
+const NEWS_DISMISSED_PREF = "justflows_news_dismissed";
+const MAX_DISMISSED = 100;
+
+/** Whether news shows for this request: the installation root, unless its owner turned it off. */
+async function newsOn(siteId: string): Promise<boolean> {
+  const { isInstallationRootRequest } = await import("../../lib/tenancy/access.js");
+  const { NEWS_ENABLED_KEY } = await import("../../lib/admin/justflows-news.js");
+  if (!isInstallationRootRequest()) return false;
+  const { getSiteSetting } = await import("../../lib/settings/site-settings.js");
+  return (await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) !== false;
+}
+
+/** News from Justflows for Home: the root site's administrators only, from the stored feed. */
+router.get("/news", setupLimit, requireRole("administrator"), async (req, res) => {
+  try {
+    const siteId = req.session!.siteId;
+    if (!(await newsOn(siteId))) {
+      res.json({ enabled: false, items: [] });
+      return;
+    }
+    const { loadJustflowsNews, visibleNews } = await import("../../lib/admin/justflows-news.js");
+    const { getUserPreference } = await import("../../lib/auth/user-preferences.js");
+    const { getJustflowsVersion } = await import("../../lib/runtime/version.js");
+    const dismissed = await getUserPreference<unknown>(req.session!.userId, NEWS_DISMISSED_PREF).catch(() => null);
+    const items = visibleNews(await loadJustflowsNews(siteId), {
+      now: new Date(),
+      coreVersion: getJustflowsVersion(),
+      dismissed: Array.isArray(dismissed) ? dismissed.filter((id): id is string => typeof id === "string") : [],
+    });
+    res.json({ enabled: true, items });
+  } catch (err) {
+    sendServerError(res, "dashboard", err);
+  }
+});
+
+/** Hide one news item for this administrator. */
+router.post("/news/:id/dismiss", setupLimit, requireRole("administrator"), async (req, res) => {
+  const id = String(req.params.id ?? "");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 60) {
+    res.status(400).json({ error: "Invalid news item" });
+    return;
+  }
+  try {
+    const { getUserPreference, setUserPreference } = await import("../../lib/auth/user-preferences.js");
+    const current = await getUserPreference<unknown>(req.session!.userId, NEWS_DISMISSED_PREF).catch(() => null);
+    const ids = (Array.isArray(current) ? current.filter((entry): entry is string => typeof entry === "string") : []).filter((entry) => entry !== id);
+    await setUserPreference(req.session!.userId, NEWS_DISMISSED_PREF, [...ids, id].slice(-MAX_DISMISSED));
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, "dashboard", err);
+  }
+});
+
 export default router;
