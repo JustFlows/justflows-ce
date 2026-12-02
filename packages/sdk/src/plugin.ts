@@ -211,6 +211,20 @@ export const AdminMenuItemSchema = z.object({
     .max(10)
     .optional(),
   /**
+   * A badge on this page's sidebar row, such as "3 new". Name one of this
+   * plugin's own GET routes, relative like `ctx.http` paths
+   * (`"orders/new-count"`). The admin calls it with the signed-in user's
+   * session on each page change, so your route's own checks decide what that
+   * user may count. Answer `{ count: number, label?: string }`: the row shows
+   * `label` (up to 20 characters, such as "3 new") or the count, and nothing
+   * at 0. Keep it fast; answer 403 to people who should see no badge.
+   */
+  badge: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Badge must be a relative route path like orders/new-count")
+    .optional(),
+  /**
    * CMS type slug. When set, the generic plugin host lists every content row
    * of that type on this page (for example a Products page → `product`).
    */

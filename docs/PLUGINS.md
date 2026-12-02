@@ -585,6 +585,32 @@ bridge.ready();
 Older cores ignore `dashboardPanels`, so a plugin can declare cards without
 raising its minimum core version.
 
+### Sidebar badges
+
+A menu item can show a badge on your plugin's sidebar row, such as "3 new".
+Set `badge` to one of your own GET routes, relative like `ctx.http` paths:
+
+```json
+"adminMenu": [
+  { "id": "orders", "label": "Orders", "path": "orders", "badge": "orders/new-count" }
+]
+```
+
+```ts
+ctx.http.get("orders/new-count", async (req) => {
+  if (!req.session?.capabilities?.includes("shop:orders")) return { status: 403, body: {} };
+  const count = await countNewOrders();
+  return { body: { count, label: `${count} new` } };
+});
+```
+
+The admin calls the route with the signed-in user's session on each page
+change, so your own checks decide what that user may count; answer 403 to
+people who should see none. The row shows `label` (at most 20 characters)
+or else `count`, and nothing when `count` is 0. A plugin with its own sidebar
+section shows the badge of the first page that declares one. Keep the route
+fast: it runs on every page. Older cores ignore `badge`.
+
 ### Search actions
 
 `adminActions` adds commands to admin search (⌘K / Ctrl+K), such as "Add a

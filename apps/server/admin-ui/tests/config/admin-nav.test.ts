@@ -502,3 +502,15 @@ describe("showsSectionTabs", () => {
     expect(showsSectionTabs(shop)).toBe(true);
   });
 });
+
+describe("plugin badge URLs", () => {
+  const page = (badgeUrl: string) => ({ pluginId: "justflows.shop", id: "orders", label: "Orders", path: "/admin/plugins/justflows.shop/orders", icon: "bag", domain: "commerce", badgeUrl });
+
+  it("keeps a badge URL the server built and drops anything else", () => {
+    const urlOf = (badgeUrl: string) => buildNavDomains([page(badgeUrl)]).find((domain) => domain.slug === "plugin:justflows.shop")?.items[0]?.badgeUrl;
+    expect(urlOf("/api/shop/orders/new-count")).toBe("/api/shop/orders/new-count");
+    expect(urlOf("/ext/acme.forms/inbox/count")).toBe("/ext/acme.forms/inbox/count");
+    expect(urlOf("https://evil.test/count")).toBeUndefined();
+    expect(urlOf("/api/shop/../users")).toBeUndefined();
+  });
+});

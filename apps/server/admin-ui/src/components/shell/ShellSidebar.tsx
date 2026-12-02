@@ -23,6 +23,7 @@ import { CollapseToggle } from "./CollapseToggle";
 import { UserMenu } from "./UserMenu";
 import { useContentCounts } from "./useContentCounts";
 import { usePendingComments } from "./usePendingComments";
+import { usePluginBadges } from "./usePluginBadges";
 
 /** Core content pages the Content group does not list: the all-entries list (each type has its own link) and the trash (reached from the list). */
 const CONTENT_HIDDEN = new Set(["/admin/content", "/admin/trash"]);
@@ -42,6 +43,7 @@ function NavRow({
   active,
   trailing,
   signal,
+  badge,
 }: {
   to: string;
   icon: string;
@@ -50,6 +52,8 @@ function NavRow({
   trailing?: string;
   /** Something waits here ("2 waiting"): a dot, named for screen readers and on hover. */
   signal?: string;
+  /** A plugin's badge ("3 new"), from its own badge route. */
+  badge?: string;
 }) {
   const collapsed = useContext(CollapsedContext);
   return (
@@ -57,13 +61,18 @@ function NavRow({
       to={to}
       className="jf-nav__link"
       aria-current={active ? "page" : undefined}
-      title={collapsed ? (signal ? `${label} · ${signal}` : label) : undefined}
+      title={collapsed ? [label, signal, badge].filter(Boolean).join(" · ") : undefined}
     >
       <NavGlyph icon={icon} />
       <span className="jf-nav__label">{label}</span>
       {trailing ? (
         <span className="jf-nav__trailing">
           <span className="jf-sr-only">,</span> {trailing}
+        </span>
+      ) : null}
+      {badge ? (
+        <span className="jf-nav__badge">
+          <span className="jf-sr-only">,</span> {badge}
         </span>
       ) : null}
       {signal ? (
@@ -135,6 +144,11 @@ export function ShellSidebar({
   const [host, setHost] = useState("");
   useEffect(() => setHost(window.location.host), []);
   const collapsed = useNavCollapsed();
+  /** One badge per plugin row: a plugin section's first page that declares one, or an Extensions page's own. */
+  const badges = usePluginBadges([
+    ...pluginSections.flatMap((section) => section.items.find((item) => item.badgeUrl)?.badgeUrl ?? []),
+    ...(extensions?.items.flatMap((item) => item.badgeUrl ?? []) ?? []),
+  ]);
   /** Plugin pages filed under Extensions first, then managing and getting plugins last. */
   const extensionItems = [
     ...(extensions?.items.filter((item) => !EXTENSION_LABEL[item.to]) ?? []),
@@ -221,15 +235,19 @@ export function ShellSidebar({
               <span className="jf-nav__heading" id="jf-nav-plugins">
                 {t("shell.groups.plugins")}
               </span>
-              {pluginSections.map((section) => (
-                <NavRow
-                  key={section.slug}
-                  to={section.items[0]!.to}
-                  icon={section.icon}
-                  label={navLabel(t, section, locale)}
-                  active={!onTypeList && isDomainActive(section, pathname)}
-                />
-              ))}
+              {pluginSections.map((section) => {
+                const badgeUrl = section.items.find((item) => item.badgeUrl)?.badgeUrl;
+                return (
+                  <NavRow
+                    key={section.slug}
+                    to={section.items[0]!.to}
+                    icon={section.icon}
+                    label={navLabel(t, section, locale)}
+                    active={!onTypeList && isDomainActive(section, pathname)}
+                    badge={badgeUrl ? badges[badgeUrl] : undefined}
+                  />
+                );
+              })}
               {extensionItems.map((item) => (
                 <NavRow
                   key={item.to}
@@ -241,6 +259,7 @@ export function ShellSidebar({
                       : navLabel(t, item, locale)
                   }
                   active={isCurrent(item)}
+                  badge={item.badgeUrl ? badges[item.badgeUrl] : undefined}
                 />
               ))}
             </div>

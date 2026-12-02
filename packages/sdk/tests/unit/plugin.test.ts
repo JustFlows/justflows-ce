@@ -217,6 +217,14 @@ describe("PluginManifestSchema — admin menu labels", () => {
     expect(parsed.adminMenu?.[0]?.labels).toEqual({ nl: "Widget NL", "de-DE": "Widget DE" });
   });
 
+  it("accepts a relative badge route and rejects anything else", () => {
+    const parsed = PluginManifestSchema.parse({ ...withPerm, adminMenu: [{ id: "orders", label: "Orders", badge: "orders/new-count" }] });
+    expect(parsed.adminMenu?.[0]?.badge).toBe("orders/new-count");
+    for (const badge of ["/api/users", "../secrets", "https://evil.test", "Orders/New"]) {
+      expect(() => PluginManifestSchema.parse({ ...withPerm, adminMenu: [{ id: "orders", label: "Orders", badge }] }), badge).toThrow();
+    }
+  });
+
   it("rejects a bad locale code or an empty label", () => {
     for (const labels of [{ "../x": "Bad" }, { nl: "" }]) {
       expect(() =>

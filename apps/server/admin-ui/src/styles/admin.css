@@ -5605,3 +5605,27 @@ input[type="range"] {
     right: 0.55rem;
   }
 }
+
+/* Shell: a plugin's badge on its row ("3 new"), from the plugin's badge route */
+.jf-nav__badge {
+  flex-shrink: 0;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (min-width: 901px) {
+  html[data-jf-nav="collapsed"] .jf-nav__badge {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.2rem;
+    padding: 0 0.3rem;
+    font-size: 0.6rem;
+    max-width: 2.4rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

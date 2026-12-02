@@ -8,6 +8,7 @@ import { ShellTopBar } from "../../../src/components/shell/ShellTopBar";
 import { SettingsFrame } from "../../../src/components/shell/SettingsFrame";
 import { useFocusFieldFromHash } from "../../../src/lib/use-focus-from-hash";
 import { initialsOf, UserMenu } from "../../../src/components/shell/UserMenu";
+import { badgeText } from "../../../src/components/shell/usePluginBadges";
 import { SessionProvider } from "../../../src/components/SessionProvider";
 import { MenuButton } from "../../../src/components/ui/MenuButton";
 import { expectNoCriticalAxe } from "../../helpers/a11y";
@@ -37,6 +38,10 @@ beforeEach(() => {
           ? { counts: { post: 8, product: 29 } }
           : url.startsWith("/api/comments")
             ? { comments: [], total: 2 }
+            : url === "/api/shop/orders/new-count"
+              ? { count: 3, label: "3 new" }
+              : url === "/api/forms/inbox/count"
+                ? { count: 0 }
           : url === "/api/auth/me"
             ? { id: "u1", email: "sam.kerr@bakery.test", role: "administrator" }
             : { siteTitle: "Northside Bakery" };
@@ -122,6 +127,26 @@ describe("ShellSidebar", () => {
       </MemoryRouter>,
     );
     expect(fetch).not.toHaveBeenCalledWith("/api/comments?status=pending&limit=1", expect.anything());
+  });
+
+  it("shows each plugin's own badge on its row, and none at 0", async () => {
+    const shop = {
+      key: "plugin.justflows.shop.section",
+      label: "Shop",
+      slug: "plugin:justflows.shop",
+      icon: "bag",
+      items: [{ key: "x", label: "Orders", to: "/admin/plugins/justflows.shop/orders", icon: "bag", badgeUrl: "/api/shop/orders/new-count" }],
+    };
+    const extensions = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "extensions")!;
+    const forms = { key: "f", label: "Forms", to: "/admin/plugins/justflows.forms", icon: "mail", badgeUrl: "/api/forms/inbox/count" };
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={[shop, { ...extensions, items: [forms, ...extensions.items] }]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("link", { name: "Shop, 3 new" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Forms" })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith("/api/forms/inbox/count", expect.anything());
   });
 
   it("lists plugin pages before Manage plugins and Get plugins", () => {
@@ -304,6 +329,15 @@ describe("shared pieces", () => {
       "Roadmap (opens in a new tab)",
       "Community (opens in a new tab)",
     ]);
+  });
+
+  it("turns a badge answer into its text", () => {
+    expect(badgeText({ count: 3, label: "3 new" })).toBe("3 new");
+    expect(badgeText({ count: 12 })).toBe("12");
+    expect(badgeText({ count: 0, label: "none" })).toBeNull();
+    expect(badgeText({ count: 2, label: "a label far too long for a menu row" })).toBe("2");
+    expect(badgeText({ count: "5" })).toBeNull();
+    expect(badgeText(null)).toBeNull();
   });
 
   it("makes avatar initials from an email", () => {

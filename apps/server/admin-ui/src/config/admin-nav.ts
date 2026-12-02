@@ -15,6 +15,8 @@ export type NavItem = {
    * stays reachable by URL and search, and the server still checks access.
    */
   developer?: boolean;
+  /** A plugin route that answers this row's badge (`{ count, label? }`), from the menu item's `badge`. */
+  badgeUrl?: string;
 };
 
 import { internalAdminPath } from "../admin-path";
@@ -73,6 +75,8 @@ export type PluginMenuItem = {
   adminCatalogs?: Record<string, string>;
   /** The plugin's own sidebar section, on items with `domain: "plugin"`. */
   section?: { label: string; labels?: Record<string, string>; icon: string };
+  /** The plugin route that answers this page's sidebar badge. Absent when it declares none. */
+  badgeUrl?: string;
   /** `false` when the plugin's Settings page would be empty. Absent on older servers. */
   hasSettings?: boolean;
   /**
@@ -352,8 +356,12 @@ function toNavItem(item: PluginMenuItem): NavItem {
     to: item.path,
     icon: item.icon,
     end: item.end,
+    ...(item.badgeUrl && PLUGIN_BADGE_URL.test(item.badgeUrl) ? { badgeUrl: item.badgeUrl } : {}),
   };
 }
+
+/** A badge URL the server built: the plugin's own API namespace or `/ext/<id>/…`, plain segments only. */
+const PLUGIN_BADGE_URL = /^\/(?:api\/[a-z][a-z0-9-]{0,39}|ext\/[a-z0-9.-]+)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 
 /** Sidebar slug of a plugin's own section. */
 export function pluginSectionSlug(pluginId: string): string {

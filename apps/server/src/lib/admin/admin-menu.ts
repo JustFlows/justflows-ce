@@ -3,6 +3,8 @@
 import {
   ADMIN_MENU_DOMAINS,
   AdminSectionSchema,
+  isValidPluginApiNamespace,
+  pluginApiUrl,
   LocalizedTextSchema,
   type LocalizedText,
   pluginAdminBasePath,
@@ -46,6 +48,12 @@ export interface AdminMenuEntry extends Omit<PluginAdminMenuItem, "path"> {
    * still check every request.
    */
   capabilities?: string[];
+  /**
+   * Where the admin reads this row's badge: the plugin's own GET route from
+   * `badge`, under its API namespace (`/api/<namespace>/…`, or `/ext/<id>/…`
+   * without one). The admin calls it with the user's session.
+   */
+  badgeUrl?: string;
 }
 
 /** A plugin's own sidebar section as the admin receives it. */
@@ -139,6 +147,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
   const rawSetupPath = typeof item.setupPath === "string" ? item.setupPath : undefined;
   const setupPath = rawSetupPath === undefined ? undefined : resolveAdminPath(rawSetupPath, pluginId);
   const contentType = asString(item.contentType);
+  const badge = asString(item.badge);
   const labels = sanitizeLabels(item.labels);
   const roles = sanitizeRoles(item.roles);
 
@@ -158,7 +167,29 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
     ...(roles ? { roles } : {}),
     setupPath: setupPath ?? undefined,
     contentType: contentType && CONTENT_TYPE_SLUG_RE.test(contentType) ? contentType : undefined,
+    ...(badge && badge.length <= 100 && BADGE_PATH_RE.test(badge) ? { badge } : {}),
   };
+}
+
+/** A badge route: relative, lowercase kebab segments (`orders/new-count`). */
+const BADGE_PATH_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+
+/**
+ * Turn each item's `badge` route into the URL the admin calls, under the
+ * owning plugin's API namespace, the same rule as `ctx.http.url()`.
+ */
+export function stampBadgeUrls(items: AdminMenuEntry[], namespaces: ReadonlyMap<string, string>): AdminMenuEntry[] {
+  return items.map((item) => {
+    if (!item.badge) return item;
+    const namespace = namespaces.get(item.pluginId);
+    let badgeUrl: string;
+    try {
+      badgeUrl = namespace ? pluginApiUrl(namespace, item.badge) : `/ext/${item.pluginId}/${item.badge}`;
+    } catch {
+      return item;
+    }
+    return { ...item, badgeUrl };
+  });
 }
 
 /** A search (⌘K) action from an active plugin, as the admin receives it. */
@@ -285,6 +316,8 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
   /** Plugins active on this site — used to drop stale adminApp / filter leftovers. */
   const activePluginIds = new Set<string>();
   const sections = new Map<string, AdminMenuSection>();
+  /** Each plugin's API namespace, for badge URLs. */
+  const namespaces = new Map<string, string>();
   /** Plugins whose Settings page shows a settings form. */
   const withSchema = new Set<string>();
   const { resolvePluginSettingsSchema } = await import("../plugins/plugins-db.js");
@@ -312,6 +345,8 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
 
     const section = manifestSection(manifest, row.plugin_id);
     if (section) sections.set(row.plugin_id, section);
+    const namespace = asString(manifest.apiNamespace);
+    if (namespace && isValidPluginApiNamespace(namespace)) namespaces.set(row.plugin_id, namespace);
 
     const items = "adminMenu" in manifest ? manifestMenu(manifest, row.plugin_id) : [];
 
@@ -341,8 +376,9 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
     activePluginIds.has(route.pluginId),
   );
 
-  const menu = finalizeAdminMenu(Array.isArray(filtered) ? filtered : entries).filter((item) =>
-    activePluginIds.has(item.pluginId),
+  const menu = stampBadgeUrls(
+    finalizeAdminMenu(Array.isArray(filtered) ? filtered : entries).filter((item) => activePluginIds.has(item.pluginId)),
+    namespaces,
   );
 
   const catalogFiles = await getPluginAdminCatalogFiles(siteId).catch(
