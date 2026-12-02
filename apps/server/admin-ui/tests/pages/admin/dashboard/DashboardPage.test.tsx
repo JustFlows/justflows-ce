@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@components/SessionProvider";
 import { I18nProvider } from "../../../../src/i18n/I18nProvider";
 import { expectNoCriticalAxe } from "../../../helpers/a11y";
-import DashboardPage, { firstName } from "../../../../src/pages/admin/dashboard/DashboardPage";
+import DashboardPage, { firstName, MAX_HOME_CARDS } from "../../../../src/pages/admin/dashboard/DashboardPage";
 
 function jsonResponse(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve({
@@ -29,6 +29,8 @@ function mockFetch(
     drafts?: Array<Record<string, unknown>>;
     displayName?: string;
     panels?: Array<Record<string, unknown>>;
+    /** URL prefixes that answer 500 until `failing.clear()`. */
+    failing?: Set<string>;
   } = {},
 ): { calls: Recorded[] } {
   const calls: Recorded[] = [];
@@ -40,6 +42,7 @@ function mockFetch(
       const method = (init?.method ?? "GET").toUpperCase();
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ method, url, body });
+      if (opts.failing && [...opts.failing].some((prefix) => url.startsWith(prefix))) return jsonResponse({ error: "Server error" }, 500);
 
       if (url === "/api/auth/me") {
         return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: true, displayName: opts.displayName });
@@ -237,5 +240,60 @@ describe("Home", () => {
     mockFetch();
     renderDashboard();
     expect(await screen.findByText("Nothing needs your attention right now.")).toBeInTheDocument();
+  });
+});
+
+describe("Home when something fails", () => {
+  beforeEach(() => {
+    try {
+      localStorage.clear();
+    } catch {
+      /* ignore */
+    }
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("does not call it all clear when a check could not be loaded, and tries again", async () => {
+    const failing = new Set(["/api/comments"]);
+    mockFetch({ failing, pendingComments: 3 });
+    renderDashboard();
+    const attention = await screen.findByRole("region", { name: "Needs your attention" });
+    expect(await within(attention).findByRole("alert")).toHaveTextContent("Some checks could not be loaded");
+    expect(within(attention).queryByText("Nothing needs your attention right now.")).toBeNull();
+    failing.clear();
+    await userEvent.setup().click(within(attention).getByRole("button", { name: "Try again" }));
+    expect(await within(attention).findByText("3 comments waiting for approval")).toBeInTheDocument();
+    expect(within(attention).queryByRole("alert")).toBeNull();
+  });
+
+  it("says the drafts could not be loaded instead of saying there are none", async () => {
+    mockFetch({ failing: new Set(["/api/content?status=draft"]) });
+    renderDashboard();
+    const drafts = await screen.findByRole("region", { name: "Continue where you left off" });
+    expect(await within(drafts).findByRole("alert")).toHaveTextContent("Your drafts could not be loaded.");
+    expect(within(drafts).queryByText(/No drafts yet/)).toBeNull();
+  });
+
+  it("says the setup steps could not be loaded", async () => {
+    mockFetch({ failing: new Set(["/api/dashboard/setup"]) });
+    renderDashboard();
+    const setup = await screen.findByRole("region", { name: "Finish setting up your site" });
+    expect(await within(setup).findByRole("alert")).toHaveTextContent("The setup steps could not be loaded.");
+  });
+
+  it("keeps the rest of Home when every source fails", async () => {
+    mockFetch({ failing: new Set(["/api/comments", "/api/content", "/api/dashboard/setup", "/api/plugins/dashboard-panels", "/api/security"]) });
+    renderDashboard();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(3));
+  });
+
+  it(`shows at most ${MAX_HOME_CARDS} plugin cards however many plugins add them`, async () => {
+    mockFetch({
+      panels: Array.from({ length: 12 }, (_, i) => ({ pluginId: `acme.p${i}`, id: "card", title: `Card ${i}`, app: "card", size: i % 2 ? "wide" : "small" })),
+    });
+    const { container } = renderDashboard();
+    await screen.findByRole("region", { name: "Card 0" });
+    expect(container.querySelectorAll("iframe.jf-plugin-frame")).toHaveLength(MAX_HOME_CARDS);
   });
 });

@@ -8,6 +8,7 @@ import { Card } from "../../../components/ui/Card";
 import { useT } from "../../../i18n/I18nProvider";
 import { relativeTime } from "../../../lib/relative-time";
 import { initialJson } from "../../../ssr-data";
+import { RetryNote } from "./AttentionList";
 
 interface ContentRow {
   id: string;
@@ -22,31 +23,41 @@ interface ContentRow {
 export const DRAFTS_URL = "/api/content?status=draft&limit=5";
 export const SCHEDULED_URL = "/api/content?status=scheduled&limit=5";
 
-function useRows(url: string): ContentRow[] | null {
+/** One list's rows (null until known), whether asking for them failed, and a way to ask again. */
+function useRows(url: string, attempt: number): { rows: ContentRow[] | null; failed: boolean } {
   const [rows, setRows] = useState<ContentRow[] | null>(() => initialJson<{ items?: ContentRow[] }>(url)?.items ?? null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     fetch(url, { headers: { Accept: "application/json" } })
-      .then((res) => (res.ok ? (res.json() as Promise<{ items?: ContentRow[] }>) : { items: [] }))
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json() as Promise<{ items?: ContentRow[] }>;
+      })
       .then((data) => {
-        if (!cancelled) setRows(data.items ?? []);
+        if (cancelled) return;
+        setRows(data.items ?? []);
+        setFailed(false);
       })
       .catch(() => {
-        if (!cancelled) setRows((current) => current ?? []);
+        /** Keep what the server render showed, and say the rest is missing. */
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [url]);
-  return rows;
+  }, [url, attempt]);
+  return { rows, failed };
 }
 
 /** "Continue where you left off": up to five entries to pick up, scheduled ones first. */
 export function RecentDrafts() {
   const { t, locale } = useT();
   const types = useContentTypeMenu();
-  const drafts = useRows(DRAFTS_URL);
-  const scheduled = useRows(SCHEDULED_URL);
+  const [attempt, setAttempt] = useState(0);
+  const { rows: drafts, failed: draftsFailed } = useRows(DRAFTS_URL, attempt);
+  const { rows: scheduled, failed: scheduledFailed } = useRows(SCHEDULED_URL, attempt);
+  const failed = draftsFailed || scheduledFailed;
   const typeLabel = useMemo(() => new Map(types.map((type) => [type.slug, type.label])), [types]);
 
   const rows = useMemo(() => {
@@ -66,11 +77,11 @@ export function RecentDrafts() {
         </Link>
       }
     >
-      {drafts === null && scheduled === null ? (
+      {drafts === null && scheduled === null && !failed ? (
         <p className="jf-home__muted" role="status">
           {t("home.loading")}
         </p>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && failed ? null : rows.length === 0 ? (
         <p className="jf-home__muted">{t("home.drafts.empty")}</p>
       ) : (
         <ul className="jf-home__list">
@@ -96,6 +107,7 @@ export function RecentDrafts() {
           })}
         </ul>
       )}
+      {failed ? <RetryNote message={t("home.drafts.failed")} onRetry={() => setAttempt((n) => n + 1)} /> : null}
     </Card>
   );
 }

@@ -316,6 +316,11 @@
       "cancel": "Cancelar",
       "sensitive": "Sensible",
       "trust": "Los plugins se ejecutan como código de confianza en tu servidor. Permite solo plugins en los que confíes."
+    },
+    "frame": {
+      "loading": "Cargando {name}…",
+      "failed": "No se pudo cargar {name}.",
+      "retry": "Reintentar"
     }
   },
   "content": {
@@ -6434,7 +6439,8 @@
         "mfa": "Activa el inicio de sesión en dos pasos"
       },
       "hide": "Ocultar",
-      "show": "Mostrar los pasos de configuración"
+      "show": "Mostrar los pasos de configuración",
+      "failed": "No se pudieron cargar los pasos de configuración."
     },
     "attention": {
       "title": "Necesita tu atención",
@@ -6447,7 +6453,8 @@
       "review": "Revisar",
       "open": "Abrir",
       "clear": "Ahora mismo no hay nada pendiente.",
-      "clearBadge": "Todo en orden"
+      "clearBadge": "Todo en orden",
+      "failed": "No se pudieron cargar algunas comprobaciones, así que esta lista puede estar incompleta."
     },
     "drafts": {
       "title": "Sigue donde lo dejaste",
@@ -6456,8 +6463,10 @@
       "edited": "editado {when}",
       "goesLive": "se publica {when}",
       "draft": "Borrador",
-      "scheduled": "Programado"
-    }
+      "scheduled": "Programado",
+      "failed": "No se pudieron cargar tus borradores."
+    },
+    "retry": "Reintentar"
   },
   "entry": {
     "details": "Detalles",

@@ -316,6 +316,11 @@
       "cancel": "Cancel",
       "sensitive": "Sensitive",
       "trust": "Plugins run as trusted code on your server. Only allow plugins you trust."
+    },
+    "frame": {
+      "loading": "Loading {name}…",
+      "failed": "{name} could not be loaded.",
+      "retry": "Try again"
     }
   },
   "content": {
@@ -6429,7 +6434,8 @@
         "mfa": "Turn on two-step sign in"
       },
       "hide": "Hide",
-      "show": "Show setup steps"
+      "show": "Show setup steps",
+      "failed": "The setup steps could not be loaded."
     },
     "attention": {
       "title": "Needs your attention",
@@ -6442,7 +6448,8 @@
       "review": "Review",
       "open": "Open",
       "clear": "Nothing needs your attention right now.",
-      "clearBadge": "All clear"
+      "clearBadge": "All clear",
+      "failed": "Some checks could not be loaded, so this list may be incomplete."
     },
     "drafts": {
       "title": "Continue where you left off",
@@ -6451,8 +6458,10 @@
       "edited": "edited {when}",
       "goesLive": "goes live {when}",
       "draft": "Draft",
-      "scheduled": "Scheduled"
-    }
+      "scheduled": "Scheduled",
+      "failed": "Your drafts could not be loaded."
+    },
+    "retry": "Try again"
   },
   "entry": {
     "details": "Details",

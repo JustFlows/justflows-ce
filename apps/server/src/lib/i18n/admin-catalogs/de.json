@@ -316,6 +316,11 @@
       "cancel": "Abbrechen",
       "sensitive": "Sensibel",
       "trust": "Plugins laufen als vertrauenswürdiger Code auf deinem Server. Erlaube nur Plugins, denen du vertraust."
+    },
+    "frame": {
+      "loading": "{name} wird geladen…",
+      "failed": "{name} konnte nicht geladen werden.",
+      "retry": "Erneut versuchen"
     }
   },
   "content": {
@@ -6434,7 +6439,8 @@
         "mfa": "Anmeldung in zwei Schritten einschalten"
       },
       "hide": "Ausblenden",
-      "show": "Einrichtungsschritte anzeigen"
+      "show": "Einrichtungsschritte anzeigen",
+      "failed": "Die Einrichtungsschritte konnten nicht geladen werden."
     },
     "attention": {
       "title": "Braucht deine Aufmerksamkeit",
@@ -6447,7 +6453,8 @@
       "review": "Prüfen",
       "open": "Öffnen",
       "clear": "Gerade wartet nichts auf dich.",
-      "clearBadge": "Alles in Ordnung"
+      "clearBadge": "Alles in Ordnung",
+      "failed": "Einige Prüfungen konnten nicht geladen werden, daher ist diese Liste möglicherweise unvollständig."
     },
     "drafts": {
       "title": "Weitermachen, wo du aufgehört hast",
@@ -6456,8 +6463,10 @@
       "edited": "bearbeitet {when}",
       "goesLive": "geht {when} online",
       "draft": "Entwurf",
-      "scheduled": "Geplant"
-    }
+      "scheduled": "Geplant",
+      "failed": "Deine Entwürfe konnten nicht geladen werden."
+    },
+    "retry": "Erneut versuchen"
   },
   "entry": {
     "details": "Details",

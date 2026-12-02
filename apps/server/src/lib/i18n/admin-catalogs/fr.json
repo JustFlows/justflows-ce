@@ -316,6 +316,11 @@
       "cancel": "Annuler",
       "sensitive": "Sensible",
       "trust": "Les plugins s’exécutent comme du code de confiance sur votre serveur. N’autorisez que des plugins de confiance."
+    },
+    "frame": {
+      "loading": "Chargement de {name}…",
+      "failed": "{name} n’a pas pu être chargé.",
+      "retry": "Réessayer"
     }
   },
   "content": {
@@ -6434,7 +6439,8 @@
         "mfa": "Activer la connexion en deux étapes"
       },
       "hide": "Masquer",
-      "show": "Afficher les étapes de configuration"
+      "show": "Afficher les étapes de configuration",
+      "failed": "Les étapes de configuration n’ont pas pu être chargées."
     },
     "attention": {
       "title": "Demande votre attention",
@@ -6447,7 +6453,8 @@
       "review": "Examiner",
       "open": "Ouvrir",
       "clear": "Rien ne demande votre attention pour le moment.",
-      "clearBadge": "Tout va bien"
+      "clearBadge": "Tout va bien",
+      "failed": "Certaines vérifications n’ont pas pu être chargées : cette liste est peut-être incomplète."
     },
     "drafts": {
       "title": "Reprenez là où vous en étiez",
@@ -6456,8 +6463,10 @@
       "edited": "modifié {when}",
       "goesLive": "mis en ligne {when}",
       "draft": "Brouillon",
-      "scheduled": "Planifié"
-    }
+      "scheduled": "Planifié",
+      "failed": "Vos brouillons n’ont pas pu être chargés."
+    },
+    "retry": "Réessayer"
   },
   "entry": {
     "details": "Détails",

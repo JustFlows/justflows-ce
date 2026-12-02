@@ -22,6 +22,11 @@ export function firstName(displayName: string | undefined): string {
 }
 
 const isWide = (panel: PluginPanel) => panel.size === "wide";
+/**
+ * At most this many plugin cards on Home, numbers first, so Home loads a
+ * bounded number of frames however many plugins are active.
+ */
+export const MAX_HOME_CARDS = 8;
 /** A Home card's frame starts this tall (a number, a note and a chart) and grows to fit. */
 const HOME_CARD_MIN_HEIGHT = 96;
 
@@ -36,7 +41,7 @@ export default function AdminDashboard() {
   const session = useOptionalSession();
   const { role, canOpen } = useNavAccess();
   const setup = useSetupPreference();
-  const steps = useSetupSteps();
+  const { steps, failed: setupFailed, retry: retrySetup } = useSetupSteps();
   const setupOpen = steps.some((step) => !step.done);
   const isAdmin = role === "administrator";
   const siteTitle = initialJson<{ siteTitle?: string }>("/api/site/identity")?.siteTitle ?? "";
@@ -46,8 +51,8 @@ export default function AdminDashboard() {
   useEffect(() => setGreeting(greetingKey(new Date().getHours())), []);
   /** Plugin cards this viewer may open: small ones are the number row, wide ones follow the drafts. */
   const panels = usePluginPanels("/api/plugins/dashboard-panels").filter((panel) => canOpen(`/admin/plugins/${panel.pluginId}`));
-  const numbers = panels.filter((panel) => !isWide(panel));
-  const wide = panels.filter(isWide);
+  const numbers = panels.filter((panel) => !isWide(panel)).slice(0, MAX_HOME_CARDS);
+  const wide = panels.filter(isWide).slice(0, MAX_HOME_CARDS - numbers.length);
 
   return (
     <div className="jf-page jf-home">
@@ -65,7 +70,9 @@ export default function AdminDashboard() {
       )}
 
       <div className="jf-home__pair">
-        {isAdmin && !setup.state.dismissed && <SetupChecklist steps={steps} onHide={() => setup.update({ dismissed: true })} />}
+        {isAdmin && !setup.state.dismissed && (
+          <SetupChecklist steps={steps} failed={setupFailed} onRetry={retrySetup} onHide={() => setup.update({ dismissed: true })} />
+        )}
         <AttentionList />
       </div>
 

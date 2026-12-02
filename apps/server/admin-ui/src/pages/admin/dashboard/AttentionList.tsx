@@ -22,13 +22,18 @@ export interface AttentionItem {
 
 const MAX_SECURITY = 3;
 
-/** GET JSON from an admin route, or null when it is refused or fails. */
-async function getJson<T>(url: string): Promise<T | null> {
+/** What one source answered: its body, or that it could not be asked. */
+type Answer<T> = { data: T | null; failed: boolean };
+
+const SKIPPED: Answer<never> = { data: null, failed: false };
+
+/** GET JSON from an admin route; a refusal or network error counts as failed. */
+async function getJson<T>(url: string): Promise<Answer<T>> {
   try {
     const res = await fetch(url, { headers: { Accept: "application/json" } });
-    return res.ok ? ((await res.json()) as T) : null;
+    return res.ok ? { data: (await res.json()) as T, failed: false } : { data: null, failed: true };
   } catch {
-    return null;
+    return { data: null, failed: true };
   }
 }
 
@@ -37,7 +42,7 @@ async function getJson<T>(url: string): Promise<T | null> {
  * comments, a core update, and failing Security Center checks. Each source is
  * asked only when the viewer may open its screen, so at most three requests.
  */
-export function useAttentionItems(): { items: AttentionItem[]; loading: boolean } {
+export function useAttentionItems(): { items: AttentionItem[]; loading: boolean; failed: boolean; retry: () => void } {
   const { t } = useT();
   const { canOpen } = useNavAccess();
   const mayModerate = canOpen("/admin/comments");
@@ -49,24 +54,28 @@ export function useAttentionItems(): { items: AttentionItem[]; loading: boolean 
   );
   const [security, setSecurity] = useState<SecurityCenterReport | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Some source could not be checked, so "all clear" would not be true. */
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
-      mayModerate ? getJson<{ total?: number }>("/api/comments?status=pending&limit=1") : Promise.resolve(null),
-      mayUpdate ? getJson<typeof update>("/api/updates") : Promise.resolve(null),
-      maySecure ? getJson<SecurityCenterReport>("/api/security/center") : Promise.resolve(null),
+      mayModerate ? getJson<{ total?: number }>("/api/comments?status=pending&limit=1") : SKIPPED,
+      mayUpdate ? getJson<typeof update>("/api/updates") : SKIPPED,
+      maySecure ? getJson<SecurityCenterReport>("/api/security/center") : SKIPPED,
     ]).then(([comments, updates, report]) => {
       if (cancelled) return;
-      setPending(typeof comments?.total === "number" ? comments.total : null);
-      if (updates) setUpdate(updates);
-      setSecurity(report);
+      setPending(typeof comments.data?.total === "number" ? comments.data.total : null);
+      if (updates.data) setUpdate(updates.data);
+      setSecurity(report.data);
+      setFailed(comments.failed || updates.failed || report.failed);
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [mayModerate, mayUpdate, maySecure]);
+  }, [mayModerate, mayUpdate, maySecure, attempt]);
 
   const items: AttentionItem[] = [];
   if (pending && pending > 0) {
@@ -102,20 +111,20 @@ export function useAttentionItems(): { items: AttentionItem[]; loading: boolean 
       action: t("home.attention.open"),
     });
   }
-  return { items, loading };
+  return { items, loading, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 /** "Needs your attention": everything that waits on the user, or a calm all-clear. */
 export function AttentionList() {
   const { t } = useT();
-  const { items, loading } = useAttentionItems();
+  const { items, loading, failed, retry } = useAttentionItems();
   return (
     <Card title={t("home.attention.title")}>
       {loading && items.length === 0 ? (
         <p className="jf-home__muted" role="status">
           {t("home.loading")}
         </p>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && failed ? null : items.length === 0 ? (
         <p className="jf-home__clear">
           <Badge tone="ok">{t("home.attention.clearBadge")}</Badge> {t("home.attention.clear")}
         </p>
@@ -136,6 +145,20 @@ export function AttentionList() {
           ))}
         </ul>
       )}
+      {!loading && failed ? <RetryNote message={t("home.attention.failed")} onRetry={retry} /> : null}
     </Card>
+  );
+}
+
+/** Why part of a card is missing, with a way to ask again. */
+export function RetryNote({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useT();
+  return (
+    <p className="jf-home__failed" role="alert">
+      <span>{message}</span>
+      <button type="button" className="jf-btn jf-btn--quiet jf-btn--sm" onClick={onRetry}>
+        {t("home.retry")}
+      </button>
+    </p>
   );
 }

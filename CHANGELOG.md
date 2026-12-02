@@ -38,6 +38,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Admin first-load CSS budget is 17 KB.** The redesigned shell's styles (collapsible sidebar and Settings menu, Home cards, dialogs, menu badges) load on every admin page, so `pnpm assets:check` allows 17 KB gzipped instead of 14 KB. Styles left over from the old tab rows, inner lists and revision list were removed. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
 
+- **Home says when something could not be loaded.** "Needs your attention", "Continue where you left off" and the setup checklist no longer show "all clear" or "no drafts" when a request failed: they say what is missing and offer **Try again**. A plugin's Home card shows "Loading…" until the plugin is ready and, if it never answers, says it could not be loaded without affecting the rest of Home. Home shows at most 8 plugin cards and 6 plugin setup steps, so it makes a bounded number of requests however many plugins are active. ([#355](https://github.com/JustFlows/justflows-ce/issues/355))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

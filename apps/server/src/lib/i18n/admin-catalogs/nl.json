@@ -316,6 +316,11 @@
       "cancel": "Annuleren",
       "sensitive": "Gevoelig",
       "trust": "Plug-ins draaien als vertrouwde code op je server. Sta alleen plug-ins toe die je vertrouwt."
+    },
+    "frame": {
+      "loading": "{name} laden…",
+      "failed": "{name} kon niet worden geladen.",
+      "retry": "Opnieuw proberen"
     }
   },
   "content": {
@@ -6431,7 +6436,8 @@
         "mfa": "Zet inloggen in twee stappen aan"
       },
       "hide": "Verbergen",
-      "show": "Instelstappen tonen"
+      "show": "Instelstappen tonen",
+      "failed": "De installatiestappen konden niet worden geladen."
     },
     "attention": {
       "title": "Vraagt om je aandacht",
@@ -6444,7 +6450,8 @@
       "review": "Bekijken",
       "open": "Openen",
       "clear": "Er wacht nu niets op je.",
-      "clearBadge": "Alles in orde"
+      "clearBadge": "Alles in orde",
+      "failed": "Sommige controles konden niet worden geladen, dus deze lijst is mogelijk niet compleet."
     },
     "drafts": {
       "title": "Ga verder waar je was",
@@ -6453,8 +6460,10 @@
       "edited": "bewerkt {when}",
       "goesLive": "gaat live {when}",
       "draft": "Concept",
-      "scheduled": "Gepland"
-    }
+      "scheduled": "Gepland",
+      "failed": "Je concepten konden niet worden geladen."
+    },
+    "retry": "Opnieuw proberen"
   },
   "entry": {
     "details": "Details",

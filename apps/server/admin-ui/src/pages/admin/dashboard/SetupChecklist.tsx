@@ -8,6 +8,7 @@ import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
 import { localizedLabel, type LocalizedLabel } from "../../../config/admin-nav";
 import { usePluginRouteAnswers } from "../../../lib/use-plugin-route-answers";
+import { RetryNote } from "./AttentionList";
 
 /** A core step as `/api/dashboard/setup` returns it; the admin owns its wording. */
 interface CoreStep {
@@ -41,31 +42,39 @@ const ENDPOINT = "/api/dashboard/setup";
  * The steps a new site still needs, for administrators: core steps first,
  * then steps active plugins add. A plugin step is done when its own status
  * route says `{ done: true }`; until then, or when that route fails, it is
- * open. Empty until loaded or when unavailable.
+ * open. `failed` says the checklist itself could not be loaded.
  */
-export function useSetupSteps(): SetupStep[] {
+export function useSetupSteps(): { steps: SetupStep[]; failed: boolean; retry: () => void } {
   const { t, locale } = useT();
   const [body, setBody] = useState<SetupBody>(() => initialJson<SetupBody>(ENDPOINT) ?? {});
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     fetch(ENDPOINT, { headers: { Accept: "application/json" } })
-      .then((res) => (res.ok ? (res.json() as Promise<SetupBody>) : {}))
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json() as Promise<SetupBody>;
+      })
       .then((data) => {
-        if (!cancelled) setBody(data);
+        if (cancelled) return;
+        setBody(data);
+        setFailed(false);
       })
       .catch(() => {
         /** Keep what the server render showed. */
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
   const pluginSteps = Array.isArray(body.pluginSteps) ? body.pluginSteps.filter((step) => PLUGIN_STATUS_URL.test(step.statusUrl)) : [];
   const done = usePluginRouteAnswers(
     pluginSteps.map((step) => step.statusUrl),
     (answer) => ((answer as { done?: unknown } | null)?.done === true ? true : null),
   );
-  return [
+  const steps = [
     ...(Array.isArray(body.steps) ? body.steps : []).map((step) => ({
       key: step.id,
       label: t(`home.setup.steps.${step.id}`),
@@ -79,6 +88,7 @@ export function useSetupSteps(): SetupStep[] {
       href: step.href,
     })),
   ];
+  return { steps, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 /** A status route the server built: the plugin's own API namespace or `/ext/<id>/…`, plain segments only. */
@@ -87,11 +97,29 @@ const PLUGIN_STATUS_URL = /^\/(?:api\/[a-z][a-z0-9-]{0,39}|ext\/[a-z0-9.-]+)(?:\
 /**
  * "Finish setting up your site": progress and one link per open step, as a
  * Home card. Renders nothing once every step is done. `onHide` lets an
- * administrator put it away; Home offers it back below.
+ * administrator put it away; Home offers it back below. When the steps could
+ * not be loaded it says so, with Try again.
  */
-export function SetupChecklist({ steps, onHide }: { steps: SetupStep[]; onHide?: () => void }) {
+export function SetupChecklist({
+  steps,
+  onHide,
+  failed = false,
+  onRetry,
+}: {
+  steps: SetupStep[];
+  onHide?: () => void;
+  failed?: boolean;
+  onRetry?: () => void;
+}) {
   const { t } = useT();
   const done = steps.filter((step) => step.done).length;
+  if (steps.length === 0 && failed && onRetry) {
+    return (
+      <Card className="jf-setup" title={t("home.setup.title")}>
+        <RetryNote message={t("home.setup.failed")} onRetry={onRetry} />
+      </Card>
+    );
+  }
   if (steps.length === 0 || done === steps.length) return null;
   const progress = t("home.setup.progress", { done, total: steps.length });
   return (

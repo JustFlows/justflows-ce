@@ -322,6 +322,11 @@
       "cancel": "Anuluj",
       "sensitive": "Wrażliwe",
       "trust": "Wtyczki działają jako zaufany kod na Twoim serwerze. Zezwalaj tylko wtyczkom, którym ufasz."
+    },
+    "frame": {
+      "loading": "Wczytywanie: {name}…",
+      "failed": "Nie udało się wczytać: {name}.",
+      "retry": "Spróbuj ponownie"
     }
   },
   "content": {
@@ -6613,7 +6618,8 @@
         "mfa": "Włącz logowanie dwuetapowe"
       },
       "hide": "Ukryj",
-      "show": "Pokaż kroki konfiguracji"
+      "show": "Pokaż kroki konfiguracji",
+      "failed": "Nie udało się wczytać kroków konfiguracji."
     },
     "attention": {
       "title": "Wymaga twojej uwagi",
@@ -6628,7 +6634,8 @@
       "review": "Przejrzyj",
       "open": "Otwórz",
       "clear": "Teraz nic nie wymaga twojej uwagi.",
-      "clearBadge": "Wszystko w porządku"
+      "clearBadge": "Wszystko w porządku",
+      "failed": "Nie udało się wczytać niektórych sprawdzeń, więc ta lista może być niepełna."
     },
     "drafts": {
       "title": "Kontynuuj, gdzie skończyłeś",
@@ -6637,8 +6644,10 @@
       "edited": "edytowano {when}",
       "goesLive": "publikacja {when}",
       "draft": "Szkic",
-      "scheduled": "Zaplanowane"
-    }
+      "scheduled": "Zaplanowane",
+      "failed": "Nie udało się wczytać Twoich szkiców."
+    },
+    "retry": "Spróbuj ponownie"
   },
   "entry": {
     "details": "Szczegóły",

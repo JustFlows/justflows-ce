@@ -333,6 +333,24 @@ textarea {
   background: var(--jf-surface, #fff);
   display: block;
 }
+/* A plugin card's frame (components/PluginPanelFrame): "Loading…" over it until
+   the plugin's app is ready, or why it could not load. */
+.jf-plugin-panel {
+  position: relative;
+}
+.jf-plugin-panel__status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--jf-text-3);
+  font-size: 0.875rem;
+}
+.jf-plugin-panel__status--loading {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
 /* A plugin asked for the content area. The sidebar and section tabs stay. */
 .jf-main:has(.jf-page--fill) {
   height: 100dvh;
@@ -3273,6 +3291,17 @@ select.jf-input {
   gap: 1rem;
   align-items: start;
 }
+/* Why part of a Home card is missing, with Try again */
+.jf-home__failed {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+  color: var(--jf-text-2);
+  font-size: 0.875rem;
+}
+
 /* Attention takes the row when setup is done or hidden */
 .jf-home__pair > :only-child {
   grid-column: 1 / -1;

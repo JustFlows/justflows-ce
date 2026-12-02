@@ -619,6 +619,14 @@ bridge.autoResize();
 bridge.ready();
 ```
 
+Call `bridge.ready()` once your card can show something. Until then the card
+says "Loading…"; when it has not been called within 15 seconds, the card says
+it could not be loaded and offers **Try again**. Only your card is affected:
+the rest of Home keeps working.
+
+Home shows at most 8 plugin cards in all (small ones first), so it loads a
+bounded number of frames however many plugins are active.
+
 Older cores ignore `dashboardPanels`, so a plugin can declare cards without
 raising its minimum core version.
 
@@ -639,7 +647,8 @@ paths) that answers `{ "done": true }` once the step is finished:
 The admin calls `status` with the administrator's session and the admin
 language as `?locale=`. Until it answers
 `done: true`, or when it fails, the step stays open. When every step, core
-and plugin, is done, the checklist goes away. Needs `admin:extend`; older
+and plugin, is done, the checklist goes away. Home shows at most 6 plugin
+steps in all, so the number of status requests stays bounded. Needs `admin:extend`; older
 cores ignore `setupSteps`.
 
 ### Sidebar badges
