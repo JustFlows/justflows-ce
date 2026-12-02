@@ -245,6 +245,61 @@ router.get("/", requireSession, async (req, res) => {
   }
 });
 
+/**
+ * Entries per content type for the admin sidebar, counted the way the content
+ * list shows them: not trashed, one per translation group, and only what this
+ * user may read (the same scope, ownership and draft rules as `GET /`).
+ */
+router.get("/counts", requireSession, async (req, res) => {
+  const session = req.session!;
+  try {
+    const db = await getDb();
+    const access = await getEffectiveAccess(session.userId, session.siteId, session.role, db);
+    if (!access.capabilities.includes("content:read")) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    const readScope = access.policy.scopes?.["content:read"];
+    const visibilityRequest = { siteId: session.siteId };
+    const reach = draftReach(
+      capabilityReach(access, "content:update", visibilityRequest),
+      canCreateHere(access, visibilityRequest),
+    );
+    const listed = editorialListFilter({ reach, status: undefined, actorId: session.userId });
+    if ("error" in listed) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    let sql = `SELECT c.type, COUNT(DISTINCT COALESCE(c.translation_group_id, c.id)) AS n
+       FROM content c
+       WHERE c.site_id = ? AND c.trashed_at IS NULL`;
+    const params: (string | number)[] = [session.siteId];
+    if (readScope?.contentTypes?.length) {
+      sql += ` AND c.type IN (${readScope.contentTypes.map(() => "?").join(", ")})`;
+      params.push(...readScope.contentTypes);
+    }
+    if (readScope?.locales?.length) {
+      const locales = await Promise.all(readScope.locales.map((code) => resolveContentLocale(code, session.siteId)));
+      sql += ` AND c.locale IN (${locales.map(() => "?").join(", ")})`;
+      params.push(...locales);
+    }
+    if (readScope?.ownership === "self") {
+      sql += " AND c.author_id = ?";
+      params.push(session.userId);
+    }
+    sql += listed.sql;
+    params.push(...listed.params);
+    sql += " GROUP BY c.type";
+
+    const rows = await db.query<{ type: string; n: number | string }>(sql, params);
+    const counts: Record<string, number> = {};
+    for (const row of rows) counts[row.type] = Number(row.n);
+    res.json({ counts });
+  } catch (err) {
+    sendServerError(res, "content", err);
+  }
+});
+
 router.post(
   "/",
   requireCapability("content:create", (req) => ({

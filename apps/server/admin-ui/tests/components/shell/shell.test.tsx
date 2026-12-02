@@ -23,7 +23,13 @@ vi.mock("../../../src/components/PluginMenuProvider", () => ({
 }));
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ siteTitle: "Northside Bakery" }) }) as Response));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const body = url === "/api/content/counts" ? { counts: { post: 8, product: 29 } } : { siteTitle: "Northside Bakery" };
+      return { ok: true, status: 200, json: async () => body } as Response;
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -69,6 +75,19 @@ describe("ShellSidebar", () => {
     );
     expect(within(screen.getByRole("group", { name: "Content" })).getByRole("link", { name: "Product" })).toHaveAttribute("aria-current", "page");
     expect(within(screen.getByRole("group", { name: "Plugins" })).getByRole("link", { name: "Shop" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("shows how many entries each content type holds, 0 for an empty one", async () => {
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={[ADMIN_NAV_DOMAINS[0]!]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    const content = screen.getByRole("group", { name: "Content" });
+    expect(await within(content).findByRole("link", { name: "Posts, 8" })).toBeInTheDocument();
+    expect(within(content).getByRole("link", { name: "Product, 29" })).toBeInTheDocument();
+    expect(within(content).getByRole("link", { name: "Pages, 0" })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith("/api/content/counts", expect.anything());
   });
 
   it("lists plugin pages before Manage plugins and Get plugins", () => {

@@ -20,6 +20,7 @@ import { useDeveloperMode } from "../DeveloperModeProvider";
 import { Switch } from "../ui/Switch";
 import { setNavCollapsed, useNavCollapsed } from "../../lib/admin-nav-collapse";
 import { UserMenu } from "./UserMenu";
+import { useContentCounts } from "./useContentCounts";
 
 /** Core content pages the Content group does not list: the all-entries list (each type has its own link) and the trash (reached from the list). */
 const CONTENT_HIDDEN = new Set(["/admin/content", "/admin/trash"]);
@@ -55,7 +56,11 @@ function NavRow({
     >
       <NavGlyph icon={icon} />
       <span className="jf-nav__label">{label}</span>
-      {trailing ? <span className="jf-nav__trailing">{trailing}</span> : null}
+      {trailing ? (
+        <span className="jf-nav__trailing">
+          <span className="jf-sr-only">,</span> {trailing}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -104,6 +109,7 @@ export function ShellSidebar({
    * own page (Shop's products, say) links to that page; the rest open the
    * content list for their type.
    */
+  const counts = useContentCounts();
   const typeRows = types.map((type) => {
     const pluginList = contentListPath(pluginItems, type.slug);
     return {
@@ -167,6 +173,7 @@ export function ShellSidebar({
                   icon={type.slug === "page" || type.slug === "post" ? "file" : "box"}
                   label={type.settings?.pluralLabel || type.label}
                   active={active}
+                  trailing={counts ? String(counts[type.slug] ?? 0) : undefined}
                 />
               ))}
               {content.items
