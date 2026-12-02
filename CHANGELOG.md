@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Open registration no longer accepts a scripted signup.** Someone can still create an account at `/register`. The form includes a single-use token and a honeypot, and when a CAPTCHA is turned on under Settings → Discussion that same check runs before an account is created or the new-user email is sent. A request that posts straight to the registration API, reuses a token, or fails the CAPTCHA is refused.
+
 ## [1.1.0]
 
 ### Added

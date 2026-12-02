@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: MIT
 import { createBlockRegistrySync } from "@justflows/blocks";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const settings = vi.hoisted(() => ({ usersCanRegister: false, passwordResetEnabled: true }));
+const captcha = vi.hoisted(() => ({ provider: "none" as string, siteKey: "", secret: "" }));
 vi.mock("../../../src/lib/settings/general-settings.js", () => ({ getGeneralSettings: async () => settings }));
+vi.mock("../../../src/lib/comments/comments-settings.js", () => ({
+  getCommentSettings: async () => ({
+    captchaProvider: captcha.provider,
+    captchaSiteKey: captcha.siteKey,
+    captchaSecretKey: captcha.secret,
+    captchaScoreThreshold: 0.5,
+  }),
+}));
 
 const { renderAuthBlocks } = await import("../../../src/lib/auth/auth-render.js");
 
@@ -11,7 +20,15 @@ const registry = createBlockRegistrySync();
 const block = (form: string, props: Record<string, unknown> = {}) => registry.renderNode({ type: "core.auth-form", props: { form, ...props } });
 
 describe("renderAuthBlocks", () => {
-  beforeEach(() => { settings.usersCanRegister = false; settings.passwordResetEnabled = true; });
+  beforeEach(() => {
+    settings.usersCanRegister = false;
+    settings.passwordResetEnabled = true;
+    captcha.provider = "none";
+    captcha.siteKey = "";
+    captcha.secret = "";
+    vi.stubEnv("APP_SECRET", "test-secret-that-is-at-least-32-characters-long");
+  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it.each([
     ["login", 'autocomplete="current-password"'],
@@ -45,5 +62,24 @@ describe("renderAuthBlocks", () => {
   });
   it("leaves pages without the block untouched", async () => {
     expect(await renderAuthBlocks("<p>Hi</p>")).toBe("<p>Hi</p>");
+  });
+  it("embeds a single-use token and a honeypot on the registration form", async () => {
+    settings.usersCanRegister = true;
+    const html = await renderAuthBlocks(block("register"));
+    expect(html).toContain('name="formToken"');
+    expect(html).toContain('name="website_url"');
+    expect(html).toContain("jf-auth-form__hp");
+    expect(html).not.toContain("cf-turnstile");
+  });
+  it("asks for the Discussion CAPTCHA on the registration form when one is configured", async () => {
+    settings.usersCanRegister = true;
+    captcha.provider = "turnstile";
+    captcha.siteKey = "site-key";
+    captcha.secret = "secret-key";
+    const html = await renderAuthBlocks(block("register"));
+    expect(html).toContain("cf-turnstile");
+    expect(html).toContain('data-sitekey="site-key"');
+    expect(html).toContain('data-jf-captcha="turnstile"');
+    expect(html).toContain('data-captcha-field="cf-turnstile-response"');
   });
 });

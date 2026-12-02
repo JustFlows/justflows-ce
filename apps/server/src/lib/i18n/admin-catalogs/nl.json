@@ -2566,7 +2566,8 @@
       "creatingAccount": "Account aanmaken…",
       "createAccountCta": "Account aanmaken →",
       "haveAccount": "Heb je al een account?",
-      "displayNameLabel": "Weergavenaam"
+      "displayNameLabel": "Weergavenaam",
+      "honeypotLabel": "Laat dit veld leeg"
     },
     "resetPassword": {
       "minLength": "Het wachtwoord moet minstens {min} tekens lang zijn",
@@ -4291,7 +4292,7 @@
       "title": "Lidmaatschap",
       "allowRegistration": "Iedereen kan zich registreren",
       "registrationHintBefore": "Als dit is aangevinkt, kunnen bezoekers een account aanmaken op",
-      "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder.",
+      "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder. Een CAPTCHA die onder Reacties aanstaat, is op dit formulier ook verplicht.",
       "defaultRoleLabel": "Standaardrol voor nieuwe gebruikers",
       "roles": {
         "subscriber": "Abonnee",

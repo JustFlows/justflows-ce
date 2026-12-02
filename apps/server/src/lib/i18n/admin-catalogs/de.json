@@ -2569,7 +2569,8 @@
       "creatingAccount": "Konto wird erstellt…",
       "createAccountCta": "Konto erstellen →",
       "haveAccount": "Sie haben bereits ein Konto?",
-      "displayNameLabel": "Anzeigename"
+      "displayNameLabel": "Anzeigename",
+      "honeypotLabel": "Dieses Feld leer lassen"
     },
     "resetPassword": {
       "minLength": "Das Passwort muss mindestens {min} Zeichen lang sein",
@@ -4294,7 +4295,7 @@
       "title": "Mitgliedschaft",
       "allowRegistration": "Jeder kann sich registrieren",
       "registrationHintBefore": "Wenn aktiviert, können Besucher ein Konto anlegen unter",
-      "registrationHintAfter": ". Neue Konten erhalten die unten gewählte Standardrolle.",
+      "registrationHintAfter": ". Neue Konten erhalten die unten gewählte Standardrolle. Ein unter Kommentare aktiviertes CAPTCHA ist auf diesem Formular ebenfalls Pflicht.",
       "defaultRoleLabel": "Standardrolle für neue Benutzer",
       "roles": {
         "subscriber": "Abonnent",

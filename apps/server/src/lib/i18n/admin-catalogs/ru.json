@@ -2577,7 +2577,8 @@
       "registrationFailed": "Ошибка регистрации",
       "creatingAccount": "Создание аккаунта...",
       "createAccountCta": "Создать счёт",
-      "haveAccount": "У тебя уже есть счёт?"
+      "haveAccount": "У тебя уже есть счёт?",
+      "honeypotLabel": "Оставьте это поле пустым"
     },
     "forgotPassword": {
       "heading": "Перезагрузить пароль",
@@ -4874,7 +4875,7 @@
       "title": "Членство",
       "allowRegistration": "Любой может зарегистрироваться.",
       "registrationHintBefore": "При проверке посетители могут создать счет на",
-      "registrationHintAfter": "Новые счета получают роль по умолчанию ниже.",
+      "registrationHintAfter": "Новые счета получают роль по умолчанию ниже. CAPTCHA, включённая в разделе «Обсуждение», обязательна и на этой форме.",
       "defaultRoleLabel": "Новая роль пользователя",
       "roles": {
         "subscriber": "Подписчик",
