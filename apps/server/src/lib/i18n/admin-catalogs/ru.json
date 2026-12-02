@@ -3215,7 +3215,15 @@
       "roadmap": "Дорожная карта",
       "community": "Сообщество"
     },
-    "opensNewTab": "(открывает новую вкладку)"
+    "opensNewTab": "(открывает новую вкладку)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} ждёт",
+        "few": "{count} ждут",
+        "many": "{count} ждут",
+        "other": "{count} ждут"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "Нет выбранного изображения",

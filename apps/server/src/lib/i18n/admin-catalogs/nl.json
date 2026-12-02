@@ -2445,7 +2445,13 @@
       "roadmap": "Roadmap",
       "community": "Community"
     },
-    "opensNewTab": "(opent in een nieuw tabblad)"
+    "opensNewTab": "(opent in een nieuw tabblad)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} wacht",
+        "other": "{count} wachten"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",

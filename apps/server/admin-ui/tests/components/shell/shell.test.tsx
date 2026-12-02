@@ -35,6 +35,8 @@ beforeEach(() => {
       const body =
         url === "/api/content/counts"
           ? { counts: { post: 8, product: 29 } }
+          : url.startsWith("/api/comments")
+            ? { comments: [], total: 2 }
           : url === "/api/auth/me"
             ? { id: "u1", email: "sam.kerr@bakery.test", role: "administrator" }
             : { siteTitle: "Northside Bakery" };
@@ -99,6 +101,27 @@ describe("ShellSidebar", () => {
     expect(within(content).getByRole("link", { name: "Product, 29" })).toBeInTheDocument();
     expect(within(content).getByRole("link", { name: "Pages, 0" })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/content/counts", expect.anything());
+  });
+
+  it("marks Comments with a dot when comments wait for approval", async () => {
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={[ADMIN_NAV_DOMAINS[0]!]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    const comments = await screen.findByRole("link", { name: "Comments, 2 waiting" });
+    expect(comments.querySelector(".jf-nav__dot")).toHaveAttribute("title", "2 waiting");
+    expect(fetch).toHaveBeenCalledWith("/api/comments?status=pending&limit=1", expect.anything());
+  });
+
+  it("does not ask about comments without access to them", () => {
+    const content = { ...ADMIN_NAV_DOMAINS[0]!, items: ADMIN_NAV_DOMAINS[0]!.items.filter((item) => item.to !== "/admin/comments") };
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={[content]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(fetch).not.toHaveBeenCalledWith("/api/comments?status=pending&limit=1", expect.anything());
   });
 
   it("lists plugin pages before Manage plugins and Get plugins", () => {

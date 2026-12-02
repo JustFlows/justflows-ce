@@ -5586,3 +5586,22 @@ input[type="range"] {
   font: 500 0.7rem var(--jf-font-mono);
   color: var(--jf-text-3);
 }
+
+/* Shell: a dot beside a menu row when something waits there ("2 waiting") */
+.jf-nav__dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--jf-warning);
+}
+@media (min-width: 901px) {
+  html[data-jf-nav="collapsed"] .jf-nav__link {
+    position: relative;
+  }
+  html[data-jf-nav="collapsed"] .jf-nav__dot {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.55rem;
+  }
+}

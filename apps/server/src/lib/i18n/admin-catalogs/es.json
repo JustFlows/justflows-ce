@@ -2448,7 +2448,13 @@
       "roadmap": "Hoja de ruta",
       "community": "Comunidad"
     },
-    "opensNewTab": "(se abre en una pestaña nueva)"
+    "opensNewTab": "(se abre en una pestaña nueva)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} pendiente",
+        "other": "{count} pendientes"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "No hay ninguna imagen seleccionada",

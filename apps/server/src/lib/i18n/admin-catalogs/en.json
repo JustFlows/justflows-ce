@@ -3121,7 +3121,13 @@
       "roadmap": "Roadmap",
       "community": "Community"
     },
-    "opensNewTab": "(opens in a new tab)"
+    "opensNewTab": "(opens in a new tab)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} waiting",
+        "other": "{count} waiting"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "No image selected",

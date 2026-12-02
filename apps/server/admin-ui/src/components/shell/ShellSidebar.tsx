@@ -22,6 +22,7 @@ import { useNavCollapsed } from "../../lib/admin-nav-collapse";
 import { CollapseToggle } from "./CollapseToggle";
 import { UserMenu } from "./UserMenu";
 import { useContentCounts } from "./useContentCounts";
+import { usePendingComments } from "./usePendingComments";
 
 /** Core content pages the Content group does not list: the all-entries list (each type has its own link) and the trash (reached from the list). */
 const CONTENT_HIDDEN = new Set(["/admin/content", "/admin/trash"]);
@@ -40,12 +41,15 @@ function NavRow({
   label,
   active,
   trailing,
+  signal,
 }: {
   to: string;
   icon: string;
   label: string;
   active: boolean;
   trailing?: string;
+  /** Something waits here ("2 waiting"): a dot, named for screen readers and on hover. */
+  signal?: string;
 }) {
   const collapsed = useContext(CollapsedContext);
   return (
@@ -53,13 +57,18 @@ function NavRow({
       to={to}
       className="jf-nav__link"
       aria-current={active ? "page" : undefined}
-      title={collapsed ? label : undefined}
+      title={collapsed ? (signal ? `${label} · ${signal}` : label) : undefined}
     >
       <NavGlyph icon={icon} />
       <span className="jf-nav__label">{label}</span>
       {trailing ? (
         <span className="jf-nav__trailing">
           <span className="jf-sr-only">,</span> {trailing}
+        </span>
+      ) : null}
+      {signal ? (
+        <span className="jf-nav__dot" title={signal}>
+          <span className="jf-sr-only">, {signal}</span>
         </span>
       ) : null}
     </Link>
@@ -111,6 +120,7 @@ export function ShellSidebar({
    * content list for their type.
    */
   const counts = useContentCounts();
+  const pendingComments = usePendingComments(Boolean(content?.items.some((item) => item.to === "/admin/comments")));
   const typeRows = types.map((type) => {
     const pluginList = contentListPath(pluginItems, type.slug);
     return {
@@ -186,6 +196,7 @@ export function ShellSidebar({
                     icon={item.icon}
                     label={navLabel(t, item, locale)}
                     active={isCurrent(item)}
+                    signal={item.to === "/admin/comments" && pendingComments > 0 ? t("shell.signals.commentsWaiting", { count: pendingComments }) : undefined}
                   />
                 ))}
             </div>
