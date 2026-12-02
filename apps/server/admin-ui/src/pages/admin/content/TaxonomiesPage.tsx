@@ -462,7 +462,7 @@ export default function TaxonomiesPage() {
               </div>
             ) : (
               <div className="jf-tablewrap">
-                <table className="jf-table">
+                <table className="jf-table jf-table--cards">
                   <thead>
                     <tr>
                       <th>{t("taxonomies.nameLabel")}</th>
@@ -533,8 +533,8 @@ export default function TaxonomiesPage() {
                             {term.name}
                             {term.description && <p className="jf-list__desc">{term.description}</p>}
                           </td>
-                          <td><code className="jf-code">{term.slug}</code></td>
-                          <td>{term.count}</td>
+                          <td data-label={t("taxonomies.slugLabel")}><code className="jf-code">{term.slug}</code></td>
+                          <td data-label={t("taxonomies.countLabel")}>{term.count}</td>
                           {canManageTerms && (
                             <td className="jf-td--actions">
                               <span className="jf-row" style={{ justifyContent: "flex-end" }}>

@@ -30,10 +30,13 @@ export default function PatternLibrary({
   catalog,
   currentBlocks,
   onInsert,
+  categories: allowedCategories,
 }: {
   catalog: BlockCatalogEntry[];
   currentBlocks: BlockNode[];
   onInsert: (blocks: BlockNode[], syncedRef?: string, replaceCanvas?: boolean) => void;
+  /** Pattern categories the content type suggests; omit to offer every category. */
+  categories?: readonly string[];
 }) {
   const { locale, t } = useT();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -183,11 +186,16 @@ export default function PatternLibrary({
     }
   }
 
-  const categories = useMemo(
-    () => ["all", ...new Set(patterns.map((p) => p.category ?? "sections"))],
-    [patterns],
+  /** The type's own categories only, when it names any. */
+  const offered = useMemo(
+    () => (allowedCategories ? patterns.filter((p) => allowedCategories.includes(p.category ?? "sections")) : patterns),
+    [patterns, allowedCategories],
   );
-  const visible = patterns.filter(
+  const categories = useMemo(
+    () => ["all", ...new Set(offered.map((p) => p.category ?? "sections"))],
+    [offered],
+  );
+  const visible = offered.filter(
     (p) =>
       (category === "all" || (p.category ?? "sections") === category) &&
       (!query.trim() ||

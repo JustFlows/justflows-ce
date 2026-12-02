@@ -5,7 +5,7 @@ import ContentSchedule, { localDateInput, localDateIso } from "../../src/compone
 vi.mock("../../src/i18n/I18nProvider", () => ({
   useT: () => ({ t: (key: string) => key, locale: "en" }),
 }));
-vi.mock("../../src/components/SessionProvider", () => ({ useCapability: () => true }));
+vi.mock("../../src/components/SessionProvider", () => ({ useOptionalCapability: () => true }));
 afterEach(() => {
   vi.unstubAllGlobals();
 });

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BLOCK_CLIPBOARD_MIME } from "@justflows/blocks";
+import { BLOCK_CLIPBOARD_MIME, serializeBlockClipboard } from "@justflows/blocks";
 import { SessionProvider } from "@components/SessionProvider";
 import { I18nProvider } from "../../../src/i18n/I18nProvider";
 import PageBuilder from "../../../src/components/builder/PageBuilder";
@@ -29,7 +29,7 @@ const p = (id: string, extra: Partial<BlockNode> = {}): BlockNode => ({
 
 let latest: BlockDocument;
 
-function Controlled({ initial, compact = true }: { initial: BlockDocument; compact?: boolean }) {
+function Controlled({ initial, compact = true, allowed }: { initial: BlockDocument; compact?: boolean; allowed?: string[] }) {
   const [value, setValue] = useState(initial);
   latest = value;
   return (
@@ -40,6 +40,7 @@ function Controlled({ initial, compact = true }: { initial: BlockDocument; compa
         setValue(next);
       }}
       compact={compact}
+      allowedBlockTypes={allowed}
     />
   );
 }
@@ -68,12 +69,12 @@ function mockFetch(session: { role: string; capabilities: string[] }) {
 const EDITOR = { role: "editor", capabilities: ["content:update", "content:locks:manage", "design:read", "design:manage"] };
 const AUTHOR = { role: "author", capabilities: ["content:update"] };
 
-async function renderBuilder(blocks: BlockNode[], session = EDITOR, compact = true) {
+async function renderBuilder(blocks: BlockNode[], session = EDITOR, compact = true, allowed?: string[]) {
   mockFetch(session);
   const view = render(
     <SessionProvider>
       <I18nProvider>
-        <Controlled initial={{ version: 1, blocks }} compact={compact} />
+        <Controlled initial={{ version: 1, blocks }} compact={compact} allowed={allowed} />
       </I18nProvider>
     </SessionProvider>,
   );
@@ -190,6 +191,15 @@ describe("clipboard", () => {
     const pasted = latest.blocks[0]!.children![1]!;
     expect(pasted.type).toBe("core.paragraph");
     expect(pasted.props.text).toBe("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+  });
+
+  it("refuses pasted blocks the content type does not allow, and names them", async () => {
+    await renderBuilder([section([p("a")])], EDITOR, true, ["core.section", "core.paragraph"]);
+    fireEvent.click(row("a"));
+    const clip = serializeBlockClipboard([{ id: "g1", type: "core.group", version: 1, props: {}, children: [p("x")] }]);
+    fireEvent.paste(document.body, { clipboardData: { getData: (type: string) => (type === BLOCK_CLIPBOARD_MIME ? clip : "") } });
+    expect(childIds(latest.blocks, "s1")).toEqual(["a"]);
+    expect(status()).toHaveTextContent("This content type does not allow these blocks: Group.");
   });
 
   it("leaves paste alone while a text field has focus", async () => {

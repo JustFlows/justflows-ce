@@ -8,13 +8,73 @@ import {
   type ReactNode,
 } from "react";
 import type { ContentTypeMenu } from "../lib/content-type-navigation";
-import { buildNavDomains, type NavDomain, type PluginMenuItem } from "../config/admin-nav";
+import { buildNavDomains, type LocalizedLabel, type NavDomain, type PluginMenuItem } from "../config/admin-nav";
+
+/** A search (⌘K) action an active plugin declares in `adminActions`. */
+export interface PluginAdminAction {
+  pluginId: string;
+  id: string;
+  label: LocalizedLabel;
+  /** Absolute `/admin/plugins/<id>/…` page the action opens. */
+  path: string;
+  icon?: string;
+  keywords?: string[];
+}
+
+/** One field on a plugin's Settings page, for settings search (administrators only). */
+export interface PluginSettingEntry {
+  pluginId: string;
+  pluginName: string;
+  key: string;
+  label: string;
+  description?: string;
+}
+
+/** Keep well-formed setting labels. */
+function parseSettings(value: unknown): PluginSettingEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((raw): raw is PluginSettingEntry => {
+    if (!raw || typeof raw !== "object") return false;
+    const entry = raw as Partial<PluginSettingEntry>;
+    return (
+      typeof entry.pluginId === "string" &&
+      /^[a-z0-9.-]+$/.test(entry.pluginId) &&
+      typeof entry.pluginName === "string" &&
+      typeof entry.key === "string" &&
+      typeof entry.label === "string" &&
+      (entry.description === undefined || typeof entry.description === "string")
+    );
+  });
+}
+
+const PLUGIN_ACTION_PATH = /^\/admin\/plugins\/[a-z0-9.-]+(?:\/[a-z0-9-]+)*$/;
+
+/** Keep well-formed actions whose page lies inside the owning plugin's admin area. */
+function parseActions(value: unknown): PluginAdminAction[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((raw): raw is PluginAdminAction => {
+    if (!raw || typeof raw !== "object") return false;
+    const action = raw as Partial<PluginAdminAction>;
+    return (
+      typeof action.pluginId === "string" &&
+      typeof action.id === "string" &&
+      (typeof action.label === "string" || (typeof action.label === "object" && action.label !== null)) &&
+      typeof action.path === "string" &&
+      PLUGIN_ACTION_PATH.test(action.path) &&
+      (action.path === `/admin/plugins/${action.pluginId}` || action.path.startsWith(`/admin/plugins/${action.pluginId}/`))
+    );
+  });
+}
 import { initialJson } from "../ssr-data";
 import { useSession } from "./SessionProvider";
 
 interface PluginMenuValue {
   /** Admin pages owned by the plugins currently installed. */
   items: PluginMenuItem[];
+  /** Search actions active plugins declare. */
+  actions: PluginAdminAction[];
+  /** Active plugins' setting labels, for settings search. Empty unless the viewer is an administrator. */
+  settings: PluginSettingEntry[];
   contentTypes: ContentTypeMenu[];
   /** Core domains with the plugin pages merged in. */
   domains: NavDomain[];
@@ -39,8 +99,11 @@ function isMenuItem(raw: unknown): raw is PluginMenuItem {
 
 export function PluginMenuProvider({ children }: { children: ReactNode }) {
   const { session, loading: sessionLoading } = useSession();
-  const initial = initialJson<{ items?: unknown }>("/api/plugins/admin-menu")?.items;
+  const initialMenu = initialJson<{ items?: unknown; actions?: unknown; settings?: unknown }>("/api/plugins/admin-menu");
+  const initial = initialMenu?.items;
   const initialItems = Array.isArray(initial) ? initial.filter(isMenuItem) : [];
+  const [actions, setActions] = useState<PluginAdminAction[]>(() => parseActions(initialMenu?.actions));
+  const [settings, setSettings] = useState<PluginSettingEntry[]>(() => parseSettings(initialMenu?.settings));
   const [contentTypes, setContentTypes] = useState<ContentTypeMenu[]>(() => initialJson<{ types?: ContentTypeMenu[] }>("/api/content-types")?.types ?? []);
   const [items, setItems] = useState<PluginMenuItem[]>(initialItems);
   const [loading, setLoading] = useState(!Array.isArray(initial));
@@ -51,12 +114,16 @@ export function PluginMenuProvider({ children }: { children: ReactNode }) {
       if (!res.ok) {
         // A signed-out or erroring host simply contributes no extra pages.
         setItems([]);
+        setActions([]);
         return;
       }
-      const data = (await res.json()) as { items?: unknown };
+      const data = (await res.json()) as { items?: unknown; actions?: unknown; settings?: unknown };
       setItems(Array.isArray(data.items) ? data.items.filter(isMenuItem) : []);
+      setActions(parseActions(data.actions));
+      setSettings(parseSettings(data.settings));
     } catch {
       setItems([]);
+      setActions([]);
     } finally {
       setLoading(false);
     }
@@ -97,8 +164,8 @@ export function PluginMenuProvider({ children }: { children: ReactNode }) {
   }, [session, sessionLoading]);
 
   const value = useMemo(
-    () => ({ items, contentTypes, domains: buildNavDomains(items), loading, refresh }),
-    [items, contentTypes, loading, refresh],
+    () => ({ items, actions, settings, contentTypes, domains: buildNavDomains(items), loading, refresh }),
+    [items, actions, settings, contentTypes, loading, refresh],
   );
 
   return <PluginMenuContext.Provider value={value}>{children}</PluginMenuContext.Provider>;
@@ -113,6 +180,11 @@ export function usePluginMenu(): PluginMenuValue {
   const ctx = useContext(PluginMenuContext);
   if (!ctx) throw new Error("usePluginMenu must be used within PluginMenuProvider");
   return ctx;
+}
+
+/** Active plugins' setting labels for search; empty outside the shell or for non-administrators. */
+export function usePluginSettings(): PluginSettingEntry[] {
+  return useContext(PluginMenuContext)?.settings ?? [];
 }
 
 /** Shared catalog for navigation and dashboard shortcuts; empty outside the shell. */

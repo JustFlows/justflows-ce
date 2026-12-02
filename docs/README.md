@@ -30,7 +30,7 @@ Justflows Community Edition is extended with plugins, themes, and CSS providers.
 | [Incident response](INCIDENT-RESPONSE.md)             | Contain, reinstall, rotate, restore, and notify                       |
 | [Diagnostics](DIAGNOSTICS.md)                         | Debug mode, CLI checks, traces, and plugin health checks              |
 | [Resource limits](RESOURCE-LIMITS.md)                 | Shared and per-process limits in multi-worker deployments             |
-| [Packaging](PACKAGING.md)                             | Building a `.jfpkg` for Admin → Plugins                               |
+| [Packaging](PACKAGING.md)                             | Building a `.jfpkg` for Admin → Plugins → Manage plugins                               |
 | [Extension review](EXTENSION-REVIEW.md)               | Marketplace requirements, automated checks, and human review          |
 | [Threat model](THREAT-MODEL.md)                       | Actors, assets, trust boundaries, and accepted risks                  |
 | [Security releases](SECURITY-RELEASES.md)             | Maintainer runbook from private report to advisory                    |
@@ -45,6 +45,7 @@ Justflows Community Edition is extended with plugins, themes, and CSS providers.
 | [Builder 2.0 release](BUILDER-RELEASE.md)           | Evidence per acceptance criterion, upgrade and rollback, rollout      |
 | [Block editor contract](BLOCK-CONTRACT.md)           | Optional fields plugin blocks declare for the builder                 |
 | [Security advisories](SECURITY-ADVISORIES.md)         | Signed advisory feed, check results, and publishing                   |
+| [News from Justflows](JUSTFLOWS-NEWS.md)              | The Home news card: what is sent, turning it off, and the feed format |
 | [Media and responsive images](MEDIA.md)               | Derivative generation, formats, focal point, regeneration, and the web server file for `/uploads` |
 | [Local testing and extensions](TESTING-EXTENSIONS.md) | Workspace commands, database suites, and extension testing            |
 | [Cache](CACHE.md)                                     | `ctx.cache` and revalidation                                          |

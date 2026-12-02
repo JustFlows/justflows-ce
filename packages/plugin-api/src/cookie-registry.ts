@@ -33,8 +33,8 @@ export class PluginCookieRegistry {
   }
 
   /** Every plugin declaration, flattened and attributed. */
-  all(): Array<CookieDeclaration & { declaredBy: string }> {
-    const out: Array<CookieDeclaration & { declaredBy: string }> = [];
+  all(): (CookieDeclaration & { declaredBy: string })[] {
+    const out: (CookieDeclaration & { declaredBy: string })[] = [];
     for (const [pluginId, bucket] of this.byPlugin) {
       for (const cookie of bucket.values()) out.push({ ...cookie, declaredBy: pluginId });
     }

@@ -1,3 +1,4 @@
+import { BlockInserter } from "./BlockInserter";
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n/I18nProvider";
 import type { BlockNode, BlockCatalogEntry } from "./types";
@@ -64,6 +65,30 @@ interface PageCanvasProps {
   rootQuickAll?: boolean;
 }
 
+/** The canvas's own add slot, for "/" when nothing inside a block is selected. */
+const ROOT_SLOT = "root";
+/** Asks one add slot (by its owner id) to open its block list. */
+const OPEN_INSERTER_EVENT = "jf-open-inserter";
+
+/** Typing in a field or in editable text keeps "/" a character. */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
+/**
+ * Which add slot "/" opens: the selected block's own (it holds blocks), else
+ * the slot of the block that holds the selected one, else the canvas root's.
+ */
+export function inserterOwnerFor(selectedId: string | null, rootOwner: string, doc: Document = document): string {
+  if (!selectedId) return rootOwner;
+  const slots = new Set(Array.from(doc.querySelectorAll("[data-add-slot]"), (el) => el.getAttribute("data-add-slot")));
+  if (slots.has(selectedId)) return selectedId;
+  const selected = Array.from(doc.querySelectorAll("[data-block-id]")).find((el) => el.getAttribute("data-block-id") === selectedId);
+  const holder = selected?.parentElement?.closest("[data-block-id]")?.getAttribute("data-block-id");
+  return holder && slots.has(holder) ? holder : rootOwner;
+}
+
 export function PageCanvas({
   blocks,
   catalog,
@@ -85,6 +110,23 @@ export function PageCanvas({
   const multiSelection = useBuilderSelection()?.selectedIds ?? null;
   const inline = compact;
   useThemePreviewStylesheet();
+
+  /**
+   * "/" on the page canvas opens the block list where a block would go next,
+   * like a writing editor's slash menu. Nested (compact) canvases leave it to
+   * the page's own canvas, so one key opens one list.
+   */
+  useEffect(() => {
+    if (!showAddSlot || compact) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || isTyping(event.target)) return;
+      event.preventDefault();
+      const owner = inserterOwnerFor(selectedId, rootParentId ?? ROOT_SLOT);
+      window.dispatchEvent(new CustomEvent(OPEN_INSERTER_EVENT, { detail: { owner } }));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showAddSlot, compact, selectedId, rootParentId]);
 
   /**
    * Rows edit the latest document through this stable handle instead of
@@ -197,6 +239,8 @@ export function PageCanvas({
           catalog={catalog}
           parentType={rootParentType}
           quickAll={rootQuickAll}
+          owner={rootParentId ?? ROOT_SLOT}
+          shortcut
         />
       )}
     </div>
@@ -522,6 +566,7 @@ function BlockRowContent({
                           }}
                           catalog={catalog}
                           parentType={block.type}
+                          owner={block.id}
                         />
                       </div>
                     );
@@ -591,6 +636,7 @@ function BlockRowContent({
                         }}
                         catalog={catalog}
                         parentType={block.type}
+                        owner={block.id}
                         allowedChildTypes={meta?.allowedChildTypes}
                       />
                     </div>
@@ -611,8 +657,14 @@ function AddBlockSlot({
   parentType,
   allowedChildTypes,
   quickAll = false,
+  owner,
+  shortcut = false,
 }: {
   label: string;
+  /** The block this slot adds into, or `ROOT_SLOT` for the canvas itself; "/" opens it by this id. */
+  owner: string;
+  /** Show the "/" hint on the button (the canvas root's slot). */
+  shortcut?: boolean;
   onPick: (type: string) => void;
   catalog: Map<string, BlockCatalogEntry>;
   parentType: string | null;
@@ -624,6 +676,16 @@ function AddBlockSlot({
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  /** "/" on the canvas asks the slot of the selected block, or of its container, to open. */
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      if ((event as CustomEvent<{ owner: string }>).detail?.owner !== owner) return;
+      setOpen(true);
+      root.current?.scrollIntoView?.({ block: "nearest" });
+    };
+    window.addEventListener(OPEN_INSERTER_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_INSERTER_EVENT, onOpen);
+  }, [owner]);
   /** A click anywhere outside the picker, or Escape, closes it. */
   useEffect(() => {
     if (!open) return;
@@ -651,13 +713,12 @@ function AddBlockSlot({
     return b.type !== "core.column";
   });
 
-  const quick =
-    parentType || quickAll
-      ? entries.slice(0, 12)
-      : entries.filter((b) => b.category === "sections" || b.type === "core.section").slice(0, 6);
+  /** A page is built from sections, so the root offers section-shaped blocks; inside a block, everything that fits. */
+  const pickable =
+    parentType || quickAll ? entries : entries.filter((b) => b.category === "sections" || b.type === "core.section");
 
   return (
-    <div ref={root} style={{ position: "relative", marginTop: "0.35rem" }}>
+    <div ref={root} data-add-slot={owner} style={{ position: "relative", marginTop: "0.35rem" }}>
       <button
         type="button"
         onClick={(e) => {
@@ -681,60 +742,14 @@ function AddBlockSlot({
         }}
       >
         {label}
+        {shortcut && (
+          <kbd className="jf-addslot__kbd" aria-hidden="true">
+            /
+          </kbd>
+        )}
       </button>
       {open && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: "100%",
-            left: 0,
-            right: 0,
-            zIndex: 40,
-            background: "var(--jf-surface)",
-            color: "var(--jf-text)",
-            border: "1px solid var(--jf-border)",
-            borderRadius: 8,
-            boxShadow: "0 8px 24px rgba(15, 23, 42, 0.18)",
-            padding: "0.4rem",
-            marginBottom: "0.25rem",
-            maxHeight: 280,
-            overflow: "auto",
-          }}
-        >
-          {quick.map((b) => (
-            <button
-              key={b.type}
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onPick(b.type);
-                setOpen(false);
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "var(--jf-surface-2)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "none";
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                width: "100%",
-                gap: "0.5rem",
-                padding: "0.4rem 0.5rem",
-                border: "none",
-                background: "none",
-                color: "var(--jf-text)",
-                cursor: "pointer",
-                borderRadius: 4,
-                fontSize: "0.78rem",
-                textAlign: "left",
-              }}
-            >
-              <span aria-hidden="true">{b.icon}</span> {b.title}
-            </button>
-          ))}
-        </div>
+        <BlockInserter entries={pickable} onPick={onPick} onClose={() => setOpen(false)} className="jf-inserter--popover" />
       )}
     </div>
   );

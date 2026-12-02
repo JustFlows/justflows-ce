@@ -34,7 +34,7 @@ export const SITE_FEATURES: readonly SiteFeature[] = [
   { key: "feature.mcp", paths: [] },
   { key: "feature.cdn", paths: ["/admin/settings/cdn"] },
   { key: "feature.trash", paths: ["/admin/trash"] },
-  { key: "feature.tools", paths: ["/admin/tools"] },
+  { key: "feature.tools", paths: ["/admin/tools", "/admin/backups"] },
   { key: "feature.plugins", paths: ["/admin/plugins"] },
   { key: "feature.customDomains", paths: ["/admin/settings/domains"] },
   { key: "feature.managedDns", paths: [] },

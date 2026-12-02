@@ -38,4 +38,13 @@ describe("content type settings", () => {
     expect(ContentTypeSettingsSchema.safeParse({ navigationGroup: "Shop" }).success).toBe(false);
     expect(ContentTypeSettingsSchema.safeParse({ editor: "unknown" }).success).toBe(false);
   });
+  it("lets a type limit its blocks and pattern categories, allowing everything by default", () => {
+    expect(ContentTypeSettingsSchema.parse({})).toMatchObject({ allowedBlocks: null, patternCategories: null });
+    expect(
+      ContentTypeSettingsSchema.parse({ allowedBlocks: ["paragraph", "image", "justflows.shop/product"], patternCategories: ["sections"] }),
+    ).toMatchObject({ allowedBlocks: ["paragraph", "image", "justflows.shop/product"], patternCategories: ["sections"] });
+    expect(ContentTypeSettingsSchema.safeParse({ allowedBlocks: ["<script>"] }).success).toBe(false);
+    expect(ContentTypeSettingsSchema.safeParse({ patternCategories: ["Has Spaces"] }).success).toBe(false);
+    expect(ContentTypeSettingsSchema.safeParse({ allowedBlocks: Array.from({ length: 201 }, (_, i) => `b${i}`) }).success).toBe(false);
+  });
 });

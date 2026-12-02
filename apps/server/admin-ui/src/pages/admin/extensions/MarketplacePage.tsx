@@ -13,6 +13,7 @@ import {
   useExtensionUpdates,
 } from "@components/ExtensionUpdates";
 import { sendWithPermissionApproval } from "../../../lib/plugin-permission-approval";
+import { usePermissionApproval } from "../../../components/PermissionApproval";
 
 /** The official platform's host. Read from a URL so the admin catalog check does not take it for a `platform.*` translation key. */
 const OFFICIAL_PLATFORM_HOST = new URL("https://platform.justflows.com").hostname;
@@ -111,6 +112,8 @@ const CATEGORY_LABEL_KEYS: Record<string, string> = {
 };
 
 export default function MarketplacePage() {
+  /** Asks, in plain words, before a package that needs new permissions goes in. */
+  const approval = usePermissionApproval();
   const { t } = useT();
   const installationRoot = useSession().session?.installationRoot !== false;
   /** UI convenience only; the registry still authenticates the platform token server-side. */
@@ -200,8 +203,7 @@ export default function MarketplacePage() {
             body: JSON.stringify({ type: item.type, id: item.id, version: item.version, approvedPermissions }),
             signal,
           }),
-        (name, permissions) =>
-          window.confirm(t("plugins.permissionApprovalConfirm", { name, permissions: permissions.join("\n") })),
+        approval.ask,
         45_000,
       );
       const data = await res.json() as { error?: string; checkoutUrl?: string };
@@ -229,6 +231,7 @@ export default function MarketplacePage() {
 
   return (
     <div className="jf-page">
+      {approval.dialog}
       <header className="jf-pagehead">
         <div className="jf-pagehead__text">
           <h1>{t("marketplace.title")}</h1>

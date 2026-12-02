@@ -6,6 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   finalizeAdminMenu,
+  stampBadgeUrls,
   stampCatalogLabels,
   stampSections,
   stampHasSettings,
@@ -250,5 +251,28 @@ describe("stampPluginCapabilities", () => {
       ["orders:read", "orders:update"],
     ]);
     expect(stamped.find((item) => item.pluginId === "acme.form")?.capabilities).toBeUndefined();
+  });
+});
+
+describe("plugin badges", () => {
+  const item = (pluginId: string, badge: unknown, path = "orders") => ({ pluginId, id: "orders", label: "Orders", path, badge });
+
+  it("keeps a relative badge route and drops anything else", () => {
+    const items = finalizeAdminMenu([
+      item("justflows.shop", "orders/new-count"),
+      item("acme.a", "../secrets", "a"),
+      item("acme.b", "/api/users", "b"),
+      item("acme.c", "Orders/New", "c"),
+    ]);
+    expect(items.map((entry) => entry.badge)).toEqual(["orders/new-count", undefined, undefined, undefined]);
+  });
+
+  it("points the badge at the plugin's own API namespace, or its /ext path without one", () => {
+    const [shop, legacy] = stampBadgeUrls(
+      finalizeAdminMenu([item("justflows.shop", "orders/new-count"), item("acme.forms", "inbox/count", "forms")]),
+      new Map([["justflows.shop", "shop"]]),
+    );
+    expect(shop?.badgeUrl).toBe("/api/shop/orders/new-count");
+    expect(legacy?.badgeUrl).toBe("/ext/acme.forms/inbox/count");
   });
 });

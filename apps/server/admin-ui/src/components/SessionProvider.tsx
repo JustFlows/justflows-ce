@@ -5,6 +5,8 @@ import { initialJson } from "../ssr-data";
 export interface SessionInfo {
   id: string;
   email: string;
+  /** The name the account chose. Absent when none is set, or on older servers. */
+  displayName?: string;
   role: string;
   roleId?: string;
   capabilities?: string[];
@@ -73,10 +75,19 @@ export function useSession(): SessionValue {
  * other screens, tests) can use it for per-user preferences.
  */
 export function useOptionalSessionUserId(): string | null {
-  return useContext(SessionContext)?.session?.id ?? null;
+  return useOptionalSession()?.id ?? null;
 }
 
 /** Convenience for the common case of just needing the role. */
+/**
+ * The session, or `null` before it resolves and outside a `SessionProvider`.
+ * For shared pieces that should treat "no provider" as "not signed in" rather
+ * than fail, such as page-access checks.
+ */
+export function useOptionalSession(): SessionInfo | null {
+  return useContext(SessionContext)?.session ?? null;
+}
+
 export function useSessionRole(): string | null {
   return useSession().session?.role ?? null;
 }
@@ -88,12 +99,16 @@ export function useFeatureEnabled(key: string): boolean {
   return !features.includes(key);
 }
 
-export function useCapability(capability: string): boolean {
-  const session = useSession().session;
+/** Whether a session holds a capability. Older hosts without capability lists fall back to the administrator role. */
+function sessionHasCapability(session: SessionInfo | null, capability: string): boolean {
   if (!session) return false;
   if (session.capabilities) return session.capabilities.includes(capability);
   // Compatibility with cached SSR data and older hosts during rolling updates.
   return session.role === "administrator";
+}
+
+export function useCapability(capability: string): boolean {
+  return sessionHasCapability(useSession().session, capability);
 }
 
 /**
@@ -102,10 +117,7 @@ export function useCapability(capability: string): boolean {
  * false and null, so nothing is granted by accident.
  */
 export function useOptionalCapability(capability: string): boolean {
-  const session = useContext(SessionContext)?.session;
-  if (!session) return false;
-  if (session.capabilities) return session.capabilities.includes(capability);
-  return session.role === "administrator";
+  return sessionHasCapability(useOptionalSession(), capability);
 }
 
 export function useOptionalSessionRole(): string | null {

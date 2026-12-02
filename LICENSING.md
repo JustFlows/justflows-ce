@@ -89,6 +89,7 @@ See [licenses/06-enterprise-license.md](licenses/06-enterprise-license.md).
 | [LICENSE](LICENSE) | Root MIT license |
 | [licenses/MIT.txt](licenses/MIT.txt) | Full MIT text |
 | [licenses/GPL-2.0.txt](licenses/GPL-2.0.txt) | GNU GPL v2 text (used by some plugins/themes) |
+| [licenses/OFL-1.1-Inter.txt](licenses/OFL-1.1-Inter.txt) | SIL Open Font License 1.1 for Inter, the typeface bundled with the admin |
 | [licenses/01-core.md](licenses/01-core.md) | Core scope and MIT obligations |
 | [licenses/02-sdk-and-public-api.md](licenses/02-sdk-and-public-api.md) | SDK under MIT |
 | [licenses/03-plugins.md](licenses/03-plugins.md) | Plugin license policy |
