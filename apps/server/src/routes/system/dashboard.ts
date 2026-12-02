@@ -69,11 +69,11 @@ router.put("/setup/theme-steps/:id", setupLimit, requireRole("administrator"), a
 const NEWS_DISMISSED_PREF = "justflows_news_dismissed";
 const MAX_DISMISSED = 100;
 
-/** Whether news shows for this request: the installation root, and not turned off. */
+/** Whether news shows for this request: the installation root, unless its owner turned it off. */
 async function newsOn(siteId: string): Promise<boolean> {
   const { isInstallationRootRequest } = await import("../../lib/tenancy/access.js");
-  const { newsDisabledByOperator, NEWS_ENABLED_KEY } = await import("../../lib/admin/justflows-news.js");
-  if (!isInstallationRootRequest() || newsDisabledByOperator()) return false;
+  const { NEWS_ENABLED_KEY } = await import("../../lib/admin/justflows-news.js");
+  if (!isInstallationRootRequest()) return false;
   const { getSiteSetting } = await import("../../lib/settings/site-settings.js");
   return (await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) !== false;
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const settings = new Map<string, unknown>();
 vi.mock("../../../src/lib/settings/site-settings.js", () => ({
@@ -23,7 +23,6 @@ function respond(body: unknown, status = 200) {
 }
 
 beforeEach(() => settings.clear());
-afterEach(() => vi.unstubAllEnvs());
 
 describe("news links", () => {
   it("allows justflows.com, its public subdomains and admin pages", () => {
@@ -114,16 +113,10 @@ describe("refreshing", () => {
     expect((await loadJustflowsNews("root")).map((entry) => entry.id)).toEqual(["kept"]);
   });
 
-  it("does not fetch when the owner or the operator turned news off", async () => {
+  it("does not fetch when the owner turned news off", async () => {
     settings.set(`root|${NEWS_ENABLED_KEY}`, false);
     const owner = respond({ items: [item("a")] });
     expect(await refreshJustflowsNews("root", owner.fetchImpl)).toBe("skipped");
     expect(owner.calls).toHaveLength(0);
-
-    settings.clear();
-    vi.stubEnv("JF_DISABLE_JUSTFLOWS_NEWS", "1");
-    const operator = respond({ items: [item("a")] });
-    expect(await refreshJustflowsNews("root", operator.fetchImpl)).toBe("skipped");
-    expect(operator.calls).toHaveLength(0);
   });
 });

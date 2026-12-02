@@ -58,7 +58,6 @@ beforeEach(() => {
   rootRequest = true;
   settings.clear();
   prefs.clear();
-  vi.unstubAllEnvs();
   settings.set(NEWS_STORE_KEY, { items: [item("a"), item("b"), item("c"), item("d")] });
 });
 
@@ -77,14 +76,11 @@ describe("news from Justflows on Home", () => {
     expect((await fetch(`${base}/api/dashboard/news/Bad_Id/dismiss`, { method: "POST" })).status).toBe(400);
   });
 
-  it("sends nothing on subsites, when the owner or the operator turned it off", async () => {
+  it("sends nothing on subsites, or when the owner turned it off", async () => {
     rootRequest = false;
     expect(await news()).toEqual({ enabled: false, items: [] });
     rootRequest = true;
     settings.set(NEWS_ENABLED_KEY, false);
-    expect(await news()).toEqual({ enabled: false, items: [] });
-    settings.delete(NEWS_ENABLED_KEY);
-    vi.stubEnv("JF_DISABLE_JUSTFLOWS_NEWS", "true");
     expect(await news()).toEqual({ enabled: false, items: [] });
   });
 

@@ -18,8 +18,6 @@ The admin page reads only the stored copy and never contacts Justflows itself.
 
 - **Site owners:** Settings → General → **News from Justflows**. When it is off,
   Home shows no news and the server stops fetching.
-- **Hosting operators:** set `JF_DISABLE_JUSTFLOWS_NEWS=1`. The fetch never runs
-  and the card never shows.
 - **One item:** **Dismiss** hides it for that administrator; the next item moves
   up.
 

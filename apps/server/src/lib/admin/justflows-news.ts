@@ -16,8 +16,7 @@ import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-c
  * plain text with links to justflows.com or into the admin, never HTML, so a
  * bad feed cannot put markup or foreign links in front of an owner.
  *
- * Administrators turn it off in Settings → General (`justflows_news`), and
- * hosting operators with `JF_DISABLE_JUSTFLOWS_NEWS=1`.
+ * Administrators turn it off in Settings → General (`justflows_news`).
  */
 
 /**
@@ -133,11 +132,6 @@ export function visibleNews(items: readonly NewsItem[], context: { now: Date; co
     .slice(0, MAX_SHOWN_ITEMS);
 }
 
-/** Whether hosting turned the feed off for the whole installation. */
-export function newsDisabledByOperator(env: NodeJS.ProcessEnv = process.env): boolean {
-  return /^(1|true|yes)$/i.test(env.JF_DISABLE_JUSTFLOWS_NEWS ?? "");
-}
-
 /** Fetch the feed; no query, cookies or identifying headers. */
 async function requestFeed(fetchImpl: typeof fetch): Promise<unknown> {
   const res = await fetchImpl(NEWS_URL, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -150,7 +144,6 @@ async function requestFeed(fetchImpl: typeof fetch): Promise<unknown> {
  * malformed fetch keeps what is stored, so Home never empties on a bad answer.
  */
 export async function refreshJustflowsNews(siteId: string, fetchImpl: typeof fetch = fetch): Promise<"stored" | "skipped" | "kept"> {
-  if (newsDisabledByOperator()) return "skipped";
   const { getSiteSetting, setSiteSetting } = await import("../settings/site-settings.js");
   if ((await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) === false) return "skipped";
   const items = parseNewsFeed(await requestFeed(fetchImpl));
@@ -171,7 +164,6 @@ const BOOT_DELAY_MS = 90_000;
 
 /** Runs shortly after boot, then every six hours, for the installation root only. */
 export async function startJustflowsNewsJob(): Promise<void> {
-  if (newsDisabledByOperator()) return;
   const { registerCoreJob } = await import("../jobs/core-jobs.js");
   const { installationRootSiteId } = await import("../tenancy/registry.js");
   registerCoreJob(
