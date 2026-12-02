@@ -66,7 +66,8 @@
       "settingsGeneral": "Général"
     },
     "getPlugins": "Trouver des extensions",
-    "managePlugins": "Gérer les extensions"
+    "managePlugins": "Gérer les extensions",
+    "backups": "Sauvegardes"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -4423,6 +4424,7 @@
       "people": "Personnes et rôles",
       "security": "Sécurité",
       "backups": "Sauvegardes et mises à jour",
+      "tools": "Outils",
       "developer": "Développeur"
     },
     "find": {
@@ -6407,5 +6409,8 @@
     "selectHint": "Sélectionnez un bloc pour le modifier. Cliquez sur une zone vide du canevas pour revenir aux réglages du contenu.",
     "settings": "Réglages",
     "tabs": "Sections du contenu"
+  },
+  "backups": {
+    "subtitle": "Télécharger, planifier et restaurer des copies de ce site."
   }
 }

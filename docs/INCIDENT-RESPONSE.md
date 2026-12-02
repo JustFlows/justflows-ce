@@ -85,7 +85,7 @@ Follow the order in
 Choose a backup from before the first suspicious activity. A later backup may
 contain the attacker's changes.
 
-Validate the archive in **Admin → Settings → Backups & updates → Tools** before you restore it. Restore requires
+Validate the archive in **Admin → Settings → Backups & updates → Backups** before you restore it. Restore requires
 a clean target. It keeps the target's administrator and secrets, so credentials
 are not brought back from the archive. Backups list plugins and themes as an
 inventory, so install those from trusted packages.

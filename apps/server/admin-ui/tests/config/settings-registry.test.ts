@@ -39,6 +39,16 @@ describe("settings registry", () => {
     expect(developer).not.toContain("/admin/security");
   });
 
+  it("keeps Tools as its own group, with backups beside updates", () => {
+    const grouped = groupSettingsPages(sections);
+    const pagesOf = (id: string) => grouped.find((group) => group.id === id)?.items.map((item) => item.to) ?? [];
+    expect(pagesOf("tools")).toEqual(["/admin/tools"]);
+    expect(pagesOf("backups")).toEqual(expect.arrayContaining(["/admin/backups", "/admin/updates"]));
+    const tools = sections.find((section) => section.slug === "tools")!;
+    const plugin = groupSettingsPages([{ ...tools, items: [{ key: "r", label: "Redis cache", to: "/admin/plugins/justflows.redis-cache", icon: "database" }] }]);
+    expect(plugin.map((group) => group.id)).toEqual(["tools"]);
+  });
+
   it("files a plugin's settings page by its section", () => {
     const security = sections.find((section) => section.slug === "security")!;
     const grouped = groupSettingsPages([{ ...security, items: [{ key: "x", label: "Firewall", to: "/admin/plugins/acme.firewall", icon: "shield" }] }]);

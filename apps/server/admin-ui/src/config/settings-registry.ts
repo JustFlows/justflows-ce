@@ -8,7 +8,7 @@ import { navLabel, type NavDomain, type NavItem } from "./admin-nav";
  * how the Settings page shows and finds them.
  */
 
-export type SettingsGroupId = "general" | "domains" | "languages" | "emails" | "people" | "security" | "backups" | "developer";
+export type SettingsGroupId = "general" | "domains" | "languages" | "emails" | "people" | "security" | "backups" | "tools" | "developer";
 
 /** Groups in the order the Settings page lists them. */
 export const SETTINGS_GROUPS: ReadonlyArray<{ id: SettingsGroupId; labelKey: string; icon: string }> = [
@@ -19,6 +19,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<{ id: SettingsGroupId; labelKey: str
   { id: "people", labelKey: "settings.groups.people", icon: "users" },
   { id: "security", labelKey: "settings.groups.security", icon: "shield" },
   { id: "backups", labelKey: "settings.groups.backups", icon: "refresh" },
+  { id: "tools", labelKey: "settings.groups.tools", icon: "wrench" },
   { id: "developer", labelKey: "settings.groups.developer", icon: "code" },
 ];
 
@@ -45,7 +46,8 @@ const PAGE_GROUP: Record<string, SettingsGroupId> = {
   "/admin/security/integrity": "security",
   "/admin/security/web-server": "security",
   "/admin/security/advanced": "security",
-  "/admin/tools": "backups",
+  "/admin/tools": "tools",
+  "/admin/backups": "backups",
   "/admin/updates": "backups",
   "/admin/settings/api": "developer",
   "/admin/webhooks": "developer",
@@ -66,7 +68,7 @@ export function settingsPageLabel(t: (key: string) => string, item: NavItem, loc
 }
 
 /** Where a page a plugin files under a settings section lands. */
-const SECTION_GROUP: Record<string, SettingsGroupId> = { system: "general", users: "people", security: "security", tools: "backups" };
+const SECTION_GROUP: Record<string, SettingsGroupId> = { system: "general", users: "people", security: "security", tools: "tools" };
 
 /** The group a settings page shows in. */
 export function settingsGroupOf(item: NavItem, section: NavDomain): SettingsGroupId {
@@ -139,7 +141,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { id: "users", path: "/admin/users", titleKey: "nav.users" },
   { id: "account", path: "/admin/users/me", titleKey: "nav.usersAccount" },
   { id: "dataRequests", path: "/admin/data-requests", titleKey: "nav.dataRequests" },
-  { id: "backups", path: "/admin/tools", titleKey: "tools.backup.title" },
+  { id: "backups", path: "/admin/backups", titleKey: "tools.backup.title" },
   { id: "performance", path: "/admin/tools", titleKey: "tools.performance.title" },
   { id: "responsiveImages", path: "/admin/tools", titleKey: "tools.responsiveImages.title" },
   { id: "staticExport", path: "/admin/tools", titleKey: "tools.staticExport.title" },

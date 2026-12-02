@@ -50,6 +50,7 @@ const CommentsPage = lazyPage(() => import("./pages/admin/comments/CommentsPage"
 const TrashPage = lazyPage(() => import("./pages/admin/content/TrashPage"));
 const MarketplacePage = lazyPage(() => import("./pages/admin/extensions/MarketplacePage"));
 const ToolsPage = lazyPage(() => import("./pages/admin/system/ToolsPage"));
+const BackupsPage = lazyPage(() => import("./pages/admin/system/BackupsPage"));
 const HealthPage = lazyPage(() => import("./pages/admin/system/HealthPage"));
 const UpdatesPage = lazyPage(() => import("./pages/admin/system/UpdatesPage"));
 const LanguagesPage = lazyPage(() => import("./pages/admin/settings/LanguagesPage"));
@@ -170,6 +171,7 @@ export default function App() {
               <Route path="trash" element={<TrashPage />} />
               <Route path="marketplace" element={<MarketplacePage />} />
               <Route path="tools" element={<ToolsPage />} />
+              <Route path="backups" element={<BackupsPage />} />
               <Route path="health" element={<HealthPage />} />
               <Route path="updates" element={<UpdatesPage />} />
               <Route path="webhooks" element={<WebhooksPage />} />

@@ -3,7 +3,7 @@
 A backup only counts once you have restored it. This guide covers what Justflows
 backs up, what you must protect yourself, and how to prove that a restore works.
 
-Create, schedule, validate, and restore backups in **Admin → Settings → Backups & updates → Tools**. Only
+Create, schedule, validate, and restore backups in **Admin → Settings → Backups & updates → Backups**. Only
 administrators can do this.
 
 ## What a backup holds
@@ -98,7 +98,7 @@ A network backup restores onto a clean installation: a root site with no
 subsites. Restoring subsites needs multisite on (`JF_MULTISITE=true`) and a
 platform operator.
 
-1. In **Admin → Settings → Backups & updates → Tools** on the root site, enter the passphrase and validate the
+1. In **Admin → Settings → Backups & updates → Backups** on the root site, enter the passphrase and validate the
    network file. Validation shows each site with its records, accounts, media,
    and plugin data, and the packages it will install.
 2. Review each subsite's addresses. They start as the addresses in the backup.
@@ -142,7 +142,7 @@ Never run a drill against production.
    If the backup holds real personal data, treat the drill host as production
    data storage, or use a site with synthetic data.
 3. Note the start time.
-4. In **Admin → Settings → Backups & updates → Tools**, enter the passphrase and validate the archive. Compare
+4. In **Admin → Settings → Backups & updates → Backups**, enter the passphrase and validate the archive. Compare
    the reported counts with what you expect.
 5. Restore it, and type the confirmation phrase. For a network, enter drill
    addresses for the subsites.

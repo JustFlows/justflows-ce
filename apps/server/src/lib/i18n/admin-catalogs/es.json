@@ -66,7 +66,8 @@
       "settingsGeneral": "General"
     },
     "getPlugins": "Conseguir plugins",
-    "managePlugins": "Gestionar plugins"
+    "managePlugins": "Gestionar plugins",
+    "backups": "Copias de seguridad"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -4423,6 +4424,7 @@
       "people": "Personas y roles",
       "security": "Seguridad",
       "backups": "Copias y actualizaciones",
+      "tools": "Herramientas",
       "developer": "Desarrollador"
     },
     "find": {
@@ -6407,5 +6409,8 @@
     "selectHint": "Selecciona un bloque para cambiarlo. Haz clic en una zona vacía del lienzo para volver a los ajustes de la entrada.",
     "settings": "Ajustes",
     "tabs": "Secciones de la entrada"
+  },
+  "backups": {
+    "subtitle": "Descarga, programa y restaura copias de este sitio."
   }
 }

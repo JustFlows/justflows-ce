@@ -66,7 +66,8 @@
       "settingsGeneral": "Ogólne"
     },
     "getPlugins": "Znajdź wtyczki",
-    "managePlugins": "Zarządzaj wtyczkami"
+    "managePlugins": "Zarządzaj wtyczkami",
+    "backups": "Kopie zapasowe"
   },
   "webhooks": {
     "title": "Haki internetowe",
@@ -5008,6 +5009,7 @@
       "people": "Osoby i role",
       "security": "Bezpieczeństwo",
       "backups": "Kopie i aktualizacje",
+      "tools": "Narzędzia",
       "developer": "Programista"
     },
     "find": {
@@ -6588,5 +6590,8 @@
     "selectHint": "Zaznacz blok, aby go zmienić. Kliknij puste miejsce obszaru roboczego, aby wrócić do ustawień wpisu.",
     "settings": "Ustawienia",
     "tabs": "Sekcje wpisu"
+  },
+  "backups": {
+    "subtitle": "Pobieraj, planuj i przywracaj kopie tej witryny."
   }
 }

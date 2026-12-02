@@ -327,6 +327,7 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     icon: "wrench",
     items: [
       { key: "nav.tools", to: "/admin/tools", icon: "wrench" },
+      { key: "nav.backups", to: "/admin/backups", icon: "download" },
       { key: "nav.diagnostics", to: "/admin/health", icon: "pulse", developer: true },
       { key: "nav.updates", to: "/admin/updates", icon: "refresh" },
     ],
@@ -540,6 +541,7 @@ const NAV_ACCESS: Record<string, string[]> = {
   "/admin/users/me": ALL_ADMIN_ROLES,
   "/admin/data-requests": ["administrator"],
   "/admin/tools": ["administrator"],
+  "/admin/backups": ["administrator"],
   "/admin/health": ["administrator"],
   "/admin/updates": ["administrator"],
   "/admin/webhooks": ["administrator"],

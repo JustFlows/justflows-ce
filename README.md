@@ -196,7 +196,7 @@ old behaviour. Do not set that on a public host.
 | Feature                                                  | Where                                       |
 | -------------------------------------------------------- | ------------------------------------------- |
 | Search published content | `/search` or the Search block — [guide](docs/SEARCH.md) |
-| Configure and rebuild search                             | Admin → Settings → Backups & updates → Tools → Site search        |
+| Configure and rebuild search                             | Admin → Settings → Tools → Site search        |
 | Write posts and pages                                    | Admin → Content → Posts or Pages                                  |
 | Build pages and post bodies with blocks                  | Admin → Content → open an entry (it opens in the page builder)    |
 | Choose or create a paginated blog index                  | Admin → Design → Themes → Customize → Blog                        |
@@ -208,7 +208,7 @@ old behaviour. Do not set that on a public host.
 | Update everything                                        | Admin → Settings → Backups & updates → Updates                    |
 | Change site settings                                     | Admin → Settings (search finds any setting by what it does)       |
 | Send content events to another service                   | Admin → Settings → Developer → Webhooks (Developer mode)          |
-| Export the public site to static files for a CDN         | Admin → Settings → Backups & updates → Tools → Static site export |
+| Export the public site to static files for a CDN         | Admin → Settings → Tools → Static site export |
 
 ---
 

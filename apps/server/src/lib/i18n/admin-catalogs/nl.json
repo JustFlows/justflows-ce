@@ -66,7 +66,8 @@
       "settingsGeneral": "Algemeen"
     },
     "getPlugins": "Plugins zoeken",
-    "managePlugins": "Plugins beheren"
+    "managePlugins": "Plugins beheren",
+    "backups": "Back-ups"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -4420,6 +4421,7 @@
       "people": "Mensen & rollen",
       "security": "Beveiliging",
       "backups": "Back-ups & updates",
+      "tools": "Hulpmiddelen",
       "developer": "Ontwikkelaar"
     },
     "find": {
@@ -6404,5 +6406,8 @@
     "selectHint": "Selecteer een blok om het te wijzigen. Klik op een lege plek van het canvas om terug te gaan naar de instellingen van dit item.",
     "settings": "Instellingen",
     "tabs": "Onderdelen van het item"
+  },
+  "backups": {
+    "subtitle": "Kopieën van deze site downloaden, inplannen en terugzetten."
   }
 }

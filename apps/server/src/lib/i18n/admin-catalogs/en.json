@@ -66,7 +66,8 @@
       "settingsGeneral": "General"
     },
     "getPlugins": "Get plugins",
-    "managePlugins": "Manage plugins"
+    "managePlugins": "Manage plugins",
+    "backups": "Backups"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -4858,6 +4859,7 @@
       "people": "People & roles",
       "security": "Security",
       "backups": "Backups & updates",
+      "tools": "Tools",
       "developer": "Developer"
     },
     "find": {
@@ -6402,5 +6404,8 @@
     "selectHint": "Select a block to change it. Click an empty part of the canvas to come back to the entry's settings.",
     "settings": "Settings",
     "tabs": "Entry sections"
+  },
+  "backups": {
+    "subtitle": "Download, schedule and restore copies of this site."
   }
 }

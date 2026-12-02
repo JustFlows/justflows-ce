@@ -56,7 +56,7 @@ original only, and **Regenerate** (below) can backfill it later.
 
 ## Configuration
 
-**Admin → Settings → Backups & updates → Tools → Responsive images** writes these back to `.env` and applies
+**Admin → Settings → Tools → Responsive images** writes these back to `.env` and applies
 them immediately — no restart. New uploads and the next regeneration run pick up
 the change.
 
@@ -168,7 +168,7 @@ can flip it back on without regenerating.
 
 ## Regeneration
 
-**Admin → Settings → Backups & updates → Tools → Responsive images → Regenerate all images**, or the
+**Admin → Settings → Tools → Responsive images → Regenerate all images**, or the
 **Regenerate responsive images** button in the Media Library.
 
 Walks every non-trashed image in the site, rebuilds its variant set with the
