@@ -4459,7 +4459,9 @@
       "headers": "Sicherheits-Header, CSP, Content Security Policy, HSTS",
       "storage": "Dateispeicher, Uploads, S3, Mediendateien",
       "cdn": "CDN, Content Delivery, Edge, Caching"
-    }
+    },
+    "collapseMenu": "Einstellungsmenü einklappen",
+    "expandMenu": "Einstellungsmenü ausklappen"
   },
   "health": {
     "clipboard": {

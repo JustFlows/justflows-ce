@@ -4459,7 +4459,9 @@
       "headers": "en-têtes de sécurité, csp, politique de sécurité du contenu, hsts",
       "storage": "stockage de fichiers, téléversements, s3, fichiers média",
       "cdn": "cdn, diffusion de contenu, edge, mise en cache"
-    }
+    },
+    "collapseMenu": "Réduire le menu des réglages",
+    "expandMenu": "Développer le menu des réglages"
   },
   "health": {
     "clipboard": {

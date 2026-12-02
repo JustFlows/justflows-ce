@@ -5042,7 +5042,9 @@
       "headers": "nagłówki bezpieczeństwa, csp, polityka bezpieczeństwa treści, hsts",
       "storage": "przechowywanie plików, przesłane pliki, s3, pliki multimedialne",
       "cdn": "cdn, dostarczanie treści, edge, buforowanie"
-    }
+    },
+    "collapseMenu": "Zwiń menu ustawień",
+    "expandMenu": "Rozwiń menu ustawień"
   },
   "tools": {
     "backup": {

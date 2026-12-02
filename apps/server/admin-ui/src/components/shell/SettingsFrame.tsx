@@ -9,6 +9,8 @@ import { useT } from "../../i18n/I18nProvider";
 import { matchesWords } from "../../lib/match-words";
 import { NavGlyph } from "../Icon";
 import { usePluginSettings, type PluginSettingEntry } from "../PluginMenuProvider";
+import { useCollapsed } from "../../lib/admin-nav-collapse";
+import { CollapseToggle } from "./CollapseToggle";
 
 /** One search hit: a setting or a whole page, with where it lives. */
 export interface SettingsHit {
@@ -80,6 +82,9 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
   const current = findNavItemForPath(pathname, sections);
   const pageLabel = (item: NavItem) => settingsPageLabel(t, item, locale);
   const pluginSettings = usePluginSettings();
+  /** Collapsed to icons: each icon names itself on hover. Independent of the main sidebar. */
+  const collapsed = useCollapsed("settings");
+  const hover = (label: string) => (collapsed ? label : undefined);
   const hits = query.trim() ? searchSettings(groups, query, t, pageLabel, pluginSettings) : [];
   const open = (to: string) => {
     navigate(to);
@@ -94,6 +99,7 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
           to={group.items[0]!.to}
           className="jf-settings__link"
           aria-current={active && group.items.length === 1 ? "page" : active ? "true" : undefined}
+          title={hover(t(group.labelKey))}
         >
           <NavGlyph icon={group.icon} className="jf-settings__icon" />
           <span className="jf-settings__text">{t(group.labelKey)}</span>
@@ -117,7 +123,10 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
   return (
     <div className="jf-settings">
       <aside className="jf-settings__nav">
-        <h2 className="jf-settings__title">{t("nav.groups.settings")}</h2>
+        <div className="jf-settings__head">
+          <h2 className="jf-settings__title">{t("nav.groups.settings")}</h2>
+          <CollapseToggle menu="settings" className="jf-settings__collapse" collapseLabel={t("settings.collapseMenu")} expandLabel={t("settings.expandMenu")} />
+        </div>
         <label className="jf-settings__search">
           <span className="jf-sr-only">{t("settings.search.label")}</span>
           <NavGlyph icon="search" className="jf-settings__searchicon" />
@@ -137,7 +146,7 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
           />
         </label>
         <nav aria-label={t("nav.groups.settings")}>
-          {query.trim() ? (
+          {query.trim() && !collapsed ? (
             hits.length ? (
               <>
                 <p className="jf-settings__count" role="status">
@@ -170,7 +179,7 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
                   <ul className="jf-settings__groups">
                     {developer.items.map((item) => (
                       <li key={item.to}>
-                        <Link to={item.to} className="jf-settings__link" aria-current={current?.to === item.to ? "page" : undefined}>
+                        <Link to={item.to} className="jf-settings__link" aria-current={current?.to === item.to ? "page" : undefined} title={hover(pageLabel(item))}>
                           <NavGlyph icon={item.icon} className="jf-settings__icon" />
                           <span className="jf-settings__text">{pageLabel(item)}</span>
                         </Link>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from "vitest";
-import { adminPrefetchPaths, applyAdminNavAttribute, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
+import { adminPrefetchPaths, applyAdminCollapseAttributes, applyAdminNavAttribute, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
 
 describe("admin SSR", () => {
   it("prefetches shared and route data for the content screen", () => {
@@ -65,5 +65,15 @@ describe("admin SSR", () => {
     expect(applyAdminNavAttribute(applyAdminThemeAttribute(template, "dark"), "collapsed")).toContain('<html data-jf-nav="collapsed" data-jf-theme="dark" lang="en">');
     expect(applyAdminNavAttribute(template, '"><script>')).toBe(template);
     expect(applyAdminNavAttribute(template, undefined)).toBe(template);
+  });
+
+  it("marks each collapsed menu on <html> independently", () => {
+    const template = '<!DOCTYPE html>\n<html lang="en">\n<head></head></html>';
+    expect(applyAdminCollapseAttributes(template, { jf_admin_settings_nav: "collapsed" })).toContain('<html data-jf-settings-nav="collapsed" lang="en">');
+    const both = applyAdminCollapseAttributes(template, { jf_admin_nav: "collapsed", jf_admin_settings_nav: "collapsed" });
+    expect(both).toContain('data-jf-nav="collapsed"');
+    expect(both).toContain('data-jf-settings-nav="collapsed"');
+    expect(applyAdminCollapseAttributes(template, { jf_admin_settings_nav: "x" })).toBe(template);
+    expect(applyAdminCollapseAttributes(template, undefined)).toBe(template);
   });
 });

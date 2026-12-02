@@ -4894,7 +4894,9 @@
       "headers": "security headers, csp, content security policy, hsts",
       "storage": "file storage, uploads, s3, media files",
       "cdn": "cdn, content delivery, edge, caching"
-    }
+    },
+    "collapseMenu": "Collapse settings menu",
+    "expandMenu": "Expand settings menu"
   },
   "tools": {
     "backup": {

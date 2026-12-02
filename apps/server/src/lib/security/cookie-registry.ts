@@ -47,6 +47,12 @@ export const CORE_COOKIES: CookieDeclaration[] = [
     purpose: "Remembers that a signed-in user collapsed the admin menu to icons. Set only when they collapse it.",
     duration: "1 year",
   },
+  {
+    name: "jf_admin_settings_nav",
+    category: "preferences",
+    purpose: "Remembers that a signed-in user collapsed the Settings menu to icons. Set only when they collapse it.",
+    duration: "1 year",
+  },
 ];
 
 /**

@@ -74,15 +74,33 @@ export function applyAdminThemeAttribute(html: string, cookieValue: unknown): st
 }
 
 /**
- * Whether the admin sidebar shows icons only. Keep the name in sync with
- * `ADMIN_NAV_COOKIE` in `admin-ui/src/lib/admin-nav-collapse.ts`.
+ * Menus a signed-in user collapsed to icons, each kept in its own cookie and
+ * marked on `<html>` so the first paint already shows them collapsed. Keep in
+ * sync with `COLLAPSIBLE` in `admin-ui/src/lib/admin-nav-collapse.ts`.
  */
-export const ADMIN_NAV_COOKIE = "jf_admin_nav";
+export const ADMIN_COLLAPSE_COOKIES = {
+  /** The main sidebar. */
+  jf_admin_nav: "data-jf-nav",
+  /** The Settings page's menu. */
+  jf_admin_settings_nav: "data-jf-settings-nav",
+} as const;
+
+/** Mark `<html>` with `attribute="collapsed"` when the cookie says so; anything else leaves it alone. */
+function applyCollapsedAttribute(html: string, attribute: string, cookieValue: unknown): string {
+  if (cookieValue !== "collapsed") return html;
+  return html.replace(/<html(\s|>)/, `<html ${attribute}="collapsed"$1`);
+}
 
 /** Mark `<html>` when the sidebar is collapsed so the first paint already shows icons only. */
 export function applyAdminNavAttribute(html: string, cookieValue: unknown): string {
-  if (cookieValue !== "collapsed") return html;
-  return html.replace(/<html(\s|>)/, '<html data-jf-nav="collapsed"$1');
+  return applyCollapsedAttribute(html, ADMIN_COLLAPSE_COOKIES.jf_admin_nav, cookieValue);
+}
+
+/** Apply every collapsed menu the request's cookies record. */
+export function applyAdminCollapseAttributes(html: string, cookies: Record<string, unknown> | undefined): string {
+  let out = html;
+  for (const [cookie, attribute] of Object.entries(ADMIN_COLLAPSE_COOKIES)) out = applyCollapsedAttribute(out, attribute, cookies?.[cookie]);
+  return out;
 }
 
 function preferredLocale(req: Request): string {
@@ -448,7 +466,7 @@ export async function renderAdminPage(req: Request, res: Response): Promise<void
     const appHtml = render(payload.url, payload);
     const adminAssetBase = `${payload.adminBasePath}/assets`;
     const html = await appendAdminBody(
-      applyAdminNavAttribute(applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE]), req.cookies?.[ADMIN_NAV_COOKIE])
+      applyAdminCollapseAttributes(applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE]), req.cookies)
         .replaceAll('src="/assets/', `src="${adminAssetBase}/`)
         .replaceAll('href="/assets/', `href="${adminAssetBase}/`)
         .replace("<!--ssr-outlet-->", appHtml)

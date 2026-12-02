@@ -3090,10 +3090,29 @@ select.jf-input {
   padding: 1.25rem 0.75rem 1.5rem 1rem;
   border-inline-end: 1px solid var(--jf-border);
 }
+.jf-settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
 .jf-settings__title {
   margin: 0;
   padding-inline: 0.5rem;
   font-size: 1.1rem;
+}
+/* The Settings menu's own collapse button: an icon beside the title */
+.jf-settings__collapse {
+  width: auto;
+  padding: 0.4rem;
+}
+.jf-settings__collapse .jf-collapse__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .jf-settings__search {
   position: relative;
@@ -5382,8 +5401,8 @@ input[type="range"] {
   }
 }
 
-/* Shell: the button that collapses the sidebar to icons */
-.jf-sidebar__collapse {
+/* Shell: the button that collapses a menu to icons (components/shell/CollapseToggle) */
+.jf-collapse {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -5398,11 +5417,11 @@ input[type="range"] {
   text-align: left;
   cursor: pointer;
 }
-.jf-sidebar__collapse:hover {
+.jf-collapse:hover {
   background: var(--jf-nav-hover-bg);
   color: var(--jf-text);
 }
-.jf-sidebar__collapse:focus-visible {
+.jf-collapse:focus-visible {
   outline: none;
   box-shadow: var(--jf-ring);
 }
@@ -5416,7 +5435,7 @@ input[type="range"] {
   html[data-jf-nav="collapsed"] {
     --jf-sidebar-w: 64px;
   }
-  html[data-jf-nav="collapsed"] :is(.jf-nav__label, .jf-site__text, .jf-usermenu__who, .jf-sidebar__collapselabel, .jf-sidebar__switch .jf-switchfield__text) {
+  html[data-jf-nav="collapsed"] :is(.jf-nav__label, .jf-site__text, .jf-usermenu__who, .jf-sidebar .jf-collapse__label, .jf-sidebar__switch .jf-switchfield__text) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -5516,5 +5535,43 @@ input[type="range"] {
 @media (max-width: 720px) {
   .jf-secsummary__body {
     flex-wrap: wrap;
+  }
+}
+
+/*
+ * Collapsed Settings menu (components/shell/SettingsFrame, lib/admin-nav-collapse):
+ * group icons only, on desktop, independent of the main sidebar. Labels stay
+ * for screen readers; the open group's page list and the search come back
+ * when it is expanded. Phones always show the full menu above the page.
+ */
+@media (min-width: 901px) {
+  html[data-jf-settings-nav="collapsed"] .jf-settings {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav {
+    padding-inline: 0.5rem;
+  }
+  html[data-jf-settings-nav="collapsed"] :is(.jf-settings__title, .jf-settings__search, .jf-settings__pages, .jf-settings__count, .jf-settings__hits, .jf-settings__empty) {
+    display: none;
+  }
+  html[data-jf-settings-nav="collapsed"] :is(.jf-settings__text, .jf-settings__heading) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-jf-settings-nav="collapsed"] :is(.jf-settings__head, .jf-settings__link) {
+    justify-content: center;
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__link[aria-current="true"] {
+    background: var(--jf-accent-soft);
+    color: var(--jf-accent);
+  }
+}
+@media (max-width: 900px) {
+  .jf-settings__collapse {
+    display: none;
   }
 }

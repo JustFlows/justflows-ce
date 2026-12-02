@@ -4456,7 +4456,9 @@
       "headers": "beveiligingsheaders, csp, content security policy, hsts",
       "storage": "bestandsopslag, uploads, s3, mediabestanden",
       "cdn": "cdn, content delivery, edge, caching"
-    }
+    },
+    "collapseMenu": "Instellingenmenu inklappen",
+    "expandMenu": "Instellingenmenu uitklappen"
   },
   "health": {
     "clipboard": {

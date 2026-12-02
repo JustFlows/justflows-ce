@@ -216,6 +216,35 @@ describe("SettingsFrame", () => {
   });
 });
 
+describe("collapsing menus", () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.jfNav;
+    delete document.documentElement.dataset.jfSettingsNav;
+    document.cookie = "jf_admin_nav=; Max-Age=0; Path=/";
+    document.cookie = "jf_admin_settings_nav=; Max-Age=0; Path=/";
+  });
+
+  it("collapses the Settings menu on its own, remembered apart from the main sidebar", async () => {
+    const sections = ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings");
+    render(
+      <MemoryRouter initialEntries={["/admin/security"]}>
+        <SettingsFrame sections={sections}>
+          <p>Page</p>
+        </SettingsFrame>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Collapse settings menu" }));
+    expect(document.documentElement.dataset.jfSettingsNav).toBe("collapsed");
+    expect(document.documentElement.dataset.jfNav).toBeUndefined();
+    expect(document.cookie).toContain("jf_admin_settings_nav=collapsed");
+    expect(document.cookie).not.toContain("jf_admin_nav=collapsed");
+    expect(await screen.findByRole("link", { name: "Security" })).toHaveAttribute("title", "Security");
+    fireEvent.click(screen.getByRole("button", { name: "Expand settings menu" }));
+    expect(document.documentElement.dataset.jfSettingsNav).toBeUndefined();
+    expect(screen.getByRole("link", { name: "Security" })).not.toHaveAttribute("title");
+  });
+});
+
 describe("useFocusFieldFromHash", () => {
   function Page() {
     useFocusFieldFromHash();

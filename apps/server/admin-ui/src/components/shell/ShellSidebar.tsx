@@ -18,7 +18,8 @@ import { useContentTypeMenu, usePluginMenuItems } from "../PluginMenuProvider";
 import { useSiteIdentity } from "../SiteIdentity";
 import { useDeveloperMode } from "../DeveloperModeProvider";
 import { Switch } from "../ui/Switch";
-import { setNavCollapsed, useNavCollapsed } from "../../lib/admin-nav-collapse";
+import { useNavCollapsed } from "../../lib/admin-nav-collapse";
+import { CollapseToggle } from "./CollapseToggle";
 import { UserMenu } from "./UserMenu";
 import { useContentCounts } from "./useContentCounts";
 
@@ -261,17 +262,7 @@ export function ShellSidebar({
             onChange={setEnabled}
           />
           <UserMenu onLogout={onLogout} version={version} />
-          <button
-            type="button"
-            className="jf-sidebar__collapse"
-            onClick={() => setNavCollapsed(!collapsed)}
-            title={collapsed ? t("shell.expandMenu") : undefined}
-          >
-            <NavGlyph icon="sidebar" />
-            <span className="jf-sidebar__collapselabel">
-              {collapsed ? t("shell.expandMenu") : t("shell.collapseMenu")}
-            </span>
-          </button>
+          <CollapseToggle menu="nav" className="jf-sidebar__collapse" collapseLabel={t("shell.collapseMenu")} expandLabel={t("shell.expandMenu")} />
         </div>
       </aside>
     </CollapsedContext.Provider>

@@ -4459,7 +4459,9 @@
       "headers": "cabeceras de seguridad, csp, política de seguridad de contenido, hsts",
       "storage": "almacenamiento de archivos, subidas, s3, archivos multimedia",
       "cdn": "cdn, entrega de contenido, edge, caché"
-    }
+    },
+    "collapseMenu": "Contraer el menú de ajustes",
+    "expandMenu": "Expandir el menú de ajustes"
   },
   "health": {
     "clipboard": {
