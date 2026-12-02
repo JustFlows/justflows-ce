@@ -20,6 +20,36 @@ describe("settings registry", () => {
     for (const entry of SETTING_ENTRIES) expect(pages.has(entry.path), entry.id).toBe(true);
   });
 
+  it("points every field at an element on its page", () => {
+    const source = (file: string) => fs.readFileSync(fileURLToPath(new URL(`../../src/pages/admin/${file}`, import.meta.url)), "utf8");
+    const pageSource: Record<string, string> = {
+      "/admin/settings": source("settings/SettingsPage.tsx"),
+      "/admin/settings/ai": source("settings/AiSettingsPage.tsx"),
+      "/admin/security/passkeys": source("security/PasskeyPolicyPage.tsx"),
+      "/admin/security/admin-path": source("security/AdminPathPage.tsx"),
+    };
+    for (const entry of SETTING_ENTRIES.filter((item) => item.field)) {
+      expect(pageSource[entry.path], `${entry.id}: no source for ${entry.path}`).toBeDefined();
+      expect(pageSource[entry.path], entry.id).toMatch(new RegExp(`id=["{]*"?${entry.field}"`));
+    }
+  });
+
+  it("can find every field on the General and AI settings pages", () => {
+    /** Parts of a setting that search finds as a whole (SMTP under Outgoing mail, IMAP under Incoming mail, …). */
+    const partOf = new Set([
+      "jf-smtp-host", "jf-smtp-port", "jf-smtp-user", "jf-smtp-pass", "jf-smtp-secure", "jf-mail-from-address", "jf-mail-status",
+      "jf-imap-host", "jf-imap-port", "jf-imap-user", "jf-imap-pass", "jf-imap-secure", "jf-imap-mailbox",
+      "jf-c-site", "jf-c-secret", "jf-maintenance-message", "jf-error500-message",
+    ]);
+    const fields = new Set(SETTING_ENTRIES.map((entry) => entry.field));
+    for (const file of ["SettingsPage.tsx", "AiSettingsPage.tsx"]) {
+      const text = fs.readFileSync(fileURLToPath(new URL(`../../src/pages/admin/settings/${file}`, import.meta.url)), "utf8");
+      for (const [, id] of text.matchAll(/id="(jf-[a-z0-9-]+)"/g)) {
+        expect(fields.has(id) || partOf.has(id!), `${file}: ${id} has no search entry`).toBe(true);
+      }
+    }
+  });
+
   it("has a title, keywords and every group name in each admin language", () => {
     for (const locale of locales) {
       const catalog = JSON.parse(fs.readFileSync(`${catalogRoot}/${locale}.json`, "utf8")) as Record<string, unknown>;

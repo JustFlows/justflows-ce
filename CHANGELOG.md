@@ -44,6 +44,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Limited content types refuse other blocks in the editor too.** When a type allows only some blocks, pasting, inserting a pattern or turning blocks into a reusable reference no longer drops blocks it does not allow onto the canvas, to be refused only at save. The editor refuses them up front and names them, applying the same rule as the server. `docs/CONTENT_TYPES.md` describes the block and pattern limits. ([#357](https://github.com/JustFlows/justflows-ce/issues/357))
 
+- **Settings search finds every setting.** Search on the Settings page and in ⌘K now also finds the site address, the comment and spam rules (reply depth, comment length, comments per page, reCAPTCHA score, hold and auto-spam thresholds, minimum time to submit, link threshold, spam retention), the sender name, Reply-To, envelope sender and sending rate, the daily AI limit, Delete website, and the PWA, Placeholders, Health, Header grade, File integrity and Web server pages by what they do, in every admin language. A test fails when a field on the General or AI settings page has no search entry. ([#358](https://github.com/JustFlows/justflows-ce/issues/358))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))
