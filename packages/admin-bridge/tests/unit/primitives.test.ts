@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ADMIN_ICONS, applyAdminStyles, button, card, field, icon, iconMarkup, lineIconFor, pill, table, toast } from "../../src/index.js";
+import { ADMIN_ICONS, applyAdminStyles, asCards, button, card, field, icon, iconMarkup, lineIconFor, pill, table, toast } from "../../src/index.js";
 
 afterEach(() => {
   document.head.innerHTML = "";
@@ -66,6 +66,21 @@ describe("primitives", () => {
     expect(grid.querySelectorAll("th")).toHaveLength(2);
     expect(grid.querySelector("td .jf-badge")?.textContent).toBe("€5");
     expect(table({ columns: ["Order"], rows: [], empty: "No orders yet." }).textContent).toContain("No orders yet.");
+  });
+
+  it("turns a table into phone cards, labelling each cell by its column", () => {
+    const grid = table({ columns: ["Order", "Status", ""], rows: [["#1042", pill("Paid"), button("Open")]], cards: true });
+    const element = grid.querySelector("table")!;
+    expect(element.classList.contains("jf-table--cards")).toBe(true);
+    const cells = Array.from(element.tBodies[0]!.rows[0]!.cells);
+    /** The first column is the card's title; a column without a header gets no label. */
+    expect(cells.map((cell) => cell.getAttribute("data-label"))).toEqual([null, "Status", null]);
+
+    const own = document.createElement("table");
+    own.innerHTML = "<thead><tr><th>When</th><th>Customer</th><th>Service</th></tr></thead><tbody><tr><td>Mon</td><td colspan='2'>Walk-in</td></tr><tr><td>Tue</td><td>Ana</td><td data-label='Kept'>Cut</td></tr></tbody>";
+    asCards(own);
+    expect(Array.from(own.querySelectorAll("tbody td")).map((cell) => cell.getAttribute("data-label"))).toEqual([null, null, null, "Customer", "Kept"]);
+    expect(applyAdminStyles).toBeTypeOf("function");
   });
 
   it("shows a toast screen readers hear, then removes it", () => {

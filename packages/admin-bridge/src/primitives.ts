@@ -86,6 +86,15 @@ const PRIMITIVES_CSS = `
 .jf-table tbody tr:last-child td { border-bottom: 0; }
 .jf-table tbody tr:hover td { background: var(--jf-surface-2); }
 .jf-table__empty { padding: 1.25rem 1rem; color: var(--jf-text-3); text-align: center; }
+@media (max-width: 720px) {
+  .jf-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .jf-table--cards, .jf-table--cards tbody, .jf-table--cards tr, .jf-table--cards td { display: block; width: 100%; box-sizing: border-box; }
+  .jf-table--cards tr { padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--jf-border); }
+  .jf-table--cards tbody tr:last-child { border-bottom: 0; }
+  .jf-table--cards td, .jf-table--cards tbody tr:hover td { padding: 0.1rem 0; border: 0; background: none; }
+  .jf-table--cards td[data-label]::before { content: attr(data-label) ": "; color: var(--jf-text-3); font-size: 0.78rem; }
+  .jf-table--cards td:first-child { font-weight: 600; color: var(--jf-text); }
+}
 .jf-toasts { position: fixed; inset-block-end: 1rem; inset-inline-end: 1rem; display: grid; gap: 0.5rem; z-index: 1000; max-width: min(24rem, calc(100vw - 2rem)); }
 .jf-toast { padding: 0.65rem 0.9rem; border-radius: var(--jf-radius-sm); border: 1px solid var(--jf-border); background: var(--jf-surface); color: var(--jf-text); box-shadow: var(--jf-shadow); font-size: 0.85rem; }
 .jf-toast--ok { border-color: color-mix(in srgb, var(--jf-success) 40%, var(--jf-border)); }
@@ -182,7 +191,7 @@ export function card(title: string, actions: Node[] = []): { card: HTMLElement; 
 }
 
 /** A table like the admin's. Cells take text or nodes; `empty` shows when there are no rows. */
-export function table(options: { columns: string[]; rows: Array<Array<string | Node>>; empty?: string }): HTMLElement {
+export function table(options: { columns: string[]; rows: Array<Array<string | Node>>; empty?: string; cards?: boolean }): HTMLElement {
   const wrap = document.createElement("div");
   wrap.className = "jf-tablewrap";
   const element = document.createElement("table");
@@ -206,7 +215,32 @@ export function table(options: { columns: string[]; rows: Array<Array<string | N
     for (const value of row) tr.insertCell().append(value);
   }
   wrap.append(element);
+  if (options.cards) asCards(element);
   return wrap;
+}
+
+/**
+ * Show a table as one card per row on phones (below 720px), the way the
+ * admin's own lists do. Every body cell is labelled with its column's header,
+ * so a card reads "Status: Paid"; the first column is the card's title and
+ * columns without a header (icons, buttons) get no label. Works on any table
+ * with a `<thead>`, including ones a plugin builds itself; call it again after
+ * adding rows. Needs `applyAdminStyles()`.
+ */
+export function asCards(element: HTMLTableElement): HTMLTableElement {
+  element.classList.add("jf-table--cards");
+  const headers = Array.from(element.tHead?.rows[0]?.cells ?? []).map((cell) => cell.textContent?.trim() ?? "");
+  for (const body of Array.from(element.tBodies)) {
+    for (const row of Array.from(body.rows)) {
+      let column = 0;
+      for (const cell of Array.from(row.cells)) {
+        const label = headers[column] ?? "";
+        if (column > 0 && label && cell.colSpan === 1 && !cell.hasAttribute("data-label")) cell.setAttribute("data-label", label);
+        column += cell.colSpan;
+      }
+    }
+  }
+  return element;
 }
 
 /**
