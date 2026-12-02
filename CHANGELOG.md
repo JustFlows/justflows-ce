@@ -52,6 +52,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Themes can add setup steps to Home.** A theme lists up to three steps in `setupSteps` (an id, a label and the admin page that does it). They appear in "Finish setting up your site" next to core's and plugins' steps, and an administrator ticks each off with **Mark as done**, remembered per site. See `docs/THEMES.md`. ([#355](https://github.com/JustFlows/justflows-ce/issues/355))
 
+- **The admin fits a 360 px phone.** The editor opens on the page with its Blocks and Settings drawers shut; one opens at a time, and Escape or a tap on the page closes it. Plugin descriptions no longer wrap one word per line, because a list row's buttons move below its text. Search in the top bar is an icon button. The content list's status tabs fit on one line. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

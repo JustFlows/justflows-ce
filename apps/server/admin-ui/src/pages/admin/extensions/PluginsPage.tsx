@@ -464,7 +464,7 @@ export default function PluginsPage() {
                   )}
                 </div>
                 {canManage && (
-                  <div className="jf-row" style={{ flexWrap: "nowrap" }}>
+                  <div className="jf-row jf-list__actions">
                     {installationRoot && (
                     <ExtensionUpdateButton
                       state={updates}

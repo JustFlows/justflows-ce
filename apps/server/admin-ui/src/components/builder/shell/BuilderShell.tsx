@@ -156,6 +156,21 @@ export default function BuilderShell({
   }, [onCanvasWidthChange]);
   const impactKey = SITE_WIDE_IMPACT[context];
   const siteWide = Boolean(impactKey);
+  /**
+   * Below 960px the side panels are drawers over the canvas. There they start
+   * shut and only one is open at a time, so the page is what a phone shows
+   * first; desktop keeps the saved layout.
+   */
+  const narrow = useNarrowShell();
+  const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
+  const leftOpen = narrow ? drawer === "left" : prefs.leftOpen;
+  const rightOpen = narrow ? drawer === "right" : prefs.rightOpen;
+  const toggleLeft = () => (narrow ? setDrawer((open) => (open === "left" ? null : "left")) : onPrefsChange({ leftOpen: !prefs.leftOpen }));
+  const toggleRight = () => (narrow ? setDrawer((open) => (open === "right" ? null : "right")) : onPrefsChange({ rightOpen: !prefs.rightOpen }));
+  /** Escape in an open drawer shuts it. */
+  const closeOnEscape = (event: { key: string }) => {
+    if (narrow && event.key === "Escape") setDrawer(null);
+  };
 
   return (
     <div className={`jf-shell${bar ? " jf-shell--page" : ""}`} data-context={context}>
@@ -165,9 +180,9 @@ export default function BuilderShell({
         <button
           type="button"
           className="jf-builder-toolbar__btn"
-          aria-expanded={prefs.leftOpen}
+          aria-expanded={leftOpen}
           aria-controls={leftId}
-          onClick={() => onPrefsChange({ leftOpen: !prefs.leftOpen })}
+          onClick={toggleLeft}
         >
           {t("builder.shell.library")}
         </button>
@@ -279,18 +294,18 @@ export default function BuilderShell({
         <button
           type="button"
           className="jf-builder-toolbar__btn"
-          aria-expanded={prefs.rightOpen}
+          aria-expanded={rightOpen}
           aria-controls={rightId}
-          onClick={() => onPrefsChange({ rightOpen: !prefs.rightOpen })}
+          onClick={toggleRight}
         >
           {t("builder.shell.inspector")}
         </button>
       </div>
 
       <div
-        className={`jf-shell__body${prefs.leftOpen ? "" : " jf-shell__body--no-left"}${prefs.rightOpen ? "" : " jf-shell__body--no-right"}`}
+        className={`jf-shell__body${leftOpen ? "" : " jf-shell__body--no-left"}${rightOpen ? "" : " jf-shell__body--no-right"}`}
       >
-        <aside id={leftId} className="jf-shell__left" aria-label={t("builder.shell.library")} hidden={!prefs.leftOpen}>
+        <aside id={leftId} className="jf-shell__left" aria-label={t("builder.shell.library")} hidden={!leftOpen} onKeyDown={closeOnEscape}>
           {sitePanel || layers ? (
             <LeftPanelTabs
               active={prefs.leftTab}
@@ -303,7 +318,15 @@ export default function BuilderShell({
           )}
         </aside>
 
-        <main className="jf-shell__canvas" aria-label={t("builder.shell.canvas")} onClick={onCanvasBackgroundClick}>
+        <main
+          className="jf-shell__canvas"
+          aria-label={t("builder.shell.canvas")}
+          onClick={onCanvasBackgroundClick}
+          onPointerDown={() => {
+            /** A tap on the page shuts a drawer that covers it. */
+            if (narrow && drawer) setDrawer(null);
+          }}
+        >
           <nav className="jf-shell__crumbs" aria-label={t("builder.shell.breadcrumbs")} onClick={(e) => e.stopPropagation()}>
             <ol>
               {breadcrumbs.map((crumb, i) => {
@@ -338,12 +361,29 @@ export default function BuilderShell({
           </div>
         </main>
 
-        <aside id={rightId} className="jf-shell__right" aria-label={t("builder.shell.inspector")} hidden={!prefs.rightOpen}>
+        <aside id={rightId} className="jf-shell__right" aria-label={t("builder.shell.inspector")} hidden={!rightOpen} onKeyDown={closeOnEscape}>
           {inspector}
         </aside>
       </div>
     </div>
   );
+}
+
+/** The width below which the shell's side panels become drawers (matches builder.css). */
+const NARROW_SHELL = "(max-width: 960px)";
+
+/** Whether the viewport is narrow enough for drawers; false on the server and until the browser says. */
+function useNarrowShell(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(NARROW_SHELL);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return narrow;
 }
 
 /** The top bar of a stand-alone builder: exit, identity, save state, preview, actions. */

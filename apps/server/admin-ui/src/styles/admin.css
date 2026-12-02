@@ -2149,6 +2149,17 @@ select.jf-input {
   color: var(--jf-text-3);
   font-variant-numeric: tabular-nums;
 }
+/* Phones: tighter tabs so the status row fits; a thin scrollbar shows when more remain */
+@media (max-width: 560px) {
+  .jf-tabsbar {
+    gap: 0;
+    scrollbar-width: thin;
+  }
+  .jf-tabsbar__tab {
+    padding: 0.5rem 0.5rem;
+    gap: 0.3rem;
+  }
+}
 
 /* Filter as a chip (components/ui/FilterSelect) */
 .jf-filterselect {
@@ -2982,6 +2993,20 @@ select.jf-input {
   .jf-topsearch__kbd {
     display: none;
   }
+  /* Phones: search is an icon button like its neighbours; the label stays for screen readers */
+  .jf-topsearch {
+    flex: 0 0 36px;
+    justify-content: center;
+    padding: 0;
+  }
+  .jf-topsearch__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* The one Settings page (components/shell/SettingsFrame) */
@@ -3503,6 +3528,21 @@ a.jf-home__title:hover {
   font-size: 0.82rem;
   color: var(--jf-text-2);
   margin: 0.15rem 0 0;
+}
+/* A row's buttons stay on one line beside the text; on phones they move below it */
+.jf-list__actions {
+  flex-wrap: nowrap;
+}
+@media (max-width: 720px) {
+  .jf-list__row {
+    flex-wrap: wrap;
+  }
+  .jf-list__row > .jf-list__main {
+    flex-basis: 100%;
+  }
+  .jf-list__actions {
+    flex-wrap: wrap;
+  }
 }
 
 .jf-toolbar {

@@ -137,8 +137,10 @@ the document.
 
 - Canvas toolbar buttons are at least 24 by 24 pixels, and 44 by 44 on touch
   screens.
-- The admin never disables browser zoom. The builder shell stacks its panels
-  below 960 pixels, and the shortcuts dialog and panels reflow at 320 pixels.
+- The admin never disables browser zoom. Below 960 pixels the builder's Blocks
+  and Settings panels become drawers over the page: they start shut, one opens
+  at a time, and `Escape` or a tap on the page closes it. The shortcuts dialog
+  and panels reflow at 320 pixels.
 - In Windows high contrast and other forced-colours modes, the selected block
   and focused controls get outlines in system colours, and panels keep their
   borders.

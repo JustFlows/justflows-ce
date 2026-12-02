@@ -97,6 +97,32 @@ describe("BuilderShell", () => {
     expect(screen.getByRole("complementary", { name: "Blocks" })).toBeInTheDocument();
   });
 
+  it("on a phone, opens the side panels as drawers that start shut, one at a time", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 960px)", media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <Controlled isPage />
+      </I18nProvider>,
+    );
+    const blocks = await screen.findByRole("button", { name: "Blocks" });
+    const settings = screen.getByRole("button", { name: "Settings" });
+    /** The page shows first: both drawers shut, whatever the saved desktop layout says. */
+    expect(blocks).toHaveAttribute("aria-expanded", "false");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    await user.click(settings);
+    expect(settings).toHaveAttribute("aria-expanded", "true");
+    await user.click(blocks);
+    expect(blocks).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    await user.keyboard("{Escape}");
+    expect(blocks).toHaveAttribute("aria-expanded", "true");
+    /** Escape from a control inside the open drawer shuts it. */
+    within(screen.getByRole("complementary", { name: "Blocks" })).getAllByRole("button")[0]!.focus();
+    await user.keyboard("{Escape}");
+    expect(blocks).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("renders the stand-alone top bar with save state and exit", async () => {
     const user = userEvent.setup();
     const onExit = vi.fn();
