@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **SDK: a plugin can send one of its own email templates.** `ctx.mail.sendTemplate` sends a template that plugin registered, wrapped in the design from Admin → Emails. It needs the `mail:send` permission, and the template key must start with the plugin's id. An optional `content` block replaces the subject, preheader, HTML, or plain text for that send only and does not change the saved template. A template an administrator has turned off is not sent. Unknown variables in that one-off block refuse the send, instead of falling back to the built-in copy. `PluginTemplateMail` and `PluginTemplateMailContent` are exported.
+
+### Fixed
+
+- **`tar` is updated to 8.0.4.** The copy `@justflows/installer` depended on was 7.5.22, which has high advisories. Package extraction still uses Justflows' own archive reader.
+
 ## [1.0.1]
 
 ### Fixed
