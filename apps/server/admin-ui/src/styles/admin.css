@@ -2395,6 +2395,18 @@ select.jf-input {
     color: var(--jf-text-3);
     font-size: 0.78rem;
   }
+  /* Rows without a selection checkbox need no gutter for it */
+  .jf-table--cards tr:not(:has(> td.jf-td--check)) {
+    padding-inline-start: 0.85rem;
+  }
+  /* A term's depth indent is a desktop cue; cards stack flat */
+  .jf-table--cards td.jf-td--strong {
+    padding-inline-start: 0 !important;
+  }
+  .jf-table--cards td.jf-td--actions {
+    padding-top: 0.4rem;
+    text-align: start;
+  }
 }
 
 /* Several checkboxes under one label (components/ui/CheckboxGroup) */
