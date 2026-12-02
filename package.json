@@ -39,6 +39,7 @@
     "export:static": "node scripts/export-static.js",
     "storage:sync": "node scripts/storage-sync.js",
     "sdk:api:check": "node scripts/check-sdk-api.mjs",
+    "test:scripts": "node --test \"scripts/tests/*.test.mjs\"",
     "sdk:api:update": "node scripts/check-sdk-api.mjs --update",
     "typecheck:tests": "pnpm -r --if-present typecheck:tests",
     "assets:report": "node scripts/check-asset-budgets.mjs",

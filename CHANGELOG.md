@@ -13,6 +13,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Dependabot alerts match the installed packages.** pnpm 12 writes `pnpm-lock.yaml` as two YAML documents and GitHub's dependency graph read only the first, so it kept an old snapshot and its 70 alerts never closed, although `develop` already had every patched version. A new workflow submits what pnpm installs on each push to `develop`, so fixed alerts close and new ones are accurate.
+
 - **`tar` is updated to 8.0.4.** The copy `@justflows/installer` depended on was 7.5.22, which has high advisories. Package extraction still uses Justflows' own archive reader.
 
 ## [1.0.1]
