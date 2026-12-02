@@ -80,6 +80,8 @@ describe("homeCard", () => {
   it("marks the Home card surface", () => {
     applySurface("card");
     expect(document.documentElement.getAttribute("data-jf-surface")).toBe("card");
+    /** The host draws the card, so the app's page padding goes. */
+    expect(document.getElementById("jf-admin-bridge-styles")!.textContent).toContain('html[data-jf-surface="card"] .jf-stack { padding: 0; }');
     expect(inSidebar()).toBe(false);
   });
 

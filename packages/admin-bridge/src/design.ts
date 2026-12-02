@@ -339,6 +339,7 @@ html[data-jf-surface="sidebar"] .jf-input, html[data-jf-surface="sidebar"] selec
 .jf-acc__body[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .jf-acc__chevron { transition: none; } }
 html[data-jf-surface="card"], html[data-jf-surface="card"] body { margin: 0; padding: 0; background: transparent; }
+html[data-jf-surface="card"] .jf-stack { padding: 0; }
 .jf-homecard { display: grid; gap: 0.15rem; width: 100%; padding: 0; border: 0; border-radius: var(--jf-radius-sm, 8px); background: transparent; color: var(--jf-text, #14161c); font: inherit; text-align: left; cursor: pointer; }
 .jf-homecard:focus-visible { outline: none; box-shadow: var(--jf-ring, 0 0 0 3px rgba(79, 70, 229, 0.22)); }
 .jf-homecard__value { font-size: 1.6rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
