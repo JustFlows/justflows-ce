@@ -151,3 +151,21 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { id: "storage", path: "/admin/settings/storage", titleKey: "nav.storage" },
   { id: "cdn", path: "/admin/settings/cdn", titleKey: "nav.cdn" },
 ];
+
+/** The element id of a field on a plugin's Settings page, so search can open it at that field. */
+export function pluginSettingFieldId(key: string): string {
+  return `jf-ps-${key.replace(/[^A-Za-z0-9-]/g, "-")}`;
+}
+
+/** A plugin's setting as search shows it: "Plugins › Shop", opening its Settings page at the field. */
+export function pluginSettingHit(
+  entry: { pluginId: string; pluginName: string; key: string; label: string },
+  pluginsLabel: string,
+): { key: string; title: string; where: string; to: string } {
+  return {
+    key: `plugin-setting:${entry.pluginId}:${entry.key}`,
+    title: entry.label,
+    where: `${pluginsLabel} › ${entry.pluginName}`,
+    to: `/admin/plugins/${entry.pluginId}/settings#${pluginSettingFieldId(entry.key)}`,
+  };
+}

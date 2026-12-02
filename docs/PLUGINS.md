@@ -1120,6 +1120,12 @@ or fill `select` options for the current site, and `plugin.settings` /
 `plugin.settings.write` overlay values on the plugin runtime. Saving returns the same schema and values
 as loading, so the form does not go blank after Save.
 
+Admin search finds each field by its `label` and `description`, as
+"Plugins › <your plugin name>", and opens your Settings page with that field
+focused. Write labels the way site owners would search for them ("Product
+reviews", not "enableReviews"). Only administrators get the labels, the role
+that may open the page, and no values or defaults are sent.
+
 Field `type` is `string`, `text`, `number`, `boolean`, or `select`. A `select`
 lists `options` (`{ value, label }`) and/or names an `optionsSource` the host
 fills in from the same lists core uses, so a plugin never ships its own copy:

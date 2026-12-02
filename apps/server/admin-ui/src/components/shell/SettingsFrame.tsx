@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Link, useNavigate } from "../../admin-router";
 import { internalAdminPath } from "../../admin-path";
 import { findNavItemForPath, type NavDomain, type NavItem } from "../../config/admin-nav";
-import { groupSettingsPages, SETTING_ENTRIES, settingsPageLabel, type SettingsGroup } from "../../config/settings-registry";
+import { groupSettingsPages, pluginSettingHit, SETTING_ENTRIES, settingsPageLabel, type SettingsGroup } from "../../config/settings-registry";
 import { useT } from "../../i18n/I18nProvider";
 import { matchesWords } from "../../lib/match-words";
 import { NavGlyph } from "../Icon";
+import { usePluginSettings, type PluginSettingEntry } from "../PluginMenuProvider";
 
 /** One search hit: a setting or a whole page, with where it lives. */
 export interface SettingsHit {
@@ -20,16 +21,19 @@ export interface SettingsHit {
 }
 
 /**
- * Every setting and settings page that matches the query, settings first.
- * A setting is found by its title, its keywords in the admin language, its
- * page and its group; a page by its name and group. Only pages this user may
- * open take part, so a Developer-mode page stays out until that mode is on.
+ * Every setting and settings page that matches the query, settings first,
+ * then active plugins' settings. A setting is found by its title, its
+ * keywords in the admin language, its page and its group; a page by its name
+ * and group; a plugin's setting by its label, description and plugin name.
+ * Only pages this user may open take part, so a Developer-mode page stays out
+ * until that mode is on.
  */
 export function searchSettings(
   groups: readonly SettingsGroup[],
   query: string,
   t: (key: string) => string,
   pageLabel: (item: NavItem) => string,
+  pluginSettings: readonly PluginSettingEntry[] = [],
 ): SettingsHit[] {
   const pages = new Map<string, { item: NavItem; group: string }>();
   for (const group of groups) for (const item of group.items) pages.set(item.to, { item, group: t(group.labelKey) });
@@ -55,32 +59,10 @@ export function searchSettings(
     if (titles.has(`${item.to}|${label}`) || !matchesWords(query, [label, group])) continue;
     hits.push({ key: `page:${item.to}`, title: label, where: group, to: item.to });
   }
+  for (const entry of pluginSettings) {
+    if (matchesWords(query, [entry.label, entry.description ?? "", entry.pluginName])) hits.push(pluginSettingHit(entry, t("shell.groups.plugins")));
+  }
   return hits;
-}
-
-/**
- * After opening a setting, bring its field into view and focus it. The page
- * may still be loading, so look for it for a few seconds.
- */
-function useFocusFieldFromHash(): void {
-  const { pathname, hash } = useLocation();
-  useEffect(() => {
-    const id = decodeURIComponent(hash.replace(/^#/, ""));
-    if (!/^[a-z][a-z0-9-]*$/i.test(id)) return;
-    let frame = 0;
-    let tries = 0;
-    const look = () => {
-      const field = document.getElementById(id);
-      if (field) {
-        field.scrollIntoView?.({ block: "center" });
-        field.focus({ preventScroll: true });
-        return;
-      }
-      if (++tries < 180) frame = requestAnimationFrame(look);
-    };
-    frame = requestAnimationFrame(look);
-    return () => cancelAnimationFrame(frame);
-  }, [pathname, hash]);
 }
 
 /**
@@ -94,11 +76,11 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
   const navigate = useNavigate();
   const pathname = internalAdminPath(useLocation().pathname);
   const [query, setQuery] = useState("");
-  useFocusFieldFromHash();
   const groups = groupSettingsPages(sections);
   const current = findNavItemForPath(pathname, sections);
   const pageLabel = (item: NavItem) => settingsPageLabel(t, item, locale);
-  const hits = query.trim() ? searchSettings(groups, query, t, pageLabel) : [];
+  const pluginSettings = usePluginSettings();
+  const hits = query.trim() ? searchSettings(groups, query, t, pageLabel, pluginSettings) : [];
   const open = (to: string) => {
     navigate(to);
     setQuery("");

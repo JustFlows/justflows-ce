@@ -6,6 +6,7 @@ import { usePluginMenuItems } from "@components/PluginMenuProvider";
 import { useSessionRole } from "@components/SessionProvider";
 import { initialJson } from "../../../ssr-data";
 import { useT } from "../../../i18n/I18nProvider";
+import { pluginSettingFieldId } from "../../../config/settings-registry";
 
 interface SettingField {
   type: "string" | "number" | "boolean" | "text" | "select";
@@ -146,12 +147,15 @@ export default function PluginSettingsPage() {
   function renderField(key: string, field: SettingField, localized: boolean) {
     const value = localized ? localeValue(values[key], locale) : values[key];
     const fieldKey = `${key}-${localized ? locale : "global"}`;
+    /** Settings search links to `…/settings#<id>` to open the page at this field. */
+    const fieldId = pluginSettingFieldId(key);
     /** Same check row as the core settings pages: box first, label and hint beside it. */
     if (field.type === "boolean") {
       return (
         <label key={fieldKey} className="jf-checkrow jf-checkrow--stacked">
           <input
             type="checkbox"
+            id={fieldId}
             checked={Boolean(value)}
             onChange={(e) =>
               localized
@@ -171,6 +175,7 @@ export default function PluginSettingsPage() {
         <span className="jf-field__label">{field.label}</span>
         {field.type === "select" && !localized ? (
           <select
+            id={fieldId}
             className="jf-input"
             value={String(value ?? "")}
             onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
@@ -186,6 +191,7 @@ export default function PluginSettingsPage() {
           </select>
         ) : field.type === "text" ? (
           <textarea
+            id={fieldId}
             className="jf-input"
             rows={4}
             value={String(value ?? "")}
@@ -197,6 +203,7 @@ export default function PluginSettingsPage() {
           />
         ) : (
           <input
+            id={fieldId}
             className="jf-input"
             type={field.type === "number" ? "number" : "text"}
             value={String(value ?? "")}

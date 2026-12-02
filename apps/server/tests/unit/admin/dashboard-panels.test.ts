@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { dashboardPanelsFromManifest } from "../../../src/lib/admin/dashboard-panels.js";
-import { actionsFromManifest } from "../../../src/lib/admin/admin-menu.js";
+import { actionsFromManifest, listSettingsForSearch, settingsFromManifest } from "../../../src/lib/admin/admin-menu.js";
+
+vi.mock("../../../src/lib/admin/app-panels.js", async (original) => ({
+  ...(await original<typeof import("../../../src/lib/admin/app-panels.js")>()),
+  listFromActiveManifests: async (_siteId: string, read: (manifest: Record<string, unknown>, pluginId: string) => unknown[]) =>
+    read({ name: "Shop", settingsSchema: { reviews: { type: "boolean", label: "Product reviews" } } }, "justflows.shop"),
+}));
 
 const panel = { id: "today", title: { en: "Today", nl: "Vandaag" }, app: "dashboard", size: "wide" };
 
@@ -59,5 +65,37 @@ describe("actionsFromManifest", () => {
 
   it("adds nothing without admin:extend", () => {
     expect(actionsFromManifest({ permissions: [], adminActions: [{ id: "a", label: "A" }] }, "justflows.shop")).toEqual([]);
+  });
+});
+
+describe("settingsFromManifest", () => {
+  it("sends each setting's label and description, never its default or options", () => {
+    const entries = settingsFromManifest(
+      {
+        name: "Shop",
+        settingsSchema: {
+          reviews: { type: "boolean", label: "Product reviews", description: "Let customers review products.", default: true },
+          apiSecret: { type: "string", label: "  ", default: "s3cret" },
+          "bad key!": { type: "string", label: "Bad" },
+        },
+      },
+      "justflows.shop",
+    );
+    expect(entries).toEqual([
+      { pluginId: "justflows.shop", pluginName: "Shop", key: "reviews", label: "Product reviews", description: "Let customers review products." },
+    ]);
+    expect(JSON.stringify(entries)).not.toContain("s3cret");
+  });
+
+  it("falls back to the plugin id and ignores a missing schema", () => {
+    expect(settingsFromManifest({ settingsSchema: { mode: { label: "Mode" } } }, "acme.forms")[0]?.pluginName).toBe("acme.forms");
+    expect(settingsFromManifest({}, "acme.forms")).toEqual([]);
+  });
+});
+
+describe("listSettingsForSearch", () => {
+  it("gives administrators the setting labels and everyone else none", async () => {
+    expect((await listSettingsForSearch("site-1", "administrator")).map((entry) => entry.label)).toEqual(["Product reviews"]);
+    expect(await listSettingsForSearch("site-1", "editor")).toEqual([]);
   });
 });

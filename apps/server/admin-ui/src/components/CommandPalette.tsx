@@ -2,9 +2,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "../admin-router";
 import { useT } from "../i18n/I18nProvider";
-import { SETTING_ENTRIES, SETTINGS_GROUPS, settingsGroupOf, settingsPageLabel } from "../config/settings-registry";
+import { pluginSettingHit, SETTING_ENTRIES, SETTINGS_GROUPS, settingsGroupOf, settingsPageLabel } from "../config/settings-registry";
 import { ADMIN_DASHBOARD, localizedLabel, navLabel, type NavDomain } from "../config/admin-nav";
-import type { PluginAdminAction } from "./PluginMenuProvider";
+import type { PluginAdminAction, PluginSettingEntry } from "./PluginMenuProvider";
 import type { ContentTypeMenu } from "../lib/content-type-navigation";
 import { NavGlyph } from "./Icon";
 import { matchesWords } from "../lib/match-words";
@@ -89,6 +89,7 @@ export function CommandPalette({
   domains,
   contentTypes,
   pluginActions = [],
+  pluginSettings = [],
   assistant,
 }: {
   open: boolean;
@@ -97,6 +98,8 @@ export function CommandPalette({
   contentTypes: ContentTypeMenu[];
   /** Actions active plugins declare, already limited to pages this user may open. */
   pluginActions?: PluginAdminAction[];
+  /** Active plugins' settings this viewer may open, found like core settings. */
+  pluginSettings?: PluginSettingEntry[];
   /** Opens the assistant panel; omitted when the viewer cannot use it. */
   assistant?: () => void;
 }) {
@@ -183,7 +186,21 @@ export function CommandPalette({
         },
       },
     ];
-    const pages = pageItems(domains, t, locale, go);
+    const pages = [
+      ...pageItems(domains, t, locale, go),
+      ...pluginSettings.map((entry): PaletteItem => {
+        const hit = pluginSettingHit(entry, t("shell.groups.plugins"));
+        return {
+          id: hit.key,
+          group: "pages",
+          label: hit.title,
+          hint: hit.where,
+          ...(entry.description ? { keywords: [entry.description] } : {}),
+          icon: "settings",
+          run: () => go(hit.to),
+        };
+      }),
+    ];
     const content: PaletteItem[] = hits.map((hit) => ({
       id: `content:${hit.id}`,
       group: "content",
@@ -210,7 +227,7 @@ export function CommandPalette({
     const matchedActions = actions.filter((item) => matchesQuery(q, item));
     const matchedPages = pages.filter((item) => matchesQuery(q, item)).slice(0, q ? MAX_PAGES : 6);
     return [...(q ? matchedActions : matchedActions.slice(0, 3)), ...matchedPages, ...content, ...ask];
-  }, [assistant, contentTypes, domains, hits, locale, navigate, onClose, pluginActions, query, t]);
+  }, [assistant, contentTypes, domains, hits, locale, navigate, onClose, pluginActions, pluginSettings, query, t]);
 
   useEffect(() => {
     setActive((index) => Math.min(index, Math.max(items.length - 1, 0)));

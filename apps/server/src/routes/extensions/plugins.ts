@@ -530,12 +530,20 @@ router.get("/dashboard-panels", requireSession, async (req, res) => {
 
 router.get("/admin-menu", requireSession, async (req, res) => {
   try {
-    const { actionsFromManifest, listPluginAdminMenu } = await import("../../lib/admin/admin-menu.js");
+    const { actionsFromManifest, listPluginAdminMenu, listSettingsForSearch } = await import("../../lib/admin/admin-menu.js");
     const { listFromActiveManifests } = await import("../../lib/admin/app-panels.js");
     const siteId = req.session!.siteId;
-    /** Search actions travel with the menu, so the admin needs one request (prefetched during SSR). */
-    const [items, actions] = await Promise.all([listPluginAdminMenu(siteId), listFromActiveManifests(siteId, actionsFromManifest)]);
-    res.json({ items, actions });
+    /**
+     * Search actions and plugin setting labels travel with the menu, so the
+     * admin needs one request (prefetched during SSR). Setting labels go only
+     * to administrators (see `listSettingsForSearch`).
+     */
+    const [items, actions, settings] = await Promise.all([
+      listPluginAdminMenu(siteId),
+      listFromActiveManifests(siteId, actionsFromManifest),
+      listSettingsForSearch(siteId, req.session!.role),
+    ]);
+    res.json({ items, actions, settings });
   } catch (err) {
     sendServerError(res, "plugins", err);
   }

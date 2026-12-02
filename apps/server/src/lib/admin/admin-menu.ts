@@ -206,6 +206,49 @@ export function actionsFromManifest(manifest: Record<string, unknown>, pluginId:
   return out;
 }
 
+/** One field on a plugin's Settings page, for settings search. Labels only, never values. */
+export interface PluginSettingEntry {
+  pluginId: string;
+  /** The plugin's own name, shown as "Settings › Shop". */
+  pluginName: string;
+  key: string;
+  label: string;
+  description?: string;
+}
+
+const SETTING_KEY_RE = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
+
+/**
+ * The fields a stored manifest's `settingsSchema` declares, so admin search
+ * can find a plugin's setting by its label. At most 50 per plugin; labels and
+ * descriptions are trimmed, and nothing else of the schema is sent.
+ */
+export function settingsFromManifest(manifest: Record<string, unknown>, pluginId: string): PluginSettingEntry[] {
+  const schema = manifest.settingsSchema;
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return [];
+  const pluginName = (asString(manifest.name) ?? "").slice(0, 100) || pluginId;
+  const out: PluginSettingEntry[] = [];
+  for (const [key, raw] of Object.entries(schema as Record<string, unknown>).slice(0, 50)) {
+    if (!SETTING_KEY_RE.test(key) || !raw || typeof raw !== "object") continue;
+    const field = raw as Record<string, unknown>;
+    const label = (asString(field.label) ?? "").slice(0, 200);
+    if (!label) continue;
+    const description = (asString(field.description) ?? "").slice(0, 300);
+    out.push({ pluginId, pluginName, key, label, ...(description ? { description } : {}) });
+  }
+  return out;
+}
+
+/**
+ * Plugin setting labels for admin search, for the role that may open a
+ * plugin's Settings page (administrators). Everyone else gets none.
+ */
+export async function listSettingsForSearch(siteId: string, role: string): Promise<PluginSettingEntry[]> {
+  if (role !== "administrator") return [];
+  const { listFromActiveManifests } = await import("./app-panels.js");
+  return listFromActiveManifests(siteId, settingsFromManifest);
+}
+
 function manifestMenu(manifest: Record<string, unknown>, pluginId: string): AdminMenuEntry[] {
   const declared = manifest.adminMenu;
   if (!Array.isArray(declared)) return [];

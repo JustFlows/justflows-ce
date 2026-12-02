@@ -22,6 +22,7 @@ import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
 import { useDeveloperMode } from "./DeveloperModeProvider";
 import { CommandPalette } from "./CommandPalette";
+import { useFocusFieldFromHash } from "../lib/use-focus-from-hash";
 import { MobileTabBar, type MobileTab } from "./MobileTabBar";
 import { ShellSidebar } from "./shell/ShellSidebar";
 import { ShellTopBar } from "./shell/ShellTopBar";
@@ -36,9 +37,10 @@ function usesCommandKey(): boolean {
 function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () => void; domains: NavDomain[] }) {
   const { available, open: openAssistant } = useAssistant();
   const contentTypes = useContentTypeMenu();
-  const { actions } = usePluginMenu();
+  const { actions, settings } = usePluginMenu();
   const { canOpen } = useNavAccess();
   const pluginActions = useMemo(() => actions.filter((action) => canOpen(action.path)), [actions, canOpen]);
+  const pluginSettings = useMemo(() => settings.filter((entry) => canOpen(`/admin/plugins/${entry.pluginId}/settings`)), [settings, canOpen]);
   return (
     <CommandPalette
       open={open}
@@ -46,6 +48,7 @@ function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () =>
       domains={domains}
       contentTypes={contentTypes}
       pluginActions={pluginActions}
+      pluginSettings={pluginSettings}
       assistant={available ? () => openAssistant() : undefined}
     />
   );
@@ -53,6 +56,8 @@ function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () =>
 
 export default function AdminShell() {
   const { pathname } = useLocation();
+  /** A link to `page#field` (from settings search) opens with that field in view and focused. */
+  useFocusFieldFromHash();
   const { enabled: developerMode } = useDeveloperMode();
   const { t, locale } = useT();
   const [navOpen, setNavOpen] = useState(false);

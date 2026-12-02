@@ -21,6 +21,32 @@ export interface PluginAdminAction {
   keywords?: string[];
 }
 
+/** One field on a plugin's Settings page, for settings search (administrators only). */
+export interface PluginSettingEntry {
+  pluginId: string;
+  pluginName: string;
+  key: string;
+  label: string;
+  description?: string;
+}
+
+/** Keep well-formed setting labels. */
+function parseSettings(value: unknown): PluginSettingEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((raw): raw is PluginSettingEntry => {
+    if (!raw || typeof raw !== "object") return false;
+    const entry = raw as Partial<PluginSettingEntry>;
+    return (
+      typeof entry.pluginId === "string" &&
+      /^[a-z0-9.-]+$/.test(entry.pluginId) &&
+      typeof entry.pluginName === "string" &&
+      typeof entry.key === "string" &&
+      typeof entry.label === "string" &&
+      (entry.description === undefined || typeof entry.description === "string")
+    );
+  });
+}
+
 const PLUGIN_ACTION_PATH = /^\/admin\/plugins\/[a-z0-9.-]+(?:\/[a-z0-9-]+)*$/;
 
 /** Keep well-formed actions whose page lies inside the owning plugin's admin area. */
@@ -47,6 +73,8 @@ interface PluginMenuValue {
   items: PluginMenuItem[];
   /** Search actions active plugins declare. */
   actions: PluginAdminAction[];
+  /** Active plugins' setting labels, for settings search. Empty unless the viewer is an administrator. */
+  settings: PluginSettingEntry[];
   contentTypes: ContentTypeMenu[];
   /** Core domains with the plugin pages merged in. */
   domains: NavDomain[];
@@ -71,10 +99,11 @@ function isMenuItem(raw: unknown): raw is PluginMenuItem {
 
 export function PluginMenuProvider({ children }: { children: ReactNode }) {
   const { session, loading: sessionLoading } = useSession();
-  const initialMenu = initialJson<{ items?: unknown; actions?: unknown }>("/api/plugins/admin-menu");
+  const initialMenu = initialJson<{ items?: unknown; actions?: unknown; settings?: unknown }>("/api/plugins/admin-menu");
   const initial = initialMenu?.items;
   const initialItems = Array.isArray(initial) ? initial.filter(isMenuItem) : [];
   const [actions, setActions] = useState<PluginAdminAction[]>(() => parseActions(initialMenu?.actions));
+  const [settings, setSettings] = useState<PluginSettingEntry[]>(() => parseSettings(initialMenu?.settings));
   const [contentTypes, setContentTypes] = useState<ContentTypeMenu[]>(() => initialJson<{ types?: ContentTypeMenu[] }>("/api/content-types")?.types ?? []);
   const [items, setItems] = useState<PluginMenuItem[]>(initialItems);
   const [loading, setLoading] = useState(!Array.isArray(initial));
@@ -88,9 +117,10 @@ export function PluginMenuProvider({ children }: { children: ReactNode }) {
         setActions([]);
         return;
       }
-      const data = (await res.json()) as { items?: unknown; actions?: unknown };
+      const data = (await res.json()) as { items?: unknown; actions?: unknown; settings?: unknown };
       setItems(Array.isArray(data.items) ? data.items.filter(isMenuItem) : []);
       setActions(parseActions(data.actions));
+      setSettings(parseSettings(data.settings));
     } catch {
       setItems([]);
       setActions([]);
@@ -134,8 +164,8 @@ export function PluginMenuProvider({ children }: { children: ReactNode }) {
   }, [session, sessionLoading]);
 
   const value = useMemo(
-    () => ({ items, actions, contentTypes, domains: buildNavDomains(items), loading, refresh }),
-    [items, actions, contentTypes, loading, refresh],
+    () => ({ items, actions, settings, contentTypes, domains: buildNavDomains(items), loading, refresh }),
+    [items, actions, settings, contentTypes, loading, refresh],
   );
 
   return <PluginMenuContext.Provider value={value}>{children}</PluginMenuContext.Provider>;
@@ -150,6 +180,11 @@ export function usePluginMenu(): PluginMenuValue {
   const ctx = useContext(PluginMenuContext);
   if (!ctx) throw new Error("usePluginMenu must be used within PluginMenuProvider");
   return ctx;
+}
+
+/** Active plugins' setting labels for search; empty outside the shell or for non-administrators. */
+export function usePluginSettings(): PluginSettingEntry[] {
+  return useContext(PluginMenuContext)?.settings ?? [];
 }
 
 /** Shared catalog for navigation and dashboard shortcuts; empty outside the shell. */

@@ -6,11 +6,15 @@ import { ADMIN_NAV_DOMAINS } from "../../../src/config/admin-nav";
 import { ShellSidebar } from "../../../src/components/shell/ShellSidebar";
 import { ShellTopBar } from "../../../src/components/shell/ShellTopBar";
 import { SettingsFrame } from "../../../src/components/shell/SettingsFrame";
+import { useFocusFieldFromHash } from "../../../src/lib/use-focus-from-hash";
 import { initialsOf, UserMenu } from "../../../src/components/shell/UserMenu";
 import { SessionProvider } from "../../../src/components/SessionProvider";
 import { MenuButton } from "../../../src/components/ui/MenuButton";
 import { expectNoCriticalAxe } from "../../helpers/a11y";
 import { render } from "../../helpers/render";
+
+/** Plugin setting labels the menu provider would hold; a test fills it. */
+const pluginSettings: Array<{ pluginId: string; pluginName: string; key: string; label: string }> = vi.hoisted(() => []);
 
 vi.mock("../../../src/components/PluginMenuProvider", () => ({
   useContentTypeMenu: () => [
@@ -18,6 +22,7 @@ vi.mock("../../../src/components/PluginMenuProvider", () => ({
     { slug: "post", label: "Post", settings: { pluralLabel: "Posts" } },
     { slug: "product", label: "Product" },
   ],
+  usePluginSettings: () => pluginSettings,
   usePluginMenuItems: () => [
     { pluginId: "justflows.shop", id: "products", label: "Products", path: "/admin/plugins/justflows.shop/products", icon: "bag", domain: "plugin", contentType: "product" },
   ],
@@ -202,8 +207,27 @@ describe("SettingsFrame", () => {
     expect(screen.getByText(/No setting matches/)).toBeInTheDocument();
   });
 
-  it("focuses the field a setting points at", async () => {
-    renderFrame("/admin/settings#jf-site-name");
+  it("finds an active plugin's setting by its label and opens the plugin's Settings at that field", () => {
+    pluginSettings.splice(0, pluginSettings.length, { pluginId: "justflows.shop", pluginName: "Shop", key: "reviews", label: "Product reviews" });
+    renderFrame("/admin/settings");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search settings…" }), { target: { value: "reviews" } });
+    expect(screen.getByRole("link", { name: /Plugins › Shop\s*Product reviews/ })).toHaveAttribute("href", "/admin/plugins/justflows.shop/settings#jf-ps-reviews");
+    pluginSettings.splice(0);
+  });
+});
+
+describe("useFocusFieldFromHash", () => {
+  function Page() {
+    useFocusFieldFromHash();
+    return <input id="jf-site-name" aria-label="Site Title" />;
+  }
+
+  it("focuses the field a link points at", async () => {
+    render(
+      <MemoryRouter initialEntries={["/admin/settings#jf-site-name"]}>
+        <Page />
+      </MemoryRouter>,
+    );
     await waitFor(() => expect(document.activeElement?.id).toBe("jf-site-name"));
   });
 });
