@@ -40,7 +40,14 @@ URL, and the member pages send nothing. A request counts as admin only when
 - **Reset password.** A token only works on the page it was mailed for. On the
   other surface, checking or redeeming it reports an invalid link.
 - **Register.** Members only. When the default role for new registrations is a
-  staff role, the response still never contains a moved admin path.
+  staff role, the response still never contains a moved admin path. The request
+  has to carry the single-use token from the current registration form. A
+  filled honeypot is refused the same way. When Settings → Discussion has a
+  CAPTCHA provider, site key and secret, the form shows that widget and the
+  request must include a token that provider accepts. A script that posts the
+  API directly, reuses a token, or fails the CAPTCHA is refused: no account is
+  created and the new-user email is not sent. People still register at
+  `/register`.
 
 Unauthenticated visits to the admin redirect to `<admin path>/login`, never to
 `/login`. Signing out of the admin returns to the same page. Staff invitation

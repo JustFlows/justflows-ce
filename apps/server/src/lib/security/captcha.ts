@@ -8,8 +8,8 @@ import { publicScriptUrl } from "../rendering/page-scripts.js";
 //
 // One provider configuration (dropdown + site key + secret + score threshold)
 // lives in the site `comments` settings, surfaced under Settings → Discussion.
-// The public comments form and plugins (through the SDK) reuse it from here so
-// the keys are entered once.
+// The public comments form, the registration form and plugins (through the SDK)
+// reuse it from here so the keys are entered once.
 
 export interface CaptchaMeta {
   verifyUrl: string;
@@ -117,6 +117,13 @@ export interface CaptchaWidgetOptions {
   widgetClass?: string;
   /** reCAPTCHA v3 only: the `action` string the widget mints its token for. */
   recaptchaV3Action: string;
+  /**
+   * `fetch` is a form whose own script posts JSON. It does not load
+   * recaptcha-v3.js, which would submit the form natively and race that script.
+   * Checkbox providers get `data-jf-captcha` and `data-captcha-field` so the
+   * script can read the solved token.
+   */
+  mode?: "native" | "fetch";
 }
 
 export interface CaptchaWidgetHtml {
@@ -131,7 +138,8 @@ export interface CaptchaWidgetHtml {
 
 /**
  * Build the client-side markup for a configured CAPTCHA provider. Shared by the
- * comments form and plugins so they all render an identical widget.
+ * comments form, the registration form and plugins so they all render an
+ * identical widget.
  */
 export function renderCaptchaWidget(
   provider: Exclude<CaptchaProvider, "none">,
@@ -140,19 +148,23 @@ export function renderCaptchaWidget(
 ): CaptchaWidgetHtml {
   const meta = CAPTCHA_META[provider];
   if (provider === "recaptcha-v3") {
+    const fetchMode = opts.mode === "fetch";
     return {
       widget: `<input type="hidden" name="${meta.field}" value="">
-    <script src="${esc(meta.scriptSrc)}?render=${encodeURIComponent(siteKey)}" async defer></script>
-    <script src="${publicScriptUrl("recaptcha-v3")}" defer></script>`,
-      formAttributes: ` data-jf-recaptcha-v3 data-sitekey="${esc(siteKey)}" data-action="${esc(
+    <script src="${esc(meta.scriptSrc)}?render=${encodeURIComponent(siteKey)}" async defer></script>${
+      fetchMode ? "" : `\n    <script src="${publicScriptUrl("recaptcha-v3")}" defer></script>`
+    }`,
+      formAttributes: ` ${fetchMode ? 'data-jf-captcha="recaptcha-v3"' : "data-jf-recaptcha-v3"} data-sitekey="${esc(siteKey)}" data-action="${esc(
         opts.recaptchaV3Action,
       )}"`,
     };
   }
   const widgetClass = opts.widgetClass ? `${meta.widgetClass} ${opts.widgetClass}` : meta.widgetClass;
+  const fetchAttributes =
+    opts.mode === "fetch" ? ` data-jf-captcha="${provider}" data-captcha-field="${meta.field}"` : "";
   return {
     widget: `<div class="${widgetClass}" data-sitekey="${esc(siteKey)}"></div>
     <script src="${esc(meta.scriptSrc)}" async defer></script>`,
-    formAttributes: "",
+    formAttributes: fetchAttributes,
   };
 }

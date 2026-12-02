@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+import { esc } from "@justflows/blocks";
+import { renderCaptchaWidget } from "../security/captcha.js";
 import { getGeneralSettings } from "../settings/general-settings.js";
 import { MIN_PASSWORD_LENGTH } from "./password-policy.js";
+import { createRegistrationFormToken, registrationCaptchaPublic } from "./registration-guard.js";
 
 const PLACEHOLDER = /<div\b([^>]*\bdata-jf-auth-form="(login|register|forgot-password|reset-password)"[^>]*)>[^<]*<\/div>/g;
 
@@ -15,12 +18,12 @@ const password = (id: string, label: string, autocomplete: string) =>
 const PASSKEY_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5 1.3 0 2.5.4 3.5 1"/><circle cx="18" cy="11.5" r="2.5"/><path d="M18 14v6.5M18 17.5h2M18 19.5h1.5"/></svg>';
 const notice = (text: string) => `<p class="jf-auth-form__notice">${text}</p>`;
-const form = (kind: string, inner: string, submit: string, after = "") =>
-  `<form class="jf-auth-form__form" data-jf-auth="${kind}" novalidate>`
+const form = (kind: string, inner: string, submit: string, after = "", attrs = "") =>
+  `<form class="jf-auth-form__form" data-jf-auth="${kind}"${attrs} novalidate>`
   + '<p class="jf-auth-form__message" role="alert" hidden></p>'
   + inner + `<button type="submit">${submit}</button>${after}</form>`;
 
-function body(kind: string, flags: Flags): string {
+function body(kind: string, flags: Flags, registerInner = "", registerAttrs = ""): string {
   switch (kind) {
     case "login":
       /**
@@ -44,12 +47,15 @@ function body(kind: string, flags: Flags): string {
     case "register":
       if (!flags.registration) return notice("Registration is closed on this site.");
       return form("register",
-        field("name", "Name", 'name="displayName" autocomplete="name" maxlength="255"')
+        registerInner
+        + field("name", "Name", 'name="displayName" autocomplete="name" maxlength="255"')
         + field("username", "Username", 'name="username" autocomplete="username" minlength="2" maxlength="60" pattern="[A-Za-z0-9._\\-]+" required')
         + field("email", "Email", 'name="email" type="email" autocomplete="email" required')
         + password("password", "Password", "new-password")
         + `<small>At least ${MIN_PASSWORD_LENGTH} characters.</small>`,
-        "Create account");
+        "Create account",
+        "",
+        registerAttrs);
     case "forgot-password":
       if (!flags.reset) return notice("Password reset is not available on this site. Contact the site owner.");
       return form("forgot-password",
@@ -88,12 +94,32 @@ export async function renderAuthBlocks(html: string): Promise<string> {
     flags.registration = general.usersCanRegister === true;
     flags.reset = general.passwordResetEnabled === true;
   } catch { /* Treated as closed; the sign-in form still works. */ }
+  let registerInner = "";
+  let registerAttrs = "";
+  if (flags.registration && html.includes('data-jf-auth-form="register"')) {
+    const token = createRegistrationFormToken();
+    const captcha = await registrationCaptchaPublic().catch(() => null);
+    const widget = captcha
+      ? renderCaptchaWidget(captcha.provider, captcha.siteKey, {
+          recaptchaV3Action: captcha.action,
+          mode: "fetch",
+        })
+      : null;
+    registerInner =
+      '<div class="jf-auth-form__hp" aria-hidden="true">'
+      + '<label for="jf-auth-url">Leave this field empty</label>'
+      + '<input id="jf-auth-url" name="website_url" type="text" tabindex="-1" autocomplete="off">'
+      + "</div>"
+      + `<input type="hidden" name="formToken" value="${esc(token)}">`
+      + (widget?.widget ?? "");
+    registerAttrs = widget?.formAttributes ?? "";
+  }
   let first = true;
   return html.replace(PLACEHOLDER, (_whole, attributes: string, kind: string) => {
     // One form per page: the script and the labels rely on unique field ids.
     if (!first) return "";
     first = false;
     const showLinks = /data-show-links="true"/.test(attributes);
-    return `<div${attributes}>${body(kind, flags)}${showLinks ? links(kind, flags) : ""}</div>`;
+    return `<div${attributes}>${body(kind, flags, registerInner, registerAttrs)}${showLinks ? links(kind, flags) : ""}</div>`;
   });
 }

@@ -25,6 +25,40 @@ import {
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
   const value = (name: string) => input(name)?.value ?? "";
 
+  /**
+   * The registration form posts JSON, so it reads the solved CAPTCHA itself.
+   * Checkbox providers write their token into a named field; reCAPTCHA v3
+   * mints one for the action on the form.
+   */
+  async function captchaToken(): Promise<string> {
+    const provider = form.dataset.jfCaptcha;
+    if (!provider) return "";
+    if (provider === "recaptcha-v3") {
+      const siteKey = form.dataset.sitekey ?? "";
+      const action = form.dataset.action ?? "";
+      const grecaptcha = (window as Window & {
+        grecaptcha?: {
+          ready(callback: () => void): void;
+          execute(key: string, options: { action: string }): Promise<string>;
+        };
+      }).grecaptcha;
+      if (!siteKey || !action || !grecaptcha) return "";
+      return new Promise((resolve) => {
+        try {
+          grecaptcha.ready(() => {
+            grecaptcha.execute(siteKey, { action }).then((token) => resolve(token || "")).catch(() => resolve(""));
+          });
+        } catch {
+          resolve("");
+        }
+      });
+    }
+    const field = form.dataset.captchaField;
+    if (!field) return "";
+    const el = form.elements.namedItem(field);
+    return el && "value" in el ? String(el.value) : "";
+  }
+
   const readCsrf = () => {
     const match = document.cookie.match(/(?:^|; )jf_csrf=([^;]*)/);
     return match ? decodeURIComponent(match[1]!) : "";
@@ -164,6 +198,9 @@ import {
         username: value("username"),
         password: value("password"),
         displayName: value("displayName").trim() || undefined,
+        formToken: value("formToken"),
+        website_url: value("website_url"),
+        captchaToken: await captchaToken(),
       });
       if (!ok) { show(typeof data.error === "string" ? data.error : "Registration failed. Please try again."); return; }
       window.location.assign(safePath(data.redirectTo, "/"));

@@ -2569,7 +2569,8 @@
       "creatingAccount": "Creando cuenta…",
       "createAccountCta": "Crear cuenta →",
       "haveAccount": "¿Ya tienes una cuenta?",
-      "displayNameLabel": "Nombre visible"
+      "displayNameLabel": "Nombre visible",
+      "honeypotLabel": "Deja este campo vacío"
     },
     "resetPassword": {
       "minLength": "La contraseña debe tener al menos {min} caracteres",
@@ -4294,7 +4295,7 @@
       "title": "Registro de usuarios",
       "allowRegistration": "Cualquiera puede registrarse",
       "registrationHintBefore": "Si está marcado, los visitantes pueden crear una cuenta en",
-      "registrationHintAfter": ". Las cuentas nuevas reciben el rol predeterminado de abajo.",
+      "registrationHintAfter": ". Las cuentas nuevas reciben el rol predeterminado de abajo. Un CAPTCHA activado en Comentarios también se exige en este formulario.",
       "defaultRoleLabel": "Rol predeterminado de los usuarios nuevos",
       "roles": {
         "subscriber": "Suscriptor",

@@ -11,6 +11,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **News from Justflows on Home.** The installation root's Home shows a **From Justflows** card with announcements, new releases, events and offers that Justflows publishes for site owners. The server fetches them from `api.justflows.com` every six hours without sending anything about the site; items are plain text with links to justflows.com or into the admin. Administrators dismiss single items or turn the card off in Settings → General. See `docs/JUSTFLOWS-NEWS.md`.
 
+### Fixed
+
+- **Open registration no longer accepts a scripted signup.** Someone can still create an account at `/register`. The form includes a single-use token and a honeypot, and when a CAPTCHA is turned on under Settings → Discussion that same check runs before an account is created or the new-user email is sent. A request that posts straight to the registration API, reuses a token, or fails the CAPTCHA is refused.
+
 ## [1.1.0]
 
 ### Added
@@ -66,7 +70,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **Dependabot alerts match the installed packages.** pnpm 12 writes `pnpm-lock.yaml` as two YAML documents and GitHub's dependency graph read only the first, so it kept an old snapshot and its 70 alerts never closed, although `develop` already had every patched version. A new workflow submits what pnpm installs on each push to `develop`, so fixed alerts close and new ones are accurate.
+- **Dependabot alerts match the installed packages.** pnpm 12 writes `pnpm-lock.yaml` as two YAML documents and GitHub's dependency graph read only the first, so it kept an old snapshot and its 70 alerts never closed, although `develop` already had every patched version. A new workflow submits what pnpm installs on each push to `develop`, so fixed alerts close and new ones are accurate. When the repository's dependency graph is switched off, the workflow warns in its log and summary instead of failing.
 
 - **`ctx.jobs.enqueue()` can be awaited.** The permission wrapper around a plugin's job queue dropped the queue's promise, so a plugin awaiting `enqueue` went on before the job was queued, and a failure to queue was never reported to it.
 
