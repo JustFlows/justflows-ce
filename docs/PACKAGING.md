@@ -49,7 +49,7 @@ COPYFILE_DISABLE=1 tar -czf ../../acme-seo.jfpkg justflows.json dist
 macOS `tar` otherwise adds `._*` AppleDouble files; `COPYFILE_DISABLE=1`
 avoids that.
 
-Install by dropping the file on Admin → **Plugins**. The host does not run
+Install by dropping the file on Admin → **Plugins → Manage plugins**. The host does not run
 `npm install`, compile TypeScript, or build CSS from a plugin or theme archive —
 ship ready-to-run JavaScript and assets.
 

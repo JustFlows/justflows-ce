@@ -697,7 +697,7 @@ the editor's Custom CSS sanitizer, so never concatenate site or request data
 into it. The stylesheet must be present below `dist/` when packaging a
 `.jfpkg`. See the working implementation in `plugins/hello-world` and the complete [`theme.css` hook contract](HOOKS.md#shipping-a-plugin-stylesheet).
 
-Every plugin implements `deleteData`. The host calls it on Admin → Plugins →
+Every plugin implements `deleteData`. The host calls it on Admin → Plugins → Manage plugins →
 Delete, before deactivation. Drop tables with `ctx.databases.dropSchema()` and
 JSON rows with `ctx.data.clear()`. Remove CMS types the plugin created with
 `ctx.content.deleteType()` (`content:delete`).
@@ -715,6 +715,8 @@ JSON rows with `ctx.data.clear()`. Remove CMS types the plugin created with
 Declare `adminMenu` and request `admin:extend`. The sidebar reads
 `GET /api/plugins/admin-menu` while the plugin is active — an installed-but-not-
 yet-activated plugin (or a deactivated one) contributes nothing to the menu.
+The same response carries your search actions (`adminActions`) and, for
+administrators, your `settingsSchema` labels for settings search.
 
 You can also append pages at activation time with the `admin.menu` filter
 (same permission). That is the hook the host applies when it builds the sidebar:
@@ -746,10 +748,20 @@ generic plugin page for the menu item.
 }
 ```
 
-`domain` is a left-sidebar group: `content`, `commerce`, `appearance`,
+`domain` decides where the page appears: `content`, `commerce`, `appearance`,
 `users`, `plugin`, `extensions` (default), `tools`, `security`, or `system`.
-A group with no pages stays hidden. A group this host does not know falls back
-to `extensions`, so the manifest still activates.
+A group this host does not know falls back to `extensions`, so the manifest
+still activates. In the admin:
+
+| `domain` | Where the page shows |
+| --- | --- |
+| `extensions` | Its own row in the sidebar's **Plugins** group, above Manage plugins and Get plugins. |
+| `plugin`, `commerce` | One sidebar row for your plugin in **Plugins**, named by `adminSection` (`plugin`) or by your first page (`commerce`). Your pages are the tab row above the page. |
+| `content` | The page of the Content section it belongs to. |
+| `appearance` | A tab of **Design**. |
+| `system`, `users`, `security`, `tools` | A page on the **Settings** page, in General, People & roles, Security, or Backups & updates. |
+
+Settings search finds every page by name, and ⌘K finds every page.
 
 `plugin` gives your plugin its own sidebar section, above Extensions. Name it
 with `adminSection` in the manifest; without it the section uses the plugin
@@ -774,9 +786,9 @@ plugin id, or a `.` — the host prepends `/admin/plugins/<id>/`, and an absolut
 path is rejected at install. The id is dot-namespaced, so the resulting URL
 always says whether a screen is core or plugin-owned. If the admin SPA has no
 dedicated page for it, the host opens a generic plugin page for that menu item.
-Several items in the same sidebar `domain` appear as the top tab bar (the same
-pattern Content uses). Set `end: true` on the namespace-root item so a nested
-page such as `orders` does not keep the parent tab selected.
+When your plugin has its own sidebar row (`plugin` or `commerce`), its pages
+appear as the tab row above the page. Set `end: true` on the namespace-root
+item so a nested page such as `orders` does not keep the parent tab selected.
 
 The host loads `GET /ext/{pluginId}/setup` only on the plugin's `setupPath`.
 Other `adminMenu` paths from that plugin get a landing page, not the wizard.
@@ -911,7 +923,7 @@ entirely for "no setup wizard".
 }
 ```
 
-Activating the plugin returns that path so Admin → Plugins can open it. The
+Activating the plugin returns that path so Admin → Plugins → Manage plugins can open it. The
 generic plugin host then loads `GET /ext/{pluginId}/setup` **on that path
 only**. If the JSON body is
 `{ "kind": "setup", ... }`, the host renders a step guide from that payload
@@ -1159,7 +1171,7 @@ wrote, and it drops their unpublished working revisions on other entries. It
 does not delete the user. It refuses when that user is an administrator, and
 it does not remove anyone else's rows.
 
-Admin → Plugins → Settings reads `settingsSchema` from the loaded module, then
+Admin → Plugins → Manage plugins → Settings reads `settingsSchema` from the loaded module, then
 `justflows.json`, then the stored row. `plugin.settings.schema` can drop fields
 or fill `select` options for the current site, and `plugin.settings` /
 `plugin.settings.write` overlay values on the plugin runtime. Saving returns the same schema and values
@@ -1202,7 +1214,7 @@ with names, both for the site of the current request.
 | Audience              | How                                                                      |
 | --------------------- | ------------------------------------------------------------------------ |
 | You, in this checkout | Folder under `plugins/`, build `dist/`, activate in Admin                |
-| Site owners           | A `.jfpkg` dropped on Admin → Plugins — see [PACKAGING.md](PACKAGING.md) |
+| Site owners           | A `.jfpkg` dropped on Admin → Plugins → Manage plugins — see [PACKAGING.md](PACKAGING.md) |
 
 Marketplace listings use a GPL-compatible license. A closed license
 (`LicenseRef-<name>`) is for plugins and themes, free or paid, under a
@@ -1224,7 +1236,7 @@ listing without mixing it into site settings:
 ```
 
 - `commercialMarketplace` — internal: this plugin is live on the commercial Justflows marketplace.
-- `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Marketplace unless this is also true.
+- `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Plugins → Get plugins unless this is also true.
 - `comingSoon` — the listing is visible so administrators know it is coming, but Install is disabled and `POST /api/marketplace/install` returns 403.
 - `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator turns on **Settings → Marketplace → Allow installing beta plugins and themes**. With that on, each install asks for confirmation with a warning first.
 - `free` — set `false` and add `price`: `{ "amount": 49, "currency": "EUR", "interval": "year" }` for a paid listing.

@@ -14,7 +14,7 @@ Public Roadmap: [#101](https://github.com/JustFlows/justflows-ce/issues/101).
 - **Admin → Content** searches the database instead of filtering only the first
   loaded page. Results honor the user's site, ownership, content-type, and locale
   scope. Type/status filters and pagination are sent to the server.
-- **Admin → Tools → Site search** controls which content types appear publicly,
+- **Admin → Settings → Backups & updates → Tools → Site search** controls which content types appear publicly,
   optional anonymous metrics, and **Rebuild search index**. Managing these tools
   requires `settings:manage`. Default public types are `page`, `post`, and
   `product`; enable custom types explicitly. Selecting none disables public

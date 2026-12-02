@@ -10,7 +10,7 @@ Every sign-in flow exists twice, once for each audience:
 | Reset password  | `/reset-password`                           | `<admin path>/reset-password`        |
 | Design          | the site's theme, edited in the page builder | the Justflows admin design          |
 
-`<admin path>` is `/admin` until it is moved under **Security → Admin URL**.
+`<admin path>` is `/admin` until it is moved under **Settings → Security → Admin URL**.
 Once it is moved, `/admin/login` and the other `/admin/*` pages answer 404 like
 the rest of the old admin address. The member pages never link to or name the
 admin path.
@@ -161,7 +161,7 @@ path is never written into the page.
 
 ## Passkeys
 
-Staff add passkeys under **Users → Your account**, and members add them on the
+Staff add passkeys under **Settings → People & roles → Your account**, and members add them on the
 account page. A passkey can be a synced passkey (iCloud Keychain, Google Password
 Manager, a password manager), a device-bound one (Windows Hello, Touch ID), or a
 hardware security key. Adding or removing a passkey asks for the current
@@ -178,7 +178,7 @@ There are two ways to sign in with one:
 - **As a second factor.** Once an account has a passkey, signing in with a
   password also asks for the passkey, an authenticator code, or a recovery code.
 
-**Security → Passkeys** sets the policy for each site:
+**Settings → Security → Passkeys** sets the policy for each site:
 
 | Setting | Effect |
 | --- | --- |
@@ -205,7 +205,7 @@ every other device. To sign in without it, use the password with a recovery
 code. If the password is lost too, reset it by email first, because a reset
 never signs anyone in. If the recovery codes are gone as well, an administrator
 can remove the account's passkeys, authenticator app and recovery codes from
-**Users → Edit user → Sign-in factors**. That also signs the account out
+**Settings → People & roles → Edit user → Sign-in factors**. That also signs the account out
 everywhere.
 
 The default `Permissions-Policy` allows `publickey-credentials-get` for the site
@@ -214,13 +214,13 @@ the new default. An edited policy that still blocks it stops passkey sign-in.
 
 ## Required second factor
 
-**Security → Sign-in** lists the roles that must use a second factor: an
+**Settings → Security → Sign-in** lists the roles that must use a second factor: an
 authenticator app or a passkey. The server enforces it. An account in such a
 role without either can still sign in, but every admin API except `GET
 /api/auth/me` and the ones under `/api/auth/2fa`, `/api/auth/passkeys`,
 `/api/auth/password`, `/api/auth/sessions`, `/api/auth/identities` and
 `/api/auth/logout` answers `403` with the code `mfa_enrollment_required`. The
-admin shows a banner that links to **Users → Your account**. While the
+admin shows a banner that links to **Settings → People & roles → Your account**. While the
 policy covers the role, the account's last factor cannot be removed: turning off
 the authenticator app needs a passkey, and removing the last passkey needs the
 app. The policy is stored per site (`security.mfa`) and changes are audited as
@@ -230,7 +230,7 @@ app. The policy is stored per site (`security.mfa`) and changes are audited as
 
 Staff can sign in through an OpenID Connect identity provider, such as Microsoft
 Entra ID, Google Workspace, Okta, Keycloak or Authentik. Add up to five under
-**Security → Sign-in** with the provider's issuer URL, client ID and client
+**Settings → Security → Sign-in** with the provider's issuer URL, client ID and client
 secret, and register the redirect URI shown there with the provider
 (`https://<site>/api/auth/oidc/<id>/callback`). Each enabled provider appears as
 a "Continue with …" button on the staff sign-in page only. The issuer must use
@@ -249,7 +249,7 @@ by the email address in the ID token, which must be marked verified
 them. That links the subject to the account (`auth.identity_linked`), so a later
 change of address at the provider does not lose access, and a new person who
 gets an old address is not let in. Linked identities are listed under
-**Users → Your account**, where they can be unlinked. Password sign-in keeps
+**Settings → People & roles → Your account**, where they can be unlinked. Password sign-in keeps
 working, which is the way back in when the provider is down.
 
 **Second factors.** A provider sign-in counts as two-factor only when the ID

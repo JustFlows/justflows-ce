@@ -1,6 +1,6 @@
 # Custom code
 
-**Admin → Security → Custom code** adds JavaScript and markup to public pages:
+**Admin → Settings → Developer → Custom code** adds JavaScript and markup to public pages:
 analytics, tag managers, chat widgets, verification tags, and small scripts. It
 is meant for code you trust and have reviewed. Every visitor's browser runs it.
 

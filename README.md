@@ -56,7 +56,7 @@ docker compose -f docker/docker-compose.yml --env-file .env up
 **On a VPS / server:** same steps, just run `docker compose up -d` (the `-d`
 keeps it running in the background), then open your domain.
 
-**Updating a Docker install:** the core ships in the image, so Admin → Updates
+**Updating a Docker install:** the core ships in the image, so Admin → Settings → Backups & updates → Updates
 shows when a release is out but does not install it. Get the new release and
 run the same `docker compose … up -d --build` command. Content, uploads,
 settings and installed plugins and themes live on volumes and stay. Plugin and
@@ -180,7 +180,7 @@ database your host already gave you.
 
 ## Installing plugins and themes
 
-Once your site is running, open Admin → **Plugins** or **Themes**. Download a
+Once your site is running, open Admin → **Plugins → Get plugins** or **Design → Themes**. Download a
 `.jfpkg` and drop it on the upload area — exactly like WordPress. No terminal,
 no npm.
 
@@ -196,19 +196,19 @@ old behaviour. Do not set that on a public host.
 | Feature                                                  | Where                                       |
 | -------------------------------------------------------- | ------------------------------------------- |
 | Search published content | `/search` or the Search block — [guide](docs/SEARCH.md) |
-| Configure and rebuild search | Admin → Tools → Site search |
-| Write posts and pages                                    | Admin → Content                             |
-| Build pages and post bodies with blocks                  | Admin → Content → Open page builder         |
-| Choose or create a paginated blog index                  | Admin → Theme builder → Blog                |
-| Upload images and files                                  | Admin → Media                               |
-| Install plugins                                          | Admin → Plugins → Upload .jfpkg             |
-| Change your theme                                        | Admin → Themes → Upload .jfpkg → Activate   |
-| Customize the home page, blog, footer, and design tokens | Admin → Theme builder                       |
-| Manage users                                             | Admin → Users                               |
-| Update everything                                        | Admin → Updates                             |
-| Change site settings                                     | Admin → Settings                            |
-| Send content events to another service                   | Admin → Webhooks                            |
-| Export the public site to static files for a CDN         | Admin → System → Tools → Static site export |
+| Configure and rebuild search                             | Admin → Settings → Backups & updates → Tools → Site search        |
+| Write posts and pages                                    | Admin → Content → Posts or Pages                                  |
+| Build pages and post bodies with blocks                  | Admin → Content → open an entry (it opens in the page builder)    |
+| Choose or create a paginated blog index                  | Admin → Design → Themes → Customize → Blog                        |
+| Upload images and files                                  | Admin → Content → Media                                           |
+| Install plugins                                          | Admin → Plugins → Manage plugins → Upload .jfpkg                  |
+| Change your theme                                        | Admin → Design → Themes → Upload .jfpkg → Activate                |
+| Customize the home page, blog, footer, and design tokens | Admin → Design → Themes → Customize                               |
+| Manage users                                             | Admin → Settings → People & roles → Users                         |
+| Update everything                                        | Admin → Settings → Backups & updates → Updates                    |
+| Change site settings                                     | Admin → Settings (search finds any setting by what it does)       |
+| Send content events to another service                   | Admin → Settings → Developer → Webhooks (Developer mode)          |
+| Export the public site to static files for a CDN         | Admin → Settings → Backups & updates → Tools → Static site export |
 
 ---
 
@@ -293,7 +293,7 @@ const myPlugin: PluginModule = {
 export default myPlugin;
 ```
 
-Site owners install a finished plugin as a `.jfpkg` in Admin → Plugins. They
+Site owners install a finished plugin as a `.jfpkg` in Admin → Plugins → Manage plugins. They
 do not add folders to `plugins/`. See [`plugins/README.md`](plugins/README.md).
 
 ---

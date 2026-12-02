@@ -2619,7 +2619,7 @@
       "setupKeyStep2Between": "et ouvrez"
     },
     "done": {
-      "dashboardCta": "Accéder au tableau de bord →",
+      "dashboardCta": "Ouvrir l’administration →",
       "heading": "{name} est prêt !",
       "defaultSiteName": "Votre site",
       "signInPrefix": "Se connecter avec",
@@ -2746,7 +2746,7 @@
     "features": "Features",
     "newEntry": "New {label}",
     "settingsLabels": {
-      "quickAction": "Dashboard quick action",
+      "quickAction": "En premier dans Créer",
       "revisions": "Revision history",
       "preview": "Draft previews",
       "search": "Public search",
@@ -2754,7 +2754,7 @@
       "comments": "Comments"
     },
     "settingsHints": {
-      "quickAction": "Show a shortcut for creating an entry on the dashboard.",
+      "quickAction": "Afficher ce type en premier dans le menu Créer en haut de l’administration.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",

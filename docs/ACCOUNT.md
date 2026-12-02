@@ -57,7 +57,7 @@ offers three things, each one a switch in the block's settings:
 - **Offer a download:** the same JSON export an administrator gets, for the
   member's own account only.
 - **Offer a removal request:** the member confirms with their password. The
-  request appears under **Users → Data requests**, with an answer due in 30 days.
+  request appears under **Settings → People & roles → Data requests**, with an answer due in 30 days.
   The member can withdraw it until it is handled. Completing it erases the data in
   core and every plugin (financial records are kept for the period the law
   requires), deletes the account, and emails the member what was kept. Declining

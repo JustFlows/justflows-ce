@@ -2566,7 +2566,7 @@
       "heading": "{name} is ready!",
       "signInPrefix": "Sign in with",
       "signInSuffix": "to get started.",
-      "dashboardCta": "Go to Admin dashboard →"
+      "dashboardCta": "Open the admin →"
     }
   },
   "emails": {
@@ -2666,7 +2666,7 @@
     "features": "Features",
     "newEntry": "New {label}",
     "settingsLabels": {
-      "quickAction": "Dashboard quick action",
+      "quickAction": "First in Create",
       "revisions": "Revision history",
       "preview": "Draft previews",
       "search": "Public search",
@@ -2674,7 +2674,7 @@
       "comments": "Comments"
     },
     "settingsHints": {
-      "quickAction": "Show a shortcut for creating an entry on the dashboard.",
+      "quickAction": "List this type first in the Create menu at the top of the admin.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",

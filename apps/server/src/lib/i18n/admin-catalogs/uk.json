@@ -2648,7 +2648,7 @@
       "heading": "{name} готовий!",
       "signInPrefix": "Увійти за допомогою",
       "signInSuffix": "щоб почати.",
-      "dashboardCta": "Перейдіть на панель адміністратора →"
+      "dashboardCta": "Відкрити адмінку →"
     }
   },
   "emails": {
@@ -2786,7 +2786,7 @@
     "features": "Features",
     "newEntry": "New {label}",
     "settingsLabels": {
-      "quickAction": "Dashboard quick action",
+      "quickAction": "Першим у «Створити»",
       "revisions": "Revision history",
       "preview": "Draft previews",
       "search": "Public search",
@@ -2794,7 +2794,7 @@
       "comments": "Comments"
     },
     "settingsHints": {
-      "quickAction": "Show a shortcut for creating an entry on the dashboard.",
+      "quickAction": "Показувати цей тип першим у меню «Створити» вгорі адмінки.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",

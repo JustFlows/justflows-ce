@@ -14,7 +14,7 @@ store provided by a plugin (see [Plugin cache stores](#plugin-cache-stores)).
 
 ## Turn it on or off
 
-**Admin UI:** **Tools → Performance suite** — configure object cache, GZIP, and browser cache;
+**Admin UI:** **Settings → Backups & updates → Tools → Performance suite** — configure object cache, GZIP, and browser cache;
 save once and the app restarts automatically (Passenger, systemd, Docker, and the other ways Justflows is hosted).
 
 Or add these to `.env` manually (see also `.env.example`):
@@ -81,9 +81,9 @@ X-Jf-Page-Cache: HIT
 
 Check in browser DevTools → Network → select a page request → Response headers.
 
-### Admin Tools → stats panel
+### Object cache stats (Settings → Backups & updates → Tools)
 
-**Tools → Object cache** shows process-lifetime hits/misses, hit rate, key count, and sample filenames.
+**Settings → Backups & updates → Tools → Object cache** shows process-lifetime hits/misses, hit rate, key count, and sample filenames.
 
 `GET /api/cache/stats` returns the same data for administrators.
 
@@ -290,7 +290,7 @@ backed by Redis. Core ships no external driver and holds no store settings; the
 plugin reads its own configuration (see that plugin's README).
 
 1. Activate the plugin **on the main site**. Its store then appears in
-   **Tools → Performance suite → Driver**.
+   **Settings → Backups & updates → Tools → Performance suite → Driver**.
 2. Pick it and save, or set `CACHE_DRIVER=plugin:<pluginId>.<storeId>` in
    every process's `.env`.
 3. Every process must use the same driver and the same store settings.
@@ -306,7 +306,7 @@ How the host treats the store:
 | A write fails                                           | That write is skipped.                                                                            |
 | A `delete`, `invalidate`, or `clear` fails (or a bulk call exceeds 30 s) | Bypass until a full `clear()` of the store succeeds (retried at most every 5 s), so no process keeps serving an entry whose invalidation was lost. |
 
-Failures are reported in **System → Diagnostics** at most once a minute per
+Failures are reported in **Settings → Developer → Diagnostics** at most once a minute per
 operation. Pages keep rendering throughout; they are just not cached.
 
 A process that cannot reach the store while others can (a network partition)
@@ -403,14 +403,14 @@ On a filter (`content.render`), read from cache — see
 2. Run `justflows cache clear` or `POST /api/cache/clear`.
 3. Confirm the **write path** calls `invalidate()` / revalidation for the right objects.
 4. Check TTL — a long TTL without revalidation will show old data until expiry.
-5. Check **Tools → Revalidate on update** — if off, updates will not clear cache layers.
+5. Check **Settings → Backups & updates → Tools → Revalidate on update** — if off, updates will not clear cache layers.
 
 ---
 
 ## Performance suite (GZIP + browser cache)
 
 Beyond object cache, Justflows can compress responses and send browser cache headers.
-Configure everything from **Admin → Tools → Performance suite**, or set these in `.env`:
+Configure everything from **Admin → Settings → Backups & updates → Tools → Performance suite**, or set these in `.env`:
 
 | Variable                          | Default                                     | Purpose                                                       |
 | --------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |

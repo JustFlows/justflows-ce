@@ -1,7 +1,7 @@
 # Webhooks
 
 Justflows can push content and media lifecycle events to external HTTP services.
-Administrators manage endpoints and inspect attempts at **Admin → Webhooks**.
+Administrators manage endpoints and inspect attempts at **Admin → Settings → Developer → Webhooks**.
 
 An integration can also register and manage **its own** endpoint over HTTP with
 an API key (`settings:manage`), so no administrator has to wire it by hand — see
@@ -45,7 +45,7 @@ body before parsing JSON.
 
 Non-2xx responses, timeouts, DNS failures, and connection errors retry through
 the jobs scheduler with exponential backoff. A delivery is marked failed after
-five attempts. Admin → Webhooks retains the latest delivery records, response
+five attempts. Admin → Settings → Developer → Webhooks retains the latest delivery records, response
 status/body excerpt, error, and a manual **Redeliver** control.
 
 Endpoint URLs are checked when saved and immediately before delivery. Local,

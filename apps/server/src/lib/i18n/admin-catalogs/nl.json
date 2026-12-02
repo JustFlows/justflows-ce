@@ -2616,7 +2616,7 @@
       "setupKeyStep2Between": "en open"
     },
     "done": {
-      "dashboardCta": "Naar het beheerdashboard →",
+      "dashboardCta": "Naar het beheer →",
       "heading": "{name} is klaar!",
       "defaultSiteName": "Je site",
       "signInPrefix": "Log in met",
@@ -2705,7 +2705,7 @@
     "features": "Functies",
     "newEntry": "Nieuwe {label}",
     "settingsLabels": {
-      "quickAction": "Snelle actie op het dashboard",
+      "quickAction": "Eerst in Aanmaken",
       "revisions": "Revisiegeschiedenis",
       "preview": "Conceptvoorbeelden",
       "search": "Openbaar zoeken",
@@ -2713,7 +2713,7 @@
       "comments": "Reacties"
     },
     "settingsHints": {
-      "quickAction": "Toon een snelkoppeling op het dashboard om een item aan te maken.",
+      "quickAction": "Toon dit type bovenaan in het menu Aanmaken bovenin het beheer.",
       "revisions": "Bewaar herstelpunten bij wijzigingen. Uitschakelen stopt nieuwe geschiedenis; bestaande geschiedenis, werkconcepten, automatisch opslaan en conflictcontrole blijven behouden.",
       "preview": "Sta personeelsvoorbeelden en deelbare voorbeeldlinks toe. Uitschakelen blokkeert ook bestaande voorbeeldlinks.",
       "search": "Neem dit type op in openbaar zoeken of sluit het uit. De sitestandaard houdt rekening met zoekinstellingen van plugins. Zoeken in de admin blijft beschikbaar.",

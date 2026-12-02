@@ -3,7 +3,7 @@
 Justflows authorizes actions by capability, never by a role name at a new
 security boundary. Built-in roles remain available, while administrators can
 create site-local roles and add per-user grants, explicit denies, and content
-resource scopes in Admin → Users.
+resource scopes in Admin → Settings → People & roles → Users.
 
 ## Resolution
 
@@ -44,6 +44,6 @@ identified individually.
 
 ## Custom code
 
-`code:manage` opens **Security → Custom code**, which adds scripts that run in
+`code:manage` opens **Settings → Developer → Custom code**, which adds scripts that run in
 every visitor's browser. Only administrators hold it by default; grant it to a
 custom role deliberately. See [Custom code](CUSTOM-CODE.md).

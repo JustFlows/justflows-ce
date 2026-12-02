@@ -555,7 +555,7 @@ Behavior belongs in plugins via hooks.
 
 A widget area is a named slot of blocks shown next to the page content: the
 sidebar, a shop filter column, a column above the content. Site owners manage
-them under Appearance → **Widgets** (`/admin/widgets`): a palette of widgets on
+them under Design → **Widgets** (`/admin/widgets`): a palette of widgets on
 the left, every area on the right as a list of widgets that expand into their
 settings, and a Layout tab that chooses which area each content type shows.
 

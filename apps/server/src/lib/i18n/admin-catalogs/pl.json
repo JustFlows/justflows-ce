@@ -2648,7 +2648,7 @@
       "heading": "{name} jest gotowy!",
       "signInPrefix": "Zaloguj się za pomocą",
       "signInSuffix": "zacząć.",
-      "dashboardCta": "Przejdź do Panelu administratora →"
+      "dashboardCta": "Otwórz panel administracyjny →"
     }
   },
   "emails": {
@@ -2786,7 +2786,7 @@
     "features": "Features",
     "newEntry": "New {label}",
     "settingsLabels": {
-      "quickAction": "Dashboard quick action",
+      "quickAction": "Najpierw w menu Utwórz",
       "revisions": "Revision history",
       "preview": "Draft previews",
       "search": "Public search",
@@ -2794,7 +2794,7 @@
       "comments": "Comments"
     },
     "settingsHints": {
-      "quickAction": "Show a shortcut for creating an entry on the dashboard.",
+      "quickAction": "Pokazuj ten typ jako pierwszy w menu Utwórz u góry panelu.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",

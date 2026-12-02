@@ -9,7 +9,7 @@ behavior until an override is saved.
 | Label / plural label | The main label names an individual entry; the optional plural label appears in the content type overview. |
 | Description | Describes the type in the overview. |
 | Content editor | Automatic keeps the existing type/plugin default. Block builder and Custom fields select the editor used for entries. Existing blocks and fields are preserved. Plugins can still override the editor through `content.editor`. |
-| Dashboard quick action | Adds a New entry shortcut. Existing page and post shortcuts are enabled by default; other types opt in. |
+| First in Create | Lists the type first in the **Create** menu at the top of the admin. Pages and posts are on by default; other types opt in. |
 | Revision history | Enables capture of new historical restore points. Turning it off preserves old history, working drafts, autosave, version checks, and scheduling. |
 | Draft previews | Controls staff previews and shareable preview links, including previously issued links. |
 | Public search | Inherit site/plugin search configuration, explicitly include, or explicitly exclude the type. Admin search still includes it. |

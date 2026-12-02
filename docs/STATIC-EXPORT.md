@@ -37,7 +37,7 @@ targets and `/slug/page/N` pagination are picked up automatically. `STATIC_EXPOR
 
 ## Running an export
 
-- **Admin → System → Tools → “Static site export”** — Run full export / Run
+- **Admin → Settings → Backups & updates → Tools → “Static site export”** — Run full export / Run
   incremental, with a live log. Administrator only.
 - **`pnpm export:static`** (`node scripts/export-static.js [--incremental]
 [--base-url http://127.0.0.1:3000]`) — for CI/cron. Needs a compiled server
@@ -67,7 +67,7 @@ pnpm export:static                             # crawls :3000, writes ./static-e
 http://127.0.0.1:PORT` points it at a non-default port.
 
 No CLI: `pnpm --filter @justflows/server build && pnpm --filter @justflows/server
-start`, then **Admin → System → Tools → “Static site export” → Run full export**.
+start`, then **Admin → Settings → Backups & updates → Tools → “Static site export” → Run full export**.
 
 Preview the result the way a static host serves it — directory `index.html`,
 no Node origin:
@@ -99,7 +99,7 @@ analytics beacon still reach `http://localhost:3000` from the previewed pages
 | `STATIC_EXPORT_RENDER_CAP`      | `2`                  | on demand: background renders one app process runs at once, across all sites (1 to 16)                                                                                                                                           |
 | `STATIC_EXPORT_SITE_RENDER_CAP` | `1`                  | on demand: background renders one app process runs at once for one site (1 to 16)                                                                                                                                                 |
 
-All of these can be edited from **Admin → System → Tools → “Static site export” →
+All of these can be edited from **Admin → Settings → Backups & updates → Tools → “Static site export” →
 Configuration** — the admin writes them to `.env` and applies them in place, no
 restart (the auto-rebuild listener is re-armed on save). They can also be set
 directly in `.env`.
@@ -226,7 +226,7 @@ proxy/cache rules you add there) instead.
 > case where the vhost `DocumentRoot` is the install directory. Same sentinel
 > rule: a hand-edited one (first line changed) is left alone. Neither file
 > configures how requests reach the Node app — that stays in the vhost.
-> **Admin → Security → Web server** shows the file to copy for the live host
+> **Admin → Settings → Security → Web server** shows the file to copy for the live host
 > (nginx, an Apache reverse proxy, Passenger, Docker). That file is not this
 > export `_nginx.conf`.
 
@@ -249,7 +249,7 @@ rsync -a --delete ./static-export/ deploy@edge:/var/www/site/
 ```
 
 `_static-export.json` lists, per file: `path`, `file`, `bytes`, `sha256`, and a
-suggested `cacheControl`. These values follow **Tools → Performance suite →
+suggested `cacheControl`. These values follow **Settings → Backups & updates → Tools → Performance suite →
 Browser cache**: HTML uses its page TTL and stale-while-revalidate window,
 assets use its static TTL, and disabling browser caching emits `no-store`.
 The same values are written to `_headers`, which Cloudflare Pages and Netlify
@@ -262,7 +262,7 @@ of purging everything.
 
 ### Built-in OVH / S3 deployment
 
-In **Tools → Static site export → Configuration**, select **Object storage
+In **Settings → Backups & updates → Tools → Static site export → Configuration**, select **Object storage
 (S3 / OVH)**, or set `STATIC_EXPORT_STORAGE_DRIVER=s3`. The default is `local`.
 This reuses the installation's `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`,
@@ -476,7 +476,7 @@ named `@fallback` location that carries this vhost's **exact** `passenger_*`
 directives (copy them from the generated config —
 `grep -rn passenger /var/www/vhosts/system/<domain>/conf/`); replace the export
 path with the absolute path shown for `STATIC_EXPORT_DIR` in
-**Admin → System → Tools**. `try_files /_pass @fallback` uses a deliberately
+**Admin → Settings → Backups & updates → Tools**. `try_files /_pass @fallback` uses a deliberately
 missing path so the request always hands off to `@fallback`:
 
 ```nginx
@@ -678,7 +678,7 @@ A full export renders every page, and an incremental one still rebuilds every
 list page, so the work grows with the size of the site, not with its traffic.
 On a site with 100,000 posts that is minutes of the app's CPU, and on a
 multi-site install it slows every other site down. With
-`STATIC_EXPORT_MODE=on-demand` (**Tools → Static site export → Export mode**)
+`STATIC_EXPORT_MODE=on-demand` (**Settings → Backups & updates → Tools → Static site export → Export mode**)
 nothing is built ahead of time:
 
 - **Built on first visit.** The first request for a page renders it and writes
