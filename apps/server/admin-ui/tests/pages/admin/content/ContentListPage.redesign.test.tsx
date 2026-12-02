@@ -15,15 +15,27 @@ function json(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body } as Response);
 }
 
+const NEWS = "11111111-1111-4111-8111-111111111111";
+const SPRING = "22222222-2222-4222-8222-222222222222";
+
 function mockFetch(refuse: string[] = []) {
-  const calls: Array<{ method: string; url: string }> = [];
+  const calls: Array<{ method: string; url: string; body?: unknown }> = [];
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = (init?.method ?? "GET").toUpperCase();
-      calls.push({ method, url });
+      calls.push({ method, url, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+      if (url.startsWith("/api/content?") && url.includes(`term=${NEWS}`)) return json({ items: [rows[0]], nextCursor: null });
       if (url.startsWith("/api/content?")) return json({ items: rows, nextCursor: null });
+      if (url === "/api/taxonomies") {
+        return json({ taxonomies: [{ slug: "category", name: "Categories", contentTypes: ["post"] }, { slug: "tag", name: "Tags", contentTypes: ["post", "recipe"] }] });
+      }
+      if (url === "/api/taxonomies/category/terms") return json({ terms: [{ id: NEWS, name: "News", count: 1 }] });
+      if (url === "/api/taxonomies/tag/terms") return json({ terms: [{ id: SPRING, name: "Spring", count: 0 }] });
+      if (/^\/api\/content\/[a-z]+\/terms$/.test(url) && method === "GET") {
+        return json({ terms: url.includes("/a/") ? [{ id: "33333333-3333-4333-8333-333333333333", taxonomy: "tag" }] : [] });
+      }
       if (url === "/api/content-types") return json({ types: [{ slug: "post", label: "Post" }, { slug: "recipe", label: "Recipe", settings: { pluralLabel: "Recipes" } }] });
       if (url === "/api/languages") return json({ languages: [{ code: "en-US", isDefault: true }] });
       if (url === "/api/settings") return json({});
@@ -104,5 +116,39 @@ describe("one content list for every type", () => {
     fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
     await waitFor(() => expect(calls.some((call) => call.method === "PATCH")).toBe(true));
     expect(calls.filter((call) => call.method === "PATCH").map((call) => call.url)).toEqual(["/api/content/a"]);
+  });
+
+  it("narrows to one category and keeps it in the address bar", async () => {
+    mockFetch();
+    renderList("/admin/content?type=post");
+    await screen.findByRole("link", { name: "Holiday breads" });
+    const category = await screen.findByRole("combobox", { name: "Categories" });
+    /** Tags apply to recipes too; Categories only to posts. */
+    expect(screen.getByRole("combobox", { name: "Tags" })).toBeInTheDocument();
+    fireEvent.change(category, { target: { value: NEWS } });
+    expect(screen.getByTestId("search")).toHaveTextContent(`term=${NEWS}`);
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Holiday breads" })).toBeNull());
+    expect(screen.getByRole("link", { name: "Rye is back" })).toBeInTheDocument();
+  });
+
+  it("hides a category filter that does not apply to the type shown", async () => {
+    mockFetch();
+    renderList("/admin/content?type=recipe");
+    await screen.findByRole("combobox", { name: "Tags" });
+    expect(screen.queryByRole("combobox", { name: "Categories" })).toBeNull();
+  });
+
+  it("adds a tag to the selected entries and keeps the tags they have", async () => {
+    const calls = mockFetch();
+    renderList("/admin/content?type=post");
+    await screen.findByRole("link", { name: "Rye is back" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Rye is back" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Holiday breads" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Tags: Spring" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2));
+    const put = (id: string) => calls.find((call) => call.method === "PUT" && call.url === `/api/content/${id}/terms`)?.body;
+    expect(put("a")).toEqual({ terms: { tag: ["33333333-3333-4333-8333-333333333333", SPRING] } });
+    expect(put("b")).toEqual({ terms: { tag: [SPRING] } });
   });
 });

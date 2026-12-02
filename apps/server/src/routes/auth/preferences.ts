@@ -50,6 +50,8 @@ const ContentViewsSchema = z
                 locale: ViewFilterValue.optional(),
                 author: ViewFilterValue.optional(),
                 updated: ViewFilterValue.optional(),
+                /** A category or tag the view narrows to (its term id). */
+                term: ViewFilterValue.optional(),
               })
               .strict(),
           })

@@ -9,12 +9,17 @@ export interface ContentFilters {
   locale: string;
   author: "all" | "me";
   updated: "any" | "7d" | "30d";
+  /** A category or tag (term id) entries must carry, or "" for any. */
+  term: string;
 }
 
 export const CONTENT_STATUS_FILTERS = ["all", "published", "draft", "scheduled"] as const;
 export type ContentStatusFilter = (typeof CONTENT_STATUS_FILTERS)[number];
 
-export const DEFAULT_CONTENT_FILTERS: ContentFilters = { type: "all", status: "all", locale: "all", author: "all", updated: "any" };
+export const DEFAULT_CONTENT_FILTERS: ContentFilters = { type: "all", status: "all", locale: "all", author: "all", updated: "any", term: "" };
+
+/** A term id as the address bar may carry it; matches what `GET /api/content?term=` accepts. */
+const TERM_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 /** The fields filters read from one content row. */
 export interface FilterableRow {
@@ -37,12 +42,14 @@ function pick<T extends string>(value: string | null, allowed: readonly T[], fal
 export function readContentFilters(params: URLSearchParams): ContentFilters {
   const type = params.get("type");
   const locale = params.get("locale");
+  const term = params.get("term");
   return {
     type: type && SLUG.test(type) ? type : "all",
     status: pick(params.get("status"), CONTENT_STATUS_FILTERS, "all"),
     locale: locale && SLUG.test(locale) ? locale : "all",
     author: pick(params.get("author"), ["all", "me"] as const, "all"),
     updated: pick(params.get("updated"), ["any", "7d", "30d"] as const, "any"),
+    term: term && TERM_ID.test(term) ? term : "",
   };
 }
 

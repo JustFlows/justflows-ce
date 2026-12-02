@@ -401,7 +401,8 @@
         "anyTime": "Any time",
         "last7": "Last 7 days",
         "last30": "Last 30 days",
-        "reset": "Clear filters"
+        "reset": "Clear filters",
+        "anyTerm": "Any"
       },
       "views": {
         "label": "Saved views",
@@ -429,7 +430,9 @@
         "unpublish": "Unpublish",
         "trash": "Move to trash",
         "selectAll": "Select all on this page",
-        "selectRow": "Select {title}"
+        "selectRow": "Select {title}",
+        "addTo": "Add to…",
+        "addToMenu": "Add the selected entries to a category or tag"
       }
     },
     "new": {

@@ -102,7 +102,7 @@ describe("/api/preferences", () => {
   });
 
   it("PUT stores saved content views and rejects malformed ones", async () => {
-    const view = { id: "my-drafts", name: "My drafts", filters: { status: "draft", author: "me" } };
+    const view = { id: "my-drafts", name: "My drafts", filters: { status: "draft", author: "me", term: "6f1c2b9e-1d2a-4f3b-9c8d-7e6f5a4b3c2d" } };
     expect((await req("PUT", "/content_views", { views: [view] })).status).toBe(200);
     expect((await req("GET", "/")).body).toEqual({ preferences: { content_views: { views: [view] } } });
     expect((await req("PUT", "/content_views", { views: [{ ...view, filters: { status: "<script>" } }] })).status).toBe(400);

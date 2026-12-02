@@ -401,7 +401,8 @@
         "anyTime": "N’importe quand",
         "last7": "7 derniers jours",
         "last30": "30 derniers jours",
-        "reset": "Effacer les filtres"
+        "reset": "Effacer les filtres",
+        "anyTerm": "Toutes"
       },
       "views": {
         "label": "Vues enregistrées",
@@ -429,7 +430,9 @@
         "unpublish": "Dépublier",
         "trash": "Mettre à la corbeille",
         "selectAll": "Tout sélectionner sur cette page",
-        "selectRow": "Sélectionner {title}"
+        "selectRow": "Sélectionner {title}",
+        "addTo": "Ajouter à…",
+        "addToMenu": "Ajouter les éléments sélectionnés à une catégorie ou une étiquette"
       }
     },
     "new": {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 /** Read every bounded API page before applying the catalog's local filters. */
-export async function loadContentCatalog<T>(signal: AbortSignal): Promise<T[]> {
+export async function loadContentCatalog<T>(signal: AbortSignal, filter: Record<string, string> = {}): Promise<T[]> {
   const items: T[] = [];
   const cursors = new Set<string>();
   let cursor: string | null = null;
   do {
-    const params = new URLSearchParams({ limit: "100" });
+    const params = new URLSearchParams({ ...filter, limit: "100" });
     if (cursor) params.set("cursor", cursor);
     const response = await fetch(`/api/content?${params}`, { signal });
     if (!response.ok) throw new Error("Content catalog unavailable");

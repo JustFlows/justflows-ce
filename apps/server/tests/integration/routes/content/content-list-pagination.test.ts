@@ -98,3 +98,17 @@ it("preserves the ascending id cursor for scheduled content", async () => {
   expect(queries[0]!.sql).toContain("ORDER BY c.id ASC");
   expect(queries[0]!.params).toEqual([SITE, "a-old", 21]);
 });
+it("lists only entries carrying a category or tag, in the same site-scoped query", async () => {
+  queries.length = 0;
+  const res = await fetch(`${base}/api/content?term=t-123&limit=5`);
+  expect(res.status).toBe(200);
+  expect(queries).toHaveLength(1);
+  expect(queries[0]!.sql).toContain("AND c.id IN (SELECT ct.content_id FROM content_terms ct WHERE ct.term_id = ?)");
+  expect(queries[0]!.params).toEqual([SITE, "t-123", 6]);
+});
+it("refuses a malformed term id without querying", async () => {
+  queries.length = 0;
+  const res = await fetch(`${base}/api/content?term=${encodeURIComponent("x' OR 1=1")}`);
+  expect(res.status).toBe(400);
+  expect(queries).toHaveLength(0);
+});

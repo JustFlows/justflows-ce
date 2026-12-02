@@ -23,6 +23,7 @@ import {
 } from "../../../lib/content-list-filters";
 import { BulkNotice, ContentBulkActions, BULK_LIMIT, type BulkOutcome } from "./ContentBulkActions";
 import { SavedViews } from "./SavedViews";
+import { taxonomiesFor, useContentTaxonomies } from "./content-taxonomies";
 
 interface ContentItem {
   id: string;
@@ -96,6 +97,26 @@ export default function ContentPage() {
     [filters, setSearchParams],
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { taxonomies, reload: reloadTaxonomies } = useContentTaxonomies();
+  const listTaxonomies = taxonomiesFor(taxonomies, filters.type);
+  /** The chosen term applies only while its taxonomy has a filter on screen, so no hidden filter narrows the list. */
+  const activeTerm = listTaxonomies.some((taxonomy) => taxonomy.terms.some((term) => term.id === filters.term)) ? filters.term : "";
+  /** Ids of the entries carrying the chosen category or tag, from the server; `null` when no term is chosen. */
+  const [termIds, setTermIds] = useState<Set<string> | null>(null);
+  const [termRound, setTermRound] = useState(0);
+  useEffect(() => {
+    if (!activeTerm) {
+      setTermIds(null);
+      return;
+    }
+    const controller = new AbortController();
+    void loadContentCatalog<{ id: string }>(controller.signal, { term: activeTerm })
+      .then((rows) => setTermIds(new Set(rows.map((row) => row.id))))
+      .catch(() => {
+        if (!controller.signal.aborted) setTermIds(new Set());
+      });
+    return () => controller.abort();
+  }, [activeTerm, termRound]);
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
 
   const loadCatalog = useCallback((signal?: AbortSignal) => {
@@ -174,7 +195,9 @@ export default function ContentPage() {
   }
   const translationsOf = (item: ContentItem) =>
     groupItems.get(translationGroupKey(item)) ?? [item];
-  const rows = filters.locale === "all" ? catalogRowsForDefaultLanguage(items, defaultLocale) : items;
+  const localeRows = filters.locale === "all" ? catalogRowsForDefaultLanguage(items, defaultLocale) : items;
+  /** A category or tag sits on one language's entry, so a group counts when any of its translations carries it. */
+  const rows = termIds ? localeRows.filter((row) => translationsOf(row).some((item) => termIds.has(item.id))) : localeRows;
 
   const context = useMemo(() => ({ userId: session?.id ?? null, now: Date.now() }), [session?.id, items]);
   const filtered = query.trim() ? searchItems : rows.filter((row) => matchesContentFilters(row, filters, context));
@@ -258,6 +281,18 @@ export default function ContentPage() {
                 options={[{ value: "all", label: t("content.list.allLanguages") }, ...languages.map((language) => ({ value: language.code, label: language.code }))]}
               />
             )}
+            {listTaxonomies.map((taxonomy) => (
+              <FilterSelect
+                key={taxonomy.slug}
+                label={taxonomy.name}
+                value={taxonomy.terms.some((term) => term.id === activeTerm) ? activeTerm : ""}
+                onChange={(term) => setFilters({ term })}
+                options={[
+                  { value: "", label: t("content.list.filters.anyTerm") },
+                  ...taxonomy.terms.map((term) => ({ value: term.id, label: `${term.name} (${term.count})` })),
+                ]}
+              />
+            ))}
             <FilterSelect
               label={t("content.list.filters.updated")}
               value={filters.updated}
@@ -326,11 +361,15 @@ export default function ContentPage() {
           {selectedRows.length > 0 && (
             <ContentBulkActions
               selected={selectedRows}
+              taxonomies={listTaxonomies}
               onClear={() => setSelected(new Set())}
               onDone={(outcome) => {
                 setBulkOutcome(outcome);
                 setSelected(new Set(outcome.failed.map((failure) => failure.id)));
                 loadCatalog();
+                /** Term counts and the entries a term filter shows may have changed. */
+                reloadTaxonomies();
+                setTermRound((value) => value + 1);
               }}
             />
           )}

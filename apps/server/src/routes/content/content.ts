@@ -65,6 +65,9 @@ import {
 
 const router = Router();
 
+/** A term id as `GET /api/content?term=` accepts it. */
+const TERM_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+
 function contentResource(row: { type?: unknown; locale?: unknown; author_id?: unknown }) {
   return {
     contentType: String(row.type ?? ""),
@@ -132,6 +135,8 @@ router.get("/", requireSession, async (req, res) => {
   const slug = req.query.slug as string | undefined;
   const locale = req.query.locale as string | undefined;
   const translationGroupId = req.query.translationGroupId as string | undefined;
+  /** Only entries that carry this category or tag (a term id). */
+  const term = typeof req.query.term === "string" ? req.query.term : undefined;
   const limit = Math.min(Number(req.query.limit ?? "20"), 100);
   const cursor = req.query.cursor as string | undefined;
 
@@ -208,6 +213,14 @@ router.get("/", requireSession, async (req, res) => {
     if (translationGroupId) {
       sql += " AND c.translation_group_id = ?";
       params.push(translationGroupId);
+    }
+    if (term !== undefined) {
+      if (!TERM_ID_RE.test(term)) {
+        res.status(400).json({ error: "Invalid term" });
+        return;
+      }
+      sql += " AND c.id IN (SELECT ct.content_id FROM content_terms ct WHERE ct.term_id = ?)";
+      params.push(term);
     }
     if (cursor) {
       if (status === "scheduled") {

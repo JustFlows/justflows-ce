@@ -401,7 +401,8 @@
         "anyTime": "Altijd",
         "last7": "Laatste 7 dagen",
         "last30": "Laatste 30 dagen",
-        "reset": "Filters wissen"
+        "reset": "Filters wissen",
+        "anyTerm": "Alle"
       },
       "views": {
         "label": "Opgeslagen weergaven",
@@ -429,7 +430,9 @@
         "unpublish": "Depubliceren",
         "trash": "Naar prullenbak",
         "selectAll": "Alles op deze pagina selecteren",
-        "selectRow": "{title} selecteren"
+        "selectRow": "{title} selecteren",
+        "addTo": "Toevoegen aan…",
+        "addToMenu": "De geselecteerde items aan een categorie of tag toevoegen"
       }
     },
     "new": {

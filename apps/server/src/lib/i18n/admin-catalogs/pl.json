@@ -407,7 +407,8 @@
         "anyTime": "Kiedykolwiek",
         "last7": "Ostatnie 7 dni",
         "last30": "Ostatnie 30 dni",
-        "reset": "Wyczyść filtry"
+        "reset": "Wyczyść filtry",
+        "anyTerm": "Dowolna"
       },
       "views": {
         "label": "Zapisane widoki",
@@ -441,7 +442,9 @@
         "unpublish": "Cofnij publikację",
         "trash": "Przenieś do kosza",
         "selectAll": "Zaznacz wszystko na tej stronie",
-        "selectRow": "Zaznacz {title}"
+        "selectRow": "Zaznacz {title}",
+        "addTo": "Dodaj do…",
+        "addToMenu": "Dodaj zaznaczone wpisy do kategorii lub tagu"
       }
     },
     "new": {

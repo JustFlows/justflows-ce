@@ -66,3 +66,12 @@ describe("runLimited", () => {
     expect(results.map((result) => (result.ok ? result.value : "failed"))).toEqual([10, 20, "failed", 40, 50]);
   });
 });
+
+describe("term filter in the address bar", () => {
+  it("reads a term id, drops a malformed one, and leaves it out when unset", async () => {
+    const { readContentFilters, contentFiltersToParams } = await import("../../src/lib/content-list-filters");
+    expect(readContentFilters(new URLSearchParams("term=6f1c2b9e-1d2a-4f3b-9c8d-7e6f5a4b3c2d")).term).toBe("6f1c2b9e-1d2a-4f3b-9c8d-7e6f5a4b3c2d");
+    expect(readContentFilters(new URLSearchParams("term=x' or 1")).term).toBe("");
+    expect(contentFiltersToParams(readContentFilters(new URLSearchParams(""))).has("term")).toBe(false);
+  });
+});
