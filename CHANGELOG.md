@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **The release zip builds from a clean checkout again.** `scripts/make-zip.sh` did not build `@justflows/admin-bridge`, which the admin imports since the redesign, so a clean `make-zip` failed until the bridge was built by hand (as for 1.1.0). A test now checks that the script builds every workspace package the server needs, in dependency order.
+
 ## [1.1.0]
 
 ### Added
