@@ -38,7 +38,7 @@ export type NavDomain = {
   group?: "settings";
   /**
    * `false` when the sidebar already lists every page of this section, so no
-   * row of tabs repeats them above the page (Content).
+   * row of tabs repeats them above the page (Content, Plugins).
    */
   tabs?: false;
 };
@@ -247,6 +247,7 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     key: "nav.domains.extensions",
     slug: "extensions",
     icon: "plug",
+    tabs: false,
     items: [
       // `end` so the Plugins tab is active only on the list itself — every
       // plugin page now lives under `/admin/plugins/<pluginId>` and lights up
@@ -409,6 +410,15 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
   if (sections.size === 0) return merged;
   const at = merged.findIndex((domain) => domain.slug === "extensions");
   return [...merged.slice(0, at), ...sections.values(), ...merged.slice(at)];
+}
+
+/**
+ * Whether a row of tabs lists this section's pages above the page: only when
+ * it has more than one page, is not a Settings section (those list in the
+ * Settings page), and the sidebar does not already list them all.
+ */
+export function showsSectionTabs(domain: NavDomain | undefined): domain is NavDomain {
+  return !!domain && domain.group !== "settings" && domain.tabs !== false && domain.items.length > 1;
 }
 
 /**

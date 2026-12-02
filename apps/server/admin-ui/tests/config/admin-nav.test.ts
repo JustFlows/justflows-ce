@@ -15,6 +15,7 @@ import {
   pluginPageRoles,
   pluginSectionSlug,
   parsePluginSections,
+  showsSectionTabs,
 } from "../../src/config/admin-nav";
 import { isIconName } from "../../src/components/Icon";
 import { developerModeDefault } from "../../src/components/DeveloperModeProvider";
@@ -479,5 +480,25 @@ describe("admin redesign navigation", () => {
     expect(developerModeDefault("administrator")).toBe(true);
     expect(developerModeDefault("editor")).toBe(false);
     expect(developerModeDefault(null)).toBe(false);
+  });
+});
+
+describe("showsSectionTabs", () => {
+  const section = (slug: string) => ADMIN_NAV_DOMAINS.find((domain) => domain.slug === slug);
+  it("leaves out tabs the sidebar already lists, and Settings sections", () => {
+    expect(showsSectionTabs(section("content"))).toBe(false);
+    expect(showsSectionTabs(section("extensions"))).toBe(false);
+    expect(showsSectionTabs(section("security"))).toBe(false);
+    expect(showsSectionTabs(undefined)).toBe(false);
+  });
+
+  it("shows tabs for sections the sidebar lists as one row", () => {
+    /** Design is one sidebar row; Themes, Design and Widgets are its tabs. */
+    expect(showsSectionTabs(section("appearance"))).toBe(true);
+    const shop = buildNavDomains([
+      { pluginId: "justflows.shop", id: "shop", label: "Shop", path: "/admin/plugins/justflows.shop", icon: "bag", domain: "commerce" },
+      { pluginId: "justflows.shop", id: "orders", label: "Orders", path: "/admin/plugins/justflows.shop/orders", icon: "receipt", domain: "commerce" },
+    ]).find((domain) => domain.slug === "plugin:justflows.shop");
+    expect(showsSectionTabs(shop)).toBe(true);
   });
 });
