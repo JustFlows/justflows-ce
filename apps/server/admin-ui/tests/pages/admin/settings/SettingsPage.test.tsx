@@ -1,5 +1,5 @@
 import { render } from "../../../helpers/render";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@components/SessionProvider";
 import SettingsPage from "../../../../src/pages/admin/settings/SettingsPage";
@@ -30,12 +30,19 @@ const SETTINGS = {
   discourage_search_engines: false,
 };
 
-function mockFetch(role: string): void {
+const saved: unknown[] = [];
+
+function mockFetch(role: string, installationRoot?: boolean): void {
+  saved.length = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo | URL) => {
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input);
-      if (path === "/api/auth/me") return jsonResponse({ id: "self", email: "self@example.com", role });
+      if (path === "/api/auth/me") return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot });
+      if (path === "/api/settings" && init?.method && init.method !== "GET") {
+        saved.push(JSON.parse(String(init.body)));
+        return jsonResponse(SETTINGS);
+      }
       if (path === "/api/settings") return jsonResponse(SETTINGS);
       return jsonResponse({});
     }),
@@ -72,5 +79,30 @@ describe("SettingsPage as an editor", () => {
     const siteName = await screen.findByDisplayValue("My Site");
     expect(siteName).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Save Changes" })).not.toBeInTheDocument();
+  });
+});
+
+describe("News from Justflows switch", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is on by default on the installation root, and saves when turned off", async () => {
+    mockFetch("administrator", true);
+    renderPage();
+    const toggle = await screen.findByRole("checkbox", { name: "Show news and offers from Justflows on Home" });
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveAttribute("id", "jf-justflows-news");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(saved.some((body) => (body as { justflows_news?: boolean }).justflows_news === false)).toBe(true));
+  });
+
+  it("is not offered on a subsite, and a subsite never sends it", async () => {
+    mockFetch("administrator", false);
+    renderPage();
+    await screen.findByDisplayValue("My Site");
+    expect(screen.queryByRole("checkbox", { name: "Show news and offers from Justflows on Home" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    expect(saved.every((body) => !("justflows_news" in (body as object)))).toBe(true);
   });
 });

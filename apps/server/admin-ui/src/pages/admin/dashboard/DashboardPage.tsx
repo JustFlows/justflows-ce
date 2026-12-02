@@ -5,6 +5,7 @@ import { useNavAccess } from "../../../components/useNavAccess";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
 import { AttentionList } from "./AttentionList";
+import { JustflowsNews } from "./JustflowsNews";
 import { RecentDrafts } from "./RecentDrafts";
 import { SetupChecklist, useSetupSteps } from "./SetupChecklist";
 import { useSetupPreference } from "./setup-preference";
@@ -79,6 +80,9 @@ export default function AdminDashboard() {
       <RecentDrafts />
 
       <PluginPanelCards panels={wide} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
+
+      {/** News from Justflows: the installation root's administrators only. */}
+      <JustflowsNews enabled={isAdmin && session?.installationRoot === true} />
 
       {isAdmin && setup.state.dismissed && setupOpen && (
         <p className="jf-home__restore">

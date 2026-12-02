@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **News from Justflows on Home.** The installation root's Home shows a **From Justflows** card with announcements, new releases, events and offers that Justflows publishes for site owners. The server fetches them from `api.justflows.com` every six hours without sending anything about the site; items are plain text with links to justflows.com or into the admin. Administrators dismiss single items or turn the card off in Settings → General; hosting operators set `JF_DISABLE_JUSTFLOWS_NEWS=1`. See `docs/JUSTFLOWS-NEWS.md`.
+
 ## [1.1.0]
 
 ### Added
