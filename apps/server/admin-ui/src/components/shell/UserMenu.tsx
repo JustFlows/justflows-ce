@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { Link } from "../../admin-router";
+import { HELP_LINKS } from "../../config/help-links";
 import { ADMIN_UI_LOCALES, useT, type AdminUiLocale } from "../../i18n/I18nProvider";
 import { NavGlyph } from "../Icon";
 import { useOptionalSession } from "../SessionProvider";
@@ -16,7 +17,7 @@ export function initialsOf(email: string): string {
 
 /**
  * The signed-in user at the foot of the sidebar. Opening it shows their
- * account, the admin language, light or dark, and signing out.
+ * account, the admin language, light or dark, help, and signing out.
  */
 export function UserMenu({ onLogout, version }: { onLogout: () => void; version: string }) {
   const { t, locale, setLocale } = useT();
@@ -59,6 +60,18 @@ export function UserMenu({ onLogout, version }: { onLogout: () => void; version:
       <div className="jf-usermenu__field">
         <span>{t("shell.theme.label")}</span>
         <ThemeSwitch />
+      </div>
+      <div className="jf-usermenu__group" role="group" aria-labelledby="jf-usermenu-help">
+        <span className="jf-usermenu__heading" id="jf-usermenu-help">
+          {t("shell.help.title")}
+        </span>
+        {HELP_LINKS.map((link) => (
+          <a key={link.id} className="jf-usermenu__row" href={link.href} target="_blank" rel="noopener noreferrer">
+            <NavGlyph icon={link.icon} className="jf-usermenu__icon" />
+            {t(link.labelKey)}
+            <span className="jf-sr-only"> {t("shell.opensNewTab")}</span>
+          </a>
+        ))}
       </div>
       <button type="button" className="jf-usermenu__row" onClick={onLogout}>
         <NavGlyph icon="logout" className="jf-usermenu__icon" />

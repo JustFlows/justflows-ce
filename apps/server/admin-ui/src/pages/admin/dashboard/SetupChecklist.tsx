@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "../../../admin-router";
 import { Icon } from "../../../components/Icon";
+import { Card } from "../../../components/ui/Card";
 import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
@@ -35,18 +36,31 @@ export function useSetupSteps(): SetupStep[] {
   return steps;
 }
 
-/** "Finish setting up your site": progress and one link per open step. Renders nothing once every step is done. */
-export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
+/**
+ * "Finish setting up your site": progress and one link per open step, as a
+ * Home card. Renders nothing once every step is done. `onHide` lets an
+ * administrator put it away; Home offers it back below.
+ */
+export function SetupChecklist({ steps, onHide }: { steps: SetupStep[]; onHide?: () => void }) {
   const { t } = useT();
   const done = steps.filter((step) => step.done).length;
   if (steps.length === 0 || done === steps.length) return null;
   const progress = t("home.setup.progress", { done, total: steps.length });
   return (
-    <div className="jf-setup">
-      <div className="jf-setup__head">
-        <h3 className="jf-setup__title">{t("home.setup.title")}</h3>
-        <span className="jf-setup__count">{progress}</span>
-      </div>
+    <Card
+      className="jf-setup"
+      title={t("home.setup.title")}
+      actions={
+        <span className="jf-setup__actions">
+          <span className="jf-setup__count">{progress}</span>
+          {onHide && (
+            <button type="button" className="jf-btn jf-btn--quiet jf-btn--sm" onClick={onHide}>
+              {t("home.setup.hide")}
+            </button>
+          )}
+        </span>
+      }
+    >
       <ProgressBar value={done} max={steps.length} label={progress} />
       <ul className="jf-setup__steps">
         {steps.map((step) => (
@@ -67,6 +81,6 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
   );
 }

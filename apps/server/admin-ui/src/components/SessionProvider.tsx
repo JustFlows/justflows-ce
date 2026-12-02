@@ -5,6 +5,8 @@ import { initialJson } from "../ssr-data";
 export interface SessionInfo {
   id: string;
   email: string;
+  /** The name the account chose. Absent when none is set, or on older servers. */
+  displayName?: string;
   role: string;
   roleId?: string;
   capabilities?: string[];

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@components/SessionProvider";
 import { I18nProvider } from "../../../../src/i18n/I18nProvider";
 import { expectNoCriticalAxe } from "../../../helpers/a11y";
-import DashboardPage from "../../../../src/pages/admin/dashboard/DashboardPage";
+import DashboardPage, { firstName } from "../../../../src/pages/admin/dashboard/DashboardPage";
 
 function jsonResponse(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve({
@@ -25,6 +25,8 @@ function mockFetch(
     setup?: Array<{ id: string; done: boolean; href: string }>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
+    displayName?: string;
+    panels?: Array<Record<string, unknown>>;
   } = {},
 ): { calls: Recorded[] } {
   const calls: Recorded[] = [];
@@ -38,7 +40,7 @@ function mockFetch(
       calls.push({ method, url, body });
 
       if (url === "/api/auth/me") {
-        return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: true });
+        return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: true, displayName: opts.displayName });
       }
       if (url === "/api/preferences" || url.startsWith("/api/preferences/")) {
         if (opts.preferencesFails) return Promise.reject(new Error("offline"));
@@ -48,6 +50,7 @@ function mockFetch(
       if (url === "/api/dashboard/setup") {
         return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
+      if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
       if (url.startsWith("/api/comments")) return jsonResponse({ comments: [], total: opts.pendingComments ?? 0 });
       if (url === "/api/content?status=draft&limit=5") return jsonResponse({ items: opts.drafts ?? [] });
       if (url.startsWith("/api/content")) return jsonResponse({ items: [] });
@@ -69,7 +72,12 @@ function renderDashboard() {
   );
 }
 
-describe("DashboardPage welcome panel", () => {
+const OPEN_STEPS = [
+  { id: "identity", done: true, href: "/admin/themes/customize" },
+  { id: "page", done: false, href: "/admin/content/new?type=page" },
+];
+
+describe("Home layout", () => {
   beforeEach(() => {
     try {
       localStorage.clear();
@@ -79,105 +87,88 @@ describe("DashboardPage welcome panel", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("shows the discovery panel to an administrator", async () => {
-    mockFetch();
+  it("greets the person by first name and repeats neither the menu nor Create", async () => {
+    mockFetch({ displayName: "Sam Kerr", setup: OPEN_STEPS });
     const { container } = renderDashboard();
-    const panel = await screen.findByRole("region", { name: "Welcome to JustFlows" });
-
-    const docs = within(panel).getByRole("link", { name: /Documentation/ });
-    expect(docs).toHaveAttribute("href", "https://justflows.com/documentation");
-    expect(docs).toHaveAttribute("target", "_blank");
-    expect(docs).toHaveAttribute("rel", expect.stringContaining("noopener"));
-
-    // The internal Updates card stays an in-app route, not an external link.
-    expect(within(panel).getByRole("link", { name: /Updates/ })).toHaveAttribute(
-      "href",
-      "/admin/updates",
-    );
-
-    // No card points at GitHub.
-    for (const link of within(panel).getAllByRole("link")) {
-      const href = link.getAttribute("href") ?? "";
-      const host = /^https?:\/\//.test(href) ? new URL(href).hostname.toLowerCase() : "";
-      expect(host === "github.com" || host.endsWith(".github.com")).toBe(false);
-    }
-
+    expect(await screen.findByRole("heading", { level: 1, name: /, Sam$/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^New / })).toBeNull();
+    /** The old discovery tiles are gone; help lives in the account menu. */
+    expect(screen.queryByRole("link", { name: /Documentation/ })).toBeNull();
+    await screen.findByRole("region", { name: "Finish setting up your site" });
     await expectNoCriticalAxe(container);
   });
 
-  it("does not render the panel for an editor", async () => {
-    mockFetch({ role: "editor" });
-    renderDashboard();
-    // Home renders for every role; the panel must not.
+  it("puts setup beside what needs attention", async () => {
+    mockFetch({ setup: OPEN_STEPS });
+    const { container } = renderDashboard();
+    const setup = await screen.findByRole("region", { name: "Finish setting up your site" });
+    const attention = screen.getByRole("region", { name: "Needs your attention" });
+    const pair = container.querySelector(".jf-home__pair")!;
+    expect(pair.contains(setup) && pair.contains(attention)).toBe(true);
+  });
+
+  it("shows plugins' small cards as the number row and wide cards after the drafts", async () => {
+    mockFetch({
+      panels: [
+        { pluginId: "justflows.analytics", id: "visitors", title: "Visitors today", app: "visitors" },
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders", size: "small" },
+        { pluginId: "justflows.bookings", id: "week", title: "This week", app: "week", size: "wide" },
+      ],
+    });
+    const { container } = renderDashboard();
+    await screen.findByRole("region", { name: "Visitors today" });
+    const row = container.querySelector(".jf-home__stats")!;
+    expect(within(row as HTMLElement).getAllByRole("region")).toHaveLength(2);
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(row.contains(week)).toBe(false);
+    const drafts = screen.getByRole("region", { name: "Continue where you left off" });
+    expect(drafts.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("leaves out the number row when no plugin adds a card", async () => {
+    mockFetch();
+    const { container } = renderDashboard();
     await screen.findByRole("region", { name: "Needs your attention" });
-    expect(screen.queryByRole("region", { name: "Welcome to JustFlows" })).toBeNull();
+    expect(container.querySelector(".jf-home__stats")).toBeNull();
   });
 
-  it("minimizes and restores the card grid, persisting each change", async () => {
-    const { calls } = mockFetch();
+  it("does not show setup to an editor", async () => {
+    mockFetch({ role: "editor", setup: OPEN_STEPS });
+    renderDashboard();
+    await screen.findByRole("region", { name: "Needs your attention" });
+    expect(screen.queryByRole("region", { name: "Finish setting up your site" })).toBeNull();
+  });
+
+  it("hides setup, remembers it, and offers it back", async () => {
+    const { calls } = mockFetch({ setup: OPEN_STEPS });
     renderDashboard();
     const user = userEvent.setup();
-
-    const panel = await screen.findByRole("region", { name: "Welcome to JustFlows" });
-    expect(within(panel).getByRole("link", { name: /Documentation/ })).toBeInTheDocument();
-
-    await user.click(within(panel).getByRole("button", { name: "Minimize" }));
-
-    expect(within(panel).queryByRole("link", { name: /Documentation/ })).toBeNull();
-    const toggle = within(panel).getByRole("button", { name: "Expand" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-
+    const setup = await screen.findByRole("region", { name: "Finish setting up your site" });
+    await user.click(within(setup).getByRole("button", { name: "Hide" }));
+    expect(screen.queryByRole("region", { name: "Finish setting up your site" })).toBeNull();
     await waitFor(() =>
       expect(
-        calls.some(
-          (c) =>
-            c.method === "PUT" &&
-            c.url === "/api/preferences/dashboard_welcome" &&
-            (c.body as { collapsed?: boolean }).collapsed === true,
-        ),
+        calls.some((c) => c.method === "PUT" && c.url === "/api/preferences/dashboard_welcome" && (c.body as { dismissed?: boolean }).dismissed === true),
       ).toBe(true),
     );
-
-    await user.click(toggle);
-    expect(within(panel).getByRole("link", { name: /Documentation/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show setup steps" }));
+    expect(await screen.findByRole("region", { name: "Finish setting up your site" })).toBeInTheDocument();
   });
 
-  it("dismisses the panel and offers a way to bring it back", async () => {
-    const { calls } = mockFetch();
+  it("keeps Home working when the preferences request fails (offline)", async () => {
+    mockFetch({ preferencesFails: true, setup: OPEN_STEPS });
     renderDashboard();
     const user = userEvent.setup();
-
-    const panel = await screen.findByRole("region", { name: "Welcome to JustFlows" });
-    await user.click(within(panel).getByRole("button", { name: "Dismiss welcome panel" }));
-
-    expect(screen.queryByRole("region", { name: "Welcome to JustFlows" })).toBeNull();
-    await waitFor(() =>
-      expect(
-        calls.some(
-          (c) =>
-            c.url === "/api/preferences/dashboard_welcome" &&
-            (c.body as { dismissed?: boolean }).dismissed === true,
-        ),
-      ).toBe(true),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Show welcome panel" }));
-    expect(await screen.findByRole("region", { name: "Welcome to JustFlows" })).toBeInTheDocument();
+    const setup = await screen.findByRole("region", { name: "Finish setting up your site" });
+    await user.click(within(setup).getByRole("button", { name: "Hide" }));
+    expect(screen.queryByRole("region", { name: "Finish setting up your site" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show setup steps" })).toBeInTheDocument();
   });
 
-  it("keeps Admin Home working when the preferences request fails (offline)", async () => {
-    mockFetch({ preferencesFails: true });
-    renderDashboard();
-    const user = userEvent.setup();
-
-    // Home and the panel still render; the failed GET does not block anything.
-    expect(await screen.findByRole("region", { name: "Needs your attention" })).toBeInTheDocument();
-    const panel = await screen.findByRole("region", { name: "Welcome to JustFlows" });
-
-    // Dismiss still works in the UI even though the persistence PUT also fails.
-    await user.click(within(panel).getByRole("button", { name: "Dismiss welcome panel" }));
-    expect(screen.queryByRole("region", { name: "Welcome to JustFlows" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Show welcome panel" })).toBeInTheDocument();
+  it("takes the first word of a name", () => {
+    expect(firstName("Sam Kerr")).toBe("Sam");
+    expect(firstName("  ")).toBe("");
+    expect(firstName(undefined)).toBe("");
   });
 });
 
@@ -209,7 +200,7 @@ describe("Home", () => {
   it("hides the checklist once every step is done", async () => {
     mockFetch({ setup: [{ id: "page", done: true, href: "/admin/content/new?type=page" }] });
     renderDashboard();
-    await screen.findByRole("region", { name: "Welcome to JustFlows" });
+    await screen.findByRole("region", { name: "Needs your attention" });
     expect(screen.queryByText("Finish setting up your site")).toBeNull();
   });
 
@@ -221,6 +212,7 @@ describe("Home", () => {
     renderDashboard();
     expect(await screen.findByText("2 comments waiting for approval")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Sourdough starter" })).toHaveAttribute("href", "/admin/content/d1");
+    expect(screen.getByRole("link", { name: "All drafts" })).toHaveAttribute("href", "/admin/content?status=draft");
   });
 
   it("says when nothing needs attention", async () => {

@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { useContentTypeMenu } from "../../../components/PluginMenuProvider";
-import PluginPanels from "../../../components/PluginPanels";
+import { PluginPanelCards, usePluginPanels, type PluginPanel } from "../../../components/PluginPanels";
+import { useOptionalSession } from "../../../components/SessionProvider";
 import { useNavAccess } from "../../../components/useNavAccess";
-import { contentTypeQuickActions } from "../../../lib/content-type-navigation";
-import { Link } from "../../../admin-router";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
-import DashboardWelcomePanel, { useDashboardWelcome } from "./DashboardWelcomePanel";
 import { AttentionList } from "./AttentionList";
 import { RecentDrafts } from "./RecentDrafts";
+import { SetupChecklist, useSetupSteps } from "./SetupChecklist";
+import { useSetupPreference } from "./setup-preference";
 
 /** Morning before 12:00, afternoon before 18:00, evening after, in the viewer's own clock. */
 export function greetingKey(hour: number): string {
@@ -17,53 +16,65 @@ export function greetingKey(hour: number): string {
   return "home.greeting.evening";
 }
 
+/** The first word of the account's name, for "Good afternoon, Sam". */
+export function firstName(displayName: string | undefined): string {
+  return displayName?.trim().split(/\s+/)[0] ?? "";
+}
+
+const isWide = (panel: PluginPanel) => panel.size === "wide";
+
 /**
- * Home: what to do today. Setup steps and links for administrators, what needs
- * attention, drafts to pick up, and cards from active plugins. The sidebar
- * already lists every section, so Home does not repeat it.
+ * Home: what to do today. Plugins' number cards across the top, then setting
+ * up the site beside what needs attention, then drafts to pick up, then any
+ * wide plugin cards. The sidebar lists every section and the top bar creates
+ * content, so Home repeats neither.
  */
 export default function AdminDashboard() {
   const { t } = useT();
+  const session = useOptionalSession();
   const { role, canOpen } = useNavAccess();
-  const quickActions = contentTypeQuickActions(useContentTypeMenu());
-  const welcome = useDashboardWelcome();
+  const setup = useSetupPreference();
+  const steps = useSetupSteps();
+  const setupOpen = steps.some((step) => !step.done);
+  const isAdmin = role === "administrator";
   const siteTitle = initialJson<{ siteTitle?: string }>("/api/site/identity")?.siteTitle ?? "";
+  const name = firstName(session?.displayName);
   /** The server does not know the viewer's clock; greet neutrally until the browser does. */
   const [greeting, setGreeting] = useState("home.greeting.default");
   useEffect(() => setGreeting(greetingKey(new Date().getHours())), []);
+  /** Plugin cards this viewer may open: small ones are the number row, wide ones follow the drafts. */
+  const panels = usePluginPanels("/api/plugins/dashboard-panels").filter((panel) => canOpen(`/admin/plugins/${panel.pluginId}`));
+  const numbers = panels.filter((panel) => !isWide(panel));
+  const wide = panels.filter(isWide);
 
   return (
     <div className="jf-page jf-home">
       <header className="jf-pagehead">
         <div className="jf-pagehead__text">
-          <h1>{t(greeting)}</h1>
+          <h1>{name ? t("home.greeting.named", { greeting: t(greeting), name }) : t(greeting)}</h1>
           <p>{siteTitle ? t("home.subtitleSite", { site: siteTitle }) : t("home.subtitle")}</p>
-        </div>
-        <div className="jf-pagehead__actions">
-          {quickActions.map((type) => (
-            <Link key={type.slug} className="jf-btn jf-btn--primary" to={`/admin/content/new?type=${encodeURIComponent(type.slug)}`}>
-              {t("contentTypes.newEntry", { label: type.label })}
-            </Link>
-          ))}
         </div>
       </header>
 
-      <DashboardWelcomePanel welcome={welcome} />
+      {numbers.length > 0 && (
+        <div className="jf-home__stats">
+          <PluginPanelCards panels={numbers} />
+        </div>
+      )}
 
-      <div className="jf-home__grid">
+      <div className="jf-home__pair">
+        {isAdmin && !setup.state.dismissed && <SetupChecklist steps={steps} onHide={() => setup.update({ dismissed: true })} />}
         <AttentionList />
-        <RecentDrafts />
-        <PluginPanels
-          endpoint="/api/plugins/dashboard-panels"
-          include={(panel) => canOpen(`/admin/plugins/${panel.pluginId}`)}
-          cardClassName={(panel) => (panel.size === "wide" ? "jf-home__wide" : undefined)}
-        />
       </div>
 
-      {role === "administrator" && welcome.state.dismissed && (
-        <p className="jf-dashboard__restore">
-          <button type="button" className="jf-btn jf-btn--ghost jf-btn--sm" onClick={() => welcome.update({ dismissed: false })}>
-            {t("dashboard.welcome.restore")}
+      <RecentDrafts />
+
+      <PluginPanelCards panels={wide} />
+
+      {isAdmin && setup.state.dismissed && setupOpen && (
+        <p className="jf-home__restore">
+          <button type="button" className="jf-btn jf-btn--ghost jf-btn--sm" onClick={() => setup.update({ dismissed: false })}>
+            {t("home.setup.show")}
           </button>
         </p>
       )}

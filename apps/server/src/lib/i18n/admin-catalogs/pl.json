@@ -2238,37 +2238,6 @@
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Witamy w JustFlows",
-      "subtitle": "Kilka miejsc, od których warto zacząć. Wszystko tutaj jest opcjonalne — możesz zminimalizować lub odrzucić ten panel.",
-      "minimize": "Minimalizuj",
-      "expand": "Rozwiń",
-      "dismiss": "Zamknij panel powitalny",
-      "restore": "Pokaż panel powitalny",
-      "opensNewTab": "(otwiera się w nowej karcie)",
-      "cards": {
-        "docs": {
-          "title": "Dokumentacja",
-          "desc": "Przewodniki dotyczące konfigurowania i prowadzenia witryny."
-        },
-        "marketplace": {
-          "title": "Katalog rozszerzeń",
-          "desc": "Przeglądaj wtyczki i motywy, aby rozszerzyć swoją witrynę."
-        },
-        "updates": {
-          "title": "Aktualizacje",
-          "desc": "Sprawdź dostępność nowych wersji JustFlows i zastosuj je."
-        },
-        "roadmap": {
-          "title": "Plan działania",
-          "desc": "Zobacz, co zostało wysłane i co będzie dalej."
-        },
-        "community": {
-          "title": "Społeczność",
-          "desc": "Dołącz do Discorda JustFlows, aby zadawać pytania i dzielić się pomysłami."
-        }
-      }
-    },
     "subtitle": "Wszystko, czego potrzebujesz do prowadzenia swojej witryny, w jednym miejscu.",
     "newPage": "+ Nowa strona",
     "newPost": "+ Nowy wpis",
@@ -3238,7 +3207,14 @@
     "userMenu": "Menu konta",
     "createMenu": "Utwórz coś nowego",
     "collapseMenu": "Zwiń menu",
-    "expandMenu": "Rozwiń menu"
+    "expandMenu": "Rozwiń menu",
+    "help": {
+      "title": "Pomoc",
+      "docs": "Dokumentacja",
+      "roadmap": "Plan działania",
+      "community": "Społeczność"
+    },
+    "opensNewTab": "(otwiera się w nowej karcie)"
   },
   "mediaField": {
     "noImageSelected": "Nie wybrano obrazu",
@@ -6472,7 +6448,8 @@
       "default": "Witaj ponownie",
       "morning": "Dzień dobry",
       "afternoon": "Dzień dobry",
-      "evening": "Dobry wieczór"
+      "evening": "Dobry wieczór",
+      "named": "{greeting}, {name}"
     },
     "subtitle": "Oto co dziś wymaga twojej uwagi.",
     "subtitleSite": "Oto co dziś wymaga twojej uwagi w {site}.",
@@ -6488,7 +6465,9 @@
         "page": "Opublikuj pierwszą stronę",
         "domain": "Podłącz własną domenę",
         "mfa": "Włącz logowanie dwuetapowe"
-      }
+      },
+      "hide": "Ukryj",
+      "show": "Pokaż kroki konfiguracji"
     },
     "attention": {
       "title": "Wymaga twojej uwagi",
@@ -6507,7 +6486,7 @@
     },
     "drafts": {
       "title": "Kontynuuj, gdzie skończyłeś",
-      "all": "Wszystkie treści",
+      "all": "Wszystkie szkice",
       "empty": "Brak szkiców. Wszystko, co piszesz, pozostaje szkicem do publikacji.",
       "edited": "edytowano {when}",
       "goesLive": "publikacja {when}",

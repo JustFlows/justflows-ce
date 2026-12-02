@@ -2194,50 +2194,6 @@ select.jf-input {
   color: var(--jf-text-2);
 }
 
-/* ------------------------------------------------- welcome / discovery --- */
-
-.jf-welcome {
-  background: var(--jf-surface);
-  border: 1px solid var(--jf-border);
-  border-radius: var(--jf-radius);
-  box-shadow: var(--jf-shadow-sm);
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-.jf-welcome__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.jf-welcome__title {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.jf-welcome__subtitle {
-  margin: 0.35rem 0 0;
-  font-size: 0.88rem;
-  color: var(--jf-text-2);
-  max-width: 52ch;
-}
-
-.jf-welcome__actions {
-  display: flex;
-  gap: 0.4rem;
-  flex-shrink: 0;
-}
-
-.jf-welcome__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1rem;
-  margin-top: 1.25rem;
-}
-
 /* Tabs (components/ui/Tabs) */
 .jf-tabsbar {
   display: flex;
@@ -3007,6 +2963,20 @@ select.jf-input {
   outline: none;
   background: var(--jf-accent-soft);
 }
+.jf-usermenu__group {
+  display: grid;
+  gap: 0.1rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-usermenu__heading {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
 .jf-usermenu__icon {
   display: inline-flex;
   color: var(--jf-text-3);
@@ -3238,26 +3208,15 @@ select.jf-input {
   }
 }
 
-/* Home: setup checklist inside the welcome panel */
-.jf-setup {
+/* Home: the setup checklist card */
+.jf-setup .jf-card__body {
   display: grid;
   gap: 0.6rem;
-  padding: 0.9rem 1rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--jf-border);
-  border-radius: var(--jf-radius);
-  background: var(--jf-surface);
 }
-.jf-setup__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-}
-.jf-setup__title {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 650;
+.jf-setup__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 .jf-setup__count {
   font-size: 0.8rem;
@@ -3314,15 +3273,38 @@ select.jf-input {
   text-decoration: underline;
 }
 
-/* Home: two columns of cards, plugin cards flow after them */
-.jf-home__grid {
+/*
+ * Home (pages/admin/dashboard): plugins' number cards in a row, setting up
+ * beside what needs attention, then drafts and wide plugin cards full width.
+ */
+.jf-home {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1rem;
+  align-content: start;
+}
+.jf-home > .jf-pagehead {
+  margin-bottom: 0.25rem;
+}
+.jf-home__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+.jf-home__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
-.jf-home__wide {
+/* Attention takes the row when setup is done or hidden */
+.jf-home__pair > :only-child {
   grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .jf-home__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .jf-home__list {
   list-style: none;
@@ -3389,8 +3371,8 @@ a.jf-home__title:hover {
   color: var(--jf-text-2);
 }
 
-.jf-dashboard__restore {
-  margin-top: 1rem;
+.jf-home__restore {
+  margin: 0;
 }
 
 /* --------------------------------------------------------- card grids --- */

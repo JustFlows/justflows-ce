@@ -2162,37 +2162,6 @@
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Welkom bij JustFlows",
-      "subtitle": "Een paar plekken om te beginnen. Alles hier is optioneel — je kunt dit paneel minimaliseren of sluiten.",
-      "minimize": "Minimaliseren",
-      "expand": "Uitklappen",
-      "dismiss": "Welkomstpaneel sluiten",
-      "restore": "Welkomstpaneel tonen",
-      "opensNewTab": "(opent in een nieuw tabblad)",
-      "cards": {
-        "docs": {
-          "title": "Documentatie",
-          "desc": "Handleidingen om je site op te zetten en te beheren."
-        },
-        "marketplace": {
-          "title": "Marktplaats",
-          "desc": "Blader door plugins en thema's om je site uit te breiden."
-        },
-        "updates": {
-          "title": "Updates",
-          "desc": "Zoek naar nieuwe JustFlows-releases en installeer ze."
-        },
-        "roadmap": {
-          "title": "Roadmap",
-          "desc": "Bekijk wat er is uitgebracht en wat er nog aankomt."
-        },
-        "community": {
-          "title": "Community",
-          "desc": "Kom naar de JustFlows-Discord om vragen te stellen en ideeën te delen."
-        }
-      }
-    },
     "subtitle": "Alles wat je nodig hebt om je site te beheren, op één plek.",
     "newPage": "+ Nieuwe pagina",
     "newPost": "+ Nieuw bericht",
@@ -2468,7 +2437,14 @@
     "userMenu": "Accountmenu",
     "createMenu": "Iets nieuws maken",
     "collapseMenu": "Menu inklappen",
-    "expandMenu": "Menu uitklappen"
+    "expandMenu": "Menu uitklappen",
+    "help": {
+      "title": "Hulp",
+      "docs": "Documentatie",
+      "roadmap": "Roadmap",
+      "community": "Community"
+    },
+    "opensNewTab": "(opent in een nieuw tabblad)"
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",
@@ -6296,7 +6272,8 @@
       "default": "Welkom terug",
       "morning": "Goedemorgen",
       "afternoon": "Goedemiddag",
-      "evening": "Goedenavond"
+      "evening": "Goedenavond",
+      "named": "{greeting}, {name}"
     },
     "subtitle": "Dit vraagt vandaag om je aandacht.",
     "subtitleSite": "Dit vraagt vandaag om je aandacht op {site}.",
@@ -6312,7 +6289,9 @@
         "page": "Publiceer je eerste pagina",
         "domain": "Koppel je eigen domein",
         "mfa": "Zet inloggen in twee stappen aan"
-      }
+      },
+      "hide": "Verbergen",
+      "show": "Instelstappen tonen"
     },
     "attention": {
       "title": "Vraagt om je aandacht",
@@ -6329,7 +6308,7 @@
     },
     "drafts": {
       "title": "Ga verder waar je was",
-      "all": "Alle content",
+      "all": "Alle concepten",
       "empty": "Nog geen concepten. Alles wat je schrijft blijft een concept tot je het publiceert.",
       "edited": "bewerkt {when}",
       "goesLive": "gaat live {when}",

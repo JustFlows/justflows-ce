@@ -2165,37 +2165,6 @@
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Willkommen bei JustFlows",
-      "subtitle": "Ein paar Anlaufstellen für den Einstieg. Alles hier ist optional – Sie können dieses Panel minimieren oder ausblenden.",
-      "minimize": "Minimieren",
-      "expand": "Ausklappen",
-      "dismiss": "Willkommens-Panel ausblenden",
-      "restore": "Willkommens-Panel anzeigen",
-      "opensNewTab": "(wird in einem neuen Tab geöffnet)",
-      "cards": {
-        "docs": {
-          "title": "Dokumentation",
-          "desc": "Anleitungen zum Einrichten und Betreiben Ihrer Website."
-        },
-        "marketplace": {
-          "title": "Marktplatz",
-          "desc": "Durchsuchen Sie Plugins und Themes, um Ihre Website zu erweitern."
-        },
-        "updates": {
-          "title": "Updates",
-          "desc": "Nach neuen JustFlows-Versionen suchen und sie einspielen."
-        },
-        "roadmap": {
-          "title": "Roadmap",
-          "desc": "Sehen Sie, was veröffentlicht wurde und was als Nächstes kommt."
-        },
-        "community": {
-          "title": "Community",
-          "desc": "Treten Sie dem JustFlows-Discord bei, um Fragen zu stellen und Ideen zu teilen."
-        }
-      }
-    },
     "subtitle": "Alles, was Sie brauchen, um Ihre Website zu betreiben, an einem Ort.",
     "newPage": "+ Neue Seite",
     "newPost": "+ Neuer Beitrag",
@@ -2471,7 +2440,14 @@
     "userMenu": "Kontomenü",
     "createMenu": "Etwas Neues erstellen",
     "collapseMenu": "Menü einklappen",
-    "expandMenu": "Menü ausklappen"
+    "expandMenu": "Menü ausklappen",
+    "help": {
+      "title": "Hilfe",
+      "docs": "Dokumentation",
+      "roadmap": "Roadmap",
+      "community": "Community"
+    },
+    "opensNewTab": "(wird in einem neuen Tab geöffnet)"
   },
   "mediaField": {
     "noImageSelected": "Kein Bild ausgewählt",
@@ -6299,7 +6275,8 @@
       "default": "Willkommen zurück",
       "morning": "Guten Morgen",
       "afternoon": "Guten Tag",
-      "evening": "Guten Abend"
+      "evening": "Guten Abend",
+      "named": "{greeting}, {name}"
     },
     "subtitle": "Das braucht heute deine Aufmerksamkeit.",
     "subtitleSite": "Das braucht heute auf {site} deine Aufmerksamkeit.",
@@ -6315,7 +6292,9 @@
         "page": "Erste Seite veröffentlichen",
         "domain": "Eigene Domain verbinden",
         "mfa": "Anmeldung in zwei Schritten einschalten"
-      }
+      },
+      "hide": "Ausblenden",
+      "show": "Einrichtungsschritte anzeigen"
     },
     "attention": {
       "title": "Braucht deine Aufmerksamkeit",
@@ -6332,7 +6311,7 @@
     },
     "drafts": {
       "title": "Weitermachen, wo du aufgehört hast",
-      "all": "Alle Inhalte",
+      "all": "Alle Entwürfe",
       "empty": "Noch keine Entwürfe. Alles, was du schreibst, bleibt ein Entwurf, bis du es veröffentlichst.",
       "edited": "bearbeitet {when}",
       "goesLive": "geht {when} online",

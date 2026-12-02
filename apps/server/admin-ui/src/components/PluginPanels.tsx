@@ -18,24 +18,11 @@ export interface PluginPanel {
 }
 
 /**
- * Cards active plugins declare for one host screen (workspace panels, Home
- * cards). Each card is the plugin's own screen in a frame; the host passes
- * the record it is shown for. One request, however many plugins are active.
+ * The cards active plugins declare for one host screen (workspace panels,
+ * Home cards). One request, however many plugins are active; the server
+ * render ships the first answer.
  */
-export default function PluginPanels({
-  endpoint,
-  target = {},
-  include = () => true,
-  cardClassName,
-}: {
-  /** `/api/plugins/workspace-panels` or `/api/plugins/dashboard-panels`. */
-  endpoint: string;
-  target?: PluginPanelTarget;
-  /** Leave out panels this viewer should not see. */
-  include?: (panel: PluginPanel) => boolean;
-  cardClassName?: (panel: PluginPanel) => string | undefined;
-}) {
-  const { locale } = useT();
+export function usePluginPanels(endpoint: string): PluginPanel[] {
   const [panels, setPanels] = useState<PluginPanel[]>(() => initialJson<{ panels?: PluginPanel[] }>(endpoint)?.panels ?? []);
 
   useEffect(() => {
@@ -53,9 +40,23 @@ export default function PluginPanels({
     };
   }, [endpoint]);
 
+  return panels;
+}
+
+/** Each panel as a card holding the plugin's own screen in a frame, given the record it is shown for. */
+export function PluginPanelCards({
+  panels,
+  target = {},
+  cardClassName,
+}: {
+  panels: PluginPanel[];
+  target?: PluginPanelTarget;
+  cardClassName?: (panel: PluginPanel) => string | undefined;
+}) {
+  const { locale } = useT();
   return (
     <>
-      {panels.filter(include).map((panel) => {
+      {panels.map((panel) => {
         const title = localizedLabel(panel.title, locale);
         return (
           <Card key={`${panel.pluginId}:${panel.id}`} title={title} className={cardClassName?.(panel)}>
@@ -65,4 +66,22 @@ export default function PluginPanels({
       })}
     </>
   );
+}
+
+/** Fetch the panels for `endpoint` and show the ones `include` keeps. */
+export default function PluginPanels({
+  endpoint,
+  target = {},
+  include = () => true,
+  cardClassName,
+}: {
+  /** `/api/plugins/workspace-panels` or `/api/plugins/dashboard-panels`. */
+  endpoint: string;
+  target?: PluginPanelTarget;
+  /** Leave out panels this viewer should not see. */
+  include?: (panel: PluginPanel) => boolean;
+  cardClassName?: (panel: PluginPanel) => string | undefined;
+}) {
+  const panels = usePluginPanels(endpoint);
+  return <PluginPanelCards panels={panels.filter(include)} target={target} cardClassName={cardClassName} />;
 }

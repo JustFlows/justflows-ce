@@ -61,7 +61,7 @@ export function RecentDrafts() {
     <Card
       title={t("home.drafts.title")}
       actions={
-        <Link className="jf-btn jf-btn--quiet jf-btn--sm" to="/admin/content">
+        <Link className="jf-btn jf-btn--quiet jf-btn--sm" to="/admin/content?status=draft">
           {t("home.drafts.all")}
         </Link>
       }

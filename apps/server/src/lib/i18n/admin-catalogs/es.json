@@ -2165,37 +2165,6 @@
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Te damos la bienvenida a JustFlows",
-      "subtitle": "Algunos puntos para empezar. Todo esto es opcional: puedes minimizar u ocultar este panel.",
-      "minimize": "Minimizar",
-      "expand": "Expandir",
-      "dismiss": "Ocultar el panel de bienvenida",
-      "restore": "Mostrar el panel de bienvenida",
-      "opensNewTab": "(se abre en una pestaña nueva)",
-      "cards": {
-        "docs": {
-          "title": "Documentación",
-          "desc": "Guías para configurar y gestionar tu sitio."
-        },
-        "marketplace": {
-          "title": "Marketplace",
-          "desc": "Explora plugins y temas para ampliar tu sitio."
-        },
-        "updates": {
-          "title": "Actualizaciones",
-          "desc": "Busca nuevas versiones de JustFlows e instálalas."
-        },
-        "roadmap": {
-          "title": "Hoja de ruta",
-          "desc": "Mira qué se ha publicado y qué viene a continuación."
-        },
-        "community": {
-          "title": "Comunidad",
-          "desc": "Únete al Discord de JustFlows para hacer preguntas y compartir ideas."
-        }
-      }
-    },
     "subtitle": "Todo lo que necesitas para gestionar tu sitio, en un solo lugar.",
     "newPage": "+ Nueva página",
     "newPost": "+ Nueva entrada",
@@ -2471,7 +2440,14 @@
     "userMenu": "Menú de la cuenta",
     "createMenu": "Crear algo nuevo",
     "collapseMenu": "Contraer menú",
-    "expandMenu": "Expandir menú"
+    "expandMenu": "Expandir menú",
+    "help": {
+      "title": "Ayuda",
+      "docs": "Documentación",
+      "roadmap": "Hoja de ruta",
+      "community": "Comunidad"
+    },
+    "opensNewTab": "(se abre en una pestaña nueva)"
   },
   "mediaField": {
     "noImageSelected": "No hay ninguna imagen seleccionada",
@@ -6299,7 +6275,8 @@
       "default": "Hola de nuevo",
       "morning": "Buenos días",
       "afternoon": "Buenas tardes",
-      "evening": "Buenas noches"
+      "evening": "Buenas noches",
+      "named": "{greeting}, {name}"
     },
     "subtitle": "Esto es lo que necesita tu atención hoy.",
     "subtitleSite": "Esto es lo que necesita tu atención hoy en {site}.",
@@ -6315,7 +6292,9 @@
         "page": "Publica tu primera página",
         "domain": "Conecta tu propio dominio",
         "mfa": "Activa el inicio de sesión en dos pasos"
-      }
+      },
+      "hide": "Ocultar",
+      "show": "Mostrar los pasos de configuración"
     },
     "attention": {
       "title": "Necesita tu atención",
@@ -6332,7 +6311,7 @@
     },
     "drafts": {
       "title": "Sigue donde lo dejaste",
-      "all": "Todo el contenido",
+      "all": "Todos los borradores",
       "empty": "Aún no hay borradores. Todo lo que escribes es un borrador hasta que lo publicas.",
       "edited": "editado {when}",
       "goesLive": "se publica {when}",

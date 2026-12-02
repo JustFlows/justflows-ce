@@ -2160,37 +2160,6 @@
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Welcome to JustFlows",
-      "subtitle": "A few places to get started. Everything here is optional — you can minimize or dismiss this panel.",
-      "minimize": "Minimize",
-      "expand": "Expand",
-      "dismiss": "Dismiss welcome panel",
-      "restore": "Show welcome panel",
-      "opensNewTab": "(opens in a new tab)",
-      "cards": {
-        "docs": {
-          "title": "Documentation",
-          "desc": "Guides for setting up and running your site."
-        },
-        "marketplace": {
-          "title": "Marketplace",
-          "desc": "Browse plugins and themes to extend your site."
-        },
-        "updates": {
-          "title": "Updates",
-          "desc": "Check for new JustFlows releases and apply them."
-        },
-        "roadmap": {
-          "title": "Roadmap",
-          "desc": "See what has shipped and what is coming next."
-        },
-        "community": {
-          "title": "Community",
-          "desc": "Join the JustFlows Discord to ask questions and share ideas."
-        }
-      }
-    },
     "subtitle": "Everything you need to run your site, in one place.",
     "newPage": "+ New page",
     "newPost": "+ New post",
@@ -3144,7 +3113,14 @@
     "userMenu": "Account menu",
     "createMenu": "Create something new",
     "collapseMenu": "Collapse menu",
-    "expandMenu": "Expand menu"
+    "expandMenu": "Expand menu",
+    "help": {
+      "title": "Help",
+      "docs": "Documentation",
+      "roadmap": "Roadmap",
+      "community": "Community"
+    },
+    "opensNewTab": "(opens in a new tab)"
   },
   "mediaField": {
     "noImageSelected": "No image selected",
@@ -6294,7 +6270,8 @@
       "default": "Welcome back",
       "morning": "Good morning",
       "afternoon": "Good afternoon",
-      "evening": "Good evening"
+      "evening": "Good evening",
+      "named": "{greeting}, {name}"
     },
     "subtitle": "Here is what needs you today.",
     "subtitleSite": "Here is what needs you on {site} today.",
@@ -6310,7 +6287,9 @@
         "page": "Publish your first page",
         "domain": "Connect your own domain",
         "mfa": "Turn on two-step sign in"
-      }
+      },
+      "hide": "Hide",
+      "show": "Show setup steps"
     },
     "attention": {
       "title": "Needs your attention",
@@ -6327,7 +6306,7 @@
     },
     "drafts": {
       "title": "Continue where you left off",
-      "all": "All content",
+      "all": "All drafts",
       "empty": "No drafts yet. Anything you write stays a draft until you publish it.",
       "edited": "edited {when}",
       "goesLive": "goes live {when}",

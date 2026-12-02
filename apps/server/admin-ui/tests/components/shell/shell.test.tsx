@@ -6,7 +6,8 @@ import { ADMIN_NAV_DOMAINS } from "../../../src/config/admin-nav";
 import { ShellSidebar } from "../../../src/components/shell/ShellSidebar";
 import { ShellTopBar } from "../../../src/components/shell/ShellTopBar";
 import { SettingsFrame } from "../../../src/components/shell/SettingsFrame";
-import { initialsOf } from "../../../src/components/shell/UserMenu";
+import { initialsOf, UserMenu } from "../../../src/components/shell/UserMenu";
+import { SessionProvider } from "../../../src/components/SessionProvider";
 import { MenuButton } from "../../../src/components/ui/MenuButton";
 import { expectNoCriticalAxe } from "../../helpers/a11y";
 import { render } from "../../helpers/render";
@@ -26,7 +27,12 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const body = url === "/api/content/counts" ? { counts: { post: 8, product: 29 } } : { siteTitle: "Northside Bakery" };
+      const body =
+        url === "/api/content/counts"
+          ? { counts: { post: 8, product: 29 } }
+          : url === "/api/auth/me"
+            ? { id: "u1", email: "sam.kerr@bakery.test", role: "administrator" }
+            : { siteTitle: "Northside Bakery" };
       return { ok: true, status: 200, json: async () => body } as Response;
     }),
   );
@@ -167,6 +173,27 @@ describe("SettingsFrame", () => {
 });
 
 describe("shared pieces", () => {
+  it("the account menu offers help links that open in a new tab", async () => {
+    render(
+      <MemoryRouter>
+        <SessionProvider>
+          <UserMenu onLogout={vi.fn()} version="1.0.1" />
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
+    const help = screen.getByRole("group", { name: "Help" });
+    const docs = within(help).getByRole("link", { name: /Documentation/ });
+    expect(docs).toHaveAttribute("href", "https://justflows.com/documentation");
+    expect(docs).toHaveAttribute("target", "_blank");
+    expect(docs).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(within(help).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Documentation (opens in a new tab)",
+      "Roadmap (opens in a new tab)",
+      "Community (opens in a new tab)",
+    ]);
+  });
+
   it("makes avatar initials from an email", () => {
     expect(initialsOf("sam.kerr@bakery.test")).toBe("SK");
     expect(initialsOf("dirk@example.com")).toBe("DI");
