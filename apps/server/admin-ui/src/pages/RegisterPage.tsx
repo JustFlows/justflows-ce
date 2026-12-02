@@ -1,8 +1,67 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "../admin-router";
 import { JustflowsLogo } from "@components/JustflowsLogo";
 import { publicAdminPath, safeRedirectPath } from "../admin-path";
 import { useT } from "../i18n/I18nProvider";
+
+interface RegistrationCaptcha {
+  provider: "turnstile" | "hcaptcha" | "recaptcha" | "recaptcha-v3";
+  siteKey: string;
+  field: string;
+  scriptSrc: string;
+  widgetClass: string;
+  action: string;
+}
+
+interface Grecaptcha {
+  ready(callback: () => void): void;
+  execute(siteKey: string, options: { action: string }): Promise<string>;
+}
+
+/** Loads a provider script once. The URL comes from the registration API. */
+function loadCaptchaScript(src: string): Promise<void> {
+  const existing = document.querySelector<HTMLScriptElement>('script[data-jf-register-captcha="1"]');
+  if (existing) {
+    if (existing.dataset.loaded === "1") return Promise.resolve();
+    return new Promise((resolve) => {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => resolve(), { once: true });
+    });
+  }
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.defer = true;
+    script.dataset.jfRegisterCaptcha = "1";
+    script.onload = () => {
+      script.dataset.loaded = "1";
+      resolve();
+    };
+    script.onerror = () => resolve();
+    document.head.appendChild(script);
+  });
+}
+
+async function solveCaptcha(captcha: RegistrationCaptcha | null, host: HTMLDivElement | null): Promise<string> {
+  if (!captcha) return "";
+  if (captcha.provider === "recaptcha-v3") {
+    await loadCaptchaScript(captcha.scriptSrc);
+    const grecaptcha = (window as Window & { grecaptcha?: Grecaptcha }).grecaptcha;
+    if (!grecaptcha) return "";
+    return new Promise((resolve) => {
+      try {
+        grecaptcha.ready(() => {
+          grecaptcha.execute(captcha.siteKey, { action: captcha.action }).then((token) => resolve(token || "")).catch(() => resolve(""));
+        });
+      } catch {
+        resolve("");
+      }
+    });
+  }
+  const field = host?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${captcha.field}"]`);
+  return field?.value ?? "";
+}
 
 export default function RegisterPage() {
   const { t } = useT();
@@ -10,6 +69,10 @@ export default function RegisterPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const websiteRef = useRef<HTMLInputElement>(null);
+  const [formToken, setFormToken] = useState("");
+  const [captcha, setCaptcha] = useState<RegistrationCaptcha | null>(null);
+  const captchaHost = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -19,7 +82,11 @@ export default function RegisterPage() {
   useEffect(() => {
     fetch("/api/auth/registration")
       .then((r) => r.json())
-      .then((data: { enabled?: boolean }) => setClosed(data.enabled !== true))
+      .then((data: { enabled?: boolean; formToken?: string; captcha?: RegistrationCaptcha | null }) => {
+        setClosed(data.enabled !== true);
+        setFormToken(typeof data.formToken === "string" ? data.formToken : "");
+        setCaptcha(data.captcha?.siteKey ? data.captcha : null);
+      })
       .catch(() => setClosed(true))
       .finally(() => setChecking(false));
     fetch("/api/auth/password/forgot")
@@ -27,6 +94,31 @@ export default function RegisterPage() {
       .then((data: { enabled?: boolean }) => setCanReset(data.enabled === true))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const host = captchaHost.current;
+    if (!host || !captcha || captcha.provider === "recaptcha-v3") return;
+    let cancelled = false;
+    host.replaceChildren();
+    const widget = document.createElement("div");
+    host.appendChild(widget);
+    void loadCaptchaScript(captcha.scriptSrc).then(() => {
+      if (cancelled) return;
+      const view = window as Window & {
+        turnstile?: { render(el: HTMLElement, opts: { sitekey: string }): unknown };
+        hcaptcha?: { render(el: HTMLElement, opts: { sitekey: string }): unknown };
+        grecaptcha?: { render(el: HTMLElement, opts: { sitekey: string }): unknown };
+      };
+      const opts = { sitekey: captcha.siteKey };
+      if (captcha.provider === "turnstile") view.turnstile?.render(widget, opts);
+      else if (captcha.provider === "hcaptcha") view.hcaptcha?.render(widget, opts);
+      else if (captcha.provider === "recaptcha") view.grecaptcha?.render(widget, opts);
+    });
+    return () => {
+      cancelled = true;
+      host.replaceChildren();
+    };
+  }, [captcha]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,6 +134,9 @@ export default function RegisterPage() {
           username,
           password,
           displayName: displayName.trim() || undefined,
+          formToken,
+          website_url: websiteRef.current?.value ?? "",
+          captchaToken: await solveCaptcha(captcha, captchaHost.current),
         }),
       });
 
@@ -98,6 +193,18 @@ export default function RegisterPage() {
           </div>
         ) : (
           <form onSubmit={submit} className="jf-auth__body">
+            <div className="jf-auth__hp" aria-hidden="true">
+              <label htmlFor="jf-reg-url">{t("auth.register.honeypotLabel")}</label>
+              <input
+                ref={websiteRef}
+                id="jf-reg-url"
+                name="website_url"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                defaultValue=""
+              />
+            </div>
             <div className="jf-field">
               <label className="jf-field__label" htmlFor="jf-reg-email">
                 {t("auth.emailLabel")}
@@ -155,6 +262,8 @@ export default function RegisterPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
+
+            {captcha && captcha.provider !== "recaptcha-v3" && <div ref={captchaHost} />}
 
             {error && (
               <div className="jf-alert jf-alert--error" role="alert">

@@ -19,7 +19,7 @@ export function cacheKeyMatchesPrefix(key: string, prefix: string): boolean {
   const match = SCOPED_KEY.exec(key);
   if (!match) return false;
   if (SCOPED_KEY.test(prefix)) return false;
-  return match[2]!.startsWith(prefix);
+  return (match[2] ?? "").startsWith(prefix);
 }
 
 /** True for a prefix that already names one site (`s:<siteId>:…`). */

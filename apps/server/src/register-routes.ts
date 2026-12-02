@@ -61,6 +61,8 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     startExtensionAutoUpdateJob();
     const { startAdvisoryRefreshJob } = await import("./lib/security/security-advisories.js");
     await startAdvisoryRefreshJob();
+    const { startJustflowsNewsJob } = await import("./lib/admin/justflows-news.js");
+    await startJustflowsNewsJob();
     const { startPluginTrustJobs } = await import("./lib/extensions/plugin-trust.js");
     await startPluginTrustJobs();
     const { startTrashPurgeJob } = await import("./lib/content/trash.js");
@@ -274,6 +276,7 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   app.use("/api/redirects", requireInstalled, requireSiteFeature("feature.redirects"), (await import("./routes/settings/redirects.js")).default);
   app.use("/api/webhooks", requireInstalled, requireSiteFeature("feature.webhooks"), webhooksRoutes);
   app.use("/api/preferences", requireInstalled, preferencesRoutes);
+  app.use("/api/dashboard", requireInstalled, (await import("./routes/system/dashboard.js")).default);
   app.use("/api/diagnostics", requireInstalled, diagnosticsRoutes);
   app.use("/api/backups", requireInstalled, backupRoutes);
   app.use("/api/cookies", requireInstalled, cookiesRoutes);

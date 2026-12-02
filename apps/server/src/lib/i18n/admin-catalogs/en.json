@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Home",
     "domains": {
       "content": "Content",
       "commerce": "Shop",
-      "appearance": "Appearance",
+      "appearance": "Design",
       "users": "Users",
-      "extensions": "Extensions",
+      "extensions": "Plugins",
       "tools": "Tools",
       "security": "Security",
       "system": "Settings",
@@ -60,7 +60,14 @@
     "securityPasskeys": "Passkeys",
     "dataRequests": "Data requests",
     "securityCustomCode": "Custom code",
-    "securitySignIn": "Sign-in"
+    "securitySignIn": "Sign-in",
+    "groups": {
+      "settings": "Settings",
+      "settingsGeneral": "General"
+    },
+    "getPlugins": "Get plugins",
+    "managePlugins": "Manage plugins",
+    "backups": "Backups"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -207,7 +214,6 @@
     "probeFail": "Connection failed"
   },
   "plugins": {
-    "permissionApprovalConfirm": "“{name}” asks for new permissions:\n\n{permissions}\n\nPlugins run as trusted server code. Approve these permissions and continue?",
     "deleteConfirm": "Delete “{name}”? This cannot be undone.\n\nThe plugin will run its delete-data hook. Depending on its settings, that may drop database tables and every row it stored.",
     "deleteFailed": "The plugin could not be deleted.",
     "uploadInvalidFile": "Please upload a .jfpkg file",
@@ -272,6 +278,49 @@
       "failed": "Could not change the trust setting.",
       "sandboxed": "Runs in the plugin sandbox, with limited access to the site.",
       "notLoaded": "Not loaded: this server's Node.js version cannot run the plugin sandbox."
+    },
+    "permissions": {
+      "content:read": "Read your content, drafts included",
+      "content:create": "Create pages, posts and other entries",
+      "content:update": "Edit your content",
+      "content:delete": "Delete content",
+      "content:publish": "Publish and unpublish content",
+      "content:revisions:read": "See earlier versions of your content",
+      "content:revisions:restore": "Restore earlier versions",
+      "content:revisions:discard": "Discard unpublished changes",
+      "media:read": "See your media library",
+      "media:upload": "Upload files to your media library",
+      "media:delete": "Delete files from your media library",
+      "users:read": "See your users and their email addresses",
+      "users:manage": "Create, change and remove user accounts",
+      "settings:read": "Read your site settings",
+      "settings:manage": "Change your site settings",
+      "network:outbound": "Connect to services on the internet",
+      "admin:extend": "Add pages and panels to the admin",
+      "jobs:register": "Run tasks in the background",
+      "diagnostics:publish": "Report problems to Diagnostics",
+      "mail:send": "Send email from your site",
+      "mail:transport": "Deliver all of your site's email",
+      "mail:templates": "Add email templates",
+      "mail:hook": "Read and change email before it is sent",
+      "auth:hook": "Take part in signing in",
+      "platform:tenancy": "Manage websites on this platform",
+      "platform:network": "Change settings for every website on this platform",
+      "files:private": "Store private files",
+      "cache:store": "Provide your site's cache storage"
+    },
+    "approval": {
+      "title": "Allow “{name}” to do this?",
+      "intro": "Installing it lets the plugin:",
+      "allow": "Allow and continue",
+      "cancel": "Cancel",
+      "sensitive": "Sensitive",
+      "trust": "Plugins run as trusted code on your server. Only allow plugins you trust."
+    },
+    "frame": {
+      "loading": "Loading {name}…",
+      "failed": "{name} could not be loaded.",
+      "retry": "Try again"
     }
   },
   "content": {
@@ -366,7 +415,6 @@
       "statusDraft": "Draft",
       "statusPublished": "Published",
       "statusScheduled": "Scheduled",
-      "allTypes": "All",
       "allLanguages": "All languages",
       "filteredCount": "{count} of {total}",
       "emptyTitle": "Nothing here yet",
@@ -376,12 +424,61 @@
       "colType": "Type",
       "colLanguage": "Language",
       "colStatus": "Status",
+      "colAuthor": "Author",
+      "authorYou": "You",
       "colSlug": "Slug",
       "colUpdated": "Updated",
       "homeBadge": "Home",
       "blogBadge": "Blog",
       "edit": "Edit",
-      "publishedDraftBadge": "Published — draft changes"
+      "publishedDraftBadge": "Published — draft changes",
+      "badge": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived",
+        "scheduled": "Scheduled"
+      },
+      "filters": {
+        "author": "Written by",
+        "anyone": "Anyone",
+        "me": "Me",
+        "updated": "Updated",
+        "anyTime": "Any time",
+        "last7": "Last 7 days",
+        "last30": "Last 30 days",
+        "reset": "Clear filters",
+        "anyTerm": "Any"
+      },
+      "views": {
+        "label": "Saved views",
+        "name": "View name",
+        "save": "Save view",
+        "saveCurrent": "Save this view",
+        "remove": "Remove view {name}"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} selected",
+          "other": "{count} selected"
+        },
+        "clear": "Clear selection",
+        "working": "Working…",
+        "done": {
+          "one": "{count} entry changed.",
+          "other": "{count} entries changed."
+        },
+        "failed": {
+          "one": "{count} could not be changed:",
+          "other": "{count} could not be changed:"
+        },
+        "publish": "Publish",
+        "unpublish": "Unpublish",
+        "trash": "Move to trash",
+        "selectAll": "Select all on this page",
+        "selectRow": "Select {title}",
+        "addTo": "Add to…",
+        "addToMenu": "Add the selected entries to a category or tag"
+      }
     },
     "new": {
       "createFailed": "Failed to create",
@@ -1568,6 +1665,7 @@
       "conflictPart": "Someone else saved this after you opened it. Your changes are still here and have not been saved.",
       "overwritePartConfirm": "Replace the newer version with yours? The other person’s changes will be lost.",
       "revisions": "Revisions",
+      "more": "More",
       "revisionsLoading": "Loading versions…",
       "revisionsEmpty": "No earlier versions yet. Each save adds one.",
       "revisionsPick": "Pick a version to see what restoring it would change.",
@@ -1697,6 +1795,7 @@
         "too-large": "That is too much to paste at once.",
         "nesting": "These blocks can't go here. Select a fitting container and paste again."
       },
+      "notAllowed": "This content type does not allow these blocks: {blocks}.",
       "selectRefused": {
         "parent": "Multi-select only works for blocks in the same container.",
         "context": "Blocks in the header and the page can't be selected together."
@@ -2096,46 +2195,22 @@
         "resizeSpacing": "Change spacing and height with a focused handle",
         "gridPlacement": "Place and size an item in a grid",
         "cancelDrag": "Cancel a drag",
-        "shortcuts": "Show this list"
+        "shortcuts": "Show this list",
+        "slashInsert": "Add a block where the next one goes"
       },
       "how": {
         "moveTo": "“Move to…” in Layers",
         "gridPlacement": "Grid placement fields in the Layout tab"
       }
+    },
+    "inserter": {
+      "title": "Add a block",
+      "search": "Find a block…",
+      "fromPlugins": "From your plugins",
+      "empty": "No block matches “{query}”."
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Welcome to JustFlows",
-      "subtitle": "A few places to get started. Everything here is optional — you can minimize or dismiss this panel.",
-      "minimize": "Minimize",
-      "expand": "Expand",
-      "dismiss": "Dismiss welcome panel",
-      "restore": "Show welcome panel",
-      "opensNewTab": "(opens in a new tab)",
-      "cards": {
-        "docs": {
-          "title": "Documentation",
-          "desc": "Guides for setting up and running your site."
-        },
-        "marketplace": {
-          "title": "Marketplace",
-          "desc": "Browse plugins and themes to extend your site."
-        },
-        "updates": {
-          "title": "Updates",
-          "desc": "Check for new JustFlows releases and apply them."
-        },
-        "roadmap": {
-          "title": "Roadmap",
-          "desc": "See what has shipped and what is coming next."
-        },
-        "community": {
-          "title": "Community",
-          "desc": "Join the JustFlows Discord to ask questions and share ideas."
-        }
-      }
-    },
     "subtitle": "Everything you need to run your site, in one place.",
     "newPage": "+ New page",
     "newPost": "+ New post",
@@ -2420,7 +2495,8 @@
       "registrationFailed": "Registration failed",
       "creatingAccount": "Creating account…",
       "createAccountCta": "Create account →",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "honeypotLabel": "Leave this field empty"
     },
     "forgotPassword": {
       "heading": "Reset your password",
@@ -2538,7 +2614,7 @@
       "heading": "{name} is ready!",
       "signInPrefix": "Sign in with",
       "signInSuffix": "to get started.",
-      "dashboardCta": "Go to Admin dashboard →"
+      "dashboardCta": "Open the admin →"
     }
   },
   "emails": {
@@ -2638,7 +2714,7 @@
     "features": "Features",
     "newEntry": "New {label}",
     "settingsLabels": {
-      "quickAction": "Dashboard quick action",
+      "quickAction": "First in Create",
       "revisions": "Revision history",
       "preview": "Draft previews",
       "search": "Public search",
@@ -2646,7 +2722,7 @@
       "comments": "Comments"
     },
     "settingsHints": {
-      "quickAction": "Show a shortcut for creating an entry on the dashboard.",
+      "quickAction": "List this type first in the Create menu at the top of the admin.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
@@ -2731,7 +2807,17 @@
     "selectOptionsAria": "Select options",
     "removeFieldAria": "Remove field {label}",
     "addField": "+ Add field",
-    "saveFields": "Save fields"
+    "saveFields": "Save fields",
+    "limits": {
+      "title": "What editors can add",
+      "hint": "Keep entries of this type consistent by choosing what the editor offers. Content that already exists stays as it is.",
+      "blocks": "Limit blocks",
+      "blocksHint": "Only the blocks you tick can be added to entries of this type.",
+      "blocksList": "Allowed blocks",
+      "patterns": "Limit patterns",
+      "patternsHint": "The editor suggests only patterns from the categories you tick.",
+      "patternsList": "Suggested pattern categories"
+    }
   },
   "trash": {
     "loadFailed": "Could not load trash",
@@ -3053,7 +3139,46 @@
   "shell": {
     "closeNavigation": "Close navigation",
     "adminNavLabel": "Admin",
-    "openNavigation": "Open navigation"
+    "openNavigation": "Open navigation",
+    "theme": {
+      "label": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "developerMode": {
+      "label": "Developer mode",
+      "hint": "Show technical screens such as content types, API keys, webhooks and security headers."
+    },
+    "tabBar": "Main sections",
+    "create": "Create",
+    "more": "More",
+    "groups": {
+      "content": "Content",
+      "site": "Site",
+      "plugins": "Plugins"
+    },
+    "viewSite": "View site",
+    "searchPlaceholder": "Search or ask anything…",
+    "ask": "Ask",
+    "account": "Your account",
+    "userMenu": "Account menu",
+    "createMenu": "Create something new",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu",
+    "help": {
+      "title": "Help",
+      "docs": "Documentation",
+      "roadmap": "Roadmap",
+      "community": "Community"
+    },
+    "opensNewTab": "(opens in a new tab)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} waiting",
+        "other": "{count} waiting"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "No image selected",
@@ -3702,7 +3827,6 @@
     "center": {
       "title": "Security Center",
       "subtitle": "Checks this installation can answer. A passing row is that one check, not a grade for the site.",
-      "banner": "{fail} need attention, {warn} warnings, {unknown} not verified, {pass} in place.",
       "checked": "Checked {time}",
       "checkAgain": "Check again",
       "checking": "Checking…",
@@ -4508,6 +4632,37 @@
         "remove": "Remove provider",
         "add": "Add provider"
       }
+    },
+    "summary": {
+      "protected": "Your site is well protected",
+      "attention": "Your site needs attention",
+      "allClear": "Every check this site can answer passes.",
+      "oneLeft": "One thing left: {check}.",
+      "moreLeft": {
+        "one": "{count} thing left. Start with: {check}.",
+        "other": "{count} things left. Start with: {check}."
+      },
+      "fixIt": "Fix it",
+      "score": "{passed} of {total} checks pass"
+    },
+    "quick": {
+      "title": "Signing in",
+      "twoStep": "Two-step sign in for staff",
+      "twoStepHint": "Staff confirm with a passkey or an app code. Stops most account takeovers.",
+      "twoStepSome": "Required now for {roles}. Turn on to require it for all staff.",
+      "hideAdmin": "Hide the admin address",
+      "hideAdminHint": "Move the admin away from /admin so bots cannot find it.",
+      "change": "Change",
+      "setUp": "Set up",
+      "wrongPasswords": "Block repeated wrong passwords",
+      "wrongPasswordsHint": "Signing in pauses for 15 minutes after 10 wrong passwords for one account, or 20 from one address.",
+      "alwaysOn": "Always on",
+      "allSignIn": "All sign-in settings",
+      "advanced": "Advanced",
+      "advancedSummary": "Security headers, file integrity, audit log, web server",
+      "turnOn": "Turn on",
+      "ownAccount": "Check your own account",
+      "otherSettings": "Other security settings"
     }
   },
   "settings": {
@@ -4572,7 +4727,7 @@
       "title": "Membership",
       "allowRegistration": "Anyone can register",
       "registrationHintBefore": "When checked, visitors can create an account at",
-      "registrationHintAfter": ". New accounts receive the default role below.",
+      "registrationHintAfter": ". New accounts receive the default role below. A CAPTCHA turned on under Discussion is required on this form too.",
       "defaultRoleLabel": "New User Default Role",
       "roles": {
         "subscriber": "Subscriber",
@@ -4753,6 +4908,101 @@
       "sourceManual": "added by you",
       "sourceLearned": "learned",
       "removeButton": "Remove"
+    },
+    "search": {
+      "label": "Search settings…",
+      "empty": "No setting matches “{query}”.",
+      "results": {
+        "one": "{count} result for “{query}”",
+        "other": "{count} results for “{query}”"
+      }
+    },
+    "groups": {
+      "general": "General",
+      "domains": "Domains & addresses",
+      "languages": "Languages",
+      "emails": "Emails",
+      "people": "People & roles",
+      "security": "Security",
+      "backups": "Backups & updates",
+      "tools": "Tools",
+      "developer": "Developer"
+    },
+    "find": {
+      "siteTitle": "site name, name, title, brand",
+      "tagline": "slogan, subtitle, short description",
+      "siteIcon": "favicon, icon, logo, browser tab",
+      "adminEmail": "email, contact address, notifications, owner",
+      "outgoingMail": "smtp, mail server, sender, from address, email delivery",
+      "incomingMail": "imap, inbox, replies, mailbox",
+      "defaultRole": "sign up, registration, new users, members, join",
+      "siteLanguage": "language, locale",
+      "timezone": "time zone, clock, local time",
+      "weekStart": "calendar, monday, sunday, date format",
+      "siteLive": "launch, go live, coming soon, offline, publish site",
+      "maintenance": "under construction, downtime, offline, closed",
+      "errorPage": "500, error page, something went wrong",
+      "searchEngines": "seo, google, noindex, robots, hide from search",
+      "postsPerPage": "reading, posts per page, blog, pagination",
+      "trash": "trash, deleted items, empty bin, recycle",
+      "comments": "comments, discussion, replies, moderation",
+      "captcha": "captcha, spam, bots, turnstile, recaptcha",
+      "ai": "assistant, artificial intelligence, ai model, writing help",
+      "twoStep": "two-step, two-factor, 2fa, mfa, authenticator, code",
+      "sso": "single sign-on, sso, openid, google login, microsoft login",
+      "passkeys": "passkey, fingerprint, face id, security key, passwordless",
+      "adminAddress": "hide admin, login address, admin url, bots",
+      "auditLog": "activity, history, who changed what, log",
+      "domains": "custom domain, own domain, dns, www, https",
+      "redirects": "301, moved pages, old links, forward",
+      "permalinks": "url structure, slugs, links, addresses",
+      "languages": "translations, multilingual, locales, translate",
+      "emailTemplates": "email templates, notifications, messages, welcome email",
+      "users": "team, staff, people, roles, invite",
+      "account": "password, profile, my account, my email",
+      "dataRequests": "gdpr, privacy, export my data, delete my data",
+      "backups": "backup, restore, download site, snapshot",
+      "performance": "cache, speed, gzip, faster pages",
+      "responsiveImages": "image sizes, thumbnails, webp, avif, regenerate",
+      "staticExport": "static site, html export, publish files",
+      "updates": "upgrade, new version, update justflows",
+      "apiKeys": "api keys, tokens, mcp, integrations",
+      "webhooks": "webhook, notify other services, integrations, events",
+      "customCode": "scripts, tracking code, head code, html snippet",
+      "headers": "security headers, csp, content security policy, hsts",
+      "storage": "file storage, uploads, s3, media files",
+      "cdn": "cdn, content delivery, edge, caching",
+      "siteUrl": "website address, url, home address, https",
+      "commentDepth": "threaded comments, nested replies, threading, reply levels",
+      "commentLength": "comment length, characters, long comments",
+      "commentsPerPage": "comments per page, comment pagination",
+      "captchaScore": "recaptcha score, bot score, captcha strictness",
+      "spamHold": "spam filter, moderation queue, hold for review, suspicious comments",
+      "spamReject": "auto spam, block spam, reject comments",
+      "spamTiming": "bots, too fast, submit time, spam timing",
+      "spamLinks": "links in comments, link spam, too many links",
+      "spamRetention": "delete spam, keep spam, spam cleanup",
+      "mailFromName": "sender name, from, email name",
+      "replyTo": "reply-to, replies go to, answer address",
+      "envelopeSender": "bounce address, return path, bounces",
+      "mailRate": "sending limit, throttle, emails per second",
+      "aiLimit": "ai limit, usage, requests per day, quota",
+      "pwa": "app, install, offline, home screen, manifest",
+      "placeholders": "placeholder image, default image, fallback image, missing image",
+      "health": "diagnostics, system status, server info, checks",
+      "headerGrade": "security score, grade, check headers",
+      "integrity": "file changes, tampering, malware, checksums",
+      "webServer": "nginx, apache, caddy, server configuration",
+      "deleteWebsite": "delete site, remove website, close website, shut down",
+      "justflowsNews": "justflows news, announcements, offers, marketing, dashboard news"
+    },
+    "collapseMenu": "Collapse settings menu",
+    "expandMenu": "Expand settings menu",
+    "allSettings": "All settings",
+    "justflowsNews": {
+      "title": "News from Justflows",
+      "label": "Show news and offers from Justflows on Home",
+      "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site."
     }
   },
   "tools": {
@@ -6172,5 +6422,102 @@
     "selfServiceHint": "Signed-in members manage their own data on the Your data account page. Choose what it offers. With both off, the page tells members to contact you.",
     "selfDownload": "Members can download their data",
     "selfErasure": "Members can ask for their data to be removed"
+  },
+  "palette": {
+    "open": "Search",
+    "title": "Search the admin",
+    "placeholder": "Search pages, settings and content…",
+    "viewSite": "View site",
+    "askAssistant": "Ask the assistant",
+    "untitled": "Untitled",
+    "empty": "Nothing matches “{query}”.",
+    "searching": "Searching…",
+    "move": "move",
+    "choose": "open",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "esc",
+    "groups": {
+      "actions": "Actions",
+      "pages": "Pages",
+      "content": "Content",
+      "assistant": "Assistant"
+    }
+  },
+  "home": {
+    "greeting": {
+      "default": "Welcome back",
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "named": "{greeting}, {name}"
+    },
+    "subtitle": "Here is what needs you today.",
+    "subtitleSite": "Here is what needs you on {site} today.",
+    "loading": "Loading…",
+    "setup": {
+      "title": "Finish setting up your site",
+      "progress": "{done} of {total} done",
+      "start": "Start",
+      "markDone": "Mark as done",
+      "doneLabel": "done",
+      "steps": {
+        "identity": "Add your logo",
+        "theme": "Choose your theme and colours",
+        "page": "Publish your first page",
+        "domain": "Connect your own domain",
+        "mfa": "Turn on two-step sign in"
+      },
+      "hide": "Hide",
+      "show": "Show setup steps",
+      "failed": "The setup steps could not be loaded."
+    },
+    "attention": {
+      "title": "Needs your attention",
+      "comments": {
+        "one": "{count} comment waiting for approval",
+        "other": "{count} comments waiting for approval"
+      },
+      "update": "Justflows {version} is available",
+      "new": "New",
+      "review": "Review",
+      "open": "Open",
+      "clear": "Nothing needs your attention right now.",
+      "clearBadge": "All clear",
+      "failed": "Some checks could not be loaded, so this list may be incomplete."
+    },
+    "drafts": {
+      "title": "Continue where you left off",
+      "all": "All drafts",
+      "empty": "No drafts yet. Anything you write stays a draft until you publish it.",
+      "edited": "edited {when}",
+      "goesLive": "goes live {when}",
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "failed": "Your drafts could not be loaded."
+    },
+    "retry": "Try again",
+    "news": {
+      "title": "From Justflows",
+      "more": "Read more",
+      "dismiss": "Dismiss",
+      "newTab": "(opens in a new tab)",
+      "kinds": {
+        "news": "News",
+        "release": "New release",
+        "event": "Event",
+        "offer": "Offer"
+      }
+    }
+  },
+  "entry": {
+    "details": "Details",
+    "moreActions": "More publishing options",
+    "selectHint": "Select a block to change it. Click an empty part of the canvas to come back to the entry's settings.",
+    "settings": "Settings",
+    "tabs": "Entry sections"
+  },
+  "backups": {
+    "subtitle": "Download, schedule and restore copies of this site."
   }
 }

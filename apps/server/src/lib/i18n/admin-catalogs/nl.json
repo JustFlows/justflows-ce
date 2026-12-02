@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Start",
     "domains": {
       "content": "Inhoud",
       "commerce": "Winkel",
-      "appearance": "Weergave",
+      "appearance": "Design",
       "users": "Gebruikers",
-      "extensions": "Extensies",
+      "extensions": "Plugins",
       "tools": "Gereedschap",
       "security": "Beveiliging",
       "system": "Instellingen",
@@ -60,7 +60,14 @@
     "securityPasskeys": "Passkeys",
     "dataRequests": "Gegevensverzoeken",
     "securityCustomCode": "Eigen code",
-    "securitySignIn": "Inloggen"
+    "securitySignIn": "Inloggen",
+    "groups": {
+      "settings": "Instellingen",
+      "settingsGeneral": "Algemeen"
+    },
+    "getPlugins": "Plugins zoeken",
+    "managePlugins": "Plugins beheren",
+    "backups": "Back-ups"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -207,7 +214,6 @@
     "probeFail": "Verbinding mislukt"
   },
   "plugins": {
-    "permissionApprovalConfirm": "“{name}” vraagt om nieuwe rechten:\n\n{permissions}\n\nPlug-ins draaien als vertrouwde servercode. Wil je deze rechten goedkeuren en doorgaan?",
     "deleteConfirm": "“{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.\n\nDe plugin voert zijn opruimactie voor gegevens uit. Afhankelijk van de instellingen kan dat databasetabellen en alle opgeslagen rijen verwijderen.",
     "deleteFailed": "De plugin kon niet worden verwijderd.",
     "uploadInvalidFile": "Upload een .jfpkg-bestand",
@@ -272,6 +278,49 @@
       "failed": "De vertrouwensinstelling kon niet worden gewijzigd.",
       "sandboxed": "Draait in de plugin-sandbox, met beperkte toegang tot de site.",
       "notLoaded": "Niet geladen: de Node.js-versie van deze server kan de plugin-sandbox niet draaien."
+    },
+    "permissions": {
+      "content:read": "Je content lezen, ook concepten",
+      "content:create": "Pagina's, berichten en andere items maken",
+      "content:update": "Je content bewerken",
+      "content:delete": "Content verwijderen",
+      "content:publish": "Content publiceren en depubliceren",
+      "content:revisions:read": "Eerdere versies van je content bekijken",
+      "content:revisions:restore": "Eerdere versies terugzetten",
+      "content:revisions:discard": "Niet-gepubliceerde wijzigingen weggooien",
+      "media:read": "Je mediabibliotheek bekijken",
+      "media:upload": "Bestanden naar je mediabibliotheek uploaden",
+      "media:delete": "Bestanden uit je mediabibliotheek verwijderen",
+      "users:read": "Je gebruikers en hun e-mailadressen zien",
+      "users:manage": "Gebruikersaccounts maken, wijzigen en verwijderen",
+      "settings:read": "Je site-instellingen lezen",
+      "settings:manage": "Je site-instellingen wijzigen",
+      "network:outbound": "Verbinding maken met diensten op internet",
+      "admin:extend": "Pagina's en panelen aan het beheer toevoegen",
+      "jobs:register": "Taken op de achtergrond uitvoeren",
+      "diagnostics:publish": "Problemen aan Diagnose melden",
+      "mail:send": "E-mail vanaf je site versturen",
+      "mail:transport": "Alle e-mail van je site afleveren",
+      "mail:templates": "E-mailsjablonen toevoegen",
+      "mail:hook": "E-mail lezen en wijzigen voordat die verstuurd wordt",
+      "auth:hook": "Meedoen bij het inloggen",
+      "platform:tenancy": "Websites op dit platform beheren",
+      "platform:network": "Instellingen voor elke website op dit platform wijzigen",
+      "files:private": "Privébestanden opslaan",
+      "cache:store": "De cache-opslag van je site leveren"
+    },
+    "approval": {
+      "title": "“{name}” dit toestaan?",
+      "intro": "Na installatie mag de plug-in:",
+      "allow": "Toestaan en doorgaan",
+      "cancel": "Annuleren",
+      "sensitive": "Gevoelig",
+      "trust": "Plug-ins draaien als vertrouwde code op je server. Sta alleen plug-ins toe die je vertrouwt."
+    },
+    "frame": {
+      "loading": "{name} laden…",
+      "failed": "{name} kon niet worden geladen.",
+      "retry": "Opnieuw proberen"
     }
   },
   "content": {
@@ -361,7 +410,6 @@
     "list": {
       "heading": "Inhoud",
       "subtitle": "Berichten, pagina's en aangepaste inhoudstypen",
-      "allTypes": "Alles",
       "allLanguages": "Alle talen",
       "emptyTitle": "Nog niets hier",
       "emptyCreateFirst": "Maak je eerste bericht of pagina om te beginnen.",
@@ -370,6 +418,8 @@
       "colType": "Type",
       "colLanguage": "Taal",
       "colStatus": "Status",
+      "colAuthor": "Auteur",
+      "authorYou": "Jij",
       "colSlug": "Slug",
       "colUpdated": "Bijgewerkt",
       "homeBadge": "Home",
@@ -381,7 +431,54 @@
       "statusAll": "Alles",
       "statusDraft": "Concept",
       "statusPublished": "Gepubliceerd",
-      "statusScheduled": "Gepland"
+      "statusScheduled": "Gepland",
+      "badge": {
+        "draft": "Concept",
+        "published": "Gepubliceerd",
+        "archived": "Gearchiveerd",
+        "scheduled": "Gepland"
+      },
+      "filters": {
+        "author": "Geschreven door",
+        "anyone": "Iedereen",
+        "me": "Mij",
+        "updated": "Bijgewerkt",
+        "anyTime": "Altijd",
+        "last7": "Laatste 7 dagen",
+        "last30": "Laatste 30 dagen",
+        "reset": "Filters wissen",
+        "anyTerm": "Alle"
+      },
+      "views": {
+        "label": "Opgeslagen weergaven",
+        "name": "Naam van de weergave",
+        "save": "Weergave opslaan",
+        "saveCurrent": "Deze weergave opslaan",
+        "remove": "Weergave {name} verwijderen"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} geselecteerd",
+          "other": "{count} geselecteerd"
+        },
+        "clear": "Selectie wissen",
+        "working": "Bezig…",
+        "done": {
+          "one": "{count} item gewijzigd.",
+          "other": "{count} items gewijzigd."
+        },
+        "failed": {
+          "one": "{count} kon niet worden gewijzigd:",
+          "other": "{count} konden niet worden gewijzigd:"
+        },
+        "publish": "Publiceren",
+        "unpublish": "Depubliceren",
+        "trash": "Naar prullenbak",
+        "selectAll": "Alles op deze pagina selecteren",
+        "selectRow": "{title} selecteren",
+        "addTo": "Toevoegen aan…",
+        "addToMenu": "De geselecteerde items aan een categorie of tag toevoegen"
+      }
     },
     "new": {
       "createFailed": "Aanmaken mislukt",
@@ -1570,6 +1667,7 @@
       "conflictPart": "Iemand anders heeft dit opgeslagen nadat je het opende. Je wijzigingen staan er nog en zijn niet opgeslagen.",
       "overwritePartConfirm": "De nieuwere versie vervangen door de jouwe? De wijzigingen van de ander gaan dan verloren.",
       "revisions": "Revisies",
+      "more": "Meer",
       "revisionsLoading": "Versies laden…",
       "revisionsEmpty": "Nog geen eerdere versies. Elke keer opslaan voegt er een toe.",
       "revisionsPick": "Kies een versie om te zien wat terugzetten zou veranderen.",
@@ -1699,6 +1797,7 @@
         "too-large": "Dat is te veel om in één keer te plakken.",
         "nesting": "Deze blokken kunnen hier niet staan. Selecteer een passende container en plak opnieuw."
       },
+      "notAllowed": "Dit contenttype staat deze blokken niet toe: {blocks}.",
       "selectRefused": {
         "parent": "Meerdere blokken selecteren kan alleen binnen dezelfde container.",
         "context": "Blokken in de header en op de pagina kunnen niet samen worden geselecteerd."
@@ -2098,46 +2197,22 @@
         "resizeSpacing": "Ruimte en hoogte wijzigen met een greep die focus heeft",
         "gridPlacement": "Een item in een raster plaatsen en de grootte bepalen",
         "cancelDrag": "Slepen annuleren",
-        "shortcuts": "Deze lijst tonen"
+        "shortcuts": "Deze lijst tonen",
+        "slashInsert": "Een blok toevoegen waar het volgende komt"
       },
       "how": {
         "moveTo": "„Verplaatsen naar…” in Lagen",
         "gridPlacement": "Rasterplaatsing-velden op het tabblad Indeling"
       }
+    },
+    "inserter": {
+      "title": "Blok toevoegen",
+      "search": "Zoek een blok…",
+      "fromPlugins": "Van je plugins",
+      "empty": "Geen blok gevonden voor “{query}”."
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Welkom bij JustFlows",
-      "subtitle": "Een paar plekken om te beginnen. Alles hier is optioneel — je kunt dit paneel minimaliseren of sluiten.",
-      "minimize": "Minimaliseren",
-      "expand": "Uitklappen",
-      "dismiss": "Welkomstpaneel sluiten",
-      "restore": "Welkomstpaneel tonen",
-      "opensNewTab": "(opent in een nieuw tabblad)",
-      "cards": {
-        "docs": {
-          "title": "Documentatie",
-          "desc": "Handleidingen om je site op te zetten en te beheren."
-        },
-        "marketplace": {
-          "title": "Marktplaats",
-          "desc": "Blader door plugins en thema's om je site uit te breiden."
-        },
-        "updates": {
-          "title": "Updates",
-          "desc": "Zoek naar nieuwe JustFlows-releases en installeer ze."
-        },
-        "roadmap": {
-          "title": "Roadmap",
-          "desc": "Bekijk wat er is uitgebracht en wat er nog aankomt."
-        },
-        "community": {
-          "title": "Community",
-          "desc": "Kom naar de JustFlows-Discord om vragen te stellen en ideeën te delen."
-        }
-      }
-    },
     "subtitle": "Alles wat je nodig hebt om je site te beheren, op één plek.",
     "newPage": "+ Nieuwe pagina",
     "newPost": "+ Nieuw bericht",
@@ -2387,7 +2462,46 @@
   "shell": {
     "closeNavigation": "Navigatie sluiten",
     "adminNavLabel": "Beheer",
-    "openNavigation": "Navigatie openen"
+    "openNavigation": "Navigatie openen",
+    "theme": {
+      "label": "Weergave",
+      "system": "Systeem",
+      "light": "Licht",
+      "dark": "Donker"
+    },
+    "developerMode": {
+      "label": "Ontwikkelaarsmodus",
+      "hint": "Toon technische schermen zoals contenttypes, API-sleutels, webhooks en beveiligingsheaders."
+    },
+    "tabBar": "Hoofdonderdelen",
+    "create": "Nieuw",
+    "more": "Meer",
+    "groups": {
+      "content": "Content",
+      "site": "Site",
+      "plugins": "Plugins"
+    },
+    "viewSite": "Site bekijken",
+    "searchPlaceholder": "Zoek of vraag iets…",
+    "ask": "Vragen",
+    "account": "Je account",
+    "userMenu": "Accountmenu",
+    "createMenu": "Iets nieuws maken",
+    "collapseMenu": "Menu inklappen",
+    "expandMenu": "Menu uitklappen",
+    "help": {
+      "title": "Hulp",
+      "docs": "Documentatie",
+      "roadmap": "Roadmap",
+      "community": "Community"
+    },
+    "opensNewTab": "(opent in een nieuw tabblad)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} wacht",
+        "other": "{count} wachten"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",
@@ -2452,7 +2566,8 @@
       "creatingAccount": "Account aanmaken…",
       "createAccountCta": "Account aanmaken →",
       "haveAccount": "Heb je al een account?",
-      "displayNameLabel": "Weergavenaam"
+      "displayNameLabel": "Weergavenaam",
+      "honeypotLabel": "Laat dit veld leeg"
     },
     "resetPassword": {
       "minLength": "Het wachtwoord moet minstens {min} tekens lang zijn",
@@ -2549,7 +2664,7 @@
       "setupKeyStep2Between": "en open"
     },
     "done": {
-      "dashboardCta": "Naar het beheerdashboard →",
+      "dashboardCta": "Naar het beheer →",
       "heading": "{name} is klaar!",
       "defaultSiteName": "Je site",
       "signInPrefix": "Log in met",
@@ -2638,7 +2753,7 @@
     "features": "Functies",
     "newEntry": "Nieuwe {label}",
     "settingsLabels": {
-      "quickAction": "Snelle actie op het dashboard",
+      "quickAction": "Eerst in Aanmaken",
       "revisions": "Revisiegeschiedenis",
       "preview": "Conceptvoorbeelden",
       "search": "Openbaar zoeken",
@@ -2646,7 +2761,7 @@
       "comments": "Reacties"
     },
     "settingsHints": {
-      "quickAction": "Toon een snelkoppeling op het dashboard om een item aan te maken.",
+      "quickAction": "Toon dit type bovenaan in het menu Aanmaken bovenin het beheer.",
       "revisions": "Bewaar herstelpunten bij wijzigingen. Uitschakelen stopt nieuwe geschiedenis; bestaande geschiedenis, werkconcepten, automatisch opslaan en conflictcontrole blijven behouden.",
       "preview": "Sta personeelsvoorbeelden en deelbare voorbeeldlinks toe. Uitschakelen blokkeert ook bestaande voorbeeldlinks.",
       "search": "Neem dit type op in openbaar zoeken of sluit het uit. De sitestandaard houdt rekening met zoekinstellingen van plugins. Zoeken in de admin blijft beschikbaar.",
@@ -2731,7 +2846,17 @@
     "removeFieldAria": "Veld {label} verwijderen",
     "addField": "+ Veld toevoegen",
     "saveFields": "Velden opslaan",
-    "fieldsHeading": "Velden ({count})"
+    "fieldsHeading": "Velden ({count})",
+    "limits": {
+      "title": "Wat redacteuren kunnen toevoegen",
+      "hint": "Houd items van dit type consistent door te kiezen wat de editor aanbiedt. Bestaande content blijft zoals hij is.",
+      "blocks": "Blokken beperken",
+      "blocksHint": "Alleen de blokken die je aanvinkt kunnen aan items van dit type worden toegevoegd.",
+      "blocksList": "Toegestane blokken",
+      "patterns": "Patronen beperken",
+      "patternsHint": "De editor stelt alleen patronen voor uit de categorieën die je aanvinkt.",
+      "patternsList": "Voorgestelde patrooncategorieën"
+    }
   },
   "trash": {
     "loadFailed": "Prullenbak kon niet worden geladen",
@@ -3180,7 +3305,6 @@
     "center": {
       "title": "Beveiligingscentrum",
       "subtitle": "Controles die deze installatie kan beantwoorden. Een geslaagde rij is alleen die controle, geen cijfer voor de site.",
-      "banner": "{fail} vragen aandacht, {warn} waarschuwingen, {unknown} niet geverifieerd, {pass} in orde.",
       "checked": "Gecontroleerd {time}",
       "checkAgain": "Opnieuw controleren",
       "checking": "Controleren…",
@@ -3986,6 +4110,37 @@
         "remove": "Provider verwijderen",
         "add": "Provider toevoegen"
       }
+    },
+    "summary": {
+      "protected": "Je site is goed beveiligd",
+      "attention": "Je site heeft aandacht nodig",
+      "allClear": "Elke controle die deze site kan beantwoorden slaagt.",
+      "oneLeft": "Nog één ding: {check}.",
+      "moreLeft": {
+        "one": "Nog {count} ding. Begin met: {check}.",
+        "other": "Nog {count} dingen. Begin met: {check}."
+      },
+      "fixIt": "Oplossen",
+      "score": "{passed} van {total} controles slagen"
+    },
+    "quick": {
+      "title": "Inloggen",
+      "twoStep": "Tweestaps inloggen voor medewerkers",
+      "twoStepHint": "Medewerkers bevestigen met een passkey of een code uit een app. Houdt de meeste accountkapingen tegen.",
+      "twoStepSome": "Nu verplicht voor {roles}. Zet aan om het voor alle medewerkers te verplichten.",
+      "hideAdmin": "Het beheeradres verbergen",
+      "hideAdminHint": "Verplaats het beheer weg van /admin zodat bots het niet vinden.",
+      "change": "Wijzigen",
+      "setUp": "Instellen",
+      "wrongPasswords": "Herhaalde verkeerde wachtwoorden blokkeren",
+      "wrongPasswordsHint": "Inloggen pauzeert 15 minuten na 10 verkeerde wachtwoorden voor één account, of 20 vanaf één adres.",
+      "alwaysOn": "Altijd aan",
+      "allSignIn": "Alle inloginstellingen",
+      "advanced": "Geavanceerd",
+      "advancedSummary": "Beveiligingsheaders, bestandsintegriteit, auditlog, webserver",
+      "turnOn": "Aanzetten",
+      "ownAccount": "Controleer je eigen account",
+      "otherSettings": "Andere beveiligingsinstellingen"
     }
   },
   "emails": {
@@ -4137,7 +4292,7 @@
       "title": "Lidmaatschap",
       "allowRegistration": "Iedereen kan zich registreren",
       "registrationHintBefore": "Als dit is aangevinkt, kunnen bezoekers een account aanmaken op",
-      "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder.",
+      "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder. Een CAPTCHA die onder Reacties aanstaat, is op dit formulier ook verplicht.",
       "defaultRoleLabel": "Standaardrol voor nieuwe gebruikers",
       "roles": {
         "subscriber": "Abonnee",
@@ -4315,6 +4470,101 @@
       "sourceManual": "door jou toegevoegd",
       "sourceLearned": "geleerd",
       "removeButton": "Verwijderen"
+    },
+    "search": {
+      "label": "Zoek in instellingen…",
+      "empty": "Geen instelling gevonden voor “{query}”.",
+      "results": {
+        "one": "{count} resultaat voor ‘{query}’",
+        "other": "{count} resultaten voor ‘{query}’"
+      }
+    },
+    "groups": {
+      "general": "Algemeen",
+      "domains": "Domeinen & adressen",
+      "languages": "Talen",
+      "emails": "E-mails",
+      "people": "Mensen & rollen",
+      "security": "Beveiliging",
+      "backups": "Back-ups & updates",
+      "tools": "Hulpmiddelen",
+      "developer": "Ontwikkelaar"
+    },
+    "find": {
+      "siteTitle": "sitenaam, naam, titel, merk",
+      "tagline": "slogan, ondertitel, korte beschrijving",
+      "siteIcon": "favicon, pictogram, logo, browsertabblad",
+      "adminEmail": "e-mail, contactadres, meldingen, eigenaar",
+      "outgoingMail": "smtp, mailserver, afzender, van-adres, e-mail verzenden",
+      "incomingMail": "imap, inbox, antwoorden, mailbox",
+      "defaultRole": "aanmelden, registratie, nieuwe gebruikers, leden",
+      "siteLanguage": "taal, landinstelling",
+      "timezone": "tijdzone, klok, lokale tijd",
+      "weekStart": "kalender, maandag, zondag, datumnotatie",
+      "siteLive": "lanceren, live zetten, binnenkort, offline, site publiceren",
+      "maintenance": "in onderhoud, onderhoud, offline, gesloten",
+      "errorPage": "500, foutpagina, er ging iets mis",
+      "searchEngines": "seo, google, noindex, robots, verbergen in zoekmachines",
+      "postsPerPage": "lezen, berichten per pagina, blog, paginering",
+      "trash": "prullenbak, verwijderde items, legen",
+      "comments": "reacties, discussie, antwoorden, moderatie",
+      "captcha": "captcha, spam, bots, turnstile, recaptcha",
+      "ai": "assistent, kunstmatige intelligentie, ai-model, schrijfhulp",
+      "twoStep": "tweestaps, twee-factor, 2fa, mfa, authenticator, code",
+      "sso": "single sign-on, sso, openid, inloggen met google, inloggen met microsoft",
+      "passkeys": "passkey, vingerafdruk, face id, beveiligingssleutel, zonder wachtwoord",
+      "adminAddress": "beheer verbergen, inlogadres, beheer-url, bots",
+      "auditLog": "activiteit, geschiedenis, wie wijzigde wat, logboek",
+      "domains": "eigen domein, domeinnaam, dns, www, https",
+      "redirects": "301, verplaatste pagina’s, oude links, doorsturen",
+      "permalinks": "url-structuur, slugs, links, adressen",
+      "languages": "vertalingen, meertalig, talen, vertalen",
+      "emailTemplates": "e-mailsjablonen, meldingen, berichten, welkomstmail",
+      "users": "team, medewerkers, mensen, rollen, uitnodigen",
+      "account": "wachtwoord, profiel, mijn account, mijn e-mail",
+      "dataRequests": "avg, privacy, mijn gegevens exporteren, mijn gegevens verwijderen",
+      "backups": "back-up, herstellen, site downloaden, momentopname",
+      "performance": "cache, snelheid, gzip, snellere pagina’s",
+      "responsiveImages": "afbeeldingsformaten, miniaturen, webp, avif, opnieuw genereren",
+      "staticExport": "statische site, html-export, bestanden publiceren",
+      "updates": "upgraden, nieuwe versie, justflows bijwerken",
+      "apiKeys": "api-sleutels, tokens, mcp, integraties",
+      "webhooks": "webhook, andere diensten melden, integraties, gebeurtenissen",
+      "customCode": "scripts, trackingcode, head-code, html-fragment",
+      "headers": "beveiligingsheaders, csp, content security policy, hsts",
+      "storage": "bestandsopslag, uploads, s3, mediabestanden",
+      "cdn": "cdn, content delivery, edge, caching",
+      "siteUrl": "websiteadres, url, adres, https",
+      "commentDepth": "geneste reacties, antwoorden op reacties, niveaus",
+      "commentLength": "lengte reactie, tekens, lange reacties",
+      "commentsPerPage": "reacties per pagina, paginering",
+      "captchaScore": "recaptcha-score, botscore, strengheid captcha",
+      "spamHold": "spamfilter, moderatiewachtrij, ter beoordeling, verdachte reacties",
+      "spamReject": "automatisch spam, spam blokkeren, reacties weigeren",
+      "spamTiming": "bots, te snel, verzendtijd",
+      "spamLinks": "links in reacties, linkspam, te veel links",
+      "spamRetention": "spam verwijderen, spam bewaren, spam opruimen",
+      "mailFromName": "afzendernaam, van, naam e-mail",
+      "replyTo": "reply-to, antwoorden naar, antwoordadres",
+      "envelopeSender": "bounce-adres, return path, bounces",
+      "mailRate": "verzendlimiet, vertragen, e-mails per seconde",
+      "aiLimit": "ai-limiet, gebruik, verzoeken per dag, quotum",
+      "pwa": "app, installeren, offline, startscherm, manifest",
+      "placeholders": "placeholderafbeelding, standaardafbeelding, vervangende afbeelding, ontbrekende afbeelding",
+      "health": "diagnose, systeemstatus, serverinfo, controles",
+      "headerGrade": "beveiligingsscore, cijfer, headers controleren",
+      "integrity": "gewijzigde bestanden, manipulatie, malware, checksums",
+      "webServer": "nginx, apache, caddy, serverconfiguratie",
+      "deleteWebsite": "site verwijderen, website opheffen, website sluiten",
+      "justflowsNews": "justflows nieuws, aankondigingen, aanbiedingen, marketing, dashboard nieuws"
+    },
+    "collapseMenu": "Instellingenmenu inklappen",
+    "expandMenu": "Instellingenmenu uitklappen",
+    "allSettings": "Alle instellingen",
+    "justflowsNews": {
+      "title": "Nieuws van Justflows",
+      "label": "Nieuws en aanbiedingen van Justflows tonen op Home",
+      "hint": "Aankondigingen, nieuwe versies, evenementen en aanbiedingen voor site-eigenaren. Je site haalt ze op bij api.justflows.com en stuurt niets over deze site mee."
     }
   },
   "health": {
@@ -6174,5 +6424,102 @@
     "selfServiceHint": "Ingelogde leden beheren hun eigen gegevens op de accountpagina Jouw gegevens. Kies wat die pagina aanbiedt. Staan beide uit, dan vraagt de pagina leden contact met je op te nemen.",
     "selfDownload": "Leden kunnen hun gegevens downloaden",
     "selfErasure": "Leden kunnen vragen hun gegevens te verwijderen"
+  },
+  "palette": {
+    "open": "Zoeken",
+    "title": "Zoeken in de beheeromgeving",
+    "placeholder": "Zoek pagina's, instellingen en content…",
+    "viewSite": "Site bekijken",
+    "askAssistant": "Vraag het de assistent",
+    "untitled": "Zonder titel",
+    "empty": "Niets gevonden voor “{query}”.",
+    "searching": "Zoeken…",
+    "move": "kiezen",
+    "choose": "openen",
+    "shortcut": "Ctrl K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "esc",
+    "groups": {
+      "actions": "Acties",
+      "pages": "Pagina's",
+      "content": "Content",
+      "assistant": "Assistent"
+    }
+  },
+  "home": {
+    "greeting": {
+      "default": "Welkom terug",
+      "morning": "Goedemorgen",
+      "afternoon": "Goedemiddag",
+      "evening": "Goedenavond",
+      "named": "{greeting}, {name}"
+    },
+    "subtitle": "Dit vraagt vandaag om je aandacht.",
+    "subtitleSite": "Dit vraagt vandaag om je aandacht op {site}.",
+    "loading": "Laden…",
+    "setup": {
+      "title": "Maak je site af",
+      "progress": "{done} van {total} klaar",
+      "start": "Starten",
+      "markDone": "Markeren als klaar",
+      "doneLabel": "klaar",
+      "steps": {
+        "identity": "Voeg je logo toe",
+        "theme": "Kies je thema en kleuren",
+        "page": "Publiceer je eerste pagina",
+        "domain": "Koppel je eigen domein",
+        "mfa": "Zet inloggen in twee stappen aan"
+      },
+      "hide": "Verbergen",
+      "show": "Instelstappen tonen",
+      "failed": "De installatiestappen konden niet worden geladen."
+    },
+    "attention": {
+      "title": "Vraagt om je aandacht",
+      "comments": {
+        "one": "{count} reactie wacht op goedkeuring",
+        "other": "{count} reacties wachten op goedkeuring"
+      },
+      "update": "Justflows {version} is beschikbaar",
+      "new": "Nieuw",
+      "review": "Bekijken",
+      "open": "Openen",
+      "clear": "Er wacht nu niets op je.",
+      "clearBadge": "Alles in orde",
+      "failed": "Sommige controles konden niet worden geladen, dus deze lijst is mogelijk niet compleet."
+    },
+    "drafts": {
+      "title": "Ga verder waar je was",
+      "all": "Alle concepten",
+      "empty": "Nog geen concepten. Alles wat je schrijft blijft een concept tot je het publiceert.",
+      "edited": "bewerkt {when}",
+      "goesLive": "gaat live {when}",
+      "draft": "Concept",
+      "scheduled": "Gepland",
+      "failed": "Je concepten konden niet worden geladen."
+    },
+    "retry": "Opnieuw proberen",
+    "news": {
+      "title": "Van Justflows",
+      "more": "Lees meer",
+      "dismiss": "Verbergen",
+      "newTab": "(opent in een nieuw tabblad)",
+      "kinds": {
+        "news": "Nieuws",
+        "release": "Nieuwe versie",
+        "event": "Evenement",
+        "offer": "Aanbieding"
+      }
+    }
+  },
+  "entry": {
+    "details": "Details",
+    "moreActions": "Meer publicatieopties",
+    "selectHint": "Selecteer een blok om het te wijzigen. Klik op een lege plek van het canvas om terug te gaan naar de instellingen van dit item.",
+    "settings": "Instellingen",
+    "tabs": "Onderdelen van het item"
+  },
+  "backups": {
+    "subtitle": "Kopieën van deze site downloaden, inplannen en terugzetten."
   }
 }

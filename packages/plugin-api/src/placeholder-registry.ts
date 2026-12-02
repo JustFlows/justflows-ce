@@ -79,7 +79,7 @@ export function placeholderImgHtml(
     `<img class="${escAttr(cls)}"`,
     ` src="${escAttr(image.src)}"`,
     ` alt="${escAttr(options.alt ?? "")}"`,
-    ` width="${image.width}" height="${image.height}"`,
+    ` width="${String(image.width)}" height="${String(image.height)}"`,
     ` loading="${options.loading ?? "lazy"}" decoding="async"`,
     ` data-jf-placeholder="${escAttr(image.kind)}">`,
   ].join("");

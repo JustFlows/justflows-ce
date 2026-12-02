@@ -35,6 +35,8 @@ export interface BlockCatalogEntry {
   description?: string;
   icon?: string;
   category: string;
+  /** `plugin` when an active plugin added the block; absent from older servers. */
+  source?: "core" | "plugin";
   supportsChildren: boolean;
   allowedChildTypes?: string[];
   schema?: Record<string, BlockSchemaField>;

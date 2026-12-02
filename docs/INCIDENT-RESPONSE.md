@@ -23,7 +23,7 @@ or the whole installation.
 
 Do this before you change anything. Remediation can overwrite what you need.
 
-- Export security events from **Admin → Security → Audit log** and store the file
+- Export security events from **Admin → Settings → Security → Audit log** and store the file
   away from the host. One export holds at most 5,000 events and leaves out
   free-form detail, targets, user agents, raw email addresses, and full IP
   addresses. See [security events](SECURITY-EVENTS.md).
@@ -45,11 +45,11 @@ Choose the steps that match what you found in step 1.
 
 | Exposure                | Action                                                                                                                                                                                       |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One account             | Set a new password in **Admin → Users**. This revokes every session the account has. Without admin access, run `justflows user reset-password --email <address>` from the install directory. |
+| One account             | Set a new password in **Admin → Settings → People & roles → Users**. This revokes every session the account has. Without admin access, run `justflows user reset-password --email <address>` from the install directory. |
 | A user's other devices  | The user can revoke one device or all other devices from Account Security.                                                                                                                   |
 | API keys                | Revoke or rotate the key on the **API keys** page in Admin. Check the list for keys you do not recognize.                                                                                    |
 | Every signed session    | Rotate `APP_SECRET`. This also affects encrypted settings, so follow [secrets and rotation](SELF-HOSTING-SECURITY.md#secrets-and-rotation) first.                                            |
-| A suspicious extension  | Deactivate it in **Admin → Plugins**, or run `justflows plugin deactivate <id>`. Deactivating stops new execution. It does not undo what the code already did.                               |
+| A suspicious extension  | Deactivate it in **Admin → Plugins → Manage plugins**, or run `justflows plugin deactivate <id>`. Deactivating stops new execution. It does not undo what the code already did.                               |
 | A host you cannot trust | Take the site offline at the proxy, edge, or firewall, and rebuild on a clean host. Do not clean a compromised host in place.                                                                |
 
 Review administrator accounts, roles, and recent privilege changes, and remove
@@ -59,11 +59,11 @@ anything you cannot explain.
 
 Do not repair modified files by hand.
 
-- Check **Admin → Security → File integrity**. An extension that no longer matches
+- Check **Admin → Settings → Security → File integrity**. An extension that no longer matches
   its baseline is not loaded.
 - Reinstall modified extensions from a trusted package. There is no control that
   adopts the current files as a new baseline.
-- Use **Force reinstall** in **Admin → Updates** to replace core with a signed
+- Use **Force reinstall** in **Admin → Settings → Backups & updates → Updates** to replace core with a signed
   release, then run `node scripts/verify-core-integrity.mjs`.
 - An installation with no manifest or baseline reports as unverified. That is
   not proof the files are clean.
@@ -85,7 +85,7 @@ Follow the order in
 Choose a backup from before the first suspicious activity. A later backup may
 contain the attacker's changes.
 
-Validate the archive in **Admin → Tools** before you restore it. Restore requires
+Validate the archive in **Admin → Settings → Backups & updates → Backups** before you restore it. Restore requires
 a clean target. It keeps the target's administrator and secrets, so credentials
 are not brought back from the archive. Backups list plugins and themes as an
 inventory, so install those from trusted packages.

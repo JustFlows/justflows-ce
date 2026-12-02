@@ -6,6 +6,7 @@ import {
   contentEditorNav,
   contentEditorsFor,
   filterDomainsByRole,
+  filterDomainsForMode,
   isDomainActive,
   localizedLabel,
   navLabel,
@@ -14,7 +15,10 @@ import {
   pluginPageRoles,
   pluginSectionSlug,
   parsePluginSections,
+  showsSectionTabs,
 } from "../../src/config/admin-nav";
+import { isIconName } from "../../src/components/Icon";
+import { developerModeDefault } from "../../src/components/DeveloperModeProvider";
 
 describe("navRuleFor", () => {
   it("matches a nested route to its owning nav rule", () => {
@@ -251,7 +255,7 @@ describe("content editor plugin sections", () => {
 });
 
 describe("buildNavDomains", () => {
-  it("places a commerce plugin page in the commerce sidebar domain", () => {
+  it("gives each commerce plugin one section, named after its first page", () => {
     const domains = buildNavDomains([
       {
         pluginId: "justflows.store",
@@ -271,13 +275,16 @@ describe("buildNavDomains", () => {
         domain: "commerce",
       },
     ]);
-    const commerce = domains.find((d) => d.slug === "commerce");
+    const commerce = domains.find((d) => d.slug === "plugin:justflows.store");
+    expect(commerce?.label).toBe("Store");
+    expect(commerce?.icon).toBe("🛍");
     expect(commerce?.items.map((item) => item.to)).toEqual(["/admin/plugins/justflows.store", "/admin/plugins/justflows.store/products"]);
     expect(commerce?.items[0]?.end).toBe(true);
-    expect(filterDomainsByRole(domains, "administrator").map((d) => d.slug)).toContain("commerce");
+    expect(filterDomainsByRole(domains, "administrator").map((d) => d.slug)).toContain("plugin:justflows.store");
     const storePath = "/admin/plugins/justflows.store";
     expect(isDomainActive(commerce!, storePath)).toBe(true);
     expect(isDomainActive(domains.find((d) => d.slug === "extensions")!, storePath)).toBe(false);
+    expect(domains.find((d) => d.slug === "commerce")?.items).toEqual([]);
   });
 
   it("lets a plugin page name the roles that may open it", () => {
@@ -412,5 +419,98 @@ describe("navLabel", () => {
   it("falls back to the core catalog, then the English label", () => {
     expect(navLabel(t, item, "de")).toBe("Formulieren (core)");
     expect(navLabel((key) => key, { ...item, key: "plugin.justflows.contact.forms" }, "de")).toBe("Forms");
+  });
+});
+
+describe("admin redesign navigation", () => {
+  const paths = (domains: typeof ADMIN_NAV_DOMAINS) => domains.flatMap((domain) => domain.items.map((item) => item.to));
+
+  it("names a line icon for every core section and page", () => {
+    for (const domain of ADMIN_NAV_DOMAINS) {
+      expect(isIconName(domain.icon), domain.key).toBe(true);
+      for (const item of domain.items) expect(isIconName(item.icon), item.key).toBe(true);
+    }
+  });
+
+  it("hides technical screens outside Developer mode, but keeps the page the user is on", () => {
+    const simple = paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, false, "/admin"));
+    expect(simple).toContain("/admin/content");
+    expect(simple).toContain("/admin/security");
+    expect(simple).not.toContain("/admin/content-types");
+    expect(simple).not.toContain("/admin/settings/api");
+    expect(simple).not.toContain("/admin/security/headers");
+
+    expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, false, "/admin/settings/api"))).toContain("/admin/settings/api");
+    expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, true, "/admin"))).toEqual(paths(ADMIN_NAV_DOMAINS));
+  });
+
+  it("keeps every core page reachable in Developer mode", () => {
+    const all = paths(ADMIN_NAV_DOMAINS);
+    expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, true, "/admin")).sort()).toEqual([...all].sort());
+  });
+
+  it("keeps Settings, Users, Security and Tools in the settings group, in that order", () => {
+    expect(ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings").map((domain) => domain.slug)).toEqual([
+      "system",
+      "users",
+      "security",
+      "tools",
+    ]);
+  });
+
+  it("puts plugin sections between Design and Plugins", () => {
+    const domains = buildNavDomains([
+      {
+        pluginId: "justflows.acme",
+        id: "home",
+        label: "Acme",
+        path: "/admin/plugins/justflows.acme",
+        icon: "calendar",
+        domain: "plugin",
+        section: { label: "Acme", icon: "calendar" },
+      },
+    ]);
+    const slugs = domains.map((domain) => domain.slug);
+    const at = slugs.indexOf(pluginSectionSlug("justflows.acme"));
+    expect(at).toBeGreaterThan(slugs.indexOf("appearance"));
+    expect(at).toBeLessThan(slugs.indexOf("extensions"));
+  });
+
+  it("turns Developer mode on by default only for administrators", () => {
+    expect(developerModeDefault("administrator")).toBe(true);
+    expect(developerModeDefault("editor")).toBe(false);
+    expect(developerModeDefault(null)).toBe(false);
+  });
+});
+
+describe("showsSectionTabs", () => {
+  const section = (slug: string) => ADMIN_NAV_DOMAINS.find((domain) => domain.slug === slug);
+  it("leaves out tabs the sidebar already lists, and Settings sections", () => {
+    expect(showsSectionTabs(section("content"))).toBe(false);
+    expect(showsSectionTabs(section("extensions"))).toBe(false);
+    expect(showsSectionTabs(section("security"))).toBe(false);
+    expect(showsSectionTabs(undefined)).toBe(false);
+  });
+
+  it("shows tabs for sections the sidebar lists as one row", () => {
+    /** Design is one sidebar row; Themes, Design and Widgets are its tabs. */
+    expect(showsSectionTabs(section("appearance"))).toBe(true);
+    const shop = buildNavDomains([
+      { pluginId: "justflows.shop", id: "shop", label: "Shop", path: "/admin/plugins/justflows.shop", icon: "bag", domain: "commerce" },
+      { pluginId: "justflows.shop", id: "orders", label: "Orders", path: "/admin/plugins/justflows.shop/orders", icon: "receipt", domain: "commerce" },
+    ]).find((domain) => domain.slug === "plugin:justflows.shop");
+    expect(showsSectionTabs(shop)).toBe(true);
+  });
+});
+
+describe("plugin badge URLs", () => {
+  const page = (badgeUrl: string) => ({ pluginId: "justflows.shop", id: "orders", label: "Orders", path: "/admin/plugins/justflows.shop/orders", icon: "bag", domain: "commerce", badgeUrl });
+
+  it("keeps a badge URL the server built and drops anything else", () => {
+    const urlOf = (badgeUrl: string) => buildNavDomains([page(badgeUrl)]).find((domain) => domain.slug === "plugin:justflows.shop")?.items[0]?.badgeUrl;
+    expect(urlOf("/api/shop/orders/new-count")).toBe("/api/shop/orders/new-count");
+    expect(urlOf("/ext/acme.forms/inbox/count")).toBe("/ext/acme.forms/inbox/count");
+    expect(urlOf("https://evil.test/count")).toBeUndefined();
+    expect(urlOf("/api/shop/../users")).toBeUndefined();
   });
 });

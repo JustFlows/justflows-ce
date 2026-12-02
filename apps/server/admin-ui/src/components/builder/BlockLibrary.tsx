@@ -37,6 +37,8 @@ interface BlockLibraryProps {
   isPage?: boolean;
   /** Editing a site header — restrict to header-appropriate blocks, no patterns. */
   headerOnly?: boolean;
+  /** Pattern categories the content type suggests; omit for every category. */
+  patternCategories?: readonly string[];
 }
 
 export default function BlockLibrary({
@@ -48,6 +50,7 @@ export default function BlockLibrary({
   allowedChildTypes,
   isPage = false,
   headerOnly = false,
+  patternCategories,
 }: BlockLibraryProps) {
   const { t } = useT();
   const [query, setQuery] = useState("");
@@ -168,6 +171,7 @@ export default function BlockLibrary({
               catalog={catalog}
               currentBlocks={currentBlocks}
               onInsert={onImportPattern}
+              categories={patternCategories}
             />
           </div>
         )}

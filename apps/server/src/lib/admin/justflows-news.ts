@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MIT
+
+import { z } from "zod";
+import { LocalizedTextSchema, type LocalizedText } from "@justflows/sdk";
+import { readBoundedJson } from "../http/read-bounded.js";
+import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-check.js";
+
+/**
+ * News from Justflows on the installation root's Home: announcements,
+ * releases, events and offers that Justflows publishes once for every
+ * installation, the way WordPress shows its own news on the dashboard.
+ *
+ * The root site's server fetches the feed on a timer; the admin page only
+ * reads the stored copy. The request carries no site, user or version data:
+ * targeting (dates, core version) happens here, on the stored copy. Items are
+ * plain text with links to justflows.com or into the admin, never HTML, so a
+ * bad feed cannot put markup or foreign links in front of an owner.
+ *
+ * Administrators turn it off in Settings → General (`justflows_news`).
+ */
+
+/**
+ * Hard-coded like the advisory feed: the address is part of what core trusts.
+ * The gateway behind it reads the items from where Justflows writes them
+ * (platform.justflows.com today), so the source can change without a release.
+ */
+export const NEWS_URL = "https://api.justflows.com/v1/admin/news";
+/** Hosts an item may never link to: the platform stays out of customers' sight. */
+const BLOCKED_LINK_HOSTS = new Set(["platform.justflows.com"]);
+const FETCH_TIMEOUT_MS = 10_000;
+/** Larger than any plausible feed; bounds what a bad gateway can make us store. */
+export const MAX_NEWS_BYTES = 128 * 1024;
+/** How many items the feed may carry, and how many Home shows. */
+const MAX_FEED_ITEMS = 20;
+export const MAX_SHOWN_ITEMS = 3;
+
+/** Site setting (on the root site) holding the last good feed. */
+export const NEWS_STORE_KEY = "justflows.news_feed";
+/** General setting: whether Home shows news from Justflows. On unless turned off. */
+export const NEWS_ENABLED_KEY = "justflows_news";
+
+export const NEWS_KINDS = ["news", "release", "event", "offer"] as const;
+export type NewsKind = (typeof NEWS_KINDS)[number];
+
+export interface NewsItem {
+  id: string;
+  kind: NewsKind;
+  title: LocalizedText;
+  text: LocalizedText;
+  /** `https://justflows.com/…` (or a subdomain) or an admin page such as `/admin/marketplace`. */
+  link?: string;
+  linkLabel?: LocalizedText;
+  startsAt?: string;
+  endsAt?: string;
+  /** Core versions the item is for, inclusive. */
+  minVersion?: string;
+  maxVersion?: string;
+}
+
+/** Only justflows.com and its public subdomains over HTTPS (never the platform), or an admin page. */
+export function isAllowedNewsLink(link: string): boolean {
+  if (/^\/admin(?:\/[a-z0-9][a-z0-9/_-]*)?(?:\?[a-z0-9_.=&-]*)?$/i.test(link) && !link.includes("..")) return true;
+  try {
+    const url = new URL(link);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "justflows.com" || url.hostname.endsWith(".justflows.com")) &&
+      !BLOCKED_LINK_HOSTS.has(url.hostname) &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
+
+const text = (max: number) =>
+  LocalizedTextSchema.refine(
+    (value) => (typeof value === "string" ? [value] : Object.values(value)).every((entry) => entry.trim().length > 0 && entry.length <= max),
+    `at most ${max} characters`,
+  );
+const version = z.string().refine((value) => parseCoreVersion(value) !== null, "a core version");
+const instant = z.string().refine((value) => !Number.isNaN(Date.parse(value)), "an ISO date");
+
+const NewsItemSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60),
+    kind: z.enum(NEWS_KINDS),
+    title: text(120),
+    text: text(400),
+    link: z.string().max(500).refine(isAllowedNewsLink, "a justflows.com or admin link").optional(),
+    linkLabel: text(40).optional(),
+    startsAt: instant.optional(),
+    endsAt: instant.optional(),
+    minVersion: version.optional(),
+    maxVersion: version.optional(),
+  })
+  .strip();
+
+/** The items of a fetched feed that are well formed; anything else is left out. Null when it is not a feed. */
+export function parseNewsFeed(raw: unknown): NewsItem[] | null {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { items?: unknown }).items)) return null;
+  const items: NewsItem[] = [];
+  const seen = new Set<string>();
+  for (const entry of (raw as { items: unknown[] }).items.slice(0, MAX_FEED_ITEMS)) {
+    const parsed = NewsItemSchema.safeParse(entry);
+    if (!parsed.success || seen.has(parsed.data.id)) continue;
+    seen.add(parsed.data.id);
+    items.push(parsed.data as NewsItem);
+  }
+  return items;
+}
+
+/**
+ * The items to show now: inside their dates, meant for this core version, and
+ * not dismissed by this viewer, at most {@link MAX_SHOWN_ITEMS}, in feed order.
+ */
+export function visibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string; dismissed: readonly string[] }): NewsItem[] {
+  const current = parseCoreVersion(context.coreVersion);
+  const dismissed = new Set(context.dismissed);
+  return items
+    .filter((item) => !dismissed.has(item.id))
+    .filter((item) => (!item.startsAt || Date.parse(item.startsAt) <= context.now.getTime()) && (!item.endsAt || Date.parse(item.endsAt) > context.now.getTime()))
+    .filter((item) => {
+      if (!item.minVersion && !item.maxVersion) return true;
+      /** An unknown core version sees only items without a version range. */
+      if (!current) return false;
+      const min = item.minVersion ? parseCoreVersion(item.minVersion) : null;
+      const max = item.maxVersion ? parseCoreVersion(item.maxVersion) : null;
+      return (!min || compareCoreVersions(current, min) >= 0) && (!max || compareCoreVersions(current, max) <= 0);
+    })
+    .slice(0, MAX_SHOWN_ITEMS);
+}
+
+/** Fetch the feed; no query, cookies or identifying headers. */
+async function requestFeed(fetchImpl: typeof fetch): Promise<unknown> {
+  const res = await fetchImpl(NEWS_URL, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`News feed responded ${res.status}`);
+  return readBoundedJson(res, MAX_NEWS_BYTES);
+}
+
+/**
+ * Fetch and store the feed for the root site, unless news is off. A failed or
+ * malformed fetch keeps what is stored, so Home never empties on a bad answer.
+ */
+export async function refreshJustflowsNews(siteId: string, fetchImpl: typeof fetch = fetch): Promise<"stored" | "skipped" | "kept"> {
+  const { getSiteSetting, setSiteSetting } = await import("../settings/site-settings.js");
+  if ((await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) === false) return "skipped";
+  const items = parseNewsFeed(await requestFeed(fetchImpl));
+  if (!items) return "kept";
+  await setSiteSetting(siteId, NEWS_STORE_KEY, { fetchedAt: new Date().toISOString(), items });
+  return "stored";
+}
+
+/** The stored items, checked again on every read. Does not touch the network. */
+export async function loadJustflowsNews(siteId: string): Promise<NewsItem[]> {
+  const { getSiteSetting } = await import("../settings/site-settings.js");
+  const stored = await getSiteSetting<{ items?: unknown }>(siteId, NEWS_STORE_KEY).catch(() => null);
+  return parseNewsFeed(stored) ?? [];
+}
+
+const REFRESH_JOB = "admin.justflows-news-refresh";
+const BOOT_DELAY_MS = 90_000;
+
+/** Runs shortly after boot, then every six hours, for the installation root only. */
+export async function startJustflowsNewsJob(): Promise<void> {
+  const { registerCoreJob } = await import("../jobs/core-jobs.js");
+  const { installationRootSiteId } = await import("../tenancy/registry.js");
+  registerCoreJob(
+    {
+      name: REFRESH_JOB,
+      schedule: "47 */6 * * *",
+      handler: async () => {
+        try {
+          const siteId = await installationRootSiteId();
+          if (siteId) await refreshJustflowsNews(siteId);
+          return { success: true };
+        } catch (err) {
+          console.error("[justflows] News feed refresh failed:", String(err).replace(/\n/g, " "));
+          return { success: false, message: "News feed refresh failed" };
+        }
+      },
+    },
+    { runAfterMs: BOOT_DELAY_MS },
+  );
+}

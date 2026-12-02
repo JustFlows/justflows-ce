@@ -46,6 +46,8 @@ import {
   applyDraftUpdate,
   blockLockedBody,
   lockViolationsForWrite,
+  disallowedBlocksForWrite,
+  blockNotAllowedBody,
   contentHookRef,
   createContentEntry,
   CreateContentSchema as CreateSchema,
@@ -62,6 +64,9 @@ import {
 } from "../../lib/content/content-write.js";
 
 const router = Router();
+
+/** A term id as `GET /api/content?term=` accepts it. */
+const TERM_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 
 function contentResource(row: { type?: unknown; locale?: unknown; author_id?: unknown }) {
   return {
@@ -130,6 +135,8 @@ router.get("/", requireSession, async (req, res) => {
   const slug = req.query.slug as string | undefined;
   const locale = req.query.locale as string | undefined;
   const translationGroupId = req.query.translationGroupId as string | undefined;
+  /** Only entries that carry this category or tag (a term id). */
+  const term = typeof req.query.term === "string" ? req.query.term : undefined;
   const limit = Math.min(Number(req.query.limit ?? "20"), 100);
   const cursor = req.query.cursor as string | undefined;
 
@@ -177,9 +184,11 @@ router.get("/", requireSession, async (req, res) => {
         : `LEFT JOIN revisions w ON w.content_id = c.id AND w.site_id = c.site_id AND w.${revisionColumn("kind")} = 'working'`;
     let sql = `SELECT c.id, c.type, c.title, c.slug, c.locale, c.translation_group_id, c.excerpt, c.status,
               c.author_id, c.publish_on, c.unpublish_on, c.published_at, c.created_at, c.updated_at, c.version,
+              au.display_name AS author_name,
               ${revisionSelect}
        FROM content c
        ${revisionJoin}
+       LEFT JOIN users au ON au.id = c.author_id
        WHERE c.site_id = ?`;
     const params: (string | number | boolean | null)[] = [];
     if (revisionReach === "own") params.push(session.userId);
@@ -206,6 +215,14 @@ router.get("/", requireSession, async (req, res) => {
     if (translationGroupId) {
       sql += " AND c.translation_group_id = ?";
       params.push(translationGroupId);
+    }
+    if (term !== undefined) {
+      if (!TERM_ID_RE.test(term)) {
+        res.status(400).json({ error: "Invalid term" });
+        return;
+      }
+      sql += " AND c.id IN (SELECT ct.content_id FROM content_terms ct WHERE ct.term_id = ?)";
+      params.push(term);
     }
     if (cursor) {
       if (status === "scheduled") {
@@ -238,6 +255,61 @@ router.get("/", requireSession, async (req, res) => {
       nextCursor: hasMore ? items[items.length - 1]?.id : null,
       total: items.length,
     });
+  } catch (err) {
+    sendServerError(res, "content", err);
+  }
+});
+
+/**
+ * Entries per content type for the admin sidebar, counted the way the content
+ * list shows them: not trashed, one per translation group, and only what this
+ * user may read (the same scope, ownership and draft rules as `GET /`).
+ */
+router.get("/counts", requireSession, async (req, res) => {
+  const session = req.session!;
+  try {
+    const db = await getDb();
+    const access = await getEffectiveAccess(session.userId, session.siteId, session.role, db);
+    if (!access.capabilities.includes("content:read")) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    const readScope = access.policy.scopes?.["content:read"];
+    const visibilityRequest = { siteId: session.siteId };
+    const reach = draftReach(
+      capabilityReach(access, "content:update", visibilityRequest),
+      canCreateHere(access, visibilityRequest),
+    );
+    const listed = editorialListFilter({ reach, status: undefined, actorId: session.userId });
+    if ("error" in listed) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    let sql = `SELECT c.type, COUNT(DISTINCT COALESCE(c.translation_group_id, c.id)) AS n
+       FROM content c
+       WHERE c.site_id = ? AND c.trashed_at IS NULL`;
+    const params: (string | number)[] = [session.siteId];
+    if (readScope?.contentTypes?.length) {
+      sql += ` AND c.type IN (${readScope.contentTypes.map(() => "?").join(", ")})`;
+      params.push(...readScope.contentTypes);
+    }
+    if (readScope?.locales?.length) {
+      const locales = await Promise.all(readScope.locales.map((code) => resolveContentLocale(code, session.siteId)));
+      sql += ` AND c.locale IN (${locales.map(() => "?").join(", ")})`;
+      params.push(...locales);
+    }
+    if (readScope?.ownership === "self") {
+      sql += " AND c.author_id = ?";
+      params.push(session.userId);
+    }
+    sql += listed.sql;
+    params.push(...listed.params);
+    sql += " GROUP BY c.type";
+
+    const rows = await db.query<{ type: string; n: number | string }>(sql, params);
+    const counts: Record<string, number> = {};
+    for (const row of rows) counts[row.type] = Number(row.n);
+    res.json({ counts });
   } catch (err) {
     sendServerError(res, "content", err);
   }
@@ -605,6 +677,11 @@ router.patch("/:id", requireSession, async (req, res) => {
         res.status(403).json(blockLockedBody(violations));
         return;
       }
+    }
+    const refusedBlocks = await disallowedBlocksForWrite(row, String(row.type), body.data.blocks, session.siteId);
+    if (refusedBlocks.length) {
+      res.status(400).json(blockNotAllowedBody(refusedBlocks));
+      return;
     }
     const status = String(row.status);
     const wantsPublish = body.data.status === "published";

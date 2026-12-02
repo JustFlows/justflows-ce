@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RedirectsPage from "../../../../src/pages/admin/settings/RedirectsPage";
@@ -70,6 +70,18 @@ describe("RedirectsPage", () => {
     expect(screen.getByLabelText("redirects.target")).toHaveFocus();
     expect(screen.getByLabelText("redirects.source")).toHaveValue("/missing");
   });
+  it("labels each cell of the rules and missed pages for the phone card layout", async () => {
+    render(<RedirectsPage />);
+    const rule = (await screen.findByText("/old")).closest("tr")!;
+    expect(rule.closest("table")).toHaveClass("jf-table--cards");
+    expect(within(rule).getByText("301").closest("td")).toHaveAttribute("data-label", "redirects.status");
+    expect(within(rule).getByText("/new").closest("td")).toHaveAttribute("data-label", "redirects.target");
+    const missed = (await screen.findByText("/missing")).closest("tr")!;
+    expect(missed.closest("table")).toHaveClass("jf-table--cards");
+    expect(within(missed).getByText("42").closest("td")).toHaveAttribute("data-label", "redirects.hits");
+    expect(within(missed).getByText("2026-09-08").closest("td")).toHaveAttribute("data-label", "redirects.lastSeen");
+  });
+
   it("disables an existing rule", async () => {
     render(<RedirectsPage />);
     await userEvent.click(await screen.findByRole("button", { name: "redirects.disable" }));

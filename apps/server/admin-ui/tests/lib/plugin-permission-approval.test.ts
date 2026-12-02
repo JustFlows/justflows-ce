@@ -36,6 +36,14 @@ describe("sendWithPermissionApproval", () => {
     expect(res.status).toBe(200);
   });
 
+  it("waits for an answer that comes later, such as from a dialog", async () => {
+    const send = vi.fn<(approved: string[] | undefined, signal: AbortSignal) => Promise<Response>>();
+    send.mockResolvedValueOnce(refusal()).mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    const res = await sendWithPermissionApproval(send, () => new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 5)), 1000);
+    expect(send.mock.calls[1]?.[0]).toEqual(["files:private"]);
+    expect(res.status).toBe(200);
+  });
+
   it("does not retry when the administrator declines", async () => {
     const send = vi.fn(async () => refusal());
     const res = await sendWithPermissionApproval(send, () => false, 1000);

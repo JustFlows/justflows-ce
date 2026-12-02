@@ -491,6 +491,51 @@ example `{ "save": "Save" }`. A minimal English catalog may contain only the
 strings the screen shows. CI rejects a plugin manifest that ships `adminApp`
 without `locales.en`, and rejects a declared path whose JSON file is missing.
 
+### Look like the admin
+
+`@justflows/admin-bridge` gives an admin app the admin's own look, so your
+screens match core in light and dark without copying its stylesheet.
+
+```ts
+import { applyAdminStyles, button, card, createAdminBridge, field, pill, syncHostDesign, table, toast } from "@justflows/admin-bridge";
+
+applyAdminStyles();                          // the admin's buttons, fields, pills, tables, cards, toasts
+const bridge = createAdminBridge();
+bridge.onContext((context) => {
+  syncHostDesign(context.theme);             // the admin's colours, typeface and light/dark choice
+  const { card: orders, body } = card("Orders", [button({ label: "Add order", variant: "primary", icon: "plus" })]);
+  body.append(table({ columns: ["Order", "Status"], rows: [["#1042", pill("Paid", "ok")]], empty: "No orders yet." }));
+  document.body.replaceChildren(orders);
+});
+bridge.ready();
+```
+
+| Export | What it gives you |
+| --- | --- |
+| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. Call it again when the context changes so you follow the admin's switch. |
+| `applyAdminStyles()` | The admin's classes (`jf-btn`, `jf-field`, `jf-input`, `jf-badge`, `jf-card`, `jf-table`) and token defaults for use outside the admin. Opt in: an app that styles these class names itself is left alone. |
+| `button`, `field`, `pill`, `card`, `table`, `toast` | The same primitives as DOM elements: one main action per screen (`variant: "primary"`), labelled fields with hints, status pills (`ok`, `warn`, `error`, `info`), and toasts screen readers hear. |
+| `table({ …, cards: true })`, `asCards(table)` | A list table that becomes one card per row on phones (below 720px), like the admin's own lists. `asCards` does the same for a table your app builds itself: it labels each cell with its column header (the first column is the card's title). |
+| `accordionSection` | The collapsible section the admin's settings use (Disclosure). |
+| `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS` | The admin's line icons, 24×24 and stroked with `currentColor`. |
+
+**Contrast.** The admin's colours meet WCAG 2.2 AA in light and dark. When you
+draw your own controls, keep text on `--jf-text`, `--jf-text-2` or
+`--jf-text-3`, draw the edges of fields and switches with
+`--jf-control-border` (3:1 on every surface), and show keyboard focus as a solid
+2px `--jf-accent` ring (`box-shadow: 0 0 0 2px var(--jf-accent)`), not a pale
+tint.
+
+**Icons by name.** Wherever a manifest takes an icon (`adminMenu`,
+`adminSection`, `adminActions`), name one of the admin's line icons instead of
+an emoji, so your plugin's rows look like core's in light and dark:
+
+home, file, folder, box, tag, image, chat, trash, bag, brush, sliders, layout, user, users, key, lock, plug, grid, wrench, pulse, refresh, shield, server, search, gauge, list, puzzle, route, code, login, history, settings, link, phone, redirect, mail, globe, webhook, sparkles, cloud, database, building, scale, forms, calendar, sun, moon, monitor, logout, menu, sidebar, plus, check, chevron, chart, cookie, truck, card, pin, receipt, flask, bolt, play, store, download, percent, inbox, pencil, bell, book, clock, alert, external, fingerprint.
+
+An `adminMenu` icon is at most 8 characters, so use a shorter name there
+(`fingerprint` fits `adminActions` and `adminSection`). Common emoji (📅, 🛍,
+💬, 📊…) still show as the matching line icon; any other emoji shows as is.
+
 ## Content editor panels
 
 `editorPanels` in the manifest adds sections to the content editor, next to
@@ -536,6 +581,129 @@ workspace's settings.
 ```
 
 At most 5 workspace panels per plugin. Both panel kinds need `admin:extend`.
+
+### Home cards
+
+`dashboardPanels` adds cards to the admin Home page. Each card embeds one
+admin-app screen, like a workspace panel. Keep it to a short summary that links
+into your plugin, such as today's orders or the next bookings. A card shows
+only to users who may open your plugin's admin pages, and your routes still
+check every request.
+
+```json
+"dashboardPanels": [
+  { "id": "today", "title": { "en": "Today's orders", "nl": "Bestellingen vandaag" }, "app": "dashboard", "size": "small" }
+]
+```
+
+`size` is `small` (the default, cards share a row) or `wide` (the full width).
+At most 3 cards per plugin. Needs `admin:extend`. Small cards form the row of
+numbers at the top of Home; wide cards come after the drafts.
+
+The host loads your admin app's `index.html` with `routePath`
+`<adminBase>/plugins/<your plugin id>/<app>` and `surface: "card"`. It draws
+the card and its title, so show only the summary. Use `homeCard` from
+`@justflows/admin-bridge`, so every plugin's card looks the same:
+
+```ts
+import { applySurface, createAdminBridge, homeCard, syncHostDesign } from "@justflows/admin-bridge";
+
+const bridge = createAdminBridge();
+bridge.onContext(async (context) => {
+  applySurface(context.surface);
+  syncHostDesign(context.theme);
+  const today = await fetch("/api/acme/summary").then((res) => res.json());
+  document.body.replaceChildren(
+    homeCard({
+      value: String(today.orders),
+      note: "€214.50 today",
+      series: today.last14Days,
+      label: "Open Acme",
+      onOpen: () => bridge.navigate(`${context.adminBase}/plugins/acme.shop`),
+    }),
+  );
+});
+bridge.autoResize();
+bridge.ready();
+```
+
+Call `bridge.ready()` once your card can show something. Until then the card
+says "Loading…"; when it has not been called within 15 seconds, the card says
+it could not be loaded and offers **Try again**. Only your card is affected:
+the rest of Home keeps working.
+
+Home shows at most 8 plugin cards in all (small ones first), so it loads a
+bounded number of frames however many plugins are active.
+
+Older cores ignore `dashboardPanels`, so a plugin can declare cards without
+raising its minimum core version.
+
+### Setup steps
+
+`setupSteps` adds up to three steps to "Finish setting up your site" on the
+admin Home page, shown to administrators while your plugin is active. Each
+step names the admin page that does it (`path`, relative like `adminMenu`
+paths) and one of your own GET routes (`status`, relative like `ctx.http`
+paths) that answers `{ "done": true }` once the step is finished:
+
+```json
+"setupSteps": [
+  { "id": "payments", "label": { "en": "Connect payments", "nl": "Betalingen koppelen" }, "path": "settings/payments", "status": "setup/payments" }
+]
+```
+
+The admin calls `status` with the administrator's session and the admin
+language as `?locale=`. Until it answers
+`done: true`, or when it fails, the step stays open. When every step, core
+and plugin, is done, the checklist goes away. Home shows at most 6 plugin
+steps in all, so the number of status requests stays bounded. Needs `admin:extend`; older
+cores ignore `setupSteps`.
+
+### Sidebar badges
+
+A menu item can show a badge on your plugin's sidebar row, such as "3 new".
+Set `badge` to one of your own GET routes, relative like `ctx.http` paths:
+
+```json
+"adminMenu": [
+  { "id": "orders", "label": "Orders", "path": "orders", "badge": "orders/new-count" }
+]
+```
+
+```ts
+ctx.http.get("orders/new-count", async (req) => {
+  if (!req.session?.capabilities?.includes("shop:orders")) return { status: 403, body: {} };
+  const count = await countNewOrders();
+  const word = req.query.locale === "nl" ? "nieuw" : "new";
+  return { body: { count, label: `${count} ${word}` } };
+});
+```
+
+The admin calls the route with the signed-in user's session on each page
+change, so your own checks decide what that user may count; answer 403 to
+people who should see none. It adds the admin language as `?locale=` (such as
+`nl` or `de`), so you can answer with a `label` in that language. The row shows `label` (at most 20 characters)
+or else `count`, and nothing when `count` is 0. A plugin with its own sidebar
+section shows the badge of the first page that declares one. Keep the route
+fast: it runs on every page. Older cores ignore `badge`.
+
+### Search actions
+
+`adminActions` adds commands to admin search (⌘K / Ctrl+K), such as "Add a
+product". Each action opens one of your own admin pages, so its `path` is
+relative to `/admin/plugins/<your plugin id>` like `adminMenu` paths. Users who
+cannot open that page do not see the action. Your plugin's pages are already
+searchable; add actions only for things people do.
+
+```json
+"adminActions": [
+  { "id": "add-product", "label": { "en": "Add a product", "nl": "Product toevoegen" }, "path": "products/new", "icon": "bag", "keywords": ["item", "sku"] }
+]
+```
+
+`icon` is an admin line-icon name (`bag`, `calendar`, `forms`, `mail`, `users`
+and more) or an emoji. At most 10 actions per plugin, with up to 8 `keywords`
+each. Needs `admin:extend`.
 
 ## Ship your own stylesheet
 
@@ -586,7 +754,7 @@ the editor's Custom CSS sanitizer, so never concatenate site or request data
 into it. The stylesheet must be present below `dist/` when packaging a
 `.jfpkg`. See the working implementation in `plugins/hello-world` and the complete [`theme.css` hook contract](HOOKS.md#shipping-a-plugin-stylesheet).
 
-Every plugin implements `deleteData`. The host calls it on Admin → Plugins →
+Every plugin implements `deleteData`. The host calls it on Admin → Plugins → Manage plugins →
 Delete, before deactivation. Drop tables with `ctx.databases.dropSchema()` and
 JSON rows with `ctx.data.clear()`. Remove CMS types the plugin created with
 `ctx.content.deleteType()` (`content:delete`).
@@ -604,6 +772,8 @@ JSON rows with `ctx.data.clear()`. Remove CMS types the plugin created with
 Declare `adminMenu` and request `admin:extend`. The sidebar reads
 `GET /api/plugins/admin-menu` while the plugin is active — an installed-but-not-
 yet-activated plugin (or a deactivated one) contributes nothing to the menu.
+The same response carries your search actions (`adminActions`) and, for
+administrators, your `settingsSchema` labels for settings search.
 
 You can also append pages at activation time with the `admin.menu` filter
 (same permission). That is the hook the host applies when it builds the sidebar:
@@ -628,17 +798,27 @@ generic plugin page for the menu item.
       "id": "reports",
       "label": "Reports",
       "path": "reports",
-      "icon": "📊",
+      "icon": "chart",
       "domain": "extensions"
     }
   ]
 }
 ```
 
-`domain` is a left-sidebar group: `content`, `commerce`, `appearance`,
+`domain` decides where the page appears: `content`, `commerce`, `appearance`,
 `users`, `plugin`, `extensions` (default), `tools`, `security`, or `system`.
-A group with no pages stays hidden. A group this host does not know falls back
-to `extensions`, so the manifest still activates.
+A group this host does not know falls back to `extensions`, so the manifest
+still activates. In the admin:
+
+| `domain` | Where the page shows |
+| --- | --- |
+| `extensions` | Its own row in the sidebar's **Plugins** group, above Manage plugins and Get plugins. |
+| `plugin`, `commerce` | One sidebar row for your plugin in **Plugins**, named by `adminSection` (`plugin`) or by your first page (`commerce`). Your pages are the tab row above the page. |
+| `content` | The page of the Content section it belongs to. |
+| `appearance` | A tab of **Design**. |
+| `system`, `users`, `security`, `tools` | A page on the **Settings** page, in General, People & roles, Security, or Backups & updates. |
+
+Settings search finds every page by name, and ⌘K finds every page.
 
 `plugin` gives your plugin its own sidebar section, above Extensions. Name it
 with `adminSection` in the manifest; without it the section uses the plugin
@@ -663,9 +843,9 @@ plugin id, or a `.` — the host prepends `/admin/plugins/<id>/`, and an absolut
 path is rejected at install. The id is dot-namespaced, so the resulting URL
 always says whether a screen is core or plugin-owned. If the admin SPA has no
 dedicated page for it, the host opens a generic plugin page for that menu item.
-Several items in the same sidebar `domain` appear as the top tab bar (the same
-pattern Content uses). Set `end: true` on the namespace-root item so a nested
-page such as `orders` does not keep the parent tab selected.
+When your plugin has its own sidebar row (`plugin` or `commerce`), its pages
+appear as the tab row above the page. Set `end: true` on the namespace-root
+item so a nested page such as `orders` does not keep the parent tab selected.
 
 The host loads `GET /ext/{pluginId}/setup` only on the plugin's `setupPath`.
 Other `adminMenu` paths from that plugin get a landing page, not the wizard.
@@ -677,10 +857,17 @@ on the content item. New entries open `/admin/content/new?type=…`; existing ro
 `listed: false`, and an `adminApp` route on that path, and the content editor
 embeds that admin app while the row is open. The host passes `contentId` and
 `translationGroupId` on the admin bridge and posts `save` when the editor
-saves. The plugin can `reportSections` so the editor lists those entries in
-its menu (Images, Pricing, Inventory, and the rest) and posts `section` when
-the operator picks one. Without sections, the editor shows one item using the
-menu label. The plugin reads and writes its own HTTP routes. Creating a content row
+saves. The embedded app shows in its own tab in the entry sidebar beside the block
+canvas (for example **Product** next to **Settings**), and the bridge context
+carries `surface: "sidebar"`. There, show every section as a collapsible row
+like the admin's own settings: call `applySurface(ctx.surface)` and
+`syncHostDesign(ctx.theme)` from `@justflows/admin-bridge`, build each section
+with `accordionSection({ title, open, onToggle })` (keep open state across
+re-renders with `createAccordionMemory()`), and publish them with
+`reportSections(sections, { inline: true })` so the host shows no tabs. An app
+that publishes sections without `inline` gets them as tabs and a `section`
+message when the operator picks one. Without sections, the tab uses the menu
+label. The plugin reads and writes its own HTTP routes. Creating a content row
 fires `content.created`. A plugin that needs a blank translation (empty title,
 excerpt, and fields, shared commerce data) filters `content.translationSeed`.
 A plugin that wants the page builder for its type filters `content.editor` and
@@ -793,7 +980,7 @@ entirely for "no setup wizard".
 }
 ```
 
-Activating the plugin returns that path so Admin → Plugins can open it. The
+Activating the plugin returns that path so Admin → Plugins → Manage plugins can open it. The
 generic plugin host then loads `GET /ext/{pluginId}/setup` **on that path
 only**. If the JSON body is
 `{ "kind": "setup", ... }`, the host renders a step guide from that payload
@@ -1041,11 +1228,17 @@ wrote, and it drops their unpublished working revisions on other entries. It
 does not delete the user. It refuses when that user is an administrator, and
 it does not remove anyone else's rows.
 
-Admin → Plugins → Settings reads `settingsSchema` from the loaded module, then
+Admin → Plugins → Manage plugins → Settings reads `settingsSchema` from the loaded module, then
 `justflows.json`, then the stored row. `plugin.settings.schema` can drop fields
 or fill `select` options for the current site, and `plugin.settings` /
 `plugin.settings.write` overlay values on the plugin runtime. Saving returns the same schema and values
 as loading, so the form does not go blank after Save.
+
+Admin search finds each field by its `label` and `description`, as
+"Plugins › <your plugin name>", and opens your Settings page with that field
+focused. Write labels the way site owners would search for them ("Product
+reviews", not "enableReviews"). Only administrators get the labels, the role
+that may open the page, and no values or defaults are sent.
 
 Field `type` is `string`, `text`, `number`, `boolean`, or `select`. A `select`
 lists `options` (`{ value, label }`) and/or names an `optionsSource` the host
@@ -1078,7 +1271,7 @@ with names, both for the site of the current request.
 | Audience              | How                                                                      |
 | --------------------- | ------------------------------------------------------------------------ |
 | You, in this checkout | Folder under `plugins/`, build `dist/`, activate in Admin                |
-| Site owners           | A `.jfpkg` dropped on Admin → Plugins — see [PACKAGING.md](PACKAGING.md) |
+| Site owners           | A `.jfpkg` dropped on Admin → Plugins → Manage plugins — see [PACKAGING.md](PACKAGING.md) |
 
 Marketplace listings use a GPL-compatible license. A closed license
 (`LicenseRef-<name>`) is for plugins and themes, free or paid, under a
@@ -1100,7 +1293,7 @@ listing without mixing it into site settings:
 ```
 
 - `commercialMarketplace` — internal: this plugin is live on the commercial Justflows marketplace.
-- `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Marketplace unless this is also true.
+- `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Plugins → Get plugins unless this is also true.
 - `comingSoon` — the listing is visible so administrators know it is coming, but Install is disabled and `POST /api/marketplace/install` returns 403.
 - `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator turns on **Settings → Marketplace → Allow installing beta plugins and themes**. With that on, each install asks for confirmation with a warning first.
 - `free` — set `false` and add `price`: `{ "amount": 49, "currency": "EUR", "interval": "year" }` for a paid listing.

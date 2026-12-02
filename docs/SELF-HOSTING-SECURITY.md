@@ -33,7 +33,7 @@ forwards the original protocol, redirects only when the operator enables the
 port-80 return, and keeps `/uploads` behind the application. Replace its sample
 certificate paths and `server_name`, then test both the public site and admin.
 Apache, LiteSpeed, OpenLiteSpeed, Passenger, and nginx operators should also
-copy the installation-specific rules from **Admin → Security → Web server**.
+copy the installation-specific rules from **Admin → Settings → Security → Web server**.
 
 Only enable HSTS after every covered hostname serves HTTPS. `includeSubDomains`
 and browser preload are long-lived commitments, not setup shortcuts.
@@ -176,7 +176,7 @@ After each proxy, credential, runtime, or storage change:
 - verify the audit log records the real client address, not the proxy or a
   spoofed forwarded value;
 - confirm admin/API/account responses are never cached by the edge;
-- run **Admin → System → Health** storage and database checks;
+- run **Admin → Settings → Developer → Diagnostics** storage and database checks;
 - verify `/uploads/.trash/`, `/uploads/.private/`, `.env`, `install-token/`,
   `.updates/`, and source/configuration paths are not publicly readable;
 - check core and extension integrity after deployment;

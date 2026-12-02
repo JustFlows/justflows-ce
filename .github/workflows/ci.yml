@@ -31,6 +31,7 @@ jobs:
       - run: pnpm assets:check
       - run: pnpm --filter @justflows/sdk test
       - run: pnpm sdk:api:check
+      - run: pnpm test:scripts
       - run: pnpm --filter @justflows/core test
       - run: pnpm --filter @justflows/blocks test
       - run: pnpm --filter @justflows/media test

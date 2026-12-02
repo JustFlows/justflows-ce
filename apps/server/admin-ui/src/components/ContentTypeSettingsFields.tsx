@@ -2,6 +2,7 @@
 import type { ContentTypeSettings } from "@justflows/content";
 import { useT } from "../i18n/I18nProvider";
 import ContentVisibilityFields from "./ContentVisibilityFields";
+import TypeEditorLimitsFields from "./TypeEditorLimitsFields";
 
 export type TypeSettings = Partial<ContentTypeSettings>;
 
@@ -124,6 +125,12 @@ export default function ContentTypeSettingsFields({
         </select>
         <span className="jf-field__hint">{t("contentTypes.settingsHints.comments")}</span>
       </div>
+      {!protectedType && (
+        <TypeEditorLimitsFields
+          value={{ allowedBlocks: settings.allowedBlocks, patternCategories: settings.patternCategories }}
+          onChange={update}
+        />
+      )}
       {!protectedType && (
         <>
           <h3 className="jf-card__title">{t("visibility.typeTitle")}</h3>

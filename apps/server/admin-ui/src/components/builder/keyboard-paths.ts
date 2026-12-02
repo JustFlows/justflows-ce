@@ -19,6 +19,7 @@ export interface KeyboardPath {
 
 export const KEYBOARD_PATHS: readonly KeyboardPath[] = [
   { id: "selectBlock", area: "canvas", keys: [["Tab"], ["Enter"]] },
+  { id: "slashInsert", area: "canvas", keys: [["/"]] },
   { id: "actionsMenu", area: "canvas", keys: [["Shift", "F10"], ["ContextMenu"]] },
   { id: "duplicate", area: "canvas", keys: [["Mod", "D"]] },
   { id: "group", area: "canvas", keys: [["Mod", "G"]] },

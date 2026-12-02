@@ -4,6 +4,8 @@ import { Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Navigate } from "./admin-router";
 import AdminShell from "@components/AdminShell";
 import { I18nProvider } from "./i18n/I18nProvider";
+import { DeveloperModeProvider } from "./components/DeveloperModeProvider";
+import { AssistantProvider } from "./components/ai/AssistantProvider";
 import { PluginMenuProvider } from "@components/PluginMenuProvider";
 import { SessionProvider, useSession } from "@components/SessionProvider";
 import { SiteHead } from "@components/SiteIdentity";
@@ -48,6 +50,7 @@ const CommentsPage = lazyPage(() => import("./pages/admin/comments/CommentsPage"
 const TrashPage = lazyPage(() => import("./pages/admin/content/TrashPage"));
 const MarketplacePage = lazyPage(() => import("./pages/admin/extensions/MarketplacePage"));
 const ToolsPage = lazyPage(() => import("./pages/admin/system/ToolsPage"));
+const BackupsPage = lazyPage(() => import("./pages/admin/system/BackupsPage"));
 const HealthPage = lazyPage(() => import("./pages/admin/system/HealthPage"));
 const UpdatesPage = lazyPage(() => import("./pages/admin/system/UpdatesPage"));
 const LanguagesPage = lazyPage(() => import("./pages/admin/settings/LanguagesPage"));
@@ -115,6 +118,7 @@ export default function App() {
       <SessionProvider>
         <NoticeFocus />
         <PluginMenuProvider>
+        <DeveloperModeProvider>
           {isPreAuth ? <DocumentMeta /> : <SiteHead />}
           <Suspense fallback={<RouteFallback />}>
           <Routes>
@@ -136,7 +140,8 @@ export default function App() {
                 </RequireNavAccess>
               }
             />
-            <Route path={`${admin}/content/:id/builder`} element={<PageBuilderPage />} />
+            {/** The entry editor runs outside the admin shell, so it brings the assistant along for its AI actions. */}
+            <Route path={`${admin}/content/:id/builder`} element={<AssistantProvider><PageBuilderPage /></AssistantProvider>} />
             <Route path={`${admin}/reusable/:id`} element={<ReusableBuilderPage />} />
             <Route path={admin} element={<AdminShell />}>
               <Route index element={<DashboardPage />} />
@@ -166,6 +171,7 @@ export default function App() {
               <Route path="trash" element={<TrashPage />} />
               <Route path="marketplace" element={<MarketplacePage />} />
               <Route path="tools" element={<ToolsPage />} />
+              <Route path="backups" element={<BackupsPage />} />
               <Route path="health" element={<HealthPage />} />
               <Route path="updates" element={<UpdatesPage />} />
               <Route path="webhooks" element={<WebhooksPage />} />
@@ -201,6 +207,7 @@ export default function App() {
             <Route path="*" element={<Navigate to={publicAdminPath("/admin")} replace />} />
           </Routes>
           </Suspense>
+        </DeveloperModeProvider>
         </PluginMenuProvider>
       </SessionProvider>
     </I18nProvider>

@@ -16,6 +16,7 @@ Press `?` in the builder (or **Shortcuts** in the toolbar) for this list.
 | Action | Keys |
 | --- | --- |
 | Select a block (Tab to its name) | `Tab` to the block's name, then `Enter` or `Space` |
+| Add a block where the next one goes | `/` (outside a text field): opens the block list in the selected block, or in the block that holds it |
 | Open the block's actions menu | `Shift`+`F10`, or the context-menu key, or the "⋯" button |
 | Duplicate | `Ctrl`+`D` |
 | Group | `Ctrl`+`G` |
@@ -136,8 +137,10 @@ the document.
 
 - Canvas toolbar buttons are at least 24 by 24 pixels, and 44 by 44 on touch
   screens.
-- The admin never disables browser zoom. The builder shell stacks its panels
-  below 960 pixels, and the shortcuts dialog and panels reflow at 320 pixels.
+- The admin never disables browser zoom. Below 960 pixels the builder's Blocks
+  and Settings panels become drawers over the page: they start shut, one opens
+  at a time, and `Escape` or a tap on the page closes it. The shortcuts dialog
+  and panels reflow at 320 pixels.
 - In Windows high contrast and other forced-colours modes, the selected block
   and focused controls get outlines in system colours, and panels keep their
   borders.

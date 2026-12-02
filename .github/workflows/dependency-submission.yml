@@ -1,0 +1,37 @@
+name: Dependency submission
+
+# Sends the packages pnpm actually installs to GitHub's dependency graph, so
+# Dependabot alerts match pnpm-lock.yaml. pnpm 12 writes the lockfile as two
+# YAML documents and GitHub's static reader only sees the first, which froze
+# the graph (scripts/dependency-snapshot.mjs explains more).
+on:
+  push:
+    branches: [develop]
+    paths: [pnpm-lock.yaml, "**/package.json", scripts/dependency-snapshot.mjs, .github/workflows/dependency-submission.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-submission-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    # The public justflows-ce mirror has no dependency graph; submit only here.
+    if: github.repository == 'JustFlows/justflows-ce-development'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Sends the snapshot; when the repository's dependency graph is off it
+      # warns (job log and summary) instead of failing a release on a setting.
+      - run: node scripts/dependency-snapshot.mjs --submit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

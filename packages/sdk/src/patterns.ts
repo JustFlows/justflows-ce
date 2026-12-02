@@ -78,7 +78,7 @@ export const BlockPatternSchema = z
     const visit = (blocks: z.infer<typeof PatternBlockSchema>[]) => {
       for (const block of blocks) {
         if (!block.type.startsWith("core.")) used.add(block.type);
-        if (block.children) visit(block.children as z.infer<typeof PatternBlockSchema>[]);
+        if (block.children) visit(block.children);
       }
     };
     visit(pattern.blocks);

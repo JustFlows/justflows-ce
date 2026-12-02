@@ -13,6 +13,13 @@ import { auditContext, auditFromRequest, auditLog } from "../../lib/security/aud
 import { requireSession } from "../../middleware/auth.js";
 import { closedToMembers } from "../../middleware/closed-to-members.js";
 import { PasswordSchema } from "../../lib/auth/password-policy.js";
+import {
+  createRegistrationFormToken,
+  registrationCaptchaPublic,
+  registrationRejected,
+  REGISTRATION_REFRESH,
+  spendRegistrationFormToken,
+} from "../../lib/auth/registration-guard.js";
 import { revokeUserSessions } from "../../lib/auth/auth-session.js";
 import { createDeviceSession, listDeviceSessions, revokeDeviceSession, revokeOtherDeviceSessions } from "../../lib/auth/device-sessions.js";
 import { getAdminPathConfig } from "../../lib/admin/admin-path.js";
@@ -117,7 +124,12 @@ router.get("/me", requireSession, async (req, res) => {
   }
   const { enrolmentRequirement } = await import("../../lib/auth/mfa-policy.js");
   const enrolment = await enrolmentRequirement(session).catch(() => null);
+  /** The name the account chose, so Home can greet the person by name. */
+  const named = await (await getDb())
+    .query<{ display_name: string | null }>("SELECT display_name FROM users WHERE id = ? LIMIT 1", [session.userId])
+    .catch(() => []);
   res.json({
+    displayName: named[0]?.display_name?.trim() || undefined,
     passkeyEnrollmentRequired: passkeyEnrollmentRequired || enrolment === "passkey",
     mfaEnrollmentRequired: enrolment === "mfa",
     id: session.userId,
@@ -410,6 +422,9 @@ const RegisterSchema = z.object({
     ),
   password: PasswordSchema,
   displayName: z.string().min(1).max(255).optional(),
+  formToken: z.string().max(512).optional(),
+  website_url: z.string().max(500).optional(),
+  captchaToken: z.string().max(4096).optional(),
 });
 
 router.get("/registration", async (_req, res) => {
@@ -419,7 +434,17 @@ router.get("/registration", async (_req, res) => {
   }
   try {
     const general = await getGeneralSettings();
-    res.json({ enabled: general.usersCanRegister, defaultRole: general.defaultRole });
+    if (!general.usersCanRegister) {
+      res.json({ enabled: false });
+      return;
+    }
+    const captcha = await registrationCaptchaPublic().catch(() => null);
+    res.json({
+      enabled: true,
+      defaultRole: general.defaultRole,
+      formToken: createRegistrationFormToken(),
+      captcha,
+    });
   } catch {
     res.json({ enabled: false });
   }
@@ -465,6 +490,19 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
       return;
     }
 
+    const proofError = await registrationRejected(
+      {
+        formToken: parsed.data.formToken,
+        websiteUrl: parsed.data.website_url,
+        captchaToken: parsed.data.captchaToken,
+      },
+      ip,
+    );
+    if (proofError) {
+      res.status(400).json({ error: proofError });
+      return;
+    }
+
     const db = await getDb();
     const existing = await db.query<{ id: string }>(
       "SELECT id FROM users WHERE site_id = ? AND (email = ? OR username = ?) LIMIT 1",
@@ -479,6 +517,11 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
     const quota = await enforceQuota("users", siteId, 1);
     if (quota) {
       res.status(quota.status).json({ error: quota.error, code: quota.code, meter: quota.meter });
+      return;
+    }
+
+    if (!spendRegistrationFormToken(parsed.data.formToken ?? "")) {
+      res.status(400).json({ error: REGISTRATION_REFRESH });
       return;
     }
 

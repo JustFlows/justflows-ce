@@ -217,6 +217,21 @@ describe("PluginManifestSchema — admin menu labels", () => {
     expect(parsed.adminMenu?.[0]?.labels).toEqual({ nl: "Widget NL", "de-DE": "Widget DE" });
   });
 
+  it("accepts setup steps with a status route, at most three", () => {
+    const step = { id: "payments", label: { en: "Connect payments" }, path: "settings/payments", status: "setup/payments" };
+    expect(PluginManifestSchema.parse({ ...withPerm, setupSteps: [step] }).setupSteps?.[0]?.status).toBe("setup/payments");
+    expect(() => PluginManifestSchema.parse({ ...withPerm, setupSteps: [{ ...step, status: "/api/users" }] })).toThrow();
+    expect(() => PluginManifestSchema.parse({ ...withPerm, setupSteps: [step, { ...step, id: "b" }, { ...step, id: "c" }, { ...step, id: "d" }] })).toThrow();
+  });
+
+  it("accepts a relative badge route and rejects anything else", () => {
+    const parsed = PluginManifestSchema.parse({ ...withPerm, adminMenu: [{ id: "orders", label: "Orders", badge: "orders/new-count" }] });
+    expect(parsed.adminMenu?.[0]?.badge).toBe("orders/new-count");
+    for (const badge of ["/api/users", "../secrets", "https://evil.test", "Orders/New"]) {
+      expect(() => PluginManifestSchema.parse({ ...withPerm, adminMenu: [{ id: "orders", label: "Orders", badge }] }), badge).toThrow();
+    }
+  });
+
   it("rejects a bad locale code or an empty label", () => {
     for (const labels of [{ "../x": "Bad" }, { nl: "" }]) {
       expect(() =>
@@ -298,5 +313,30 @@ describe("PluginManifestSchema — own sidebar section and workspace panels", ()
     expect(() =>
       PluginManifestSchema.parse({ ...base, workspacePanels: [{ id: "server", title: "Server", app: "../x" }] }),
     ).toThrow();
+  });
+
+  it("accepts Home cards with an optional size, at most three", () => {
+    const parsed = PluginManifestSchema.parse({
+      ...base,
+      dashboardPanels: [{ id: "today", title: { en: "Today", nl: "Vandaag" }, app: "dashboard", size: "wide" }],
+    });
+    expect(parsed.dashboardPanels?.[0]?.size).toBe("wide");
+    expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: [{ id: "x", title: "X", app: "d", size: "huge" }] })).toThrow();
+    const four = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, title: "X", app: "d" }));
+    expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: four })).toThrow();
+  });
+
+  it("resolves search action paths inside the plugin's admin namespace", () => {
+    const parsed = PluginManifestSchema.parse({
+      ...base,
+      adminActions: [
+        { id: "add-product", label: "Add a product", path: "products/new", icon: "bag", keywords: ["item", "sku"] },
+        { id: "home", label: { en: "Open Acme" } },
+      ],
+    });
+    expect(parsed.adminActions?.[0]?.path).toBe(`/admin/plugins/${base.id}/products/new`);
+    expect(parsed.adminActions?.[1]?.path).toBe(`/admin/plugins/${base.id}`);
+    expect(() => PluginManifestSchema.parse({ ...base, adminActions: [{ id: "x", label: "X", path: "/admin/settings" }] })).toThrow();
+    expect(() => PluginManifestSchema.parse({ ...base, adminActions: [{ id: "x", label: "X", path: "../users" }] })).toThrow();
   });
 });
