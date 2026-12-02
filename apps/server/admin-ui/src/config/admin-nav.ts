@@ -417,7 +417,7 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
  * it has more than one page, is not a Settings section (those list in the
  * Settings page), and the sidebar does not already list them all.
  */
-export function showsSectionTabs(domain: NavDomain | undefined): domain is NavDomain {
+export function showsSectionTabs(domain: NavDomain | null | undefined): domain is NavDomain {
   return !!domain && domain.group !== "settings" && domain.tabs !== false && domain.items.length > 1;
 }
 
