@@ -5557,20 +5557,38 @@ input[type="range"] {
 /*
  * Collapsed Settings menu (components/shell/SettingsFrame, lib/admin-nav-collapse):
  * group icons only, on desktop, independent of the main sidebar. Labels stay
- * for screen readers; the open group's page list and the search come back
- * when it is expanded. Phones always show the full menu above the page.
+ * for screen readers. Pointing at the column, or moving keyboard focus into
+ * it, slides the full menu (search, groups, the open group's pages) open over
+ * the page; it slides shut when the pointer or focus leaves. The page does
+ * not move. Phones always show the full menu above the page.
  */
 @media (min-width: 901px) {
   html[data-jf-settings-nav="collapsed"] .jf-settings {
     grid-template-columns: 60px minmax(0, 1fr);
   }
   html[data-jf-settings-nav="collapsed"] .jf-settings__nav {
+    z-index: 20;
+    width: 60px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    background: var(--jf-bg);
+    transition:
+      width 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  /** Open while pointed at or focused: full width over the page, in the same grid column. */
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:is(:hover, :focus-within) {
+    width: 250px;
+    box-shadow: var(--jf-shadow-lg);
+  }
+  /** Everything below applies only while the column is shut. */
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) {
     padding-inline: 0.5rem;
   }
-  html[data-jf-settings-nav="collapsed"] :is(.jf-settings__title, .jf-settings__search, .jf-settings__pages, .jf-settings__count, .jf-settings__hits, .jf-settings__empty) {
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) :is(.jf-settings__title, .jf-settings__search, .jf-settings__pages, .jf-settings__count, .jf-settings__hits, .jf-settings__empty) {
     display: none;
   }
-  html[data-jf-settings-nav="collapsed"] :is(.jf-settings__text, .jf-settings__heading) {
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) :is(.jf-settings__text, .jf-settings__heading) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -5578,12 +5596,21 @@ input[type="range"] {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  html[data-jf-settings-nav="collapsed"] :is(.jf-settings__head, .jf-settings__link) {
+  /** Icons keep their place while the column opens: placed by padding, not centred. */
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) .jf-settings__link {
+    padding-inline: 14px 0;
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) .jf-settings__head {
     justify-content: center;
   }
-  html[data-jf-settings-nav="collapsed"] .jf-settings__link[aria-current="true"] {
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) .jf-settings__link[aria-current="true"] {
     background: var(--jf-accent-soft);
     color: var(--jf-accent);
+  }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav {
+    transition: none;
   }
 }
 @media (max-width: 900px) {

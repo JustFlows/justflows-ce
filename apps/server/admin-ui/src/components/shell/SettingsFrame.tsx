@@ -82,9 +82,20 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
   const current = findNavItemForPath(pathname, sections);
   const pageLabel = (item: NavItem) => settingsPageLabel(t, item, locale);
   const pluginSettings = usePluginSettings();
-  /** Collapsed to icons: each icon names itself on hover. Independent of the main sidebar. */
+  /**
+   * Collapsed to icons, independent of the main sidebar; it opens over the
+   * page while pointed at or focused. A search typed there is cleared when
+   * it shuts, so the narrow column never hides results behind its icons.
+   */
   const collapsed = useCollapsed("settings");
-  const hover = (label: string) => (collapsed ? label : undefined);
+  const clearWhenShut = (event: { type: string; currentTarget: HTMLElement; relatedTarget: EventTarget | null }) => {
+    if (!collapsed) return;
+    const nav = event.currentTarget;
+    /** On blur, `relatedTarget` is where focus goes; on mouse leave, focus may still be inside. */
+    const focusInside = event.type === "blur" ? event.relatedTarget instanceof Node && nav.contains(event.relatedTarget) : nav.contains(document.activeElement);
+    const pointerInside = event.type === "blur" && nav.matches(":hover");
+    if (!focusInside && !pointerInside) setQuery("");
+  };
   const hits = query.trim() ? searchSettings(groups, query, t, pageLabel, pluginSettings) : [];
   const open = (to: string) => {
     navigate(to);
@@ -99,7 +110,6 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
           to={group.items[0]!.to}
           className="jf-settings__link"
           aria-current={active && group.items.length === 1 ? "page" : active ? "true" : undefined}
-          title={hover(t(group.labelKey))}
         >
           <NavGlyph icon={group.icon} className="jf-settings__icon" />
           <span className="jf-settings__text">{t(group.labelKey)}</span>
@@ -122,7 +132,7 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
   const developer = groups.find((group) => group.id === "developer");
   return (
     <div className="jf-settings">
-      <aside className="jf-settings__nav">
+      <aside className="jf-settings__nav" onMouseLeave={clearWhenShut} onBlur={clearWhenShut}>
         <div className="jf-settings__head">
           <h2 className="jf-settings__title">{t("nav.groups.settings")}</h2>
           <CollapseToggle menu="settings" className="jf-settings__collapse" collapseLabel={t("settings.collapseMenu")} expandLabel={t("settings.expandMenu")} />
@@ -146,7 +156,7 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
           />
         </label>
         <nav aria-label={t("nav.groups.settings")}>
-          {query.trim() && !collapsed ? (
+          {query.trim() ? (
             hits.length ? (
               <>
                 <p className="jf-settings__count" role="status">
@@ -179,7 +189,7 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
                   <ul className="jf-settings__groups">
                     {developer.items.map((item) => (
                       <li key={item.to}>
-                        <Link to={item.to} className="jf-settings__link" aria-current={current?.to === item.to ? "page" : undefined} title={hover(pageLabel(item))}>
+                        <Link to={item.to} className="jf-settings__link" aria-current={current?.to === item.to ? "page" : undefined}>
                           <NavGlyph icon={item.icon} className="jf-settings__icon" />
                           <span className="jf-settings__text">{pageLabel(item)}</span>
                         </Link>

@@ -286,7 +286,8 @@ describe("collapsing menus", () => {
     expect(document.documentElement.dataset.jfNav).toBeUndefined();
     expect(document.cookie).toContain("jf_admin_settings_nav=collapsed");
     expect(document.cookie).not.toContain("jf_admin_nav=collapsed");
-    expect(await screen.findByRole("link", { name: "Security" })).toHaveAttribute("title", "Security");
+    /** No per-icon tooltips: pointing at the column opens it with its labels. */
+    expect(await screen.findByRole("link", { name: "Security" })).not.toHaveAttribute("title");
     fireEvent.click(screen.getByRole("button", { name: "Expand settings menu" }));
     expect(document.documentElement.dataset.jfSettingsNav).toBeUndefined();
     expect(screen.getByRole("link", { name: "Security" })).not.toHaveAttribute("title");
@@ -370,5 +371,40 @@ describe("collapsed menu opens on hover", () => {
     /** Shut: the label-hiding rules apply only without hover or focus. */
     expect(css).toContain('.jf-sidebar:not(:hover):not(:focus-within) :is(.jf-nav__label');
     expect(css).not.toMatch(/html\[data-jf-nav="collapsed"\] :is\(\.jf-nav__label/);
+  });
+});
+
+describe("collapsed Settings menu opens on hover", () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.jfSettingsNav;
+  });
+
+  it("styles the shut column only while it is neither pointed at nor focused", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const file = ["admin-ui/src/styles/admin.css", "src/styles/admin.css"].map((rel) => path.resolve(process.cwd(), rel)).find((candidate) => fs.existsSync(candidate))!;
+    const css = fs.readFileSync(file, "utf8");
+    expect(css).toContain('html[data-jf-settings-nav="collapsed"] .jf-settings__nav:is(:hover, :focus-within) {');
+    expect(css).toContain('.jf-settings__nav:not(:hover):not(:focus-within) :is(.jf-settings__title, .jf-settings__search');
+  });
+
+  it("clears a search when the collapsed menu shuts, and keeps it while focus stays inside", () => {
+    document.documentElement.dataset.jfSettingsNav = "collapsed";
+    const sections = ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings");
+    render(
+      <MemoryRouter initialEntries={["/admin/settings"]}>
+        <SettingsFrame sections={sections}>
+          <button type="button">Page</button>
+        </SettingsFrame>
+      </MemoryRouter>,
+    );
+    const search = screen.getByRole("searchbox", { name: "Search settings…" });
+    const nav = search.closest("aside")!;
+    search.focus();
+    fireEvent.change(search, { target: { value: "favicon" } });
+    fireEvent.mouseLeave(nav);
+    expect(search).toHaveValue("favicon");
+    fireEvent.blur(search, { relatedTarget: screen.getByRole("button", { name: "Page" }) });
+    expect(search).toHaveValue("");
   });
 });
