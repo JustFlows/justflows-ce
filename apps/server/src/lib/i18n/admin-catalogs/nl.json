@@ -418,6 +418,8 @@
       "colType": "Type",
       "colLanguage": "Taal",
       "colStatus": "Status",
+      "colAuthor": "Auteur",
+      "authorYou": "Jij",
       "colSlug": "Slug",
       "colUpdated": "Bijgewerkt",
       "homeBadge": "Home",

@@ -40,6 +40,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Home says when something could not be loaded.** "Needs your attention", "Continue where you left off" and the setup checklist no longer show "all clear" or "no drafts" when a request failed: they say what is missing and offer **Try again**. A plugin's Home card shows "Loading…" until the plugin is ready and, if it never answers, says it could not be loaded without affecting the rest of Home. Home shows at most 8 plugin cards and 6 plugin setup steps, so it makes a bounded number of requests however many plugins are active. ([#355](https://github.com/JustFlows/justflows-ce/issues/355))
 
+- **Content list shows who wrote each entry.** A new Author column names the author ("You" for your own entries). `GET /api/content` now also returns `authorName`, from the same query as the list, so there are no per-row lookups. ([#356](https://github.com/JustFlows/justflows-ce/issues/356))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

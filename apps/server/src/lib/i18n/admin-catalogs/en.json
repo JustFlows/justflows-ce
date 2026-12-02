@@ -424,6 +424,8 @@
       "colType": "Type",
       "colLanguage": "Language",
       "colStatus": "Status",
+      "colAuthor": "Author",
+      "authorYou": "You",
       "colSlug": "Slug",
       "colUpdated": "Updated",
       "homeBadge": "Home",

@@ -418,6 +418,8 @@
       "colType": "Tipo",
       "colLanguage": "Idioma",
       "colStatus": "Estado",
+      "colAuthor": "Autor",
+      "authorYou": "Tú",
       "colSlug": "Slug",
       "colUpdated": "Actualizado",
       "homeBadge": "Inicio",

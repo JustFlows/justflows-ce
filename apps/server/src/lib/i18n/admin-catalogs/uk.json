@@ -430,6 +430,8 @@
       "colType": "Тип",
       "colLanguage": "Мова",
       "colStatus": "Статус",
+      "colAuthor": "Автор",
+      "authorYou": "Ви",
       "colSlug": "Слаг",
       "colUpdated": "Оновлено",
       "homeBadge": "додому",

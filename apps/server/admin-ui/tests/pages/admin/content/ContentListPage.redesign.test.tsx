@@ -6,7 +6,7 @@ import { I18nProvider } from "../../../../src/i18n/I18nProvider";
 import ContentListPage from "../../../../src/pages/admin/content/ContentListPage";
 
 const rows = [
-  { id: "a", title: "Rye is back", slug: "rye", type: "post", locale: "en-US", status: "published", updatedAt: new Date().toISOString() },
+  { id: "a", title: "Rye is back", slug: "rye", type: "post", locale: "en-US", status: "published", authorId: "u2", authorName: "Robin Vos", updatedAt: new Date().toISOString() },
   { id: "b", title: "Holiday breads", slug: "holiday", type: "post", locale: "en-US", status: "draft", updatedAt: new Date().toISOString() },
   { id: "c", title: "Sourdough recipe", slug: "sourdough", type: "recipe", locale: "en-US", status: "draft", updatedAt: new Date().toISOString() },
 ];
@@ -68,6 +68,16 @@ function renderList(path = "/admin/content") {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("one content list for every type", () => {
+  it("names each entry's author in its own column", async () => {
+    mockFetch();
+    renderList();
+    const row = (await screen.findByRole("link", { name: "Rye is back" })).closest("tr")!;
+    expect(screen.getByRole("columnheader", { name: "Author" })).toBeInTheDocument();
+    expect(within(row).getByText("Robin Vos")).toHaveAttribute("data-label", "Author");
+    const other = screen.getByRole("link", { name: "Holiday breads" }).closest("tr")!;
+    expect(within(other).getByText("—")).toHaveAttribute("data-label", "Author");
+  });
+
   it("narrows to one type, named in its plural, without repeating the menu", async () => {
     mockFetch();
     renderList("/admin/content?type=recipe");

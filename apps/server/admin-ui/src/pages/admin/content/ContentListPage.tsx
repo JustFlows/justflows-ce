@@ -34,6 +34,8 @@ interface ContentItem {
   translationGroupId?: string | null;
   status: string;
   authorId?: string | null;
+  /** Sent by the list (one join, no per-row lookups). */
+  authorName?: string | null;
   publishOn?: string | null;
   unpublishOn?: string | null;
   updatedAt: string;
@@ -404,6 +406,7 @@ export default function ContentPage() {
                       <th>{t("content.list.colTitle")}</th>
                       <th>{t("content.list.colStatus")}</th>
                       {filters.type === "all" && <th>{t("content.list.colType")}</th>}
+                      <th>{t("content.list.colAuthor")}</th>
                       <th>{t("content.list.colLanguage")}</th>
                       <th>{t("content.list.colUpdated")}</th>
                     </tr>
@@ -434,6 +437,9 @@ export default function ContentPage() {
                           {(item.publishOn || item.unpublishOn) && <Badge tone="info">{t("scheduling.title")}</Badge>}
                         </td>
                         {filters.type === "all" && <td data-label={t("content.list.colType")}>{typeLabel(item.type)}</td>}
+                        <td className="jf-td--muted" data-label={t("content.list.colAuthor")}>
+                          {item.authorId && item.authorId === session?.id ? t("content.list.authorYou") : item.authorName || "—"}
+                        </td>
                         <td className="jf-td--mono" data-label={t("content.list.colLanguage")}>
                           {item.locale ?? "—"}
                           {filters.locale === "all" && !query.trim()

@@ -14,8 +14,8 @@ const fakeDb = {
   async query(sql: string, params: unknown[] = []) {
     queries.push({ sql, params });
     return [
-      { id: "z-new", type: "page", updated_at: "2026-10-14" },
-      { id: "a-old", type: "page", updated_at: "2026-09-01" },
+      { id: "z-new", type: "page", updated_at: "2026-10-14", author_id: "user-2", author_name: "Robin Vos" },
+      { id: "a-old", type: "page", updated_at: "2026-09-01", author_id: null, author_name: null },
     ];
   },
   async run() {}, async close() {},
@@ -111,4 +111,13 @@ it("refuses a malformed term id without querying", async () => {
   const res = await fetch(`${base}/api/content?term=${encodeURIComponent("x' OR 1=1")}`);
   expect(res.status).toBe(400);
   expect(queries).toHaveLength(0);
+});
+it("names each entry's author from the same query, without a lookup per row", async () => {
+  queries.length = 0;
+  const res = await fetch(`${base}/api/content?limit=5`);
+  const body = (await res.json()) as { items: Array<{ id: string; authorName?: string | null }> };
+  expect(queries).toHaveLength(1);
+  expect(queries[0]!.sql).toContain("LEFT JOIN users au ON au.id = c.author_id");
+  expect(body.items.find((item) => item.id === "z-new")?.authorName).toBe("Robin Vos");
+  expect(body.items.find((item) => item.id === "a-old")?.authorName).toBeNull();
 });

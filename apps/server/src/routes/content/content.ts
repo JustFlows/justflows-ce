@@ -184,9 +184,11 @@ router.get("/", requireSession, async (req, res) => {
         : `LEFT JOIN revisions w ON w.content_id = c.id AND w.site_id = c.site_id AND w.${revisionColumn("kind")} = 'working'`;
     let sql = `SELECT c.id, c.type, c.title, c.slug, c.locale, c.translation_group_id, c.excerpt, c.status,
               c.author_id, c.publish_on, c.unpublish_on, c.published_at, c.created_at, c.updated_at, c.version,
+              au.display_name AS author_name,
               ${revisionSelect}
        FROM content c
        ${revisionJoin}
+       LEFT JOIN users au ON au.id = c.author_id
        WHERE c.site_id = ?`;
     const params: (string | number | boolean | null)[] = [];
     if (revisionReach === "own") params.push(session.userId);

@@ -430,6 +430,8 @@
       "colType": "Wpisz",
       "colLanguage": "Język",
       "colStatus": "Stan",
+      "colAuthor": "Autor",
+      "authorYou": "Ty",
       "colSlug": "Slug",
       "colUpdated": "Zaktualizowano",
       "homeBadge": "Dom",
