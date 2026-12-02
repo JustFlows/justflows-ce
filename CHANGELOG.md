@@ -56,7 +56,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **`pnpm lint` runs again.** The ESLint configuration moved from `.eslintrc.js`, which ESLint 10 no longer reads, to `eslint.config.mjs` with the same rules (ESLint recommended plus typescript-eslint's strict and stylistic type-checked sets). `@eslint/js` is a new dev dependency. `@justflows/admin-bridge` lints clean; its runtime guards for plain-JavaScript plugins and cross-window messages stay, each marked with the reason.
 
+- **Lint passes across the packages.** `@justflows/core`, `@justflows/plugin-api` and `@justflows/sdk` lint clean with no change to the SDK's public API (snapshot unchanged). Three rules are tuned in `eslint.config.mjs`, each with its reason: `require-await` off (async keeps Promise contracts), `no-unnecessary-type-parameters` off (public generics), and `prefer-nullish-coalescing` allows `||` on strings (an empty string counts as unset). Runtime checks of what plugins send stay, marked as such.
+
 ### Fixed
+
+- **`ctx.jobs.enqueue()` can be awaited.** The permission wrapper around a plugin's job queue dropped the queue's promise, so a plugin awaiting `enqueue` went on before the job was queued, and a failure to queue was never reported to it.
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))
 - **`tar` is updated to 8.0.4.** The copy `@justflows/installer` depended on was 7.5.22, which has high advisories. Package extraction still uses Justflows' own archive reader.

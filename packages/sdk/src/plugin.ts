@@ -4,6 +4,9 @@ import { z } from "zod";
 import { gplLicenseValidationMessage, isAcceptedManifestLicense } from "./license.js";
 import { RegistryListingSchema } from "./registry.js";
 import { ExtensionEnginesSchema } from "./compatibility.js";
+import type { CacheStoreDefinition } from "./cache.js";
+import type { PluginMediaApi } from "./placeholders.js";
+import type { PluginVisibilityApi } from "./visibility.js";
 import type { PluginCookiesApi } from "./cookies.js";
 import type { BlockPattern } from "./patterns.js";
 import type { AccessPolicy, UserCapability, UserCapabilityDefinition } from "./capabilities.js";
@@ -132,6 +135,7 @@ function stripSlashes(input: string): string {
  */
 export function resolvePluginAdminPath(pluginId: string, relativePath?: string | null): string {
   const base = pluginAdminBasePath(pluginId);
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- plain-JavaScript plugins may pass anything
   const rel = stripSlashes(String(relativePath ?? ""));
   return rel ? `${base}/${rel}` : base;
 }
@@ -858,7 +862,7 @@ export interface PluginCacheApi {
    * while the plugin is active on the main site. Removed on deactivate.
    * Absent on older hosts. Available from SDK 0.1.9.
    */
-  registerStore?(definition: import("./cache.js").CacheStoreDefinition): void;
+  registerStore?(definition: CacheStoreDefinition): void;
 }
 
 export interface PluginCapabilitiesApi {
@@ -1522,12 +1526,10 @@ export interface PluginBlockDefinition {
    * block has its own alignment field.
    */
   inspector?: Partial<Record<"themeVariables" | "animation" | "spacing" | "size" | "appearance" | "colors" | "advanced", boolean>> & {
-    hideFields?: Array<
-      | "padTop" | "padBottom" | "padX" | "marginTop" | "marginBottom"
+    hideFields?: (| "padTop" | "padBottom" | "padX" | "marginTop" | "marginBottom"
       | "width" | "alignSelf" | "minHeight" | "maxWidth" | "maxHeight"
       | "textAlign" | "radius" | "shadow"
-      | "background" | "textColor" | "accent" | "opacity"
-    >;
+      | "background" | "textColor" | "accent" | "opacity")[];
   };
   /**
    * Props an author may edit directly on the builder canvas. Mark the element
@@ -1554,13 +1556,13 @@ export interface PluginBlockDefinition {
   /** Hide the block from the library; existing blocks keep rendering. */
   deprecated?: true | { since: string; replacedBy?: string; message?: string };
   /** One-click prop changes offered in the block's menu (and its canvas toolbar with `toolbar: true`). */
-  actions?: Array<{ id: string; label: string; props: Record<string, unknown>; toolbar?: boolean }>;
+  actions?: { id: string; label: string; props: Record<string, unknown>; toolbar?: boolean }[];
   /** How the builder previews the block: its own render (`server`, default) or a `placeholder`, with optional sample props. */
   preview?: { mode?: "server" | "placeholder"; sampleProps?: Record<string, unknown>; minHeight?: number };
   /** Host features the block takes part in: `containerLayout` lets a container become a row, column or grid. */
   supports?: { containerLayout?: boolean | { target?: string } };
   /** Steps that upgrade stored props from an older `version`, from N to N + 1, covering every version below the current one. */
-  migrations?: Array<{ from: number; to: number; migrate(props: Readonly<Record<string, unknown>>): Record<string, unknown> }>;
+  migrations?: { from: number; to: number; migrate(props: Readonly<Record<string, unknown>>): Record<string, unknown> }[];
   render(props: Record<string, unknown>, children?: string): string;
   validateProps(raw: unknown): Record<string, unknown>;
 }
@@ -1589,6 +1591,7 @@ export interface PluginPatternsApi {
 }
 
 /** Idempotent content-type and page helpers. Require `content:create` (and `content:publish` to publish). */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a type alias, not an interface, so plugins can assign it to Record types
 export type PluginContentField = {
   key: string;
   label: string;
@@ -1597,12 +1600,14 @@ export type PluginContentField = {
   options?: string[];
 };
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a type alias, not an interface, so plugins can assign it to Record types
 export type PluginContentEnsureResult = {
   created: boolean;
   id: string;
   slug: string;
 };
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a type alias, not an interface, so plugins can assign it to Record types
 export type PluginContentDeleteTypeResult = {
   pages: number;
   typeDeleted: boolean;
@@ -2196,6 +2201,7 @@ export interface PluginRowOps {
     options?: PluginRowIncrementOptions,
   ): Promise<number>;
   /** Returns the number of deleted rows. `where` must name at least one column. */
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- older hosts resolve with nothing; plugins must handle both
   delete(table: string, where: PluginRowMatch): Promise<number | void>;
 }
 
@@ -2488,14 +2494,14 @@ export interface PluginContext {
    * Add content visibility rule types. Requires `content:read`. Removed on
    * deactivate. See `docs/CONTENT_VISIBILITY.md`.
    */
-  visibility: import("./visibility.js").PluginVisibilityApi;
+  visibility: PluginVisibilityApi;
 
   /**
    * Placeholder images for empty image slots. Use `placeholder()` instead of
    * shipping a private fallback so the site owner's choice applies everywhere.
    * No permission required.
    */
-  media: import("./placeholders.js").PluginMediaApi;
+  media: PluginMediaApi;
 
   /**
    * Create content types and pages the plugin needs. Requires `content:create`.
@@ -2517,7 +2523,7 @@ export interface PluginContext {
      * Every ISO 3166-1 country with its name in `locale` (default: the site's
      * default locale), sorted by name. The same list core and plugin settings use.
      */
-    countries(locale?: string): Promise<Array<{ code: string; name: string }>>;
+    countries(locale?: string): Promise<{ code: string; name: string }[]>;
   };
 
   /**

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+/* eslint-disable @typescript-eslint/no-unnecessary-condition -- it validates what plugins pass at runtime; the types describe the contract, not what a plain-JavaScript plugin may send */
 
 import type { ContentVisibilityRuleDefinition } from "@justflows/sdk";
 
