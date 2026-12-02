@@ -6,7 +6,7 @@ time. Exports omit free-form detail, targets, user agents, raw email addresses,
 and full IP addresses.
 
 The default retention window is 365 days. Operators can set
-`JF_AUDIT_RETENTION_DAYS` and apply it from Admin → Security → Audit log. Each
+`JF_AUDIT_RETENTION_DAYS` and apply it from Admin → Settings → Security → Audit log. Each
 site is also capped at 100,000 rows by default; `JF_AUDIT_MAX_ROWS_PER_SITE`
 accepts values from 1,000 through 1,000,000. Once the cap is reached, the
 oldest rows are removed first.

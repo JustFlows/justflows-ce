@@ -58,6 +58,51 @@ export function serializeAdminSsrData(value: unknown): string {
   );
 }
 
+/**
+ * The admin's own light/dark choice. Keep the name in sync with
+ * `ADMIN_THEME_COOKIE` in `admin-ui/src/lib/admin-theme.ts`.
+ */
+export const ADMIN_THEME_COOKIE = "jf_admin_theme";
+
+/**
+ * Put the saved admin theme on `<html>` so the first paint already uses it.
+ * Only the two fixed values are written; anything else follows the OS.
+ */
+export function applyAdminThemeAttribute(html: string, cookieValue: unknown): string {
+  if (cookieValue !== "light" && cookieValue !== "dark") return html;
+  return html.replace(/<html(\s|>)/, `<html data-jf-theme="${cookieValue}"$1`);
+}
+
+/**
+ * Menus a signed-in user collapsed to icons, each kept in its own cookie and
+ * marked on `<html>` so the first paint already shows them collapsed. Keep in
+ * sync with `COLLAPSIBLE` in `admin-ui/src/lib/admin-nav-collapse.ts`.
+ */
+export const ADMIN_COLLAPSE_COOKIES = {
+  /** The main sidebar. */
+  jf_admin_nav: "data-jf-nav",
+  /** The Settings page's menu. */
+  jf_admin_settings_nav: "data-jf-settings-nav",
+} as const;
+
+/** Mark `<html>` with `attribute="collapsed"` when the cookie says so; anything else leaves it alone. */
+function applyCollapsedAttribute(html: string, attribute: string, cookieValue: unknown): string {
+  if (cookieValue !== "collapsed") return html;
+  return html.replace(/<html(\s|>)/, `<html ${attribute}="collapsed"$1`);
+}
+
+/** Mark `<html>` when the sidebar is collapsed so the first paint already shows icons only. */
+export function applyAdminNavAttribute(html: string, cookieValue: unknown): string {
+  return applyCollapsedAttribute(html, ADMIN_COLLAPSE_COOKIES.jf_admin_nav, cookieValue);
+}
+
+/** Apply every collapsed menu the request's cookies record. */
+export function applyAdminCollapseAttributes(html: string, cookies: Record<string, unknown> | undefined): string {
+  let out = html;
+  for (const [cookie, attribute] of Object.entries(ADMIN_COLLAPSE_COOKIES)) out = applyCollapsedAttribute(out, attribute, cookies?.[cookie]);
+  return out;
+}
+
 function preferredLocale(req: Request): string {
   const cookieLocale =
     typeof req.cookies?.jf_locale === "string" ? (req.cookies.jf_locale.split("-")[0] ?? "") : "";
@@ -74,11 +119,21 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
     "/api/updates",
     "/api/plugins/admin-menu",
     "/api/auth/me",
+    "/api/preferences",
+    /** Entry counts beside each content type in the sidebar. */
+    "/api/content/counts",
     ...ADMIN_LOCALES.map((locale) => `/api/i18n/${locale}`),
   ]);
   if (url.searchParams.get("preview") === "1") paths.add("/api/site/identity?preview=1");
 
-  if (pathname === "/admin") return [...paths];
+  if (pathname === "/admin") {
+    /** Home: setup steps, drafts to pick up, and plugin cards render on first paint. */
+    paths.add("/api/dashboard/setup");
+    paths.add("/api/content?status=draft&limit=5");
+    paths.add("/api/content?status=scheduled&limit=5");
+    paths.add("/api/plugins/dashboard-panels");
+    return [...paths];
+  }
   if (pathname === "/admin/content") {
     paths.add("/api/languages");
     paths.add("/api/settings");
@@ -411,7 +466,7 @@ export async function renderAdminPage(req: Request, res: Response): Promise<void
     const appHtml = render(payload.url, payload);
     const adminAssetBase = `${payload.adminBasePath}/assets`;
     const html = await appendAdminBody(
-      template
+      applyAdminCollapseAttributes(applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE]), req.cookies)
         .replaceAll('src="/assets/', `src="${adminAssetBase}/`)
         .replaceAll('href="/assets/', `href="${adminAssetBase}/`)
         .replace("<!--ssr-outlet-->", appHtml)

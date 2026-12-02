@@ -53,8 +53,8 @@ describe("PageBuilder allowedBlockTypes", () => {
 
     const addBtn = await screen.findByRole("button", { name: "+ Add section" });
     await user.click(addBtn);
-    expect(screen.getByRole("button", { name: /Section/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Hero/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Section/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Hero/ })).toBeInTheDocument();
   });
 
   it("restricts the add-block picker to the given allowlist, e.g. a mega-menu region's safe subset", async () => {
@@ -73,9 +73,9 @@ describe("PageBuilder allowedBlockTypes", () => {
 
     const addBtn = await screen.findByRole("button", { name: "+ Add section" });
     await user.click(addBtn);
-    expect(screen.getByRole("button", { name: /Section/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Hero/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Custom HTML/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Section/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Hero/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Custom HTML/ })).not.toBeInTheDocument();
   });
 
   it("selects a newly inserted nested block so its settings show immediately, no extra click", async () => {
@@ -100,7 +100,7 @@ describe("PageBuilder allowedBlockTypes", () => {
 
     // The Section's own nested "+ Add block" slot (not the root one, which only offers Section).
     await user.click(screen.getByRole("button", { name: "+ Add block" }));
-    await user.click(screen.getByRole("button", { name: /Paragraph/ }));
+    await user.click(screen.getByRole("option", { name: /Paragraph/ }));
 
     // BlockInspector headers itself with the *selected* block's own catalog title. Scoped to the
     // aside so this can't be satisfied by the canvas's own always-visible per-row type label, and
@@ -127,7 +127,7 @@ describe("PageBuilder allowedBlockTypes", () => {
 
     const addBtn = await screen.findByRole("button", { name: "+ Add block" });
     await user.click(addBtn);
-    expect(screen.getByRole("button", { name: /Section/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Image/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Section/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Image/ })).toBeInTheDocument();
   });
 });

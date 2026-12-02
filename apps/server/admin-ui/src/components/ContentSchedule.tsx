@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "../i18n/I18nProvider";
-import { useCapability } from "./SessionProvider";
+import { useOptionalCapability } from "./SessionProvider";
 
 export function localDateInput(iso: string | null | undefined, utc = false): string {
   if (!iso) return "";
@@ -37,7 +37,7 @@ export default function ContentSchedule<T extends ScheduleContent>({
   onSaved: (item: T) => void;
 }) {
   const { t, locale } = useT();
-  const canPublish = useCapability("content:publish");
+  const canPublish = useOptionalCapability("content:publish");
   const [publishOn, setPublishOn] = useState("");
   const [unpublishOn, setUnpublishOn] = useState("");
   const [utc, setUtc] = useState(false);

@@ -1,70 +1,117 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Link, Navigate, NavLink } from "../admin-router";
+import { Link, Navigate } from "../admin-router";
 import { adminBasePath } from "../admin-path";
-import { ADMIN_UI_LOCALES, useT, type AdminUiLocale } from "../i18n/I18nProvider";
-import { ADMIN_DASHBOARD, canAccessPath, filterDomainsByRole, findDomainForPath, isDomainActive, navLabel, pluginCapabilities, pluginPageRoles } from "../config/admin-nav";
+import { useT } from "../i18n/I18nProvider";
+import {
+  ADMIN_DASHBOARD,
+  canAccessPath,
+  filterDomainsByRole,
+  filterDomainsForMode,
+  showsSectionTabs,
+  findDomainForPath,
+  navLabel,
+  type NavDomain,
+} from "../config/admin-nav";
 import DomainSubnav from "./DomainSubnav";
-import { usePluginMenu } from "./PluginMenuProvider";
-import { useSession, useSessionRole } from "./SessionProvider";
-import { JustflowsLogo } from "./JustflowsLogo";
+import { useContentTypeMenu, usePluginMenu } from "./PluginMenuProvider";
+import { useSession } from "./SessionProvider";
+import { useNavAccess } from "./useNavAccess";
 import { initialJson } from "../ssr-data";
 import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
+import { useDeveloperMode } from "./DeveloperModeProvider";
+import { CommandPalette } from "./CommandPalette";
+import { useFocusFieldFromHash } from "../lib/use-focus-from-hash";
+import { MobileTabBar, type MobileTab } from "./MobileTabBar";
+import { ShellSidebar } from "./shell/ShellSidebar";
+import { ShellTopBar } from "./shell/ShellTopBar";
+import { SettingsFrame } from "./shell/SettingsFrame";
 
-/** Emoji, or a same-origin image path such as a plugin logo. */
-function NavGlyph({ icon }: { icon: string }) {
-  const image = icon.startsWith("/");
-  return (
-    <span className={image ? "jf-nav__icon jf-nav__icon--image" : "jf-nav__icon"} aria-hidden="true">
-      {image ? <img src={icon} alt="" /> : icon}
-    </span>
-  );
+/** Whether the shortcut is ⌘K (Apple keyboards) or Ctrl+K, for the hint in the search field. */
+function usesCommandKey(): boolean {
+  return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 
-/** Sidebar entry that opens the assistant panel, for users with ai:use. */
-function AssistantButton() {
-  const { t } = useT();
-  const { available, open } = useAssistant();
-  if (!available) return null;
+/** The ⌘K palette, inside the assistant provider so it can offer "Ask the assistant". */
+function PaletteHost({ open, onClose, domains }: { open: boolean; onClose: () => void; domains: NavDomain[] }) {
+  const { available, open: openAssistant } = useAssistant();
+  const contentTypes = useContentTypeMenu();
+  const { actions, settings } = usePluginMenu();
+  const { canOpen } = useNavAccess();
+  const pluginActions = useMemo(() => actions.filter((action) => canOpen(action.path)), [actions, canOpen]);
+  const pluginSettings = useMemo(() => settings.filter((entry) => canOpen(`/admin/plugins/${entry.pluginId}/settings`)), [settings, canOpen]);
   return (
-    <button type="button" className="jf-nav__link jf-nav__button" onClick={() => open()}>
-      <span className="jf-nav__icon" aria-hidden="true">
-        ✦
-      </span>
-      {t("ai.assistant.title")}
-    </button>
+    <CommandPalette
+      open={open}
+      onClose={onClose}
+      domains={domains}
+      contentTypes={contentTypes}
+      pluginActions={pluginActions}
+      pluginSettings={pluginSettings}
+      assistant={available ? () => openAssistant() : undefined}
+    />
   );
 }
 
 export default function AdminShell() {
   const { pathname } = useLocation();
-  const { t, locale, setLocale } = useT();
+  /** A link to `page#field` (from settings search) opens with that field in view and focused. */
+  useFocusFieldFromHash();
+  const { enabled: developerMode } = useDeveloperMode();
+  const { t, locale } = useT();
   const [navOpen, setNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [commandKey, setCommandKey] = useState(false);
   const [version, setVersion] = useState(
     () => initialJson<{ version?: string }>("/api/updates")?.version ?? "",
   );
-  const role = useSessionRole();
   const { session } = useSession();
   // Domains carry the pages of whichever plugins are installed right now, cut
   // down to the ones this role won't hit a 403 opening.
-  const { domains: allDomains, items: pluginItems } = usePluginMenu();
-  const audience = session
-    ? {
-        installationRoot: session.installationRoot === true,
-        platformOperator: session.platformOperator === true,
-        disabledPaths: session.disabledPaths,
-        pluginPageRoles: pluginPageRoles(pluginItems),
-        pluginCapabilities: pluginCapabilities(pluginItems),
-        capabilities: session.capabilities,
-      }
-    : undefined;
+  const { domains: allDomains } = usePluginMenu();
+  const { role, audience } = useNavAccess();
   const domains = useMemo(() => filterDomainsByRole(allDomains, role, audience), [allDomains, role, audience]);
-  const activeDomain = findDomainForPath(pathname, domains);
+  /** What the menu shows: technical screens only in Developer mode, plus the page the user is on. */
+  const visibleDomains = useMemo(
+    () => filterDomainsForMode(domains, developerMode, pathname),
+    [domains, developerMode, pathname],
+  );
+  const activeDomain = findDomainForPath(pathname, visibleDomains);
+  /** Settings, people, security and maintenance pages open inside the one Settings page. */
+  const settingsSections = useMemo(() => visibleDomains.filter((domain) => domain.group === "settings"), [visibleDomains]);
+  const inSettings = activeDomain?.group === "settings";
+  /** Phone tabs: Home, Content, Create (search with its create actions), Plugins, and the full menu. */
+  const mobileTabs = useMemo<MobileTab[]>(() => {
+    const section = (slug: string) => visibleDomains.find((domain) => domain.slug === slug);
+    const tabs: MobileTab[] = [
+      { key: "home", label: t(ADMIN_DASHBOARD.key), icon: ADMIN_DASHBOARD.icon, to: ADMIN_DASHBOARD.to, active: !activeDomain },
+    ];
+    const content = section("content");
+    if (content) tabs.push({ key: "content", label: navLabel(t, content, locale), icon: content.icon, to: content.items[0]!.to, active: activeDomain === content });
+    tabs.push({ key: "create", label: t("shell.create"), icon: "plus", onSelect: () => setPaletteOpen(true) });
+    const plugins = section("extensions");
+    if (plugins) tabs.push({ key: "plugins", label: navLabel(t, plugins, locale), icon: plugins.icon, to: plugins.items[0]!.to, active: activeDomain === plugins });
+    tabs.push({ key: "more", label: t("shell.more"), icon: "menu", onSelect: () => setNavOpen(true), expanded: navOpen });
+    return tabs;
+  }, [activeDomain, locale, navOpen, t, visibleDomains]);
   // A role's own capabilities can only be known once /api/auth/me resolves —
   // usually already true from SSR. Never bounce on that first, unresolved
   // render; only once we actually know the role lacks access.
   const canOpenCurrentPage = role === null || canAccessPath(role, pathname, audience);
+
+  /** ⌘K / Ctrl+K opens search from anywhere in the admin. */
+  useEffect(() => {
+    setCommandKey(usesCommandKey());
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => setNavOpen(false), [pathname]);
@@ -117,88 +164,15 @@ export default function AdminShell() {
         onClick={() => setNavOpen(false)}
       />
 
-      <aside className="jf-sidebar" data-open={navOpen}>
-        <div className="jf-brand">
-          <JustflowsLogo />
-          <span className="jf-brand__name">Justflows</span>
-        </div>
-
-        <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
-          <NavLink to={ADMIN_DASHBOARD.to} end={ADMIN_DASHBOARD.end} className="jf-nav__link">
-            <span className="jf-nav__icon" aria-hidden="true">
-              {ADMIN_DASHBOARD.icon}
-            </span>
-            {t(ADMIN_DASHBOARD.key)}
-          </NavLink>
-
-          {domains.map((domain) => (
-            <Link
-              key={domain.key}
-              to={domain.items[0].to}
-              className="jf-nav__link"
-              aria-current={isDomainActive(domain, pathname) ? "page" : undefined}
-            >
-              <NavGlyph icon={domain.icon} />
-              {navLabel(t, domain, locale)}
-            </Link>
-          ))}
-          <AssistantButton />
-        </nav>
-
-        <div className="jf-sidebar__footer">
-          <label className="jf-sidebar__label" htmlFor="jf-ui-locale">
-            {t("languages.uiLanguage")}
-          </label>
-          <select
-            id="jf-ui-locale"
-            className="jf-sidebar__select"
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as AdminUiLocale)}
-          >
-            {ADMIN_UI_LOCALES.map((code) => (
-              <option key={code} value={code}>
-                {code.toUpperCase()}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="jf-sidebar__signout" onClick={logout}>
-            {t("common.signOut")}
-          </button>
-          <div className="jf-sidebar__version">
-            {version ? `Justflows v${version}` : "Justflows"}
-          </div>
-        </div>
-      </aside>
+      <ShellSidebar domains={visibleDomains} open={navOpen} onLogout={() => void logout()} version={version} />
 
       <main className="jf-main">
-        {/* Mobile-only bar: the sidebar is a drawer below 900px, so every
-            page needs a way to open it. */}
-        <div className="jf-mobilebar">
-          <button
-            type="button"
-            className="jf-navtoggle"
-            onClick={() => setNavOpen(true)}
-            aria-label={t("shell.openNavigation")}
-            aria-expanded={navOpen}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M3 6h18M3 12h18M3 18h18" />
-            </svg>
-          </button>
-          <JustflowsLogo />
-          <span className="jf-brand__name" style={{ color: "var(--jf-text)" }}>
-            Justflows
-          </span>
-        </div>
+        <ShellTopBar
+          onSearch={() => setPaletteOpen(true)}
+          onOpenNav={() => setNavOpen(true)}
+          navOpen={navOpen}
+          shortcut={commandKey ? t("palette.shortcutMac") : t("palette.shortcut")}
+        />
 
         {session?.passkeyEnrollmentRequired && !pathname.endsWith("/users/me") ? (
           <div className="jf-banner jf-banner--warn" role="status">
@@ -225,12 +199,22 @@ export default function AdminShell() {
           </div>
         ) : null}
         {/* One page is already the sidebar item — don't repeat it as a top bar. */}
-        {activeDomain && activeDomain.items.length > 1 && <DomainSubnav domain={activeDomain} />}
+        {showsSectionTabs(activeDomain) && <DomainSubnav domain={activeDomain} />}
         {/* The shell stays on screen while the next page's chunk loads. */}
-        <Suspense fallback={<RouteFallback />}>
-          <Outlet />
-        </Suspense>
+        {inSettings ? (
+          <SettingsFrame sections={settingsSections}>
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
+          </SettingsFrame>
+        ) : (
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
+        )}
       </main>
+      <MobileTabBar tabs={mobileTabs} />
+      <PaletteHost open={paletteOpen} onClose={() => setPaletteOpen(false)} domains={domains} />
     </div>
     </AssistantProvider>
   );

@@ -518,10 +518,32 @@ router.get("/workspace-panels", requireSession, async (req, res) => {
   }
 });
 
+/** Cards active plugins add to the admin Home page (`dashboardPanels`). */
+router.get("/dashboard-panels", requireSession, async (req, res) => {
+  try {
+    const { listDashboardPanels } = await import("../../lib/admin/dashboard-panels.js");
+    res.json({ panels: await listDashboardPanels(req.session!.siteId) });
+  } catch (err) {
+    sendServerError(res, "plugins", err);
+  }
+});
+
 router.get("/admin-menu", requireSession, async (req, res) => {
   try {
-    const { listPluginAdminMenu } = await import("../../lib/admin/admin-menu.js");
-    res.json({ items: await listPluginAdminMenu(req.session!.siteId) });
+    const { actionsFromManifest, listPluginAdminMenu, listSettingsForSearch } = await import("../../lib/admin/admin-menu.js");
+    const { listFromActiveManifests } = await import("../../lib/admin/app-panels.js");
+    const siteId = req.session!.siteId;
+    /**
+     * Search actions and plugin setting labels travel with the menu, so the
+     * admin needs one request (prefetched during SSR). Setting labels go only
+     * to administrators (see `listSettingsForSearch`).
+     */
+    const [items, actions, settings] = await Promise.all([
+      listPluginAdminMenu(siteId),
+      listFromActiveManifests(siteId, actionsFromManifest),
+      listSettingsForSearch(siteId, req.session!.role),
+    ]);
+    res.json({ items, actions, settings });
   } catch (err) {
     sendServerError(res, "plugins", err);
   }

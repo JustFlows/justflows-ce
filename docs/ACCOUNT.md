@@ -57,7 +57,7 @@ offers three things, each one a switch in the block's settings:
 - **Offer a download:** the same JSON export an administrator gets, for the
   member's own account only.
 - **Offer a removal request:** the member confirms with their password. The
-  request appears under **Users → Data requests**, with an answer due in 30 days.
+  request appears under **Settings → People & roles → Data requests**, with an answer due in 30 days.
   The member can withdraw it until it is handled. Completing it erases the data in
   core and every plugin (financial records are kept for the period the law
   requires), deletes the account, and emails the member what was kept. Declining
@@ -123,7 +123,7 @@ as an ordinary custom type.
 
 ## Content-type cache settings
 
-Admin → Content Types exposes **Cache-Control** for cacheable types: inherit the site default, never cache (`private, no-store`), or a validated custom header. The core `account` type has no override control; API attempts to change its policy are rejected.
+**Content → Content types** (Developer mode) exposes **Cache-Control** for cacheable types: inherit the site default, never cache (`private, no-store`), or a validated custom header. The core `account` type has no override control; API attempts to change its policy are rejected.
 
 Policies follow canonical URLs, old aliases, locale URLs and pagination. Private, no-cache, no-store and zero-freshness policies bypass shared caches and deployed static pages, and are excluded from new exports. Positive public freshness caps the internal page-cache TTL. Saving a policy clears page/content caches and requests a configured CDN purge even when automatic revalidation is disabled. Existing browser copies and externally hosted exports require expiry or redeployment; response headers cannot recall copies already downloaded.
 

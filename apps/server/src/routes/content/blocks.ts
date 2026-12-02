@@ -30,6 +30,8 @@ router.get("/", requireRole(...CONTENT_READ_ROLES), async (_req, res) => {
       description: def.description,
       icon: def.icon,
       category: def.category ?? "content",
+      /** Whether core ships the block or an active plugin added it, so the editor can group plugin blocks. */
+      source: CORE_TYPES.has(def.type) ? "core" : "plugin",
       schema: def.schema,
       supportsChildren: def.supportsChildren ?? false,
       allowedChildTypes: def.allowedChildTypes,

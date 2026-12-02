@@ -34,6 +34,8 @@ export interface ContentResponse {
   blocks: BlockDocument;
   fields: Record<string, unknown>;
   authorId: string | null;
+  /** The author's display name; only lists that join it (the admin content list) send it. */
+  authorName?: string | null;
   publishOn?: string | null;
   unpublishOn?: string | null;
   publishedAt: string | null;
@@ -121,6 +123,7 @@ export function serializeContentRow(row: Record<string, unknown>): ContentRespon
     blocks: normalizeBlocks(row.blocks),
     fields: normalizeFields(row.fields),
     authorId: row.author_id == null ? null : String(row.author_id),
+    ...("author_name" in row ? { authorName: row.author_name == null ? null : String(row.author_name) } : {}),
     publishOn: toIsoTimestamp(row.publish_on),
     unpublishOn: toIsoTimestamp(row.unpublish_on),
     publishedAt: toIsoTimestamp(row.published_at),

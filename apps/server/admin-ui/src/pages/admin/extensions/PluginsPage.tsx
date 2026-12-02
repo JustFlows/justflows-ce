@@ -11,6 +11,7 @@ import {
   useExtensionUpdates,
 } from "@components/ExtensionUpdates";
 import { sendWithPermissionApproval } from "../../../lib/plugin-permission-approval";
+import { usePermissionApproval } from "../../../components/PermissionApproval";
 
 interface Plugin {
   id: string;
@@ -147,6 +148,8 @@ const STATUS_VARIANT: Record<Plugin["status"], string> = {
 };
 
 export default function PluginsPage() {
+  /** Asks, in plain words, before a package that needs new permissions goes in. */
+  const approval = usePermissionApproval();
   // Upload, activate/deactivate, delete, and per-plugin settings are all
   // administrator-only on the server; an editor can only read this list.
   const canManage = useSessionRole() === "administrator";
@@ -220,8 +223,7 @@ export default function PluginsPage() {
           if (approved) form.append("approvedPermissions", JSON.stringify(approved));
           return fetch("/api/plugins", { method: "POST", body: form, signal });
         },
-        (name, permissions) =>
-          confirm(t("plugins.permissionApprovalConfirm", { name, permissions: permissions.join("\n") })),
+        approval.ask,
         45_000,
       );
       const raw = await res.text();
@@ -304,6 +306,7 @@ export default function PluginsPage() {
 
   return (
     <div className="jf-page">
+      {approval.dialog}
       <header className="jf-pagehead">
         <div className="jf-pagehead__text">
           <h1>{t("plugins.title")}</h1>
@@ -461,7 +464,7 @@ export default function PluginsPage() {
                   )}
                 </div>
                 {canManage && (
-                  <div className="jf-row" style={{ flexWrap: "nowrap" }}>
+                  <div className="jf-row jf-list__actions">
                     {installationRoot && (
                     <ExtensionUpdateButton
                       state={updates}

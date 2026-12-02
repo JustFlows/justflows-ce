@@ -126,7 +126,9 @@ describe("PageBuilderPage saving", () => {
 
     expect(await screen.findByText(/Ada changed this page's draft/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Not saved");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    /** Publishing and the save menu are blocked until the conflict is resolved. */
+    expect(screen.getByRole("button", { name: "Publish draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "More publishing options" })).toBeDisabled();
 
     /** No more autosaves while the conflict is open. */
     await act(async () => {

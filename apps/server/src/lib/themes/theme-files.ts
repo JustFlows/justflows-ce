@@ -145,6 +145,8 @@ const THEME_CSS_VAR_UNSAFE = /[;{}<>@\\]|\/\*|\*\//;
 export interface ThemePackageRuntime {
   customize?: Record<string, unknown>;
   blockControls?: Record<string, unknown>;
+  /** Home setup steps the theme declares; re-checked where they are read (`theme-setup-steps.ts`). */
+  setupSteps?: unknown[];
   cssVariables: Record<string, string>;
 }
 
@@ -185,9 +187,11 @@ export function readThemePackageRuntime(dir: string): ThemePackageRuntime | null
   const installFile = readJsonFile<Record<string, unknown>>(trusted, "justflows.json");
   const customize = runtimeObject(themeFile, installFile, "customize");
   const blockControls = runtimeObject(themeFile, installFile, "blockControls");
+  const setupSteps = [themeFile?.setupSteps, installFile?.setupSteps].find((value): value is unknown[] => Array.isArray(value) && value.length > 0);
   return {
     ...(customize ? { customize } : {}),
     ...(blockControls ? { blockControls } : {}),
+    ...(setupSteps ? { setupSteps: setupSteps.slice(0, 20) } : {}),
     cssVariables: {
       ...cssVariablesFromManifest(installFile),
       ...cssVariablesFromManifest(themeFile),
@@ -202,7 +206,7 @@ export interface InstalledThemeRecord {
 }
 
 /**
- * Overlay `customize`, `blockControls`, and `cssVariables` from the installed
+ * Overlay `customize`, `blockControls`, `setupSteps`, and `cssVariables` from the installed
  * package onto the row the installer stored. A value already in `cssVariables`
  * wins, so a fork's baked palette is kept. Package files win for the two
  * Customizer maps, because that is where a theme declares them.
@@ -224,6 +228,7 @@ export function mergeInstalledThemeRecord(record: InstalledThemeRecord): Install
   const manifest: Record<string, unknown> = { ...record.manifest };
   if (runtime.customize) manifest.customize = runtime.customize;
   if (runtime.blockControls) manifest.blockControls = runtime.blockControls;
+  if (runtime.setupSteps) manifest.setupSteps = runtime.setupSteps;
   if (Object.keys(cssVariables).length > 0) manifest.cssVariables = cssVariables;
   return { ...record, manifest, cssVariables };
 }

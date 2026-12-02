@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MIT
+
+import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
+import { z } from "zod";
+import { requireRole } from "../../middleware/auth.js";
+import { sendServerError } from "../../lib/http/send-error.js";
+import { loadSetupSteps } from "../../lib/admin/dashboard-setup.js";
+import { loadThemeSetupSteps, setThemeStepDone } from "../../lib/admin/theme-setup-steps.js";
+import { getActiveTheme } from "../../lib/themes/themes-db.js";
+
+const router = Router();
+
+/**
+ * At most this many plugin setup steps on Home. The admin asks each one's
+ * status route, so this keeps Home's requests bounded however many plugins
+ * are active.
+ */
+export const MAX_PLUGIN_SETUP_STEPS = 6;
+
+/** Home is opened often; the checklist reads several stores, so keep repeats cheap to refuse. */
+const setupLimit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
+
+/** The Home setup checklist for the signed-in administrator. */
+router.get("/setup", setupLimit, requireRole("administrator"), async (req, res) => {
+  try {
+    const { listFromActiveManifests } = await import("../../lib/admin/app-panels.js");
+    const { setupStepsFromManifest } = await import("../../lib/admin/admin-menu.js");
+    const siteId = req.session!.siteId;
+    const [steps, pluginSteps, themeSteps] = await Promise.all([
+      loadSetupSteps(siteId, req.session!.userId),
+      /** Steps active plugins add; their done state comes from each plugin's own status route. */
+      listFromActiveManifests(siteId, setupStepsFromManifest).catch(() => []),
+      /** Steps the active theme adds; an administrator marks them done. */
+      getActiveTheme(siteId)
+        .then((theme) => loadThemeSetupSteps(siteId, theme))
+        .catch(() => []),
+    ]);
+    res.json({ steps, pluginSteps: pluginSteps.slice(0, MAX_PLUGIN_SETUP_STEPS), themeSteps });
+  } catch (err) {
+    sendServerError(res, "dashboard", err);
+  }
+});
+
+const ThemeStepBody = z.object({ done: z.boolean() }).strict();
+
+/** Mark one of the active theme's setup steps done, or open it again. */
+router.put("/setup/theme-steps/:id", setupLimit, requireRole("administrator"), async (req, res) => {
+  const body = ThemeStepBody.safeParse(req.body);
+  const stepId = String(req.params.id ?? "");
+  if (!body.success || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stepId) || stepId.length > 40) {
+    res.status(400).json({ error: "Invalid step" });
+    return;
+  }
+  try {
+    const siteId = req.session!.siteId;
+    const theme = await getActiveTheme(siteId);
+    if (!(await setThemeStepDone(siteId, theme, stepId, body.data.done))) {
+      res.status(404).json({ error: "The active theme has no such step" });
+      return;
+    }
+    res.json({ themeSteps: await loadThemeSetupSteps(siteId, theme) });
+  } catch (err) {
+    sendServerError(res, "dashboard", err);
+  }
+});
+
+export default router;

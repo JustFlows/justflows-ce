@@ -10,6 +10,13 @@ export type NavItem = {
   end?: boolean;
   /** Kept at the end of its domain — plugin pages are inserted above it. */
   trailing?: boolean;
+  /**
+   * A technical screen shown only in Developer mode. Display only: the page
+   * stays reachable by URL and search, and the server still checks access.
+   */
+  developer?: boolean;
+  /** A plugin route that answers this row's badge (`{ count, label? }`), from the menu item's `badge`. */
+  badgeUrl?: string;
 };
 
 import { internalAdminPath } from "../admin-path";
@@ -22,9 +29,20 @@ export type NavDomain = {
   labels?: Record<string, string>;
   /** Matches the `domain` a plugin names in its manifest. */
   slug: string;
-  /** Emoji, or a same-origin image path such as a plugin logo. */
+  /** A line-icon name from `components/Icon.tsx`, a same-origin image path such as a plugin logo, or an emoji. */
   icon: string;
   items: NavItem[];
+  /**
+   * Sections in the same group share one sidebar entry. The settings group
+   * (General, People, Security, Maintenance) appears as "Settings", and its
+   * sections become the first row of tabs.
+   */
+  group?: "settings";
+  /**
+   * `false` when the sidebar already lists every page of this section, so no
+   * row of tabs repeats them above the page (Content, Plugins).
+   */
+  tabs?: false;
 };
 
 /** One admin page contributed by an installed plugin. */
@@ -57,6 +75,8 @@ export type PluginMenuItem = {
   adminCatalogs?: Record<string, string>;
   /** The plugin's own sidebar section, on items with `domain: "plugin"`. */
   section?: { label: string; labels?: Record<string, string>; icon: string };
+  /** The plugin route that answers this page's sidebar badge. Absent when it declares none. */
+  badgeUrl?: string;
   /** `false` when the plugin's Settings page would be empty. Absent on older servers. */
   hasSettings?: boolean;
   /**
@@ -183,12 +203,13 @@ export function contentListPath(
 export const ADMIN_DASHBOARD: NavItem = {
   key: "nav.dashboard",
   to: "/admin",
-  icon: "⊞",
+  icon: "home",
   end: true,
 };
 
 /**
- * Pages the core always ships. Plugin pages are not
+ * Pages the core always ships, in sidebar order: Content, Design, plugin
+ * sections, Plugins, then one Settings entry for the settings group. Plugin pages are not
  * listed here — they come from `/api/plugins/admin-menu` and only exist while
  * the plugin that owns them is installed.
  */
@@ -196,88 +217,47 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
   {
     key: "nav.domains.content",
     slug: "content",
-    icon: "📝",
+    icon: "file",
+    tabs: false,
     items: [
-      { key: "nav.content", to: "/admin/content", icon: "📝" },
-      { key: "nav.contentTypes", to: "/admin/content-types", icon: "🗂" },
-      { key: "nav.taxonomies", to: "/admin/taxonomies", icon: "🏷" },
-      { key: "nav.media", to: "/admin/media", icon: "🖼" },
-      { key: "nav.comments", to: "/admin/comments", icon: "💬" },
-      { key: "nav.trash",  to: "/admin/trash", icon: "♻" },
+      { key: "nav.content", to: "/admin/content", icon: "file" },
+      { key: "nav.contentTypes", to: "/admin/content-types", icon: "box", developer: true },
+      { key: "nav.taxonomies", to: "/admin/taxonomies", icon: "tag" },
+      { key: "nav.media", to: "/admin/media", icon: "image" },
+      { key: "nav.comments", to: "/admin/comments", icon: "chat" },
+      { key: "nav.trash",  to: "/admin/trash", icon: "trash" },
     ],
-  },
-  {
-    key: "nav.domains.commerce",
-    slug: "commerce",
-    icon: "🛍",
-    items: [],
   },
   {
     key: "nav.domains.appearance",
     slug: "appearance",
-    icon: "🎨",
+    icon: "brush",
     items: [
-      { key: "nav.themes", to: "/admin/themes", icon: "🎨" },
-      { key: "nav.design", to: "/admin/design", icon: "🎛" },
-      { key: "nav.widgets", to: "/admin/widgets", icon: "▥" },
+      { key: "nav.themes", to: "/admin/themes", icon: "brush" },
+      { key: "nav.design", to: "/admin/design", icon: "sliders" },
+      { key: "nav.widgets", to: "/admin/widgets", icon: "layout" },
       // Menus moved into Themes → Customize → Menus, alongside Header/Footer/
       // Templates — it's a theme-builder concern, not a separate top-level
       // page. The /admin/menus route still works for old links/bookmarks.
     ],
   },
   {
-    // People-management is its own concern, not a System setting — WordPress
-    // gives it a top-level menu too. Data requests sit beside it: everything
-    // the site and its plugins keep about one person, by account or email.
-    key: "nav.domains.users",
-    slug: "users",
-    icon: "👤",
-    items: [
-      { key: "nav.users", to: "/admin/users", icon: "👤" },
-      { key: "nav.usersAccount", to: "/admin/users/me", icon: "🔑" },
-      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "🔒" },
-    ],
+    key: "nav.domains.commerce",
+    slug: "commerce",
+    icon: "bag",
+    items: [],
   },
   {
     key: "nav.domains.extensions",
     slug: "extensions",
-    icon: "🔌",
+    icon: "plug",
+    tabs: false,
     items: [
       // `end` so the Plugins tab is active only on the list itself — every
       // plugin page now lives under `/admin/plugins/<pluginId>` and lights up
       // its own entry instead.
-      { key: "nav.plugins", to: "/admin/plugins", icon: "🔌", end: true },
-      { key: "nav.marketplace", to: "/admin/marketplace", icon: "🛒", trailing: true },
-    ],
-  },
-  {
-    // Maintenance / operations pages pulled out of System — these are things
-    // you *do* to the site, not settings you configure.
-    key: "nav.domains.tools",
-    slug: "tools",
-    icon: "🔧",
-    items: [
-      { key: "nav.tools", to: "/admin/tools", icon: "🔧" },
-      { key: "nav.diagnostics", to: "/admin/health", icon: "🩺" },
-      { key: "nav.updates", to: "/admin/updates", icon: "⬆" },
-    ],
-  },
-  {
-    key: "nav.domains.security",
-    slug: "security",
-    icon: "🔒",
-    items: [
-      { key: "nav.securityCenter", to: "/admin/security", icon: "🛡", end: true },
-      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "🌐" },
-      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "🔍" },
-      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "📊" },
-      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "📑" },
-      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "🧩" },
-      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "🛣" },
-      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "🗝" },
-      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "⌨" },
-      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "🚪" },
-      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "📜" },
+      { key: "nav.plugins", to: "/admin/plugins", icon: "plug", end: true },
+      { key: "nav.marketplace", to: "/admin/marketplace", icon: "grid", trailing: true },
     ],
   },
   {
@@ -287,32 +267,80 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     // target `domain: "system"` keep landing here.
     key: "nav.domains.system",
     slug: "system",
-    icon: "⚙",
+    group: "settings",
+    icon: "settings",
     items: [
-      { key: "nav.settings", to: "/admin/settings", icon: "⚙" },
-      { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "↗" },
-      { key: "nav.pwa", to: "/admin/settings/pwa", icon: "📱" },
-      { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "🖼" },
-      { key: "nav.redirects", to: "/admin/redirects", icon: "↪" },
-      { key: "nav.emails", to: "/admin/emails", icon: "✉" },
-      { key: "nav.languages", to: "/admin/languages", icon: "🌐" },
-      { key: "nav.webhooks", to: "/admin/webhooks", icon: "↗" },
-      { key: "nav.apiKeys", to: "/admin/settings/api", icon: "🔑" },
-      { key: "nav.ai", to: "/admin/settings/ai", icon: "✦" },
-      { key: "nav.cdn", to: "/admin/settings/cdn", icon: "☁" },
-      { key: "nav.storage", to: "/admin/settings/storage", icon: "🗄" },
-      { key: "nav.siteDomains", to: "/admin/settings/domains", icon: "🔗" },
+      { key: "nav.settings", to: "/admin/settings", icon: "settings" },
+      { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "link", developer: true },
+      { key: "nav.pwa", to: "/admin/settings/pwa", icon: "phone", developer: true },
+      { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "image", developer: true },
+      { key: "nav.redirects", to: "/admin/redirects", icon: "redirect" },
+      { key: "nav.emails", to: "/admin/emails", icon: "mail" },
+      { key: "nav.languages", to: "/admin/languages", icon: "globe" },
+      { key: "nav.webhooks", to: "/admin/webhooks", icon: "webhook", developer: true },
+      { key: "nav.apiKeys", to: "/admin/settings/api", icon: "key", developer: true },
+      { key: "nav.ai", to: "/admin/settings/ai", icon: "sparkles" },
+      { key: "nav.cdn", to: "/admin/settings/cdn", icon: "cloud", developer: true },
+      { key: "nav.storage", to: "/admin/settings/storage", icon: "database", developer: true },
+      { key: "nav.siteDomains", to: "/admin/settings/domains", icon: "link" },
+    ],
+  },
+  {
+    // People-management is its own concern, not a System setting — WordPress
+    // gives it a top-level menu too. Data requests sit beside it: everything
+    // the site and its plugins keep about one person, by account or email.
+    key: "nav.domains.users",
+    slug: "users",
+    group: "settings",
+    icon: "users",
+    items: [
+      { key: "nav.users", to: "/admin/users", icon: "users" },
+      { key: "nav.usersAccount", to: "/admin/users/me", icon: "user" },
+      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "lock" },
+    ],
+  },
+  {
+    key: "nav.domains.security",
+    slug: "security",
+    group: "settings",
+    icon: "shield",
+    items: [
+      { key: "nav.securityCenter", to: "/admin/security", icon: "shield", end: true },
+      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "server", developer: true },
+      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "search", developer: true },
+      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "gauge", developer: true },
+      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "list", developer: true },
+      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "puzzle", developer: true },
+      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "route" },
+      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "fingerprint" },
+      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "code", developer: true },
+      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "login" },
+      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "history" },
+    ],
+  },
+  {
+    // Maintenance / operations pages pulled out of System — these are things
+    // you *do* to the site, not settings you configure.
+    key: "nav.domains.tools",
+    slug: "tools",
+    group: "settings",
+    icon: "wrench",
+    items: [
+      { key: "nav.tools", to: "/admin/tools", icon: "wrench" },
+      { key: "nav.backups", to: "/admin/backups", icon: "download" },
+      { key: "nav.diagnostics", to: "/admin/health", icon: "pulse", developer: true },
+      { key: "nav.updates", to: "/admin/updates", icon: "refresh" },
     ],
   },
   {
     key: "nav.domains.platform",
     slug: "platform",
-    icon: "🏢",
+    icon: "building",
     items: [
-      { key: "nav.workspaces", to: "/admin/platform/workspaces", icon: "🏢" },
-      { key: "nav.sites", to: "/admin/platform/sites", icon: "🌐" },
-      { key: "nav.defaults", to: "/admin/platform/defaults", icon: "⚖" },
-      { key: "nav.customDomains", to: "/admin/platform/domains", icon: "🔗" },
+      { key: "nav.workspaces", to: "/admin/platform/workspaces", icon: "building" },
+      { key: "nav.sites", to: "/admin/platform/sites", icon: "globe" },
+      { key: "nav.defaults", to: "/admin/platform/defaults", icon: "scale" },
+      { key: "nav.customDomains", to: "/admin/platform/domains", icon: "link" },
     ],
   },
 ];
@@ -329,8 +357,12 @@ function toNavItem(item: PluginMenuItem): NavItem {
     to: item.path,
     icon: item.icon,
     end: item.end,
+    ...(item.badgeUrl && PLUGIN_BADGE_URL.test(item.badgeUrl) ? { badgeUrl: item.badgeUrl } : {}),
   };
 }
+
+/** A badge URL the server built: the plugin's own API namespace or `/ext/<id>/…`, plain segments only. */
+const PLUGIN_BADGE_URL = /^\/(?:api\/[a-z][a-z0-9-]{0,39}|ext\/[a-z0-9.-]+)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 
 /** Sidebar slug of a plugin's own section. */
 export function pluginSectionSlug(pluginId: string): string {
@@ -347,7 +379,12 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
 
   const slugs = new Set(ADMIN_NAV_DOMAINS.map((domain) => domain.slug));
   const listed = pluginItems.filter((item) => item.listed !== false);
-  const own = listed.filter((item) => item.domain === "plugin" && item.section);
+  /**
+   * Pages a plugin files under Commerce (Shop, Quotes…) become that plugin's
+   * own section, named after its first page, so the sidebar shows one row per
+   * plugin and the plugin's pages appear as tabs once it is open.
+   */
+  const own = listed.filter((item) => (item.domain === "plugin" && item.section) || item.domain === "commerce");
 
   const merged = ADMIN_NAV_DOMAINS.map((domain) => {
     const owned = listed.filter(
@@ -364,24 +401,49 @@ export function buildNavDomains(pluginItems: PluginMenuItem[]): NavDomain[] {
 
   const sections = new Map<string, NavDomain>();
   for (const item of own) {
-    const section = item.section!;
     const existing = sections.get(item.pluginId);
     if (existing) {
       existing.items.push(toNavItem(item));
       continue;
     }
+    const page = toNavItem(item);
     sections.set(item.pluginId, {
-      key: `plugin.${item.pluginId}.section`,
-      label: section.label,
-      labels: section.labels,
+      key: item.section ? `plugin.${item.pluginId}.section` : page.key,
+      label: item.section?.label ?? item.label,
+      labels: item.section ? item.section.labels : item.labels,
       slug: pluginSectionSlug(item.pluginId),
-      icon: section.icon,
-      items: [toNavItem(item)],
+      icon: item.section?.icon ?? item.icon,
+      items: [page],
     });
   }
   if (sections.size === 0) return merged;
   const at = merged.findIndex((domain) => domain.slug === "extensions");
   return [...merged.slice(0, at), ...sections.values(), ...merged.slice(at)];
+}
+
+/**
+ * Whether a row of tabs lists this section's pages above the page: only when
+ * it has more than one page, is not a Settings section (those list in the
+ * Settings page), and the sidebar does not already list them all.
+ */
+export function showsSectionTabs(domain: NavDomain | null | undefined): domain is NavDomain {
+  return !!domain && domain.group !== "settings" && domain.tabs !== false && domain.items.length > 1;
+}
+
+/**
+ * Drop Developer-mode items unless Developer mode is on. The page the user is
+ * on stays listed, so a bookmark or search result still shows its own tab.
+ * Sections left with no items are dropped.
+ */
+export function filterDomainsForMode(domains: NavDomain[], developerMode: boolean, pathname: string): NavDomain[] {
+  if (developerMode) return domains;
+  const current = internalAdminPath(pathname);
+  return domains
+    .map((domain) => ({
+      ...domain,
+      items: domain.items.filter((item) => !item.developer || matchesNavItem(current, item)),
+    }))
+    .filter((domain) => domain.items.length > 0);
 }
 
 function matchesNavItem(pathname: string, item: NavItem): boolean {
@@ -479,6 +541,7 @@ const NAV_ACCESS: Record<string, string[]> = {
   "/admin/users/me": ALL_ADMIN_ROLES,
   "/admin/data-requests": ["administrator"],
   "/admin/tools": ["administrator"],
+  "/admin/backups": ["administrator"],
   "/admin/health": ["administrator"],
   "/admin/updates": ["administrator"],
   "/admin/webhooks": ["administrator"],

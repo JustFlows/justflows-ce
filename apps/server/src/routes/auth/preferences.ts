@@ -18,12 +18,58 @@ const DashboardWelcomeSchema = z
   .strict();
 
 /**
+ * Developer mode: shows the technical admin screens (content types, API keys,
+ * webhooks, CDN, security headers…). Display only; never grants access.
+ * Unset means the role default: on for administrators, off for everyone else.
+ */
+const DeveloperModeSchema = z
+  .object({
+    enabled: z.boolean(),
+  })
+  .strict();
+
+/** One filter value of a saved content view: a slug, code or keyword. */
+const ViewFilterValue = z.string().max(60).regex(/^[A-Za-z0-9_.:-]*$/);
+
+/**
+ * Saved content views ("My drafts", "Dutch pages"): a name and the list
+ * filters it applies. At most 20 per user.
+ */
+const ContentViewsSchema = z
+  .object({
+    views: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+            name: z.string().trim().min(1).max(60),
+            filters: z
+              .object({
+                type: ViewFilterValue.optional(),
+                status: ViewFilterValue.optional(),
+                locale: ViewFilterValue.optional(),
+                author: ViewFilterValue.optional(),
+                updated: ViewFilterValue.optional(),
+                /** A category or tag the view narrows to (its term id). */
+                term: ViewFilterValue.optional(),
+              })
+              .strict(),
+          })
+          .strict(),
+      )
+      .max(20),
+  })
+  .strict();
+
+/**
  * The only preference keys the admin UI may read or write for its own user.
  * Anything not listed here is rejected so the table cannot be filled with
  * arbitrary keys.
  */
 const PREFERENCE_SCHEMAS = {
   dashboard_welcome: DashboardWelcomeSchema,
+  developer_mode: DeveloperModeSchema,
+  content_views: ContentViewsSchema,
 } as const;
 
 type PreferenceKey = keyof typeof PREFERENCE_SCHEMAS;

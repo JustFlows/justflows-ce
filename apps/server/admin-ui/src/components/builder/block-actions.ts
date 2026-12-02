@@ -193,6 +193,36 @@ function hasStyle(node: BlockNode): boolean {
   return STYLE_PROPS.some((key) => isStyleValue(key, node.props[key]));
 }
 
+/** Every block type in `nodes` and their children. */
+export function blockTypesInTree(nodes: readonly BlockNode[]): Set<string> {
+  const types = new Set<string>();
+  const visit = (list: readonly BlockNode[] | undefined) => {
+    for (const node of list ?? []) {
+      types.add(node.type);
+      visit(node.children);
+    }
+  };
+  visit(nodes);
+  return types;
+}
+
+/**
+ * Block types `incoming` would add that the content type does not allow, the
+ * same rule the server applies on save: types the entry already holds stay
+ * allowed, so an entry made before the type was limited still works. Empty
+ * when the type allows every block (`allowed` undefined).
+ */
+export function blockTypesNotAllowed(
+  incoming: readonly BlockNode[],
+  allowed: readonly string[] | undefined,
+  current: readonly BlockNode[],
+): string[] {
+  if (!allowed) return [];
+  const allowedSet = new Set(allowed);
+  const existing = blockTypesInTree(current);
+  return [...blockTypesInTree(incoming)].filter((type) => !allowedSet.has(type) && !existing.has(type)).sort();
+}
+
 /** Lookup for the shared nesting rule. */
 export function nestingLookup(catalog: Map<string, BlockCatalogEntry>) {
   return (type: string) => catalog.get(type);

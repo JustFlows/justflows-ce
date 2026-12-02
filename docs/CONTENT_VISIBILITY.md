@@ -10,7 +10,7 @@ gets the same answer as any other user with that role.
 
 ## Setting a rule
 
-- **Content type default:** Admin → Content Types → the type → Visibility. It
+- **Content type default:** Content → Content types (Developer mode) → the type → Visibility. It
   applies to every entry of that type. Administrators only.
 - **Entry override:** the Visibility panel in the editor. It needs
   `content:update` on the entry, and it's recorded in the audit log.

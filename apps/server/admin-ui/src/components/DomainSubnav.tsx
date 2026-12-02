@@ -3,11 +3,13 @@ import { NavLink } from "../admin-router";
 import { internalAdminPath } from "../admin-path";
 import { useT } from "../i18n/I18nProvider";
 import { navLabel, type NavDomain } from "../config/admin-nav";
+import { NavGlyph } from "./Icon";
 
 type Props = {
   domain: NavDomain;
 };
 
+/** Tabs for the pages of one sidebar section (Design: Themes, Design, Widgets), shown above the page. */
 export default function DomainSubnav({ domain }: Props) {
   const { t, locale } = useT();
   const pathname = internalAdminPath(useLocation().pathname);
@@ -19,7 +21,7 @@ export default function DomainSubnav({ domain }: Props) {
     <nav className="jf-domainnav" aria-label={navLabel(t, domain, locale)}>
       {domain.items.map((item) => (
         <NavLink key={item.to} to={item.to} end={item.end || exact(item.to)} className="jf-domainnav__link">
-          <span className="jf-domainnav__icon" aria-hidden="true">{item.icon}</span>
+          <NavGlyph icon={item.icon} className="jf-domainnav__icon" />
           {navLabel(t, item, locale)}
         </NavLink>
       ))}

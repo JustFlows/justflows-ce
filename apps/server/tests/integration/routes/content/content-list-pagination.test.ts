@@ -14,8 +14,8 @@ const fakeDb = {
   async query(sql: string, params: unknown[] = []) {
     queries.push({ sql, params });
     return [
-      { id: "z-new", type: "page", updated_at: "2026-10-14" },
-      { id: "a-old", type: "page", updated_at: "2026-09-01" },
+      { id: "z-new", type: "page", updated_at: "2026-10-14", author_id: "user-2", author_name: "Robin Vos" },
+      { id: "a-old", type: "page", updated_at: "2026-09-01", author_id: null, author_name: null },
     ];
   },
   async run() {}, async close() {},
@@ -97,4 +97,27 @@ it("preserves the ascending id cursor for scheduled content", async () => {
   expect(queries[0]!.sql).toContain("AND c.id > ?");
   expect(queries[0]!.sql).toContain("ORDER BY c.id ASC");
   expect(queries[0]!.params).toEqual([SITE, "a-old", 21]);
+});
+it("lists only entries carrying a category or tag, in the same site-scoped query", async () => {
+  queries.length = 0;
+  const res = await fetch(`${base}/api/content?term=t-123&limit=5`);
+  expect(res.status).toBe(200);
+  expect(queries).toHaveLength(1);
+  expect(queries[0]!.sql).toContain("AND c.id IN (SELECT ct.content_id FROM content_terms ct WHERE ct.term_id = ?)");
+  expect(queries[0]!.params).toEqual([SITE, "t-123", 6]);
+});
+it("refuses a malformed term id without querying", async () => {
+  queries.length = 0;
+  const res = await fetch(`${base}/api/content?term=${encodeURIComponent("x' OR 1=1")}`);
+  expect(res.status).toBe(400);
+  expect(queries).toHaveLength(0);
+});
+it("names each entry's author from the same query, without a lookup per row", async () => {
+  queries.length = 0;
+  const res = await fetch(`${base}/api/content?limit=5`);
+  const body = (await res.json()) as { items: Array<{ id: string; authorName?: string | null }> };
+  expect(queries).toHaveLength(1);
+  expect(queries[0]!.sql).toContain("LEFT JOIN users au ON au.id = c.author_id");
+  expect(body.items.find((item) => item.id === "z-new")?.authorName).toBe("Robin Vos");
+  expect(body.items.find((item) => item.id === "a-old")?.authorName).toBeNull();
 });

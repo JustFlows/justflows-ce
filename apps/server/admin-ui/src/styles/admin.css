@@ -4,97 +4,146 @@
    ========================================================================== */
 
 :root {
-  /* Neutrals */
-  --jf-bg: #f6f7f9;
+  /* Neutrals: cool greys with a faint indigo bias */
+  --jf-bg: #f5f6f8;
   --jf-surface: #ffffff;
-  --jf-surface-2: #f8fafc;
-  --jf-surface-3: #f1f5f9;
-  --jf-border: #e4e8ee;
-  --jf-border-strong: #cbd5e1;
+  --jf-surface-2: #f8f9fb;
+  --jf-surface-3: #eff1f5;
+  --jf-border: #e3e6ec;
+  --jf-border-strong: #cdd2dc;
+  /* Edges of fields and switches: 3:1 on every surface (WCAG 1.4.11) */
+  --jf-control-border: #838a97;
 
   /* Text */
-  --jf-text: #0f172a;
-  --jf-text-2: #475569;
-  --jf-text-3: #64748b;
+  --jf-text: #14161c;
+  --jf-text-2: #4f5665;
+  --jf-text-3: #646b7a;
 
   /* Brand + intent */
   --jf-accent: #4f46e5;
   --jf-accent-hover: #4338ca;
-  --jf-accent-soft: #eef2ff;
+  --jf-accent-soft: #eef0ff;
   --jf-accent-contrast: #ffffff;
-  --jf-success: #15803d;
-  --jf-success-soft: #dcfce7;
-  --jf-warning: #b45309;
-  --jf-warning-soft: #fef3c7;
-  --jf-danger: #dc2626;
-  --jf-danger-soft: #fef2f2;
-  --jf-danger-border: #fecaca;
-
-  /* Sidebar */
-  --jf-nav-bg: #0f172a;
-  --jf-nav-text: #94a3b8;
-  --jf-nav-text-active: #ffffff;
-  --jf-nav-active-bg: rgba(255, 255, 255, 0.08);
-  --jf-nav-border: rgba(255, 255, 255, 0.07);
+  --jf-success: #157a45;
+  --jf-success-soft: #e2f5ea;
+  --jf-warning: #a15c07;
+  --jf-warning-soft: #fdf1dc;
+  --jf-danger: #c62a2a;
+  --jf-danger-soft: #fdeceb;
+  --jf-danger-border: #f7c6c3;
 
   /* Shape + depth */
+  --jf-shadow-sm: 0 1px 2px rgba(20, 22, 28, 0.05);
+  --jf-shadow: 0 1px 2px rgba(20, 22, 28, 0.05), 0 8px 24px -12px rgba(20, 22, 28, 0.16);
+  --jf-shadow-lg: 0 24px 48px -24px rgba(20, 22, 28, 0.35);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
+
+  /* Sidebar: follows the surface, so it is light in light mode and dark in dark mode */
+  --jf-nav-bg: var(--jf-surface);
+  --jf-nav-text: var(--jf-text-2);
+  --jf-nav-text-active: var(--jf-accent);
+  --jf-nav-active-bg: var(--jf-accent-soft);
+  --jf-nav-hover-bg: var(--jf-surface-3);
+  --jf-nav-border: var(--jf-border);
+
+  /* Editor top bars stay dark in both schemes */
+  --jf-chrome-bg: #14161c;
+  --jf-chrome-border: rgba(255, 255, 255, 0.07);
+
+  /* Shape */
   --jf-radius-sm: 8px;
   --jf-radius: 12px;
   --jf-radius-lg: 16px;
-  --jf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --jf-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.14);
-  --jf-shadow-lg: 0 24px 48px -24px rgba(15, 23, 42, 0.35);
-  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
 
   /* Layout */
   --jf-sidebar-w: 244px;
   --jf-topbar-h: 60px;
-  --jf-mobilebar-h: 0px; /* becomes a real height once the drawer kicks in */
+  --jf-mobilebar-h: 56px; /* the shell's top bar; sticky page bars sit below it */
   --jf-gutter: clamp(1rem, 0.4rem + 2vw, 2.25rem);
   --jf-content-max: 1600px;
 
+  /* Inter is bundled with the admin build (the CSP allows only same-origin fonts) */
   --jf-font:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --jf-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 
   color-scheme: light;
 }
 
+/*
+ * Dark: follows the OS unless the user picked Light or Dark in the sidebar,
+ * which sets `data-jf-theme` on <html> (server-rendered from a cookie).
+ */
 @media (prefers-color-scheme: dark) {
   :root:not([data-jf-theme="light"]) {
-    --jf-bg: #0b1020;
-    --jf-surface: #121829;
-    --jf-surface-2: #171e31;
-    --jf-surface-3: #1d2539;
-    --jf-border: #242c42;
-    --jf-border-strong: #33405e;
+    --jf-bg: #0d0f13;
+    --jf-surface: #15181e;
+    --jf-surface-2: #1a1e25;
+    --jf-surface-3: #20242c;
+    --jf-border: #262b34;
+    --jf-border-strong: #353c48;
+    --jf-control-border: #6a7180;
 
-    --jf-text: #e8ecf5;
-    --jf-text-2: #a6b0c6;
-    --jf-text-3: #94a3b8;
+    --jf-text: #e8eaf0;
+    --jf-text-2: #a7aebc;
+    --jf-text-3: #8a91a0;
 
-    --jf-accent: #818cf8;
-    --jf-accent-hover: #a5b4fc;
-    --jf-accent-soft: #1e2547;
-    --jf-accent-contrast: #0b1020;
-    --jf-success: #4ade80;
-    --jf-success-soft: #10281b;
-    --jf-warning: #fbbf24;
-    --jf-warning-soft: #2a2010;
-    --jf-danger: #f87171;
-    --jf-danger-soft: #2a1417;
-    --jf-danger-border: #4c1d21;
-
-    --jf-nav-bg: #0a0f1d;
-    --jf-nav-text: #8b95ad;
-    --jf-nav-border: rgba(255, 255, 255, 0.06);
+    --jf-accent: #8e90fa;
+    --jf-accent-hover: #a9abfc;
+    --jf-accent-soft: #1f2142;
+    --jf-accent-contrast: #0d0f13;
+    --jf-success: #4cc785;
+    --jf-success-soft: #12291d;
+    --jf-warning: #e6a74a;
+    --jf-warning-soft: #2d2210;
+    --jf-danger: #f07a74;
+    --jf-danger-soft: #301615;
+    --jf-danger-border: #5a2422;
 
     --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --jf-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
     --jf-shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+    --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+
+    --jf-chrome-bg: #0a0c10;
 
     color-scheme: dark;
   }
+}
+
+:root[data-jf-theme="dark"] {
+  --jf-bg: #0d0f13;
+  --jf-surface: #15181e;
+  --jf-surface-2: #1a1e25;
+  --jf-surface-3: #20242c;
+  --jf-border: #262b34;
+  --jf-border-strong: #353c48;
+  --jf-control-border: #6a7180;
+
+  --jf-text: #e8eaf0;
+  --jf-text-2: #a7aebc;
+  --jf-text-3: #8a91a0;
+
+  --jf-accent: #8e90fa;
+  --jf-accent-hover: #a9abfc;
+  --jf-accent-soft: #1f2142;
+  --jf-accent-contrast: #0d0f13;
+  --jf-success: #4cc785;
+  --jf-success-soft: #12291d;
+  --jf-warning: #e6a74a;
+  --jf-warning-soft: #2d2210;
+  --jf-danger: #f07a74;
+  --jf-danger-soft: #301615;
+  --jf-danger-border: #5a2422;
+
+  --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --jf-shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+
+  --jf-chrome-bg: #0a0c10;
+
+  color-scheme: dark;
 }
 
 /*
@@ -103,69 +152,73 @@
  * (selection, hints, drop zones) has to match the page behind it.
  */
 .jf-admin-scheme-light {
-  /* Neutrals */
-  --jf-bg: #f6f7f9;
+  /* Neutrals: cool greys with a faint indigo bias */
+  --jf-bg: #f5f6f8;
   --jf-surface: #ffffff;
-  --jf-surface-2: #f8fafc;
-  --jf-surface-3: #f1f5f9;
-  --jf-border: #e4e8ee;
-  --jf-border-strong: #cbd5e1;
+  --jf-surface-2: #f8f9fb;
+  --jf-surface-3: #eff1f5;
+  --jf-border: #e3e6ec;
+  --jf-border-strong: #cdd2dc;
+  /* Edges of fields and switches: 3:1 on every surface (WCAG 1.4.11) */
+  --jf-control-border: #838a97;
 
   /* Text */
-  --jf-text: #0f172a;
-  --jf-text-2: #475569;
-  --jf-text-3: #64748b;
+  --jf-text: #14161c;
+  --jf-text-2: #4f5665;
+  --jf-text-3: #646b7a;
 
   /* Brand + intent */
   --jf-accent: #4f46e5;
   --jf-accent-hover: #4338ca;
-  --jf-accent-soft: #eef2ff;
+  --jf-accent-soft: #eef0ff;
   --jf-accent-contrast: #ffffff;
-  --jf-success: #15803d;
-  --jf-success-soft: #dcfce7;
-  --jf-warning: #b45309;
-  --jf-warning-soft: #fef3c7;
-  --jf-danger: #dc2626;
-  --jf-danger-soft: #fef2f2;
-  --jf-danger-border: #fecaca;
+  --jf-success: #157a45;
+  --jf-success-soft: #e2f5ea;
+  --jf-warning: #a15c07;
+  --jf-warning-soft: #fdf1dc;
+  --jf-danger: #c62a2a;
+  --jf-danger-soft: #fdeceb;
+  --jf-danger-border: #f7c6c3;
 
   /* Shape + depth */
-  --jf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --jf-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.14);
-  --jf-shadow-lg: 0 24px 48px -24px rgba(15, 23, 42, 0.35);
+  --jf-shadow-sm: 0 1px 2px rgba(20, 22, 28, 0.05);
+  --jf-shadow: 0 1px 2px rgba(20, 22, 28, 0.05), 0 8px 24px -12px rgba(20, 22, 28, 0.16);
+  --jf-shadow-lg: 0 24px 48px -24px rgba(20, 22, 28, 0.35);
   --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
 
   color-scheme: light;
 }
 
 .jf-admin-scheme-dark {
-  --jf-bg: #0b1020;
-  --jf-surface: #121829;
-  --jf-surface-2: #171e31;
-  --jf-surface-3: #1d2539;
-  --jf-border: #242c42;
-  --jf-border-strong: #33405e;
+  --jf-bg: #0d0f13;
+  --jf-surface: #15181e;
+  --jf-surface-2: #1a1e25;
+  --jf-surface-3: #20242c;
+  --jf-border: #262b34;
+  --jf-border-strong: #353c48;
+  --jf-control-border: #6a7180;
 
-  --jf-text: #e8ecf5;
-  --jf-text-2: #a6b0c6;
-  --jf-text-3: #94a3b8;
+  --jf-text: #e8eaf0;
+  --jf-text-2: #a7aebc;
+  --jf-text-3: #8a91a0;
 
-  --jf-accent: #818cf8;
-  --jf-accent-hover: #a5b4fc;
-  --jf-accent-soft: #1e2547;
-  --jf-accent-contrast: #0b1020;
-  --jf-success: #4ade80;
-  --jf-success-soft: #10281b;
-  --jf-warning: #fbbf24;
-  --jf-warning-soft: #2a2010;
-  --jf-danger: #f87171;
-  --jf-danger-soft: #2a1417;
-  --jf-danger-border: #4c1d21;
+  --jf-accent: #8e90fa;
+  --jf-accent-hover: #a9abfc;
+  --jf-accent-soft: #1f2142;
+  --jf-accent-contrast: #0d0f13;
+  --jf-success: #4cc785;
+  --jf-success-soft: #12291d;
+  --jf-warning: #e6a74a;
+  --jf-warning-soft: #2d2210;
+  --jf-danger: #f07a74;
+  --jf-danger-soft: #301615;
+  --jf-danger-border: #5a2422;
 
   --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --jf-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
   --jf-shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.8);
-  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+
 
   color-scheme: dark;
 }
@@ -287,6 +340,24 @@ textarea {
   background: var(--jf-surface, #fff);
   display: block;
 }
+/* A plugin card's frame (components/PluginPanelFrame): "Loading…" over it until
+   the plugin's app is ready, or why it could not load. */
+.jf-plugin-panel {
+  position: relative;
+}
+.jf-plugin-panel__status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--jf-text-3);
+  font-size: 0.875rem;
+}
+.jf-plugin-panel__status--loading {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
 /* A plugin asked for the content area. The sidebar and section tabs stay. */
 .jf-main:has(.jf-page--fill) {
   height: 100dvh;
@@ -344,74 +415,6 @@ textarea {
   }
 }
 
-/* Content editor: settings sections navigated from a left sub-nav so the page
-   doesn't stack into one long scroll. */
-.jf-editmain {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  min-width: 0;
-}
-
-.jf-editpane {
-  display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.jf-editnav {
-  position: sticky;
-  top: calc(var(--jf-mobilebar-h) + var(--jf-topbar-h) + var(--jf-gutter));
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.jf-editnav__item {
-  appearance: none;
-  border: 0;
-  background: none;
-  text-align: left;
-  padding: 0.5rem 0.7rem;
-  border-radius: var(--jf-radius-sm);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--jf-text-2);
-  cursor: pointer;
-}
-
-.jf-editnav__item:hover {
-  background: var(--jf-surface-2);
-  color: var(--jf-text);
-}
-
-.jf-editnav__item.is-active {
-  background: var(--jf-accent-soft);
-  color: var(--jf-accent);
-  font-weight: 600;
-}
-
-.jf-editsection {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  min-width: 0;
-}
-
-@media (max-width: 900px) {
-  .jf-editpane {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .jf-editnav {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-}
-
 /* --------------------------------------------------------------- nav --- */
 
 .jf-sidebar {
@@ -419,6 +422,7 @@ textarea {
   flex-shrink: 0;
   background: var(--jf-nav-bg);
   color: var(--jf-nav-text);
+  border-right: 1px solid var(--jf-nav-border);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -428,16 +432,6 @@ textarea {
   z-index: 40;
 }
 
-.jf-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  height: var(--jf-topbar-h);
-  padding-inline: 1.25rem;
-  border-bottom: 1px solid var(--jf-nav-border);
-  flex-shrink: 0;
-}
-
 .jf-brand__logo {
   width: 28px;
   height: 28px;
@@ -445,13 +439,6 @@ textarea {
   object-fit: cover;
   flex-shrink: 0;
   display: block;
-}
-
-.jf-brand__name {
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.975rem;
-  letter-spacing: -0.01em;
 }
 
 .jf-nav {
@@ -479,22 +466,33 @@ textarea {
 }
 
 .jf-nav__link:hover {
-  background: var(--jf-nav-active-bg);
-  color: #e2e8f0;
+  background: var(--jf-nav-hover-bg);
+  color: var(--jf-text);
 }
 
-.jf-nav__link[aria-current="page"] {
+.jf-nav__link[aria-current="page"],
+.jf-nav__link.active {
   background: var(--jf-nav-active-bg);
   color: var(--jf-nav-text-active);
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--jf-accent);
+}
+
+.jf-nav__link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
 }
 
 .jf-nav__icon {
   width: 18px;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 0.9rem;
-  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.jf-icon {
+  display: block;
   flex-shrink: 0;
 }
 
@@ -554,9 +552,20 @@ textarea {
 }
 
 .jf-domainnav__icon {
+  display: inline-flex;
+  align-items: center;
   font-size: 0.85rem;
-  opacity: 0.85;
   flex-shrink: 0;
+}
+.jf-domainnav__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-domainnav__icon--image img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 4px;
 }
 
 .jf-sidebar__footer {
@@ -568,42 +577,250 @@ textarea {
   flex-shrink: 0;
 }
 
-.jf-sidebar__label {
-  font-size: 0.65rem;
-  text-transform: uppercase;
+.jf-topsearch__kbd,
+.jf-palette__kbd {
+  font: 500 0.7rem/1 var(--jf-font-mono);
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--jf-border);
+  border-radius: 5px;
+  background: var(--jf-surface);
+  color: var(--jf-text-2);
+}
+
+/* ⌘K palette */
+.jf-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(12vh, 1rem) 1rem 1rem;
+  background: color-mix(in srgb, var(--jf-text) 35%, transparent);
+}
+.jf-palette__dialog {
+  width: min(600px, 100%);
+  max-height: min(70vh, 560px);
+  display: flex;
+  flex-direction: column;
+  background: var(--jf-surface);
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  box-shadow: var(--jf-shadow-lg);
+  overflow: hidden;
+}
+.jf-palette__search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--jf-border);
+  color: var(--jf-text-3);
+}
+.jf-palette__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+.jf-palette__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+}
+.jf-palette__group {
+  padding: 0.6rem 0.65rem 0.3rem;
+  font: 600 0.68rem/1 var(--jf-font);
   letter-spacing: 0.06em;
-  color: #64748b;
-  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
 }
-
-.jf-sidebar__select {
-  width: 100%;
-  padding: 0.375rem 0.5rem;
-  font-size: 0.75rem;
-  border-radius: 6px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #e2e8f0;
+.jf-palette__option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--jf-radius-sm);
+  color: var(--jf-text);
+  font-size: 0.9rem;
   cursor: pointer;
 }
-
-.jf-sidebar__signout {
-  background: none;
-  border: none;
-  color: #94a3b8;
+.jf-palette__option[aria-selected="true"] {
+  background: var(--jf-accent-soft);
+}
+.jf-palette__glyph {
+  display: inline-flex;
+  color: var(--jf-text-3);
+}
+.jf-palette__glyph .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-palette__option[aria-selected="true"] .jf-palette__glyph {
+  color: var(--jf-accent);
+}
+.jf-palette__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jf-palette__hint {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.78rem;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-  font-weight: 500;
+  color: var(--jf-text-3);
 }
-.jf-sidebar__signout:hover {
-  color: #e2e8f0;
+.jf-palette__empty {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  color: var(--jf-text-2);
+  font-size: 0.9rem;
+}
+.jf-palette__foot {
+  display: flex;
+  gap: 1rem;
+  padding: 0.55rem 1rem;
+  border-top: 1px solid var(--jf-border);
+  background: var(--jf-surface-2);
+  color: var(--jf-text-3);
+  font-size: 0.75rem;
+}
+.jf-palette__foot span:first-child:not(:has(kbd)) {
+  margin-right: auto;
+}
+@media (max-width: 600px) {
+  .jf-palette {
+    padding-top: 0.75rem;
+  }
+  .jf-palette__foot {
+    display: none;
+  }
 }
 
-.jf-sidebar__version {
-  font-size: 0.68rem;
-  color: #475569;
+/* On/off switch (Developer mode) */
+.jf-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  background: var(--jf-control-border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.jf-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--jf-surface);
+  box-shadow: var(--jf-shadow-sm);
+  transition: transform 0.15s ease;
+}
+.jf-switch[aria-checked="true"] {
+  background: var(--jf-accent);
+}
+.jf-switch[aria-checked="true"]::after {
+  transform: translateX(14px);
+}
+.jf-switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-switch,
+  .jf-switch::after {
+    transition: none;
+  }
+}
+
+/* Segmented control: one choice out of a few (components/ui/SegmentedControl) */
+.jf-segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface-3);
+}
+.jf-segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--jf-text-2);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.jf-segmented__option--icon {
+  width: 28px;
+  padding: 0;
+  color: var(--jf-text-3);
+}
+.jf-segmented__option:hover {
+  color: var(--jf-text);
+}
+.jf-segmented__option[aria-checked="true"] {
+  background: var(--jf-surface);
+  color: var(--jf-text);
+  box-shadow: var(--jf-shadow-sm);
+}
+.jf-segmented__option:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+
+/* Switch with label (components/ui/Switch) */
+.jf-switchfield {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.jf-switchfield__text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.jf-switchfield__label {
+  font-weight: 500;
+  color: var(--jf-text);
+}
+.jf-switchfield__hint {
+  font-size: 0.8rem;
+  color: var(--jf-text-2);
+}
+.jf-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* In the sidebar footer the switch is a compact row */
+.jf-sidebar__switch {
+  align-items: center;
+}
+.jf-sidebar__switch .jf-switchfield__label {
+  font-size: 0.78rem;
+  color: var(--jf-text-2);
 }
 
 /* Mobile drawer */
@@ -621,19 +838,6 @@ textarea {
   flex-shrink: 0;
 }
 
-.jf-mobilebar {
-  display: none;
-  position: sticky;
-  top: 0;
-  z-index: 35;
-  align-items: center;
-  gap: 0.6rem;
-  height: var(--jf-mobilebar-h);
-  padding-inline: 0.75rem;
-  background: color-mix(in srgb, var(--jf-bg) 88%, transparent);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--jf-border);
-}
 
 .jf-scrim {
   display: none;
@@ -646,17 +850,62 @@ textarea {
   padding: 0;
 }
 
+/* Phone bottom bar (components/MobileTabBar) */
+.jf-tabbar {
+  display: none;
+}
+
 @media (max-width: 900px) {
   :root {
     --jf-sidebar-w: 260px;
-    --jf-mobilebar-h: 52px;
+  }
+
+  .jf-tabbar {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 38;
+    padding: 0.25rem max(0.25rem, env(safe-area-inset-right, 0px)) calc(0.25rem + env(safe-area-inset-bottom, 0px))
+      max(0.25rem, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--jf-surface) 94%, transparent);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-top: 1px solid var(--jf-border);
+  }
+  .jf-tabbar__tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    min-height: 48px;
+    padding: 0.35rem 0.25rem;
+    border: 0;
+    border-radius: var(--jf-radius-sm);
+    background: transparent;
+    color: var(--jf-text-3);
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .jf-tabbar__tab[aria-current="page"] {
+    color: var(--jf-accent);
+  }
+  .jf-tabbar__tab:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--jf-accent);
+  }
+  .jf-tabbar__icon {
+    display: inline-flex;
+  }
+  /* Room for the bar below every page */
+  .jf-main {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 
   .jf-navtoggle {
     display: inline-flex;
-  }
-  .jf-mobilebar {
-    display: flex;
   }
 
   .jf-sidebar {
@@ -1071,7 +1320,7 @@ textarea {
   width: 100%;
   padding: 0.55rem 0.75rem;
   background: var(--jf-surface);
-  border: 1px solid var(--jf-border-strong);
+  border: 1px solid var(--jf-control-border);
   border-radius: var(--jf-radius-sm);
   font-size: 0.875rem;
   color: var(--jf-text);
@@ -1225,7 +1474,7 @@ select.jf-input {
 .jf-inputgroup {
   display: flex;
   align-items: stretch;
-  border: 1px solid var(--jf-border-strong);
+  border: 1px solid var(--jf-control-border);
   border-radius: var(--jf-radius-sm);
   overflow: hidden;
   transition:
@@ -1716,6 +1965,11 @@ select.jf-input {
   font-size: 1.75rem;
   opacity: 0.65;
 }
+.jf-empty__icon .jf-icon,
+.jf-empty__icon--image img {
+  width: 28px;
+  height: 28px;
+}
 .jf-empty__title {
   font-weight: 650;
   color: var(--jf-text-2);
@@ -1762,14 +2016,6 @@ select.jf-input {
   color: var(--jf-accent);
 }
 
-.jf-filterbar__sep {
-  width: 1px;
-  align-self: stretch;
-  min-height: 1.5rem;
-  background: var(--jf-border);
-  margin-inline: 0.3rem;
-}
-
 /* --------------------------------------------------------------- tabs --- */
 
 .jf-tabs {
@@ -1810,15 +2056,6 @@ select.jf-input {
   border-bottom-color: var(--jf-accent);
 }
 
-.jf-tab--add {
-  color: var(--jf-text-3);
-  font-style: italic;
-}
-
-.jf-tab--add:hover {
-  color: var(--jf-accent);
-}
-
 /* -------------------------------------------------------------- tiles --- */
 
 .jf-tiles {
@@ -1852,63 +2089,1347 @@ select.jf-input {
   font-size: 1.35rem;
   line-height: 1;
   margin-bottom: 0.6rem;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+}
+.jf-tile__icon--image img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 .jf-tile__label {
   font-weight: 650;
   margin-bottom: 0.2rem;
 }
-.jf-tile__desc {
-  font-size: 0.83rem;
+
+/* Tabs (components/ui/Tabs) */
+.jf-tabsbar {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--jf-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.jf-tabsbar__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
   color: var(--jf-text-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jf-tabsbar__tab:hover {
+  color: var(--jf-text);
+}
+.jf-tabsbar__tab[aria-selected="true"] {
+  color: var(--jf-text);
+  border-bottom-color: var(--jf-accent);
+}
+.jf-tabsbar__tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+  border-radius: var(--jf-radius-sm) var(--jf-radius-sm) 0 0;
+}
+.jf-tabsbar__count {
+  font: 500 0.72rem/1 var(--jf-font-mono);
+  color: var(--jf-text-3);
+  font-variant-numeric: tabular-nums;
+}
+/* Phones: tighter tabs so the status row fits; a thin scrollbar shows when more remain */
+@media (max-width: 560px) {
+  .jf-tabsbar {
+    gap: 0;
+    scrollbar-width: thin;
+  }
+  .jf-tabsbar__tab {
+    padding: 0.5rem 0.5rem;
+    gap: 0.3rem;
+  }
 }
 
-/* ------------------------------------------------- welcome / discovery --- */
-
-.jf-welcome {
+/* Filter as a chip (components/ui/FilterSelect) */
+.jf-filterselect {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 32px;
+  padding: 0 0.25rem 0 0.65rem;
+  border: 1px dashed var(--jf-border-strong);
+  border-radius: var(--jf-radius-sm);
   background: var(--jf-surface);
+  font-size: 0.8rem;
+  color: var(--jf-text-2);
+}
+.jf-filterselect--active {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+}
+.jf-filterselect__label {
+  font-weight: 500;
+}
+.jf-filterselect__select {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+.jf-filterselect__select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+  border-radius: 6px;
+}
+
+/* Selected rows (components/ui/SelectionBar) */
+.jf-selectionbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--jf-radius);
+  background: var(--jf-text);
+  color: var(--jf-surface);
+  font-size: 0.875rem;
+}
+.jf-selectionbar__summary {
+  font-weight: 600;
+}
+.jf-selectionbar__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.jf-selectionbar .jf-btn {
+  background: transparent;
+  color: var(--jf-surface);
+  border-color: color-mix(in srgb, var(--jf-surface) 35%, transparent);
+}
+.jf-selectionbar .jf-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jf-surface) 12%, transparent);
+}
+.jf-selectionbar__clear {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.jf-selectionbar__status {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+}
+.jf-selectionbar__status:empty {
+  display: none;
+}
+.jf-bulknotice {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--jf-text-2);
+}
+.jf-bulknotice__failed {
+  color: var(--jf-danger);
+}
+
+/* Content: the list column */
+.jf-content__main {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.jf-content__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.jf-content__search {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+.jf-content__search .jf-input {
+  padding-left: 2rem;
+}
+.jf-content__searchicon {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jf-text-3);
+  pointer-events: none;
+}
+.jf-content__searchicon .jf-icon {
+  width: 15px;
+  height: 15px;
+}
+.jf-content__count {
+  margin-left: auto;
+}
+.jf-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.jf-views:empty {
+  display: none;
+}
+.jf-views__view {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--jf-border);
+  border-radius: 999px;
+  background: var(--jf-surface);
+  font-size: 0.8rem;
+}
+.jf-views__link {
+  padding: 0.25rem 0.2rem 0.25rem 0.7rem;
+  color: var(--jf-text-2);
+  text-decoration: none;
+  font-weight: 500;
+}
+.jf-views__link[aria-current="true"] {
+  color: var(--jf-accent);
+}
+.jf-views__remove {
+  border: 0;
+  background: transparent;
+  color: var(--jf-text-3);
+  padding: 0.2rem 0.55rem 0.25rem 0.35rem;
+  cursor: pointer;
+  font: inherit;
+}
+.jf-views__remove:hover {
+  color: var(--jf-danger);
+}
+.jf-views__add {
+  border: 0;
+  background: transparent;
+  color: var(--jf-accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.jf-views__form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.jf-input--sm {
+  height: 30px;
+  padding-block: 0.2rem;
+  font-size: 0.85rem;
+}
+.jf-td--check {
+  width: 2.25rem;
+}
+.jf-td--title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+}
+.jf-td--slug {
+  flex-basis: 100%;
+  font: 400 0.75rem var(--jf-font-mono);
+  color: var(--jf-text-3);
+}
+.jf-table tr[aria-selected="true"] td {
+  background: var(--jf-accent-soft);
+}
+/* Below 720px a list table becomes one card per row */
+@media (max-width: 720px) {
+  .jf-table--cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .jf-table--cards,
+  .jf-table--cards tbody,
+  .jf-table--cards tr,
+  .jf-table--cards td {
+    display: block;
+    width: 100%;
+  }
+  .jf-table--cards tr {
+    position: relative;
+    padding: 0.75rem 0.85rem 0.75rem 2.6rem;
+    border-bottom: 1px solid var(--jf-border);
+  }
+  .jf-table--cards td {
+    padding: 0.1rem 0;
+    border: 0;
+  }
+  .jf-table--cards td.jf-td--check {
+    position: absolute;
+    left: 0.85rem;
+    top: 0.8rem;
+    width: auto;
+  }
+  .jf-table--cards td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--jf-text-3);
+    font-size: 0.78rem;
+  }
+  /* Rows without a selection checkbox need no gutter for it */
+  .jf-table--cards tr:not(:has(> td.jf-td--check)) {
+    padding-inline-start: 0.85rem;
+  }
+  /* A term's depth indent is a desktop cue; cards stack flat */
+  .jf-table--cards td.jf-td--strong {
+    padding-inline-start: 0 !important;
+  }
+  .jf-table--cards td.jf-td--actions {
+    padding-top: 0.4rem;
+    text-align: start;
+  }
+}
+
+/* Several checkboxes under one label (components/ui/CheckboxGroup) */
+.jf-checkgroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.jf-checkgroup__group {
+  display: grid;
+  gap: 0.3rem;
+}
+.jf-checkgroup__title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-checkgroup__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 0.25rem 1rem;
+}
+.jf-checkgroup__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+}
+
+/* Collapsible section (components/ui/Disclosure) */
+.jf-disclosure {
+  border-bottom: 1px solid var(--jf-border);
+}
+.jf-disclosure__heading {
+  margin: 0;
+  font: inherit;
+}
+.jf-disclosure__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.jf-disclosure__toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+  border-radius: var(--jf-radius-sm);
+}
+.jf-disclosure__title {
+  flex: 1;
+  min-width: 0;
+}
+.jf-disclosure__summary {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--jf-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 50%;
+}
+.jf-disclosure__chevron {
+  color: var(--jf-text-3);
+  transition: transform 0.15s ease;
+}
+.jf-disclosure--open .jf-disclosure__chevron {
+  transform: rotate(180deg);
+}
+.jf-disclosure__body {
+  padding: 0 0.25rem 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-disclosure__chevron {
+    transition: none;
+  }
+}
+
+/* Main action with a menu (components/ui/SplitButton) */
+.jf-split-btn {
+  position: relative;
+  display: inline-flex;
+}
+.jf-split-btn__main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.jf-split-btn__toggle {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, var(--jf-accent-contrast) 30%, transparent);
+  padding-inline: 0.45rem;
+}
+.jf-menubutton {
+  position: relative;
+  display: inline-flex;
+}
+/* Menu list (components/ui/Menu), shared by SplitButton and MenuButton */
+.jf-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 50;
+  min-width: 12rem;
+  display: grid;
+  padding: 0.3rem;
   border: 1px solid var(--jf-border);
   border-radius: var(--jf-radius);
-  box-shadow: var(--jf-shadow-sm);
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
+  background: var(--jf-surface);
+  box-shadow: var(--jf-shadow-lg);
+}
+.jf-menu--end {
+  right: 0;
+}
+.jf-menu--start {
+  left: 0;
+}
+.jf-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jf-menu__item:hover,
+.jf-menu__item:focus-visible {
+  outline: none;
+  background: var(--jf-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--jf-accent);
+}
+.jf-menu__item--danger {
+  color: var(--jf-danger);
+}
+.jf-menu__icon {
+  display: inline-flex;
+  color: var(--jf-text-3);
+}
+.jf-menu__icon .jf-icon {
+  width: 16px;
+  height: 16px;
 }
 
-.jf-welcome__head {
+/* An entry's settings (components/entry/EntryPanel), beside the canvas or as a form */
+.jf-entry {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.jf-entry__hint {
+  margin: 0 0 0.25rem;
+}
+.jf-entry__tabs {
+  margin-bottom: 0.75rem;
+}
+.jf-entry__plugin {
+  display: grid;
+  gap: 0.75rem;
+}
+.jf-entry__plugin[hidden],
+.jf-entry__settings[hidden] {
+  display: none;
+}
+/* Fieldsets inside the panel (the schedule) line up with the other fields. */
+.jf-entry fieldset > legend {
+  padding: 0;
+}
+.jf-entry .jf-alert {
+  margin-bottom: 0.5rem;
+}
+.jf-entry__stack {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.jf-entry__row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 0.75rem;
 }
-
-.jf-welcome__title {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.jf-welcome__subtitle {
-  margin: 0.35rem 0 0;
-  font-size: 0.88rem;
-  color: var(--jf-text-2);
-  max-width: 52ch;
-}
-
-.jf-welcome__actions {
+.jf-entry__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
+}
+.jf-entry__list {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+}
+.jf-entry__cards {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--jf-border);
+}
+.jf-entry__cards:empty {
+  display: none;
+}
+.jf-entry__details {
+  margin: 0;
+}
+.jf-entry__json {
+  border-top: 1px solid var(--jf-border);
+  padding-top: 0.75rem;
+}
+
+/* Find-and-add block menu (components/builder/BlockInserter) */
+.jf-inserter {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(360px, 100%);
+  max-height: 360px;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+  color: var(--jf-text);
+  box-shadow: var(--jf-shadow-lg);
+  overflow: hidden;
+  text-align: left;
+}
+.jf-inserter--popover {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 40;
+}
+.jf-inserter__search {
+  border: 0;
+  border-bottom: 1px solid var(--jf-border);
+  padding: 0.65rem 0.8rem;
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+}
+.jf-inserter__list {
+  overflow-y: auto;
+  padding: 0.3rem;
+}
+.jf-inserter__group {
+  padding: 0.55rem 0.55rem 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-inserter__option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--jf-radius-sm);
+  cursor: pointer;
+}
+.jf-inserter__option[aria-selected="true"] {
+  background: var(--jf-accent-soft);
+}
+.jf-inserter__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+  color: var(--jf-text-2);
+}
+.jf-inserter__icon .jf-icon {
+  width: 15px;
+  height: 15px;
+}
+.jf-inserter__text {
+  display: grid;
+  min-width: 0;
+}
+.jf-inserter__title {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.jf-inserter__desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+.jf-inserter__empty {
+  margin: 0;
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--jf-text-2);
+}
+
+/* Shell: site identity at the top of the sidebar */
+.jf-site {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: var(--jf-mobilebar-h);
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--jf-nav-border);
+  color: var(--jf-text);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.jf-site:hover .jf-site__name {
+  color: var(--jf-accent);
+}
+.jf-site:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--jf-accent);
+}
+.jf-site__mark,
+.jf-site__logo {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--jf-radius-sm);
+}
+.jf-site__mark {
+  display: grid;
+  place-items: center;
+  background: var(--jf-accent);
+  color: var(--jf-accent-contrast);
+  font-weight: 700;
+}
+.jf-site__logo {
+  object-fit: contain;
+}
+.jf-site__text {
+  display: grid;
+  min-width: 0;
+}
+.jf-site__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+.jf-site__host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+
+/* Shell: sidebar groups (Content, Site, Plugins) */
+.jf-nav__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 0.6rem;
+}
+.jf-nav__heading {
+  padding: 0.35rem 0.7rem 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-nav__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jf-nav__trailing {
+  font: 500 0.72rem var(--jf-font-mono);
+  color: var(--jf-text-3);
+}
+
+/* Shell: the signed-in user (components/shell/UserMenu) on a Popover */
+.jf-popover {
+  position: relative;
+}
+.jf-popover__trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jf-popover__trigger:hover {
+  background: var(--jf-nav-hover-bg);
+}
+.jf-popover__trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+.jf-popover__panel {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 50;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+  box-shadow: var(--jf-shadow-lg);
+}
+.jf-popover__panel[hidden] {
+  display: none;
+}
+.jf-popover__panel--top {
+  bottom: calc(100% + 6px);
+}
+.jf-popover__panel--bottom {
+  top: calc(100% + 6px);
+}
+.jf-usermenu__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--jf-warning-soft);
+  color: var(--jf-warning);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.jf-usermenu__who {
+  display: grid;
+  min-width: 0;
+}
+.jf-usermenu__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+.jf-usermenu__role {
+  font-size: 0.72rem;
+  color: var(--jf-text-3);
+}
+.jf-usermenu__row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.jf-usermenu__row:hover,
+.jf-usermenu__row:focus-visible {
+  outline: none;
+  background: var(--jf-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--jf-accent);
+}
+.jf-usermenu__group {
+  display: grid;
+  gap: 0.1rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-usermenu__heading {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-usermenu__icon {
+  display: inline-flex;
+  color: var(--jf-text-3);
+}
+.jf-usermenu__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-usermenu__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.82rem;
+  color: var(--jf-text-2);
+}
+.jf-usermenu__field select {
+  width: auto;
+}
+.jf-usermenu__version {
+  margin: 0;
+  padding: 0.3rem 0.5rem 0;
+  border-top: 1px solid var(--jf-border);
+  font-size: 0.7rem;
+  color: var(--jf-text-3);
+}
+
+/* Shell: the bar above every page (components/shell/ShellTopBar) */
+.jf-topbar-shell {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--jf-mobilebar-h);
+  padding-inline: var(--jf-gutter);
+  background: color-mix(in srgb, var(--jf-surface) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--jf-border);
+  flex-shrink: 0;
+}
+.jf-topbar-shell__spacer {
+  flex: 1;
+}
+.jf-topsearch {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 1 26rem;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-bg);
+  color: var(--jf-text-3);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: text;
+}
+.jf-topsearch:hover {
+  border-color: var(--jf-border-strong);
+}
+.jf-topsearch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+.jf-topsearch__icon {
+  display: inline-flex;
+}
+.jf-topsearch__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-topsearch__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jf-topbar-shell .jf-btn {
+  gap: 0.4rem;
+}
+@media (max-width: 720px) {
+  .jf-topbar-shell__label,
+  .jf-topsearch__kbd {
+    display: none;
+  }
+  /* Phones: search is an icon button like its neighbours; the label stays for screen readers */
+  .jf-topsearch {
+    flex: 0 0 36px;
+    justify-content: center;
+    padding: 0;
+  }
+  .jf-topsearch__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The one Settings page (components/shell/SettingsFrame) */
+.jf-settings {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+  flex: 1;
+  min-height: 0;
+}
+.jf-settings__nav {
+  position: sticky;
+  top: var(--jf-mobilebar-h);
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  max-height: calc(100dvh - var(--jf-mobilebar-h));
+  overflow-y: auto;
+  padding: 1.25rem 0.75rem 1.5rem 1rem;
+  border-inline-end: 1px solid var(--jf-border);
+}
+.jf-settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.jf-settings__title {
+  margin: 0;
+  padding-inline: 0.5rem;
+  font-size: 1.1rem;
+}
+/* The Settings menu's own collapse button: an icon beside the title */
+.jf-settings__collapse {
+  width: auto;
+  padding: 0.4rem;
+}
+.jf-settings__collapse .jf-collapse__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.jf-settings__search {
+  position: relative;
+  display: block;
+}
+.jf-settings__search .jf-input {
+  padding-left: 2rem;
+}
+.jf-settings__searchicon {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jf-text-3);
+  pointer-events: none;
+}
+.jf-settings__searchicon .jf-icon {
+  width: 15px;
+  height: 15px;
+}
+.jf-settings__groups,
+.jf-settings__pages,
+.jf-settings__hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+/* The open group's pages, indented under it */
+.jf-settings__pages {
+  margin: 0.15rem 0 0.35rem;
+  padding-inline-start: 2.05rem;
+}
+.jf-settings__sublink {
+  display: block;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--jf-radius-sm);
+  color: var(--jf-text-2);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+.jf-settings__sublink:hover {
+  background: var(--jf-surface-3);
+  color: var(--jf-text);
+}
+.jf-settings__sublink[aria-current="page"] {
+  color: var(--jf-accent);
+  font-weight: 600;
+}
+.jf-settings__sublink:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+.jf-settings__link[aria-current="true"] {
+  color: var(--jf-text);
+  font-weight: 600;
+}
+.jf-settings__developer {
+  display: grid;
+  gap: 1px;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-settings__count {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+/* A search hit: where it lives, then the setting */
+.jf-settings__hit {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface);
+  color: var(--jf-text);
+  text-decoration: none;
+}
+.jf-settings__hit:hover {
+  border-color: color-mix(in srgb, var(--jf-accent) 40%, var(--jf-border));
+}
+.jf-settings__hit:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+.jf-settings__hits {
+  gap: 0.4rem;
+}
+.jf-settings__hitwhere {
+  font-size: 0.72rem;
+  color: var(--jf-text-3);
+}
+.jf-settings__hittitle {
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+.jf-settings__heading {
+  padding: 0.35rem 0.5rem 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jf-text-3);
+}
+.jf-settings__link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--jf-radius-sm);
+  color: var(--jf-text-2);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.jf-settings__link:hover {
+  background: var(--jf-surface-3);
+  color: var(--jf-text);
+}
+.jf-settings__link[aria-current="page"] {
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+  font-weight: 600;
+}
+.jf-settings__link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+.jf-settings__icon {
+  display: inline-flex;
+  color: inherit;
+}
+.jf-settings__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-settings__text {
+  display: grid;
+  min-width: 0;
+}
+.jf-settings__empty {
+  margin: 0;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--jf-text-2);
+}
+.jf-settings__page {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 900px) {
+  .jf-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jf-settings__nav {
+    position: static;
+    max-height: none;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--jf-border);
+  }
+}
+
+/* Progress bar (components/ui/ProgressBar) */
+.jf-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--jf-surface-3);
+  overflow: hidden;
+}
+.jf-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--jf-accent);
+  transition: width 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-progress__fill {
+    transition: none;
+  }
+}
+
+/* Home: the setup checklist card */
+.jf-setup .jf-card__body {
+  display: grid;
+  gap: 0.6rem;
+}
+.jf-setup__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.jf-setup__count {
+  font-size: 0.8rem;
+  color: var(--jf-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.jf-setup__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.jf-setup__step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--jf-border);
+  font-size: 0.9rem;
+}
+.jf-setup__step:first-child {
+  border-top: 0;
+}
+.jf-setup__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--jf-control-border);
+}
+.jf-setup__step--done .jf-setup__mark {
+  background: var(--jf-success);
+  border-color: var(--jf-success);
+  color: var(--jf-surface);
+}
+.jf-setup__step--done .jf-setup__label {
+  color: var(--jf-text-3);
+  text-decoration: line-through;
+}
+.jf-setup__label {
+  flex: 1;
+  min-width: 0;
+}
+.jf-setup__go {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--jf-accent);
+  text-decoration: none;
+}
+.jf-setup__go:hover {
+  text-decoration: underline;
+}
+.jf-setup__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   flex-shrink: 0;
 }
 
-.jf-welcome__grid {
+/*
+ * Home (pages/admin/dashboard): plugins' number cards in a row, setting up
+ * beside what needs attention, then drafts and wide plugin cards full width.
+ */
+.jf-home {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1rem;
-  margin-top: 1.25rem;
+  align-content: start;
+}
+.jf-home > .jf-pagehead {
+  margin-bottom: 0.25rem;
+}
+.jf-home__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+.jf-home__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+/* Why part of a Home card is missing, with Try again */
+.jf-home__failed {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+  color: var(--jf-text-2);
+  font-size: 0.875rem;
 }
 
-.jf-dashboard__restore {
-  margin-top: 1rem;
+/* Attention takes the row when setup is done or hidden */
+.jf-home__pair > :only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .jf-home__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.jf-home__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.jf-home__row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-home__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.jf-home__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface-3);
+  color: var(--jf-text-2);
+}
+.jf-home__icon .jf-icon {
+  width: 16px;
+  height: 16px;
+}
+.jf-home__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.jf-home__title {
+  font-weight: 550;
+  color: var(--jf-text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.jf-home__title:hover {
+  color: var(--jf-accent);
+}
+.jf-home__meta {
+  font-size: 0.8rem;
+  color: var(--jf-text-3);
+}
+.jf-home__muted {
+  margin: 0;
+  color: var(--jf-text-2);
+}
+.jf-home__clear {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--jf-text-2);
+}
+
+.jf-home__restore {
+  margin: 0;
 }
 
 /* --------------------------------------------------------- card grids --- */
@@ -2020,65 +3541,20 @@ select.jf-input {
   color: var(--jf-text-2);
   margin: 0.15rem 0 0;
 }
-
-.jf-revision-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A row's buttons stay on one line beside the text; on phones they move below it */
+.jf-list__actions {
+  flex-wrap: nowrap;
 }
-
-.jf-revision-list__item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--jf-border);
-}
-
-.jf-revision-list__item:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.jf-revision-list__main {
-  flex: 1;
-  min-width: 0;
-}
-
-.jf-revision-list__title {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 650;
-  font-size: 0.875rem;
-  color: var(--jf-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.jf-revision-list__title:focus-visible {
-  outline: 2px solid var(--jf-accent);
-  outline-offset: 2px;
-}
-
-.jf-revision-list__meta {
-  margin: 0.15rem 0 0;
-  font-size: 0.82rem;
-  color: var(--jf-text-2);
-}
-
-.jf-revision-list__detail {
-  margin: 0.4rem 0 0;
-  font-size: 0.82rem;
-  color: var(--jf-text-2);
+@media (max-width: 720px) {
+  .jf-list__row {
+    flex-wrap: wrap;
+  }
+  .jf-list__row > .jf-list__main {
+    flex-basis: 100%;
+  }
+  .jf-list__actions {
+    flex-wrap: wrap;
+  }
 }
 
 .jf-toolbar {
@@ -2395,10 +3871,10 @@ select.jf-input {
   gap: 0.6rem;
   flex-wrap: wrap;
   padding: 0.6rem 1rem;
-  background: var(--jf-nav-bg);
+  background: var(--jf-chrome-bg);
   color: #e2e8f0;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--jf-nav-border);
+  border-bottom: 1px solid var(--jf-chrome-border);
 }
 
 .jf-editor__title {
@@ -2426,6 +3902,28 @@ select.jf-input {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+/* Preview, the header picker and revisions: in the bar on wide screens, behind More on phones */
+.jf-editor__more {
+  display: none;
+}
+.jf-editor__secondary {
+  display: contents;
+}
+@media (max-width: 720px) {
+  .jf-editor__more {
+    display: inline-flex;
+  }
+  .jf-editor__secondary {
+    display: none;
+  }
+  .jf-editor__secondary[data-open="true"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    order: 10;
+    width: 100%;
+  }
 }
 
 .jf-editor__body {
@@ -3463,16 +4961,6 @@ input[type="range"] {
 
 /* ── AI: assistant panel, agent setup (#159) ─────────────────────────────── */
 
-.jf-nav__button {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 0.85rem;
-  text-align: left;
-  cursor: pointer;
-}
-
 .jf-code-snippet {
   margin: 0;
   padding: 0.75rem 1rem;
@@ -3666,6 +5154,7 @@ input[type="range"] {
 .jf-ai-actions__menu button:hover,
 .jf-ai-actions__menu button:focus-visible {
   background: var(--jf-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--jf-accent);
 }
 
 .jf-ai-review {
@@ -3845,4 +5334,388 @@ input[type="range"] {
     outline: 3px solid Highlight !important;
     outline-offset: 2px;
   }
+}
+
+/* Shell: the button that collapses a menu to icons (components/shell/CollapseToggle) */
+.jf-collapse {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: var(--jf-radius-sm);
+  background: transparent;
+  color: var(--jf-text-3);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.jf-collapse:hover {
+  background: var(--jf-nav-hover-bg);
+  color: var(--jf-text);
+}
+.jf-collapse:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--jf-accent);
+}
+
+/*
+ * Collapsed sidebar (lib/admin-nav-collapse): icons only, on desktop. Labels
+ * stay in the page for screen readers. Hovering the bar, or moving keyboard
+ * focus into it, slides it open over the page with its labels; it slides
+ * shut when the pointer or focus leaves. The page does not move: the bar
+ * keeps its narrow place and the open menu overlaps the content. The phone
+ * drawer below 900px always shows the full menu.
+ */
+@media (min-width: 901px) {
+  html[data-jf-nav="collapsed"] {
+    --jf-sidebar-w: 64px;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar {
+    overflow-x: hidden;
+    transition:
+      width 0.2s ease,
+      margin 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  /** Open while pointed at or focused: full width over the page, same place in the layout. */
+  html[data-jf-nav="collapsed"] .jf-sidebar:is(:hover, :focus-within) {
+    width: var(--jf-sidebar-open-w, 244px);
+    margin-inline-end: calc(var(--jf-sidebar-w) - var(--jf-sidebar-open-w, 244px));
+    box-shadow: var(--jf-shadow-lg);
+  }
+  /** Everything below applies only while the bar is shut. */
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) :is(.jf-nav__label, .jf-site__text, .jf-usermenu__who, .jf-collapse__label, .jf-sidebar__switch .jf-switchfield__text) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__trailing {
+    display: none;
+  }
+  /* Group headings become a thin divider */
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__heading {
+    height: 1px;
+    margin: 0.35rem 0.6rem;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--jf-nav-border);
+  }
+  /** Icons keep their place while the bar opens: placed by padding, not centred. */
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav {
+    padding-inline: 0.5rem;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) :is(.jf-nav__link, .jf-sidebar__collapse, .jf-popover__trigger) {
+    padding-inline: 15px 0;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-sidebar__footer {
+    padding-inline: 0.5rem;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-sidebar__switch {
+    justify-content: center;
+  }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  html[data-jf-nav="collapsed"] .jf-sidebar {
+    transition: none;
+  }
+}
+
+/* Security: the plain answer at the top (pages/admin/security/SecuritySummary) */
+.jf-secsummary__body {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.1rem 1.25rem;
+}
+.jf-secsummary__ring {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+.jf-secsummary__track {
+  fill: none;
+  stroke: var(--jf-surface-3);
+  stroke-width: 6;
+}
+.jf-secsummary__fill {
+  fill: none;
+  stroke: var(--jf-success);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.jf-secsummary--warn .jf-secsummary__fill {
+  stroke: var(--jf-warning);
+}
+.jf-secsummary--error .jf-secsummary__fill {
+  stroke: var(--jf-danger);
+}
+.jf-secsummary__score {
+  fill: var(--jf-text);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.jf-secsummary__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.jf-secsummary__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.jf-secsummary__line {
+  margin: 0;
+  color: var(--jf-text-2);
+}
+.jf-secsummary__checked {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+@media (max-width: 720px) {
+  .jf-secsummary__body {
+    flex-wrap: wrap;
+  }
+}
+
+/*
+ * Collapsed Settings menu (components/shell/SettingsFrame, lib/admin-nav-collapse):
+ * group icons only, on desktop, independent of the main sidebar. Labels stay
+ * for screen readers. Pointing at the column, or moving keyboard focus into
+ * it, slides the full menu (search, groups, the open group's pages) open over
+ * the page; it slides shut when the pointer or focus leaves. The page does
+ * not move. Phones always show the full menu above the page.
+ */
+@media (min-width: 901px) {
+  html[data-jf-settings-nav="collapsed"] .jf-settings {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav {
+    z-index: 20;
+    width: 60px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    background: var(--jf-bg);
+    transition:
+      width 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  /** Open while pointed at or focused: full width over the page, in the same grid column. */
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:is(:hover, :focus-within) {
+    width: 250px;
+    box-shadow: var(--jf-shadow-lg);
+  }
+  /** Everything below applies only while the column is shut. */
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) {
+    padding-inline: 0.5rem;
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) :is(.jf-settings__title, .jf-settings__search, .jf-settings__pages, .jf-settings__count, .jf-settings__hits, .jf-settings__empty) {
+    display: none;
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) :is(.jf-settings__text, .jf-settings__heading) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /** Icons keep their place while the column opens: placed by padding, not centred. */
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) .jf-settings__link {
+    padding-inline: 14px 0;
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) .jf-settings__head {
+    justify-content: center;
+  }
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav:not(:hover):not(:focus-within) .jf-settings__link[aria-current="true"] {
+    background: var(--jf-accent-soft);
+    color: var(--jf-accent);
+  }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  html[data-jf-settings-nav="collapsed"] .jf-settings__nav {
+    transition: none;
+  }
+}
+/* Phones: the page comes first; "All settings" opens the menu above it */
+.jf-settings__menutoggle {
+  display: none;
+}
+@media (max-width: 900px) {
+  .jf-settings__collapse {
+    display: none;
+  }
+  .jf-settings__menutoggle {
+    display: inline-flex;
+  }
+  .jf-settings__menu:not([data-open="true"]) {
+    display: none;
+  }
+}
+
+/* Builder: the "/" hint on the canvas's add button (components/builder/BlockCanvas) */
+.jf-addslot__kbd {
+  margin-inline-start: 0.5rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--jf-border-strong);
+  border-radius: 4px;
+  background: var(--jf-surface);
+  font: 500 0.7rem var(--jf-font-mono);
+  color: var(--jf-text-3);
+}
+
+/* Shell: a dot beside a menu row when something waits there ("2 waiting") */
+.jf-nav__dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--jf-warning);
+}
+@media (min-width: 901px) {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__link {
+    position: relative;
+  }
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__dot {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.55rem;
+  }
+}
+
+/* Shell: a plugin's badge on its row ("3 new"), from the plugin's badge route */
+.jf-nav__badge {
+  flex-shrink: 0;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--jf-accent-soft);
+  color: var(--jf-accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (min-width: 901px) {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__badge {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.2rem;
+    padding: 0 0.3rem;
+    font-size: 0.6rem;
+    max-width: 2.4rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Confirmation dialog (components/ui/ConfirmDialog) */
+.jf-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(2, 6, 23, 0.5);
+}
+.jf-dialog__panel {
+  width: min(32rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+  box-shadow: var(--jf-shadow-lg);
+}
+.jf-dialog__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.jf-dialog__body {
+  display: grid;
+  gap: 0.6rem;
+  color: var(--jf-text-2);
+  font-size: 0.9rem;
+}
+.jf-dialog__lead,
+.jf-dialog__note {
+  margin: 0;
+}
+.jf-dialog__note {
+  font-size: 0.8rem;
+  color: var(--jf-text-3);
+}
+.jf-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* What a plugin may do (components/PermissionApproval) */
+.jf-permissions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+}
+.jf-permissions__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid var(--jf-border);
+  color: var(--jf-text);
+}
+.jf-permissions__item:first-child {
+  border-top: 0;
+}
+.jf-permissions__label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Security: "Signing in" in plain words (pages/admin/security/SigningInCard) */
+.jf-signin {
+  display: grid;
+  gap: 0;
+}
+.jf-signin__row {
+  align-items: center;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-signin > .jf-signin__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.jf-signin__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+.jf-signin__more {
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+}
+.jf-signin__links {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
 }

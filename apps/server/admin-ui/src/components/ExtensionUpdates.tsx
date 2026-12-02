@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "../i18n/I18nProvider";
 import { sendWithPermissionApproval } from "../lib/plugin-permission-approval";
+import { usePermissionApproval } from "./PermissionApproval";
 
 export type ExtensionType = "plugin" | "theme";
 
@@ -39,6 +40,8 @@ export interface UpdatedExtension {
  */
 export function useExtensionUpdates(enabled: boolean) {
   const { t } = useT();
+  /** Asks before an update that adds permissions; `ExtensionUpdatesBar` shows the dialog. */
+  const approval = usePermissionApproval();
   const [report, setReport] = useState<UpdatesReport | null>(null);
   const [checking, setChecking] = useState(false);
   const [updating, setUpdating] = useState<string | null>(null);
@@ -52,7 +55,9 @@ export function useExtensionUpdates(enabled: boolean) {
       setError("");
       try {
         const res = await fetch(`/api/marketplace/updates${force ? "?force=1" : ""}`);
-        const data = (await res.json().catch(() => ({}))) as Partial<UpdatesReport> & { error?: string };
+        const data = (await res.json().catch(() => ({}))) as Partial<UpdatesReport> & {
+          error?: string;
+        };
         if (!res.ok) throw new Error(data.error ?? t("extensionUpdates.checkFailed"));
         setReport({
           checkedAt: data.checkedAt ?? new Date().toISOString(),
@@ -105,20 +110,29 @@ export function useExtensionUpdates(enabled: boolean) {
             }),
             signal,
           }),
-        (name, permissions) =>
-          window.confirm(t("plugins.permissionApprovalConfirm", { name, permissions: permissions.join("\n") })),
+        approval.ask,
         120_000,
       );
-      const data = (await res.json().catch(() => ({}))) as Partial<UpdatedExtension> & { error?: string };
+      const data = (await res.json().catch(() => ({}))) as Partial<UpdatedExtension> & {
+        error?: string;
+      };
       if (!res.ok) throw new Error(data.error ?? t("extensionUpdates.updateFailed"));
       const result = data as UpdatedExtension;
       setReport((prev) =>
         prev
-          ? { ...prev, updates: prev.updates.filter((u) => !(u.type === update.type && u.id === update.id)) }
+          ? {
+              ...prev,
+              updates: prev.updates.filter((u) => !(u.type === update.type && u.id === update.id)),
+            }
           : prev,
       );
       if (result.activationError) {
-        setError(t("extensionUpdates.activationFailed", { name: update.name, error: result.activationError }));
+        setError(
+          t("extensionUpdates.activationFailed", {
+            name: update.name,
+            error: result.activationError,
+          }),
+        );
       } else {
         setNotice(t("extensionUpdates.updated", { name: update.name, version: result.version }));
       }
@@ -156,7 +170,10 @@ export function useExtensionUpdates(enabled: boolean) {
         ? {
             ...prev,
             autoUpdate,
-            updates: prev.updates.map((u) => ({ ...u, autoUpdate: autoUpdate[u.type].includes(u.id) })),
+            updates: prev.updates.map((u) => ({
+              ...u,
+              autoUpdate: autoUpdate[u.type].includes(u.id),
+            })),
           }
         : prev,
     );
@@ -173,6 +190,7 @@ export function useExtensionUpdates(enabled: boolean) {
     isAutoUpdate,
     applyUpdate,
     setAutoUpdate,
+    approvalDialog: approval.dialog,
   };
 }
 
@@ -183,33 +201,44 @@ export function ExtensionUpdatesBar({ state }: { state: ExtensionUpdatesState })
   const { t } = useT();
   const count = state.report?.updates.length ?? 0;
   return (
-    <div className="jf-stack jf-stack--sm">
-      <div className="jf-row">
-        <span className="jf-meta">
-          {state.checking
-            ? t("extensionUpdates.checking")
-            : count > 0
-              ? t("extensionUpdates.availableCount", { count })
-              : state.report
-                ? t("extensionUpdates.upToDate")
-                : ""}
-        </span>
-        <button
-          type="button"
-          className="jf-btn jf-btn--ghost"
-          style={{ marginInlineStart: "auto" }}
-          onClick={() => void state.refresh()}
-          disabled={state.checking}
-        >
-          {t("extensionUpdates.checkNow")}
-        </button>
+    <>
+      {state.approvalDialog}
+      <div className="jf-stack jf-stack--sm">
+        <div className="jf-row">
+          <span className="jf-meta">
+            {state.checking
+              ? t("extensionUpdates.checking")
+              : count > 0
+                ? t("extensionUpdates.availableCount", { count })
+                : state.report
+                  ? t("extensionUpdates.upToDate")
+                  : ""}
+          </span>
+          <button
+            type="button"
+            className="jf-btn jf-btn--ghost"
+            style={{ marginInlineStart: "auto" }}
+            onClick={() => void state.refresh()}
+            disabled={state.checking}
+          >
+            {t("extensionUpdates.checkNow")}
+          </button>
+        </div>
+        {state.report?.autoUpdateDisabledByOperator && (
+          <p className="jf-field__hint">{t("extensionUpdates.operatorDisabled")}</p>
+        )}
+        {state.error && (
+          <div className="jf-alert jf-alert--error" role="alert">
+            {state.error}
+          </div>
+        )}
+        {state.notice && (
+          <div className="jf-alert jf-alert--success" role="status">
+            {state.notice}
+          </div>
+        )}
       </div>
-      {state.report?.autoUpdateDisabledByOperator && (
-        <p className="jf-field__hint">{t("extensionUpdates.operatorDisabled")}</p>
-      )}
-      {state.error && <div className="jf-alert jf-alert--error" role="alert">{state.error}</div>}
-      {state.notice && <div className="jf-alert jf-alert--success" role="status">{state.notice}</div>}
-    </div>
+    </>
   );
 }
 
@@ -241,11 +270,16 @@ export function ExtensionUpdateButton({
         to: update.availableVersion,
       })}
       onClick={() => {
-        if (!update.autoUpdatable && !window.confirm(t("extensionUpdates.majorConfirm", {
-          name: update.name,
-          from: update.installedVersion,
-          to: update.availableVersion,
-        }))) {
+        if (
+          !update.autoUpdatable &&
+          !window.confirm(
+            t("extensionUpdates.majorConfirm", {
+              name: update.name,
+              from: update.installedVersion,
+              to: update.availableVersion,
+            }),
+          )
+        ) {
           return;
         }
         void state.applyUpdate(update).then((result) => {
@@ -253,7 +287,9 @@ export function ExtensionUpdateButton({
         });
       }}
     >
-      {busy ? t("extensionUpdates.updating") : t("extensionUpdates.updateTo", { version: update.availableVersion })}
+      {busy
+        ? t("extensionUpdates.updating")
+        : t("extensionUpdates.updateTo", { version: update.availableVersion })}
     </button>
   );
 }
@@ -292,7 +328,10 @@ export function ExtensionAutoUpdateToggle({
   if (!state.report) return null;
   const on = state.isAutoUpdate(type, id);
   return (
-    <label className="jf-meta" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+    <label
+      className="jf-meta"
+      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
+    >
       <input
         type="checkbox"
         checked={on}
