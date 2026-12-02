@@ -206,7 +206,7 @@ export class HooksRegistry {
     handler: ActionHandler<T>,
     options: HookRegisterOptions = {},
   ): Unsubscribe {
-    return this.register(this.actions, "action", hook, handler as never, options);
+    return this.register(this.actions, "action", hook, handler, options);
   }
 
   /**
@@ -218,7 +218,7 @@ export class HooksRegistry {
     handler: GateHandler<T>,
     options: HookRegisterOptions = {},
   ): Unsubscribe {
-    return this.register(this.actions, "action", hook, handler as never, options);
+    return this.register(this.actions, "action", hook, handler, options);
   }
 
   /** Register a filter handler. Returns a dispose function. */
@@ -227,7 +227,7 @@ export class HooksRegistry {
     handler: FilterHandler<T, C>,
     options: HookRegisterOptions = {},
   ): Unsubscribe {
-    return this.register(this.filters, "filter", hook, handler as never, options);
+    return this.register(this.filters, "filter", hook, handler, options);
   }
 
   private register(
@@ -308,7 +308,9 @@ export class HooksRegistry {
       if (pending === undefined) this.exit(hook);
     }
     if (pending === undefined) return RESOLVED;
-    return pending.finally(() => this.exit(hook));
+    return pending.finally(() => {
+      this.exit(hook);
+    });
   }
 
   /**
@@ -329,9 +331,8 @@ export class HooksRegistry {
     const payload = this.freezeEvents ? freezeEvent(event) : event;
 
     try {
-      for (let i = 0; i < list.length; i++) {
-        const reg = list[i];
-        if (reg === undefined || reg.removed || reg.disabled || !this.pluginAllowed(reg, context)) continue;
+      for (const reg of list) {
+        if (reg.removed || reg.disabled || !this.pluginAllowed(reg, context)) continue;
         if (reg.once) this.remove(this.actions, reg);
 
         const started = this.timing ? performance.now() : 0;
@@ -421,9 +422,8 @@ export class HooksRegistry {
     }
 
     try {
-      for (let i = 0; i < list.length; i++) {
-        const reg = list[i];
-        if (reg === undefined || reg.removed || reg.disabled || !this.pluginAllowed(reg, context)) continue;
+      for (const reg of list) {
+        if (reg.removed || reg.disabled || !this.pluginAllowed(reg, context)) continue;
         if (reg.once) this.remove(this.actions, reg);
 
         let cancelled: string | undefined;
@@ -480,7 +480,9 @@ export class HooksRegistry {
       const result = this.runFilters(hook, list, value, context, hookContext, 0, true);
       if (isThenable(result)) {
         settled = false;
-        return Promise.resolve(result).finally(() => this.exit(hook));
+        return Promise.resolve(result).finally(() => {
+          this.exit(hook);
+        });
       }
       return Promise.resolve(result);
     } finally {
@@ -529,7 +531,7 @@ export class HooksRegistry {
       const started = this.timing ? performance.now() : 0;
       let result: unknown;
       try {
-        result = (reg.handler as FilterHandler<T, unknown>)(current, context, hookContext);
+        result = (reg.handler as FilterHandler<T>)(current, context, hookContext);
       } catch (err) {
         this.recordFailure(reg, err);
         continue;

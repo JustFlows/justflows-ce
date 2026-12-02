@@ -32,9 +32,7 @@ export class PluginDiagnosticRegistry {
 
   async run(
     timeoutMs = 5_000,
-  ): Promise<
-    Array<{ pluginId: string; id: string; label: string; result: PluginDiagnosticResult }>
-  > {
+  ): Promise<{ pluginId: string; id: string; label: string; result: PluginDiagnosticResult }[]> {
     return Promise.all(
       this.list().map(async (check) => {
         try {

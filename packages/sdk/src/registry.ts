@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const RegistryPriceSchema = z.object({
   /** Major units, e.g. 49 for €49. */
-  amount: z.number().positive().finite().max(1_000_000),
+  amount: z.number().positive().max(1_000_000),
   /** ISO 4217, e.g. EUR. */
   currency: z
     .string()
@@ -76,7 +76,7 @@ export function isRegistryListingPaid(listing: unknown): boolean {
   const registry = asRecord(row["registry"]);
   if (registry && typeof registry["free"] === "boolean") return !registry["free"];
   const pricing = asRecord(row["pricing"]);
-  if (pricing && pricing["type"] === "paid") return true;
+  if (pricing?.["type"] === "paid") return true;
   return row["channel"] === "commercial";
 }
 

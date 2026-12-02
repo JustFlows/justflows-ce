@@ -9,6 +9,9 @@
  */
 
 import type { PluginSettingsField } from "./plugin.js";
+import type { PlaceholderFilterContext, PlaceholderImage } from "./placeholders.js";
+import type { SearchBackend } from "./search.js";
+import type { SpamCheckBackend } from "./spam.js";
 
 // ─── Shared context ────────────────────────────────────────────────────────
 
@@ -114,8 +117,8 @@ export interface AccountAction {
 /** Text is escaped by the host; links accept same-origin paths or HTTPS URLs. */
 export interface AccountCard {
   title: string;
-  fields?: Array<{ label: string; value: string }>;
-  links?: Array<{ label: string; href: string }>;
+  fields?: { label: string; value: string }[];
+  links?: { label: string; href: string }[];
   actions?: AccountAction[];
 }
 
@@ -168,7 +171,7 @@ export interface PrivacyErasePart {
    * will be removed (ISO 8601). Shown to the person handling the request and
    * recorded in the audit trail.
    */
-  kept?: Array<{ kind: string; count: number; until: string; reason: string }>;
+  kept?: { kind: string; count: number; until: string; reason: string }[];
   /** Anything else the person handling the request should know. */
   notes?: string[];
 }
@@ -465,6 +468,7 @@ export interface EmailDeliveryContext {
   readonly correlationId?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- its own name in the event map, so it can gain fields later without breaking plugins
 export interface EmailBeforeSendEvent extends EmailDeliveryContext {}
 
 /**
@@ -801,6 +805,7 @@ export interface McpToolDefinition {
   inputSchema: Record<string, unknown>;
   capability: string;
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- says to plugin authors that the handler may be async
   handler(args: Record<string, unknown>, context: McpToolCallContext): unknown | Promise<unknown>;
 }
 
@@ -1041,7 +1046,7 @@ export interface FilterValueMap {
    */
   "privacy.providers": [PrivacyProvider[], PrivacyRequestContext];
   /** Supply an external candidate engine; host authorization is never delegated. */
-  "search.backend": [import("./search.js").SearchBackend | null, { siteId: string }];
+  "search.backend": [SearchBackend | null, { siteId: string }];
   /**
    * Content types included in public search. Seeded from search settings
    * (`page` and `post` when unset). Plugins append their own type slugs.
@@ -1093,7 +1098,7 @@ export interface FilterValueMap {
    * submissions (Akismet-style). Seeded with `null`; the host always applies
    * its own thresholds and never requires a handler to be registered.
    */
-  "comments.spamBackend": [import("./spam.js").SpamCheckBackend | null, { siteId: string }];
+  "comments.spamBackend": [SpamCheckBackend | null, { siteId: string }];
   "content.revision": [ContentRevisionSnapshot, { siteId: string; contentId: string }];
   "media.metadata": [Record<string, unknown>, MediaRef];
   /**
@@ -1104,8 +1109,8 @@ export interface FilterValueMap {
    * synchronous.
    */
   "media.placeholder": [
-    import("./placeholders.js").PlaceholderImage | null,
-    import("./placeholders.js").PlaceholderFilterContext,
+    PlaceholderImage | null,
+    PlaceholderFilterContext,
   ];
   "navigation.items": [NavigationItem[], { siteId: string; location: string }];
   /**
@@ -1375,9 +1380,11 @@ export const SYNC_FILTERS = [
 /** Known hook names autocomplete; plugin-namespaced names stay assignable. */
 type Loose<K extends string> = K | (string & {});
 
+/* eslint-disable @typescript-eslint/no-redundant-type-constituents -- `Loose` keeps editor autocomplete for known names while accepting any string */
 export type ActionName = Loose<keyof ActionEventMap & string>;
 export type GateName = Loose<keyof GateEventMap & string>;
 export type FilterName = Loose<keyof FilterValueMap & string>;
+/* eslint-enable @typescript-eslint/no-redundant-type-constituents */
 
 export type ActionPayload<K> = K extends keyof ActionEventMap ? ActionEventMap[K] : unknown;
 export type GatePayload<K> = K extends keyof GateEventMap ? GateEventMap[K] : object;
@@ -1407,10 +1414,10 @@ export type FilterHandlerFor<K> = (
  * Hook namespaces that require a manifest permission to listen on. Registering
  * without the permission fails at activation, not silently at runtime.
  */
-export const HOOK_PERMISSION_PREFIXES: ReadonlyArray<{
+export const HOOK_PERMISSION_PREFIXES: readonly {
   readonly prefix: string;
   readonly permission: string;
-}> = [
+}[] = [
   { prefix: "search.", permission: "content:read" },
   { prefix: "comments.spamBackend", permission: "network:outbound" },
   { prefix: "auth.", permission: "auth:hook" },

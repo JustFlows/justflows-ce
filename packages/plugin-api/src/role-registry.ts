@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-unnecessary-type-conversion -- it validates what plugins pass at runtime; the types describe the contract, not what a plain-JavaScript plugin may send */
 import { ROLE_CAPABILITIES, type PluginRoleDefinition, type UserCapability } from "@justflows/sdk";
 
 const ID = /^[a-z][a-z0-9-]{1,31}$/;

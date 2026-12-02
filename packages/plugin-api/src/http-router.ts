@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-unnecessary-type-conversion, @typescript-eslint/no-unnecessary-boolean-literal-compare -- it validates what plugins pass at runtime; the types describe the contract, not what a plain-JavaScript plugin may send */
 
 import { pluginApiUrl } from "@justflows/sdk";
 import type {
@@ -87,7 +88,7 @@ export function normalizePluginHttpRouteOptions(
   if (options.binaryBody !== undefined) {
     const max = options.binaryBody?.maxBytes;
     if (!Number.isInteger(max) || max < 1 || max > MAX_PLUGIN_BINARY_BODY) {
-      throw new Error(`Plugin "${pluginId}" binaryBody.maxBytes must be an integer from 1 to ${MAX_PLUGIN_BINARY_BODY}`);
+      throw new Error(`Plugin "${pluginId}" binaryBody.maxBytes must be an integer from 1 to ${String(MAX_PLUGIN_BINARY_BODY)}`);
     }
     if (normalized.rawBody) throw new Error(`Plugin "${pluginId}" cannot combine rawBody and binaryBody`);
     normalized.binaryBody = { maxBytes: max };
@@ -130,8 +131,8 @@ export function matchPathParams(pattern: string, path: string): Record<string, s
   if (patternParts.length !== actualParts.length) return null;
   const params: Record<string, string> = {};
   for (let i = 0; i < patternParts.length; i++) {
-    const expected = patternParts[i]!;
-    const actual = actualParts[i]!;
+    const expected = patternParts[i] ?? "";
+    const actual = actualParts[i] ?? "";
     if (expected.startsWith(":")) {
       const key = expected.slice(1);
       if (!key) return null;
@@ -157,7 +158,7 @@ export class PluginHttpRouter {
     const existing = this.namespaceByPlugin.get(pluginId);
     if (existing && existing !== namespace) throw new Error(`Plugin "${pluginId}" already has API namespace "${existing}"`);
     const owner = this.namespaces.get(namespace);
-    if (owner && owner !== pluginId) throw new Error(`API namespace "${namespace}" is already claimed by "${owner}"`);
+    if (owner && owner !== pluginId) throw new Error(`API namespace "${String(namespace)}" is already claimed by "${owner}"`);
     if (this.routes.some(route => route.pluginId !== pluginId && (route.path === base || route.path.startsWith(`${base}/`) || route.path === `/ext/${pluginId}` || route.path.startsWith(`/ext/${pluginId}/`)))) {
       throw new Error(`API namespace "${namespace}" conflicts with an existing route`);
     }
@@ -188,7 +189,7 @@ export class PluginHttpRouter {
 
     const namespace = /^\/api\/([^/]+)(?:\/|$)/.exec(path)?.[1];
     const owner = namespace ? this.namespaces.get(namespace) : undefined;
-    if (owner && owner !== pluginId) throw new Error(`API namespace "${namespace}" is already claimed by "${owner}"`);
+    if (owner && owner !== pluginId) throw new Error(`API namespace "${String(namespace)}" is already claimed by "${owner}"`);
     if (owner === pluginId && namespace) path = `/ext/${pluginId}${path.slice(`/api/${namespace}`.length)}`;
     const conflict = this.routes.find((route) => route.method === method && route.path === path);
     if (conflict) {
@@ -200,7 +201,7 @@ export class PluginHttpRouter {
     const tool = normalized.mcp?.name;
     const taken = tool ? this.routes.find((route) => route.mcp?.name === tool) : undefined;
     if (taken) {
-      throw new Error(`Plugin "${pluginId}" cannot name an MCP tool "${tool}" — already used by "${taken.pluginId}"`);
+      throw new Error(`Plugin "${pluginId}" cannot name an MCP tool "${String(tool)}" — already used by "${String(taken.pluginId)}"`);
     }
 
     this.routes.push({

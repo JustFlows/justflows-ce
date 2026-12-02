@@ -10,6 +10,7 @@ export function isValidPluginApiNamespace(namespace: string): boolean {
 /** Build a neutral API URL. Paths are relative; query/hash suffixes are preserved. */
 export function pluginApiUrl(namespace: string, path = ""): string {
   if (!isValidPluginApiNamespace(namespace)) throw new Error("Invalid or reserved plugin API namespace");
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what this refuses
   if (path.startsWith("/") || /[\\\s\x00-\x1f]/.test(path)) throw new Error("Plugin API paths must be relative");
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
   for (const part of pathname.split("/")) {
