@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accordionSection, applySurface, createAccordionMemory, createAdminBridge, inSidebar, syncHostDesign } from "../../src/index.js";
+import { accordionSection, applySurface, createAccordionMemory, createAdminBridge, homeCard, homeCardMessage, inSidebar, syncHostDesign } from "../../src/index.js";
 
 afterEach(() => {
   document.documentElement.removeAttribute("data-jf-surface");
@@ -73,5 +73,36 @@ describe("reportSections inline", () => {
       expect.anything(),
     );
     bridge.destroy();
+  });
+});
+
+describe("homeCard", () => {
+  it("marks the Home card surface", () => {
+    applySurface("card");
+    expect(document.documentElement.getAttribute("data-jf-surface")).toBe("card");
+    expect(inSidebar()).toBe(false);
+  });
+
+  it("shows a number, a note and a line chart as one button that opens the plugin", () => {
+    const onOpen = vi.fn();
+    const card = homeCard({ value: "412", note: "+18% vs last Tuesday", tone: "up", series: [3, 5, 4, 8], label: "Open Analytics", onOpen });
+    document.body.append(card);
+    expect(card.tagName).toBe("BUTTON");
+    expect(card.textContent).toBe("412+18% vs last TuesdayOpen Analytics");
+    expect(card.querySelector(".jf-homecard__note--up")).not.toBeNull();
+    expect(card.querySelector(".jf-homecard__line")!.getAttribute("d")).toMatch(/^M0\.0 /);
+    card.click();
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(document.querySelectorAll("#jf-admin-bridge-styles")).toHaveLength(1);
+  });
+
+  it("draws bars, and no chart for fewer than two values", () => {
+    const bars = homeCard({ value: "23", series: [1, 0, 4], chart: "bars", label: "Open Bookings", onOpen: () => {} });
+    expect(bars.querySelectorAll(".jf-homecard__bar")).toHaveLength(3);
+    expect(homeCard({ value: "0", series: [5], label: "x", onOpen: () => {} }).querySelector("svg")).toBeNull();
+  });
+
+  it("offers a quiet message in place of a number", () => {
+    expect(homeCardMessage("No orders yet.").textContent).toBe("No orders yet.");
   });
 });

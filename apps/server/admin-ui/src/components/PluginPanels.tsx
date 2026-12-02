@@ -48,10 +48,15 @@ export function PluginPanelCards({
   panels,
   target = {},
   cardClassName,
+  surface,
+  minHeight,
 }: {
   panels: PluginPanel[];
   target?: PluginPanelTarget;
   cardClassName?: (panel: PluginPanel) => string | undefined;
+  /** Passed to each frame: `card` for Home cards. */
+  surface?: "card";
+  minHeight?: number;
 }) {
   const { locale } = useT();
   return (
@@ -60,7 +65,15 @@ export function PluginPanelCards({
         const title = localizedLabel(panel.title, locale);
         return (
           <Card key={`${panel.pluginId}:${panel.id}`} title={title} className={cardClassName?.(panel)}>
-            <PluginPanelFrame pluginId={panel.pluginId} app={panel.app} target={target} catalogs={panel.catalogs} title={title} />
+            <PluginPanelFrame
+              pluginId={panel.pluginId}
+              app={panel.app}
+              target={target}
+              catalogs={panel.catalogs}
+              title={title}
+              surface={surface}
+              minHeight={minHeight}
+            />
           </Card>
         );
       })}

@@ -552,7 +552,38 @@ check every request.
 ```
 
 `size` is `small` (the default, cards share a row) or `wide` (the full width).
-At most 3 cards per plugin. Needs `admin:extend`.
+At most 3 cards per plugin. Needs `admin:extend`. Small cards form the row of
+numbers at the top of Home; wide cards come after the drafts.
+
+The host loads your admin app's `index.html` with `routePath`
+`<adminBase>/plugins/<your plugin id>/<app>` and `surface: "card"`. It draws
+the card and its title, so show only the summary. Use `homeCard` from
+`@justflows/admin-bridge`, so every plugin's card looks the same:
+
+```ts
+import { applySurface, createAdminBridge, homeCard, syncHostDesign } from "@justflows/admin-bridge";
+
+const bridge = createAdminBridge();
+bridge.onContext(async (context) => {
+  applySurface(context.surface);
+  syncHostDesign(context.theme);
+  const today = await fetch("/api/acme/summary").then((res) => res.json());
+  document.body.replaceChildren(
+    homeCard({
+      value: String(today.orders),
+      note: "€214.50 today",
+      series: today.last14Days,
+      label: "Open Acme",
+      onOpen: () => bridge.navigate(`${context.adminBase}/plugins/acme.shop`),
+    }),
+  );
+});
+bridge.autoResize();
+bridge.ready();
+```
+
+Older cores ignore `dashboardPanels`, so a plugin can declare cards without
+raising its minimum core version.
 
 ### Search actions
 

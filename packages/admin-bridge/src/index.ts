@@ -60,9 +60,12 @@ export interface AdminContext {
   /**
    * Where the host shows the frame. `sidebar`: the narrow entry sidebar
    * beside the block canvas, where sections read best as collapsible rows
-   * (see `accordionSection`). Absent or `page` on a full admin screen.
+   * (see `accordionSection`). `card`: a card on the admin Home page
+   * (`dashboardPanels`), where the host draws the card and its title, so the
+   * app shows only its summary (see `homeCard`). Absent or `page` on a full
+   * admin screen.
    */
-  surface?: "page" | "sidebar";
+  surface?: "page" | "sidebar" | "card";
 }
 
 /** One content-editor menu entry a plugin publishes for the row it is editing. */
@@ -278,7 +281,10 @@ export {
   accordionSection,
   applySurface,
   createAccordionMemory,
+  homeCard,
+  homeCardMessage,
   inSidebar,
   syncHostDesign,
   type AdminSurface,
+  type HomeCardOptions,
 } from "./design.js";

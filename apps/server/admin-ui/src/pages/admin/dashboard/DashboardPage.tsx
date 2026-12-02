@@ -22,6 +22,8 @@ export function firstName(displayName: string | undefined): string {
 }
 
 const isWide = (panel: PluginPanel) => panel.size === "wide";
+/** A Home card's frame starts this tall (a number, a note and a chart) and grows to fit. */
+const HOME_CARD_MIN_HEIGHT = 96;
 
 /**
  * Home: what to do today. Plugins' number cards across the top, then setting
@@ -58,7 +60,7 @@ export default function AdminDashboard() {
 
       {numbers.length > 0 && (
         <div className="jf-home__stats">
-          <PluginPanelCards panels={numbers} />
+          <PluginPanelCards panels={numbers} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
         </div>
       )}
 
@@ -69,7 +71,7 @@ export default function AdminDashboard() {
 
       <RecentDrafts />
 
-      <PluginPanelCards panels={wide} />
+      <PluginPanelCards panels={wide} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
 
       {isAdmin && setup.state.dismissed && setupOpen && (
         <p className="jf-home__restore">

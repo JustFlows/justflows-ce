@@ -37,6 +37,16 @@ bridge.ready();        // tell the host you have mounted; it replies with contex
 | `autoResize(el?)` | observe an element and report its height on change; returns a stop fn |
 | `destroy()` | remove every listener/observer this bridge installed |
 
+Design helpers, exported beside `createAdminBridge`:
+
+| Export | Purpose |
+| ------ | ------- |
+| `syncHostDesign(theme?)` | copy the admin's colour tokens, typeface and light/dark scheme into the frame |
+| `applySurface(surface)` | mark where the host shows the app (`page`, `sidebar` or `card`) and add the shared styles |
+| `accordionSection(options)` | a collapsible section like the admin's own settings sections |
+| `homeCard(options)` | a Home card's summary: one number, a note, and a line or bar chart, as one button that opens your plugin |
+| `homeCardMessage(text)` | a quiet line in place of the number (nothing yet, or no access) |
+
 ## Notes
 
 - The iframe is **same-origin**: read the CSRF cookie yourself

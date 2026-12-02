@@ -28,18 +28,24 @@ export default function PluginPanelFrame({
   target,
   catalogs,
   title,
+  surface,
+  minHeight = 220,
 }: {
   pluginId: string;
   app: string;
   target: PluginPanelTarget;
   catalogs?: Record<string, string>;
   title: string;
+  /** `card` on Home, where the host draws the card and its title (`AdminContext.surface`). */
+  surface?: "card";
+  /** Smallest frame height in pixels; Home cards are compact. */
+  minHeight?: number;
 }) {
   const { contentId, workspaceId } = target;
   const { locale } = useT();
   const navigate = useNavigate();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const [height, setHeight] = useState(280);
+  const [height, setHeight] = useState(Math.max(minHeight, surface === "card" ? minHeight : 280));
   const routePath = `${internalAdminPath("/admin")}/plugins/${pluginId}/${app}`;
 
   const post = useCallback((message: Record<string, unknown>) => {
@@ -59,9 +65,10 @@ export default function PluginPanelFrame({
         ...(contentId ? { contentId } : {}),
         ...(workspaceId ? { workspaceId } : {}),
         ...(catalogs ? { catalogs } : {}),
+        ...(surface ? { surface } : {}),
       },
     });
-  }, [post, locale, routePath, contentId, workspaceId, catalogs]);
+  }, [post, locale, routePath, contentId, workspaceId, catalogs, surface]);
 
   /** Tell the frame when the admin switches between light and dark. */
   useEffect(() => onAdminThemeChange(sendContext), [sendContext]);
@@ -78,7 +85,7 @@ export default function PluginPanelFrame({
       }
       if (data.type === "resize") {
         const next = Number(data.height);
-        if (Number.isFinite(next)) setHeight(Math.min(720, Math.max(220, Math.ceil(next))));
+        if (Number.isFinite(next)) setHeight(Math.min(720, Math.max(minHeight, Math.ceil(next))));
         return;
       }
       if (data.type === "navigate") {
@@ -88,7 +95,7 @@ export default function PluginPanelFrame({
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [navigate, sendContext]);
+  }, [navigate, sendContext, minHeight]);
 
   useEffect(() => {
     sendContext();
@@ -102,7 +109,7 @@ export default function PluginPanelFrame({
       src={`/ext/${pluginId}/admin/index.html?v=20261031c`}
       title={title}
       className="jf-plugin-frame"
-      style={{ height, border: 0, borderRadius: 0, minHeight: 220 }}
+      style={{ height, border: 0, borderRadius: 0, minHeight }}
       onLoad={sendContext}
       sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
     />

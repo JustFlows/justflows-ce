@@ -39,8 +39,8 @@ export const ADMIN_DESIGN_TOKENS = [
   "--jf-font-mono",
 ] as const;
 
-/** Where the host shows the app: a full admin page, or the narrow entry sidebar beside the canvas. */
-export type AdminSurface = "page" | "sidebar";
+/** Where the host shows the app: a full admin page, the narrow entry sidebar beside the canvas, or a Home card. */
+export type AdminSurface = "page" | "sidebar" | "card";
 
 const STYLE_ID = "jf-admin-bridge-styles";
 const FONT_STYLE_ID = "jf-admin-bridge-fonts";
@@ -125,7 +125,7 @@ function resolveUrls(cssText: string, base: string): string {
  * collapsible sections from `accordionSection`.
  */
 export function applySurface(surface: AdminSurface | undefined): void {
-  document.documentElement.setAttribute("data-jf-surface", surface === "sidebar" ? "sidebar" : "page");
+  document.documentElement.setAttribute("data-jf-surface", surface === "sidebar" || surface === "card" ? surface : "page");
   ensureStyles();
 }
 
@@ -219,6 +219,93 @@ export function createAccordionMemory(initiallyOpen: readonly string[] = []): {
   };
 }
 
+/** What a Home card shows: one number, a line about it, and an optional small chart. */
+export interface HomeCardOptions {
+  /** The number, already formatted: `"412"`, `"€214.50"`. */
+  value: string;
+  /** One short line under it: `"+18% vs last Tuesday"`, `"Next: Bread class, Thu 10:00"`. */
+  note?: string;
+  /** Colours the note: `up` green, `down` red, `neutral` (default) muted. */
+  tone?: "up" | "down" | "neutral";
+  /** Recent values, oldest first, drawn as a line (`chart: "line"`, the default) or bars. */
+  series?: readonly number[];
+  chart?: "line" | "bars";
+  /** Read after the visible text by screen readers, such as "Open Analytics". */
+  label: string;
+  /** Runs when the card is chosen, usually `bridge.navigate(...)` to the plugin's page. */
+  onOpen: () => void;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg(tag: string, attrs: Record<string, string>): SVGElement {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  return node;
+}
+
+/** A small chart of `series` in a 200×34 box; nothing when there are fewer than two values. */
+function homeChart(series: readonly number[], kind: "line" | "bars"): SVGElement | null {
+  const values = series.filter((value) => Number.isFinite(value));
+  if (values.length < 2) return null;
+  const max = Math.max(...values, 1);
+  const chart = svg("svg", { viewBox: "0 0 200 34", preserveAspectRatio: "none", class: "jf-homecard__chart", "aria-hidden": "true" });
+  if (kind === "bars") {
+    const step = 200 / values.length;
+    values.forEach((value, index) => {
+      const height = Math.max(2, (value / max) * 32);
+      chart.append(svg("rect", { x: String(index * step + step * 0.15), y: String(34 - height), width: String(step * 0.7), height: String(height), rx: "2", class: "jf-homecard__bar" }));
+    });
+    return chart;
+  }
+  const points = values.map((value, index) => `${((index / (values.length - 1)) * 200).toFixed(1)} ${(32 - (value / max) * 28).toFixed(1)}`);
+  chart.append(
+    svg("path", { d: `M${points.join(" L")} L200 34 L0 34Z`, class: "jf-homecard__area" }),
+    svg("path", { d: `M${points.join(" L")}`, class: "jf-homecard__line" }),
+  );
+  return chart;
+}
+
+/**
+ * The summary a plugin shows in its Home card (`dashboardPanels`): one big
+ * number, a note, and a small chart, the same in every plugin. The host draws
+ * the card around it with the panel's title; the whole summary is one button
+ * that opens the plugin. Call `applySurface(context.surface)` first.
+ */
+export function homeCard(options: HomeCardOptions): HTMLElement {
+  ensureStyles();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "jf-homecard";
+  const value = document.createElement("span");
+  value.className = "jf-homecard__value";
+  value.textContent = options.value;
+  button.append(value);
+  if (options.note) {
+    const note = document.createElement("span");
+    note.className = `jf-homecard__note jf-homecard__note--${options.tone ?? "neutral"}`;
+    note.textContent = options.note;
+    button.append(note);
+  }
+  const chart = options.series ? homeChart(options.series, options.chart ?? "line") : null;
+  if (chart) button.append(chart);
+  const label = document.createElement("span");
+  label.className = "jf-homecard__sr";
+  label.textContent = options.label;
+  button.append(label);
+  button.addEventListener("click", () => options.onOpen());
+  return button;
+}
+
+/** A quiet line in place of the number, when there is nothing to count yet or the viewer may not see it. */
+export function homeCardMessage(text: string): HTMLElement {
+  ensureStyles();
+  const message = document.createElement("p");
+  message.className = "jf-homecard__message";
+  message.textContent = text;
+  return message;
+}
+
 function ensureStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
@@ -251,4 +338,18 @@ html[data-jf-surface="sidebar"] .jf-input, html[data-jf-surface="sidebar"] selec
 .jf-acc__body { display: flex; flex-direction: column; gap: 0.85rem; padding: 0 0.25rem 1rem; }
 .jf-acc__body[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .jf-acc__chevron { transition: none; } }
+html[data-jf-surface="card"], html[data-jf-surface="card"] body { margin: 0; padding: 0; background: transparent; }
+.jf-homecard { display: grid; gap: 0.15rem; width: 100%; padding: 0; border: 0; border-radius: var(--jf-radius-sm, 8px); background: transparent; color: var(--jf-text, #14161c); font: inherit; text-align: left; cursor: pointer; }
+.jf-homecard:focus-visible { outline: none; box-shadow: var(--jf-ring, 0 0 0 3px rgba(79, 70, 229, 0.22)); }
+.jf-homecard__value { font-size: 1.6rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.jf-homecard:hover .jf-homecard__value { color: var(--jf-accent, #4f46e5); }
+.jf-homecard__note { font-size: 0.8rem; color: var(--jf-text-3, #646b7a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jf-homecard__note--up { color: var(--jf-success, #15803d); }
+.jf-homecard__note--down { color: var(--jf-danger, #dc2626); }
+.jf-homecard__chart { display: block; width: 100%; height: 34px; margin-top: 0.45rem; }
+.jf-homecard__area { fill: var(--jf-accent-soft, #eef2ff); }
+.jf-homecard__line { fill: none; stroke: var(--jf-accent, #4f46e5); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.jf-homecard__bar { fill: var(--jf-accent, #4f46e5); opacity: 0.75; }
+.jf-homecard__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.jf-homecard__message { margin: 0; font-size: 0.85rem; color: var(--jf-text-2, #545b6a); }
 `;
