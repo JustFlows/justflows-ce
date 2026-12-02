@@ -374,6 +374,28 @@ export async function ensurePluginRuntime(): Promise<void> {
               ? { ok: true, ...(result.messageId ? { messageId: result.messageId } : {}) }
               : { ok: false, error: result.error };
           },
+          sendTemplate: async (input) => {
+            if (!permissions.has("mail:send"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:send permission`);
+            if (!input.key.startsWith(`${pluginId}.`))
+              return { ok: false, error: `Email template keys must start with "${pluginId}."` };
+            try {
+              const { sendTemplateMail } = await import("../email/mail.js");
+              const result = await sendTemplateMail({
+                to: input.to,
+                key: input.key,
+                values: input.values,
+                locale: input.locale,
+                replyTo: input.replyTo,
+                content: input.content,
+              });
+              return result.ok
+                ? { ok: true, ...(result.messageId ? { messageId: result.messageId } : {}) }
+                : { ok: false, error: result.error };
+            } catch (err) {
+              return { ok: false, error: err instanceof Error ? err.message : String(err) };
+            }
+          },
           register: (transport) => {
             if (!permissions.has("mail:transport"))
               throw new Error(`Plugin "${pluginId}" requires the mail:transport permission`);

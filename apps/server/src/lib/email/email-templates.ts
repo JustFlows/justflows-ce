@@ -198,7 +198,24 @@ function wrapHtml(content: string, preheader: string, design: EmailDesign): stri
  * leaves them relative so they load from the admin's own origin
  * (justflows-ce#317).
  */
-export async function renderEmailTemplate(input: { siteId?: string; key: string; locale?: string; values: Record<string, string>; mode?: "draft" | "published"; absoluteAssets?: boolean }): Promise<{ subject: string; preheader: string; html: string; text: string; version: number; locale: string; fallback: boolean; enabled: boolean; senderName: string; replyToPolicy: string; errors: string[] }> {
+type EmailTemplateSource = { subject: string; preheader: string; html: string; text: string };
+
+/**
+ * Fields set on `override` replace the saved template for this render only.
+ * An empty string is a real replacement. Omitted fields stay on `base`.
+ */
+function applyTemplateSource(base: EmailTemplateSource, override?: Partial<EmailTemplateSource>): { source: EmailTemplateSource; override: boolean } {
+  if (!override) return { source: base, override: false };
+  const source = { ...base };
+  let replaced = false;
+  if (override.subject !== undefined) { source.subject = override.subject; replaced = true; }
+  if (override.preheader !== undefined) { source.preheader = override.preheader; replaced = true; }
+  if (override.html !== undefined) { source.html = override.html; replaced = true; }
+  if (override.text !== undefined) { source.text = override.text; replaced = true; }
+  return { source, override: replaced };
+}
+
+export async function renderEmailTemplate(input: { siteId?: string; key: string; locale?: string; values: Record<string, string>; mode?: "draft" | "published"; absoluteAssets?: boolean; source?: Partial<EmailTemplateSource> }): Promise<{ subject: string; preheader: string; html: string; text: string; version: number; locale: string; fallback: boolean; enabled: boolean; senderName: string; replyToPolicy: string; errors: string[] }> {
   const definition = definitions.get(input.key);
   if (!definition) throw new Error("Unknown email template");
   const siteId = input.siteId ?? await getSiteId();
@@ -209,14 +226,19 @@ export async function renderEmailTemplate(input: { siteId?: string; key: string;
   const defaultLocale = await getDefaultLocale();
   const fallbackRow = row ?? (locale !== defaultLocale ? await getTemplateRow(siteId, input.key, defaultLocale, mode) : null);
   const builtIn = defaultEmailTemplateContent(definition, locale);
-  const source = fallbackRow ? { subject: fallbackRow.subject, preheader: fallbackRow.preheader, html: fallbackRow.html_content, text: fallbackRow.text_content } : builtIn;
+  const stored = fallbackRow ? { subject: fallbackRow.subject, preheader: fallbackRow.preheader, html: fallbackRow.html_content, text: fallbackRow.text_content } : builtIn;
+  const applied = applyTemplateSource(stored, input.source);
   const storedDesign = (await getEmailDesign(siteId, mode)).design;
   const design = input.absoluteAssets ? withAbsoluteLogos(storedDesign, await emailSiteOrigin(siteId)) : storedDesign;
-  const rendered = renderEmailSource({ key: input.key, values: input.values, source, design });
+  const rendered = renderEmailSource({ key: input.key, values: input.values, source: applied.source, design });
   const errors = rendered.errors;
-  const fallback = !fallbackRow || errors.length > 0;
-  const safeSource = errors.length ? builtIn : source;
-  const output = errors.length ? renderEmailSource({ key: input.key, values: input.values, source: safeSource, design }) : rendered;
+  /**
+   * A published template with a broken customization falls back to the built-in
+   * copy. A one-off source does not: the caller asked for that content, and
+   * the errors tell them why it cannot be sent.
+   */
+  const fallback = !fallbackRow || (!applied.override && errors.length > 0);
+  const output = !applied.override && errors.length ? renderEmailSource({ key: input.key, values: input.values, source: builtIn, design }) : rendered;
   return { ...output, version: fallbackRow?.version ?? 0, locale: fallbackRow?.locale ?? defaultLocale, fallback, enabled: fallbackRow ? Boolean(fallbackRow.enabled) : true, senderName: fallbackRow?.sender_name ?? "", replyToPolicy: fallbackRow?.reply_to_policy ?? "global", errors };
 }
 

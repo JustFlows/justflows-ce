@@ -392,6 +392,9 @@ export class PluginLoader {
         send: async () => {
           throw new Error("Mail sending is not available in this runtime");
         },
+        sendTemplate: async () => {
+          throw new Error("Mail sending is not available in this runtime");
+        },
         register: () => {
           throw new Error("Mail transport registration is not available in this runtime");
         },

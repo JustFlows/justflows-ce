@@ -1293,9 +1293,42 @@ export interface PluginMailMessage {
   attachments?: PluginMailAttachment[];
 }
 export type PluginMailResult = { ok: true; messageId?: string } | { ok: false; error: string };
+
+/**
+ * A one-off replacement for a registered template. Fields that are left out
+ * stay on the published template. The site design (logo, colours, footer)
+ * still wraps the HTML.
+ */
+export interface PluginTemplateMailContent {
+  subject?: string;
+  preheader?: string;
+  html?: string;
+  text?: string;
+}
+
+/** Send one registered template. `values` fills `{{tokens}}` declared on that template. */
+export interface PluginTemplateMail {
+  to: string;
+  /** Must begin with the calling plugin's manifest id followed by a dot. */
+  key: string;
+  values: Record<string, string>;
+  locale?: string;
+  replyTo?: string;
+  /** This send only. Does not change the template saved under Admin → Emails. */
+  content?: PluginTemplateMailContent;
+}
+
 export interface PluginMailTransportApi {
   /** Send through the host's configured transport. Requires `mail:send`. */
   send(message: PluginMailMessage): Promise<PluginMailResult>;
+  /**
+   * Send a template this plugin registered, wrapped in the site design from
+   * Admin → Emails. Requires `mail:send`. The key must start with this plugin's
+   * id. `content` replaces the saved subject, preheader, HTML, or plain text
+   * for this send only. A template an administrator has turned off is not sent.
+   * Hosts that predate this method do not provide it.
+   */
+  sendTemplate(input: PluginTemplateMail): Promise<PluginMailResult>;
   register(transport: {
     id: string;
     label: string;

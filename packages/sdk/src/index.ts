@@ -206,6 +206,8 @@ export type {
   PluginHttpMcpTool,
   PluginJobsApi,
   PluginMailTransportApi,
+  PluginTemplateMail,
+  PluginTemplateMailContent,
   PluginMailMessage,
   PluginMailAttachment,
   PluginMailResult,
