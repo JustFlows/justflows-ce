@@ -75,6 +75,7 @@ type GeneralState = {
   trashRetentionDays: string;
   sitePublic: boolean;
   discourageSearchEngines: boolean;
+  justflowsNews: boolean;
   mailTransport: string;
   mailFromName: string;
   mailFromAddress: string;
@@ -116,6 +117,7 @@ const EMPTY: GeneralState = {
   trashRetentionDays: "30",
   sitePublic: false,
   discourageSearchEngines: true,
+  justflowsNews: true,
   mailTransport: "sendmail",
   mailFromName: "",
   mailFromAddress: "",
@@ -168,6 +170,7 @@ function generalFromPayload(data: SettingsPayload, fallbackName: string): Genera
     trashRetentionDays: String(data.trash_retention_days ?? 30),
     sitePublic: data.site_public === true,
     discourageSearchEngines: data.discourage_search_engines === true,
+    justflowsNews: data.justflows_news !== false,
     mailTransport: typeof data.mail_transport === "string" ? data.mail_transport : "sendmail",
     mailFromName: typeof data.mail_from_name === "string" ? data.mail_from_name : "",
     mailFromAddress: typeof data.mail_from_address === "string" ? data.mail_from_address : "",
@@ -371,6 +374,7 @@ export default function SettingsPage() {
           trash_retention_days: Number(general.trashRetentionDays),
           site_public: general.sitePublic,
           discourage_search_engines: general.discourageSearchEngines,
+          ...(session?.installationRoot ? { justflows_news: general.justflowsNews } : {}),
           ...(mailPlatformOnly
             ? {}
             : {
@@ -1089,6 +1093,21 @@ export default function SettingsPage() {
             {t("settings.searchEngines.discourageHintSuffix")}
           </p>
         </Section>
+
+        {session?.installationRoot ? (
+          <Section title={t("settings.justflowsNews.title")}>
+            <label className="jf-checkrow">
+              <input
+                id="jf-justflows-news"
+                type="checkbox"
+                checked={general.justflowsNews}
+                onChange={(e) => patch({ justflowsNews: e.target.checked })}
+              />
+              <span>{t("settings.justflowsNews.label")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.justflowsNews.hint")}</p>
+          </Section>
+        ) : null}
 
         <Section title={t("settings.reading.title")}>
           <div className="jf-field" style={{ maxWidth: 200 }}>

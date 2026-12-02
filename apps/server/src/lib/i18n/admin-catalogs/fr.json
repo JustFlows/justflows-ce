@@ -4558,11 +4558,17 @@
       "headerGrade": "score de sécurité, note, vérifier les en-têtes",
       "integrity": "fichiers modifiés, altération, logiciel malveillant, sommes de contrôle",
       "webServer": "nginx, apache, caddy, configuration du serveur",
-      "deleteWebsite": "supprimer le site, fermer le site, retirer le site"
+      "deleteWebsite": "supprimer le site, fermer le site, retirer le site",
+      "justflowsNews": "actualités justflows, annonces, offres, marketing, actualités du tableau de bord"
     },
     "collapseMenu": "Réduire le menu des réglages",
     "expandMenu": "Développer le menu des réglages",
-    "allSettings": "Tous les réglages"
+    "allSettings": "Tous les réglages",
+    "justflowsNews": {
+      "title": "Actualités de Justflows",
+      "label": "Afficher les actualités et offres de Justflows sur l’accueil",
+      "hint": "Annonces, nouvelles versions, événements et offres pour les propriétaires de sites. Votre site les récupère sur api.justflows.com et n’envoie rien sur ce site."
+    }
   },
   "health": {
     "clipboard": {
@@ -6495,7 +6501,19 @@
       "scheduled": "Planifié",
       "failed": "Vos brouillons n’ont pas pu être chargés."
     },
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "news": {
+      "title": "De Justflows",
+      "more": "En savoir plus",
+      "dismiss": "Masquer",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "kinds": {
+        "news": "Actualité",
+        "release": "Nouvelle version",
+        "event": "Événement",
+        "offer": "Offre"
+      }
+    }
   },
   "entry": {
     "details": "Détails",

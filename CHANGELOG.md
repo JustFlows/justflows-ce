@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **News from Justflows on Home.** The installation root's Home shows a **From Justflows** card with announcements, new releases, events and offers that Justflows publishes for site owners. The server fetches them from `api.justflows.com` every six hours without sending anything about the site; items are plain text with links to justflows.com or into the admin. Administrators dismiss single items or turn the card off in Settings → General. See `docs/JUSTFLOWS-NEWS.md`.
+
 ### Fixed
 
 - **Open registration no longer accepts a scripted signup.** Someone can still create an account at `/register`. The form includes a single-use token and a honeypot, and when a CAPTCHA is turned on under Settings → Discussion that same check runs before an account is created or the new-user email is sent. A request that posts straight to the registration API, reuses a token, or fails the CAPTCHA is refused.

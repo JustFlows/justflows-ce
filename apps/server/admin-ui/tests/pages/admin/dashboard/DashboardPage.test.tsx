@@ -25,6 +25,7 @@ function mockFetch(
     setup?: Array<{ id: string; done: boolean; href: string }>;
     pluginSteps?: Array<Record<string, unknown>>;
     themeSteps?: Array<Record<string, unknown>>;
+    news?: Array<Record<string, unknown>>;
     stepStatus?: Record<string, boolean>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
@@ -57,6 +58,8 @@ function mockFetch(
         const id = decodeURIComponent(url.split("/").pop()!);
         return jsonResponse({ themeSteps: (opts.themeSteps ?? []).map((step) => (step.id === id ? { ...step, done: true } : step)) });
       }
+      if (url === "/api/dashboard/news") return jsonResponse({ enabled: true, items: opts.news ?? [] });
+      if (url.startsWith("/api/dashboard/news/") && method === "POST") return jsonResponse({ ok: true });
       if (url === "/api/dashboard/setup") {
         return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [], themeSteps: opts.themeSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
@@ -314,5 +317,58 @@ describe("Home when something fails", () => {
     const { container } = renderDashboard();
     await screen.findByRole("region", { name: "Card 0" });
     expect(container.querySelectorAll("iframe.jf-plugin-frame")).toHaveLength(MAX_HOME_CARDS);
+  });
+});
+
+describe("News from Justflows", () => {
+  beforeEach(() => {
+    try {
+      localStorage.clear();
+    } catch {
+      /* ignore */
+    }
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const NEWS = [
+    { id: "cloud", kind: "offer", title: { en: "Try Justflows Cloud", nl: "Probeer Justflows Cloud" }, text: "Hosting, backups and updates done for you.", link: "https://justflows.com/cloud", linkLabel: "See plans" },
+    { id: "shop", kind: "release", title: "Shop 0.7 is out", text: "Gift cards and more.", link: "/admin/marketplace" },
+  ];
+
+  it("shows Justflows' items to the root site's administrator, with links that say where they go", async () => {
+    mockFetch({ news: NEWS });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    expect(within(card).getByRole("heading", { name: "Try Justflows Cloud" })).toBeInTheDocument();
+    expect(within(card).getByText("Offer")).toBeInTheDocument();
+    const external = within(card).getByRole("link", { name: /See plans/ });
+    expect(external).toHaveAttribute("href", "https://justflows.com/cloud");
+    expect(external).toHaveAttribute("target", "_blank");
+    expect(external).toHaveAttribute("rel", "noopener noreferrer");
+    expect(external).toHaveTextContent("(opens in a new tab)");
+    expect(within(card).getByRole("link", { name: /Read more: Shop 0.7 is out/ })).toHaveAttribute("href", "/admin/marketplace");
+  });
+
+  it("dismisses an item for this administrator", async () => {
+    const { calls } = mockFetch({ news: NEWS });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    await userEvent.setup().click(within(card).getByRole("button", { name: "Dismiss: Shop 0.7 is out" }));
+    expect(within(card).queryByRole("heading", { name: "Shop 0.7 is out" })).toBeNull();
+    expect(calls.some((c) => c.method === "POST" && c.url === "/api/dashboard/news/shop/dismiss")).toBe(true);
+  });
+
+  it("is left out when there is nothing to show, and never asked for by an editor", async () => {
+    const { calls } = mockFetch({ role: "editor", news: NEWS });
+    renderDashboard();
+    await screen.findByRole("region", { name: "Needs your attention" });
+    expect(screen.queryByRole("region", { name: "From Justflows" })).toBeNull();
+    expect(calls.some((c) => c.url === "/api/dashboard/news")).toBe(false);
+
+    vi.unstubAllGlobals();
+    mockFetch({ news: [] });
+    renderDashboard();
+    await screen.findAllByRole("region", { name: "Needs your attention" });
+    expect(screen.queryByRole("region", { name: "From Justflows" })).toBeNull();
   });
 });

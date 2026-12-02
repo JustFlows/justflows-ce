@@ -123,6 +123,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { id: "maintenance", path: "/admin/settings", field: "jf-maintenance-heading", titleKey: "settings.visibility.maintenanceModeLabel" },
   { id: "errorPage", path: "/admin/settings", field: "jf-error500-heading", titleKey: "settings.errorPages.serverErrorTitle" },
   { id: "searchEngines", path: "/admin/settings", titleKey: "settings.searchEngines.discourageLabel" },
+  { id: "justflowsNews", path: "/admin/settings", field: "jf-justflows-news", titleKey: "settings.justflowsNews.label" },
   { id: "postsPerPage", path: "/admin/settings", field: "jf-ppp", titleKey: "settings.reading.postsPerPageLabel" },
   { id: "trash", path: "/admin/settings", field: "jf-trash-retention", titleKey: "settings.trash.retentionLabel" },
   { id: "comments", path: "/admin/settings", field: "jf-c-close", titleKey: "settings.discussion.closeAfterLabel" },

@@ -5143,11 +5143,17 @@
       "headerGrade": "ocena bezpieczeństwa, ocena, sprawdzanie nagłówków",
       "integrity": "zmienione pliki, manipulacja, złośliwe oprogramowanie, sumy kontrolne",
       "webServer": "nginx, apache, caddy, konfiguracja serwera",
-      "deleteWebsite": "usuń witrynę, zamknij witrynę, likwidacja strony"
+      "deleteWebsite": "usuń witrynę, zamknij witrynę, likwidacja strony",
+      "justflowsNews": "aktualności justflows, ogłoszenia, oferty, marketing, wiadomości w panelu"
     },
     "collapseMenu": "Zwiń menu ustawień",
     "expandMenu": "Rozwiń menu ustawień",
-    "allSettings": "Wszystkie ustawienia"
+    "allSettings": "Wszystkie ustawienia",
+    "justflowsNews": {
+      "title": "Aktualności od Justflows",
+      "label": "Pokazuj aktualności i oferty Justflows na stronie głównej panelu",
+      "hint": "Ogłoszenia, nowe wersje, wydarzenia i oferty dla właścicieli witryn. Witryna pobiera je z api.justflows.com i nie wysyła żadnych informacji o sobie."
+    }
   },
   "tools": {
     "backup": {
@@ -6676,7 +6682,19 @@
       "scheduled": "Zaplanowane",
       "failed": "Nie udało się wczytać Twoich szkiców."
     },
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "news": {
+      "title": "Od Justflows",
+      "more": "Czytaj więcej",
+      "dismiss": "Ukryj",
+      "newTab": "(otwiera się w nowej karcie)",
+      "kinds": {
+        "news": "Aktualność",
+        "release": "Nowa wersja",
+        "event": "Wydarzenie",
+        "offer": "Oferta"
+      }
+    }
   },
   "entry": {
     "details": "Szczegóły",
