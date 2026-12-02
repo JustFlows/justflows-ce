@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@components/SessionProvider";
 import { I18nProvider } from "../../../../src/i18n/I18nProvider";
@@ -57,6 +57,15 @@ function renderPage() {
 
 describe("LanguagesPage as an administrator", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("labels each cell for the phone card layout", async () => {
+    mockFetch("administrator");
+    renderPage();
+    const row = (await screen.findByText("nl-NL")).closest("tr")!;
+    expect(row.closest("table")).toHaveClass("jf-table--cards");
+    expect(within(row).getByText("nl-NL").closest("td")).toHaveAttribute("data-label", "Code");
+    expect(within(row).getByText("Nederlands (Nederland)").closest("td")).toHaveAttribute("data-label", "Native name");
+  });
 
   it("shows delete for a non-default language only", async () => {
     mockFetch("administrator");
