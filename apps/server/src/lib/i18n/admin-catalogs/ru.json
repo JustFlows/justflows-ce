@@ -2577,7 +2577,8 @@
       "registrationFailed": "Ошибка регистрации",
       "creatingAccount": "Создание аккаунта...",
       "createAccountCta": "Создать счёт",
-      "haveAccount": "У тебя уже есть счёт?"
+      "haveAccount": "У тебя уже есть счёт?",
+      "honeypotLabel": "Оставьте это поле пустым"
     },
     "forgotPassword": {
       "heading": "Перезагрузить пароль",

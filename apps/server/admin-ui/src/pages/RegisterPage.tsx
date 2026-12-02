@@ -194,7 +194,7 @@ export default function RegisterPage() {
         ) : (
           <form onSubmit={submit} className="jf-auth__body">
             <div className="jf-auth__hp" aria-hidden="true">
-              <label htmlFor="jf-reg-url">Leave this field empty</label>
+              <label htmlFor="jf-reg-url">{t("auth.register.honeypotLabel")}</label>
               <input
                 ref={websiteRef}
                 id="jf-reg-url"

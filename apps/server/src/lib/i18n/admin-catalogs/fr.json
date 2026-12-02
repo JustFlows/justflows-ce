@@ -2569,7 +2569,8 @@
       "creatingAccount": "Création du compte…",
       "createAccountCta": "Créer un compte →",
       "haveAccount": "Vous avez déjà un compte ?",
-      "displayNameLabel": "Nom affiché"
+      "displayNameLabel": "Nom affiché",
+      "honeypotLabel": "Laissez ce champ vide"
     },
     "resetPassword": {
       "minLength": "Le mot de passe doit contenir au moins {min} caractères",

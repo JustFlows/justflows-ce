@@ -2577,7 +2577,8 @@
       "registrationFailed": "Помилка реєстрації",
       "creatingAccount": "Створення облікового запису…",
       "createAccountCta": "Створити обліковий запис →",
-      "haveAccount": "Вже маєте обліковий запис?"
+      "haveAccount": "Вже маєте обліковий запис?",
+      "honeypotLabel": "Залиште це поле порожнім"
     },
     "forgotPassword": {
       "heading": "Скинути пароль",

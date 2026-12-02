@@ -2566,7 +2566,8 @@
       "creatingAccount": "Account aanmaken…",
       "createAccountCta": "Account aanmaken →",
       "haveAccount": "Heb je al een account?",
-      "displayNameLabel": "Weergavenaam"
+      "displayNameLabel": "Weergavenaam",
+      "honeypotLabel": "Laat dit veld leeg"
     },
     "resetPassword": {
       "minLength": "Het wachtwoord moet minstens {min} tekens lang zijn",

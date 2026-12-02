@@ -2569,7 +2569,8 @@
       "creatingAccount": "Creando cuenta…",
       "createAccountCta": "Crear cuenta →",
       "haveAccount": "¿Ya tienes una cuenta?",
-      "displayNameLabel": "Nombre visible"
+      "displayNameLabel": "Nombre visible",
+      "honeypotLabel": "Deja este campo vacío"
     },
     "resetPassword": {
       "minLength": "La contraseña debe tener al menos {min} caracteres",

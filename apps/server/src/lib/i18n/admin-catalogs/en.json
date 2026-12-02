@@ -2495,7 +2495,8 @@
       "registrationFailed": "Registration failed",
       "creatingAccount": "Creating account…",
       "createAccountCta": "Create account →",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "honeypotLabel": "Leave this field empty"
     },
     "forgotPassword": {
       "heading": "Reset your password",
