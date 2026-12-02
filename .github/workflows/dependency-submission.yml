@@ -30,7 +30,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: node scripts/dependency-snapshot.mjs > "$RUNNER_TEMP/snapshot.json"
-      - run: gh api "repos/${{ github.repository }}/dependency-graph/snapshots" --method POST --input "$RUNNER_TEMP/snapshot.json"
+      # Sends the snapshot; when the repository's dependency graph is off it
+      # warns (job log and summary) instead of failing a release on a setting.
+      - run: node scripts/dependency-snapshot.mjs --submit
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}

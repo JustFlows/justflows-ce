@@ -72,5 +72,7 @@ installs (`scripts/dependency-snapshot.mjs`, built from `pnpm ls`), because pnpm
 12 writes the lockfile as two YAML documents and GitHub's own reader only sees the
 first. Alerts close by themselves once a patched version is installed. Run the
 workflow by hand (**Actions → Dependency submission → Run workflow**) to refresh
-the graph without a dependency change. `pnpm audit --audit-level high` stays the
+the graph without a dependency change. When the repository's dependency graph is
+off (**Settings → Advanced Security → Dependency graph**), the workflow does not
+fail: it sends nothing and shows a warning in its log and run summary. `pnpm audit --audit-level high` stays the
 gate in CI.
