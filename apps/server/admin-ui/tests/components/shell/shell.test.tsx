@@ -164,7 +164,7 @@ describe("ShellSidebar", () => {
     expect(names).toEqual(["Forms", "Manage plugins", "Get plugins"]);
   });
 
-  it("collapses to icons, remembers it, and names each icon on hover", async () => {
+  it("collapses to icons and remembers it; the open-on-hover menu shows the real labels, so icons need no tooltips", async () => {
     render(
       <MemoryRouter initialEntries={["/admin"]}>
         <ShellSidebar domains={ADMIN_NAV_DOMAINS.filter((domain) => domain.slug === "appearance")} open={false} onLogout={vi.fn()} version="1.0.1" />
@@ -174,7 +174,7 @@ describe("ShellSidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Collapse menu" }));
     expect(document.documentElement.dataset.jfNav).toBe("collapsed");
     expect(document.cookie).toContain("jf_admin_nav=collapsed");
-    expect(await screen.findByRole("link", { name: "Design" })).toHaveAttribute("title", "Design");
+    expect(await screen.findByRole("link", { name: "Design" })).not.toHaveAttribute("title");
     fireEvent.click(screen.getByRole("button", { name: "Expand menu" }));
     expect(document.documentElement.dataset.jfNav).toBeUndefined();
     expect(document.cookie).not.toContain("jf_admin_nav=collapsed");
@@ -355,5 +355,20 @@ describe("shared pieces", () => {
     fireEvent.keyDown(item, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     expect(button).toHaveFocus();
+  });
+});
+
+describe("collapsed menu opens on hover", () => {
+  it("styles the shut bar only while it is neither pointed at nor focused, and opens it over the page", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const file = ["admin-ui/src/styles/admin.css", "src/styles/admin.css"].map((rel) => path.resolve(process.cwd(), rel)).find((candidate) => fs.existsSync(candidate))!;
+    const css = fs.readFileSync(file, "utf8");
+    /** Open: full width, same place in the layout (negative margin), above the page. */
+    expect(css).toContain('html[data-jf-nav="collapsed"] .jf-sidebar:is(:hover, :focus-within) {');
+    expect(css).toMatch(/margin-inline-end: calc\(var\(--jf-sidebar-w\) - var\(--jf-sidebar-open-w, 244px\)\)/);
+    /** Shut: the label-hiding rules apply only without hover or focus. */
+    expect(css).toContain('.jf-sidebar:not(:hover):not(:focus-within) :is(.jf-nav__label');
+    expect(css).not.toMatch(/html\[data-jf-nav="collapsed"\] :is\(\.jf-nav__label/);
   });
 });

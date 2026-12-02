@@ -5428,14 +5428,31 @@ input[type="range"] {
 
 /*
  * Collapsed sidebar (lib/admin-nav-collapse): icons only, on desktop. Labels
- * stay in the page for screen readers; rows name themselves on hover. The
- * phone drawer below 900px always shows the full menu.
+ * stay in the page for screen readers. Hovering the bar, or moving keyboard
+ * focus into it, slides it open over the page with its labels; it slides
+ * shut when the pointer or focus leaves. The page does not move: the bar
+ * keeps its narrow place and the open menu overlaps the content. The phone
+ * drawer below 900px always shows the full menu.
  */
 @media (min-width: 901px) {
   html[data-jf-nav="collapsed"] {
     --jf-sidebar-w: 64px;
   }
-  html[data-jf-nav="collapsed"] :is(.jf-nav__label, .jf-site__text, .jf-usermenu__who, .jf-sidebar .jf-collapse__label, .jf-sidebar__switch .jf-switchfield__text) {
+  html[data-jf-nav="collapsed"] .jf-sidebar {
+    overflow-x: hidden;
+    transition:
+      width 0.2s ease,
+      margin 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  /** Open while pointed at or focused: full width over the page, same place in the layout. */
+  html[data-jf-nav="collapsed"] .jf-sidebar:is(:hover, :focus-within) {
+    width: var(--jf-sidebar-open-w, 244px);
+    margin-inline-end: calc(var(--jf-sidebar-w) - var(--jf-sidebar-open-w, 244px));
+    box-shadow: var(--jf-shadow-lg);
+  }
+  /** Everything below applies only while the bar is shut. */
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) :is(.jf-nav__label, .jf-site__text, .jf-usermenu__who, .jf-collapse__label, .jf-sidebar__switch .jf-switchfield__text) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -5445,11 +5462,11 @@ input[type="range"] {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  html[data-jf-nav="collapsed"] .jf-nav__trailing {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__trailing {
     display: none;
   }
   /* Group headings become a thin divider */
-  html[data-jf-nav="collapsed"] .jf-nav__heading {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__heading {
     height: 1px;
     margin: 0.35rem 0.6rem;
     padding: 0;
@@ -5457,24 +5474,23 @@ input[type="range"] {
     color: transparent;
     background: var(--jf-nav-border);
   }
-  html[data-jf-nav="collapsed"] .jf-nav {
+  /** Icons keep their place while the bar opens: placed by padding, not centred. */
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav {
     padding-inline: 0.5rem;
   }
-  html[data-jf-nav="collapsed"] :is(.jf-nav__link, .jf-site, .jf-sidebar__collapse, .jf-sidebar .jf-popover__trigger) {
-    justify-content: center;
-    padding-inline: 0;
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) :is(.jf-nav__link, .jf-sidebar__collapse, .jf-popover__trigger) {
+    padding-inline: 15px 0;
   }
-  html[data-jf-nav="collapsed"] .jf-sidebar__footer {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-sidebar__footer {
     padding-inline: 0.5rem;
-    align-items: stretch;
   }
-  html[data-jf-nav="collapsed"] .jf-sidebar__switch {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-sidebar__switch {
     justify-content: center;
   }
-  /* The account menu opens beside the narrow bar at its normal width */
-  html[data-jf-nav="collapsed"] .jf-sidebar .jf-popover__panel {
-    inset-inline: 0 auto;
-    width: 15rem;
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  html[data-jf-nav="collapsed"] .jf-sidebar {
+    transition: none;
   }
 }
 
@@ -5596,10 +5612,10 @@ input[type="range"] {
   background: var(--jf-warning);
 }
 @media (min-width: 901px) {
-  html[data-jf-nav="collapsed"] .jf-nav__link {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__link {
     position: relative;
   }
-  html[data-jf-nav="collapsed"] .jf-nav__dot {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__dot {
     position: absolute;
     top: 0.35rem;
     right: 0.55rem;
@@ -5618,7 +5634,7 @@ input[type="range"] {
   white-space: nowrap;
 }
 @media (min-width: 901px) {
-  html[data-jf-nav="collapsed"] .jf-nav__badge {
+  html[data-jf-nav="collapsed"] .jf-sidebar:not(:hover):not(:focus-within) .jf-nav__badge {
     position: absolute;
     top: 0.15rem;
     right: 0.2rem;

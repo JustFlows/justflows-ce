@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Link } from "../../admin-router";
 import { internalAdminPath } from "../../admin-path";
@@ -18,7 +18,6 @@ import { useContentTypeMenu, usePluginMenuItems } from "../PluginMenuProvider";
 import { useSiteIdentity } from "../SiteIdentity";
 import { useDeveloperMode } from "../DeveloperModeProvider";
 import { Switch } from "../ui/Switch";
-import { useNavCollapsed } from "../../lib/admin-nav-collapse";
 import { CollapseToggle } from "./CollapseToggle";
 import { UserMenu } from "./UserMenu";
 import { useContentCounts } from "./useContentCounts";
@@ -32,9 +31,6 @@ const EXTENSION_LABEL: Record<string, string> = {
   "/admin/plugins": "nav.managePlugins",
   "/admin/marketplace": "nav.getPlugins",
 };
-
-/** The sidebar shows icons only, so each row names itself on hover. */
-const CollapsedContext = createContext(false);
 
 function NavRow({
   to,
@@ -55,14 +51,8 @@ function NavRow({
   /** A plugin's badge ("3 new"), from its own badge route. */
   badge?: string;
 }) {
-  const collapsed = useContext(CollapsedContext);
   return (
-    <Link
-      to={to}
-      className="jf-nav__link"
-      aria-current={active ? "page" : undefined}
-      title={collapsed ? [label, signal, badge].filter(Boolean).join(" · ") : undefined}
-    >
+    <Link to={to} className="jf-nav__link" aria-current={active ? "page" : undefined}>
       <NavGlyph icon={icon} />
       <span className="jf-nav__label">{label}</span>
       {trailing ? (
@@ -129,13 +119,17 @@ export function ShellSidebar({
    * content list for their type.
    */
   const counts = useContentCounts();
-  const pendingComments = usePendingComments(Boolean(content?.items.some((item) => item.to === "/admin/comments")));
+  const pendingComments = usePendingComments(
+    Boolean(content?.items.some((item) => item.to === "/admin/comments")),
+  );
   const typeRows = types.map((type) => {
     const pluginList = contentListPath(pluginItems, type.slug);
     return {
       type,
       to: pluginList ?? `/admin/content?type=${encodeURIComponent(type.slug)}`,
-      active: pluginList ? pathname === pluginList || pathname.startsWith(`${pluginList}/`) : pathname === "/admin/content" && typeParam === type.slug,
+      active: pluginList
+        ? pathname === pluginList || pathname.startsWith(`${pluginList}/`)
+        : pathname === "/admin/content" && typeParam === type.slug,
     };
   });
   /** On a plugin's list of a content type, Content shows where you are, not the plugin too. */
@@ -143,10 +137,11 @@ export function ShellSidebar({
   /** The site's address, read after mount so the server render and the first client render match. */
   const [host, setHost] = useState("");
   useEffect(() => setHost(window.location.host), []);
-  const collapsed = useNavCollapsed();
   /** One badge per plugin row: a plugin section's first page that declares one, or an Extensions page's own. */
   const badges = usePluginBadges([
-    ...pluginSections.flatMap((section) => section.items.find((item) => item.badgeUrl)?.badgeUrl ?? []),
+    ...pluginSections.flatMap(
+      (section) => section.items.find((item) => item.badgeUrl)?.badgeUrl ?? [],
+    ),
     ...(extensions?.items.flatMap((item) => item.badgeUrl ?? []) ?? []),
   ]);
   /** Plugin pages filed under Extensions first, then managing and getting plugins last. */
@@ -156,145 +151,146 @@ export function ShellSidebar({
   ];
 
   return (
-    <CollapsedContext.Provider value={collapsed}>
-      <aside className="jf-sidebar" data-open={open}>
-        <a
-          className="jf-site"
-          href="/"
-          target="_blank"
-          rel="noreferrer"
-          title={t("shell.viewSite")}
-        >
-          {identity.logoUrl ? (
-            <img className="jf-site__logo" src={identity.logoUrl} alt="" />
-          ) : (
-            <span className="jf-site__mark" aria-hidden="true">
-              {(identity.siteTitle.trim()[0] ?? "J").toUpperCase()}
-            </span>
-          )}
-          <span className="jf-site__text">
-            <span className="jf-site__name">{identity.siteTitle}</span>
-            {host ? <span className="jf-site__host">{host}</span> : null}
+    <aside className="jf-sidebar" data-open={open}>
+      <a className="jf-site" href="/" target="_blank" rel="noreferrer" title={t("shell.viewSite")}>
+        {identity.logoUrl ? (
+          <img className="jf-site__logo" src={identity.logoUrl} alt="" />
+        ) : (
+          <span className="jf-site__mark" aria-hidden="true">
+            {(identity.siteTitle.trim()[0] ?? "J").toUpperCase()}
           </span>
-        </a>
+        )}
+        <span className="jf-site__text">
+          <span className="jf-site__name">{identity.siteTitle}</span>
+          {host ? <span className="jf-site__host">{host}</span> : null}
+        </span>
+      </a>
 
-        <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
-          <NavRow
-            to={ADMIN_DASHBOARD.to}
-            icon={ADMIN_DASHBOARD.icon}
-            label={t(ADMIN_DASHBOARD.key)}
-            active={pathname === ADMIN_DASHBOARD.to}
-          />
+      <nav className="jf-nav" aria-label={t("shell.adminNavLabel")}>
+        <NavRow
+          to={ADMIN_DASHBOARD.to}
+          icon={ADMIN_DASHBOARD.icon}
+          label={t(ADMIN_DASHBOARD.key)}
+          active={pathname === ADMIN_DASHBOARD.to}
+        />
 
-          {content && (
-            <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-content">
-              <span className="jf-nav__heading" id="jf-nav-content">
-                {t("shell.groups.content")}
-              </span>
-              {typeRows.map(({ type, to, active }) => (
-                <NavRow
-                  key={type.slug}
-                  to={to}
-                  icon={type.slug === "page" || type.slug === "post" ? "file" : "box"}
-                  label={type.settings?.pluralLabel || type.label}
-                  active={active}
-                  trailing={counts ? String(counts[type.slug] ?? 0) : undefined}
-                />
-              ))}
-              {content.items
-                .filter((item) => !CONTENT_HIDDEN.has(item.to))
-                .map((item) => (
-                  <NavRow
-                    key={item.to}
-                    to={item.to}
-                    icon={item.icon}
-                    label={navLabel(t, item, locale)}
-                    active={isCurrent(item)}
-                    signal={item.to === "/admin/comments" && pendingComments > 0 ? t("shell.signals.commentsWaiting", { count: pendingComments }) : undefined}
-                  />
-                ))}
-            </div>
-          )}
-
-          {design && (
-            <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-site">
-              <span className="jf-nav__heading" id="jf-nav-site">
-                {t("shell.groups.site")}
-              </span>
+        {content && (
+          <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-content">
+            <span className="jf-nav__heading" id="jf-nav-content">
+              {t("shell.groups.content")}
+            </span>
+            {typeRows.map(({ type, to, active }) => (
               <NavRow
-                to={design.items[0]!.to}
-                icon={design.icon}
-                label={navLabel(t, design, locale)}
-                active={isDomainActive(design, pathname)}
+                key={type.slug}
+                to={to}
+                icon={type.slug === "page" || type.slug === "post" ? "file" : "box"}
+                label={type.settings?.pluralLabel || type.label}
+                active={active}
+                trailing={counts ? String(counts[type.slug] ?? 0) : undefined}
               />
-            </div>
-          )}
-
-          {(pluginSections.length > 0 || extensions) && (
-            <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-plugins">
-              <span className="jf-nav__heading" id="jf-nav-plugins">
-                {t("shell.groups.plugins")}
-              </span>
-              {pluginSections.map((section) => {
-                const badgeUrl = section.items.find((item) => item.badgeUrl)?.badgeUrl;
-                return (
-                  <NavRow
-                    key={section.slug}
-                    to={section.items[0]!.to}
-                    icon={section.icon}
-                    label={navLabel(t, section, locale)}
-                    active={!onTypeList && isDomainActive(section, pathname)}
-                    badge={badgeUrl ? badges[badgeUrl] : undefined}
-                  />
-                );
-              })}
-              {extensionItems.map((item) => (
+            ))}
+            {content.items
+              .filter((item) => !CONTENT_HIDDEN.has(item.to))
+              .map((item) => (
                 <NavRow
                   key={item.to}
                   to={item.to}
                   icon={item.icon}
-                  label={
-                    EXTENSION_LABEL[item.to]
-                      ? t(EXTENSION_LABEL[item.to]!)
-                      : navLabel(t, item, locale)
-                  }
+                  label={navLabel(t, item, locale)}
                   active={isCurrent(item)}
-                  badge={item.badgeUrl ? badges[item.badgeUrl] : undefined}
+                  signal={
+                    item.to === "/admin/comments" && pendingComments > 0
+                      ? t("shell.signals.commentsWaiting", { count: pendingComments })
+                      : undefined
+                  }
                 />
               ))}
-            </div>
-          )}
-        </nav>
+          </div>
+        )}
 
-        <div className="jf-sidebar__footer">
-          {settings.length > 0 && (
+        {design && (
+          <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-site">
+            <span className="jf-nav__heading" id="jf-nav-site">
+              {t("shell.groups.site")}
+            </span>
             <NavRow
-              to={settings[0]!.items[0]!.to}
-              icon="settings"
-              label={t("nav.groups.settings")}
-              active={settings.some((section) => isDomainActive(section, pathname))}
+              to={design.items[0]!.to}
+              icon={design.icon}
+              label={navLabel(t, design, locale)}
+              active={isDomainActive(design, pathname)}
             />
-          )}
-          {platform && (
-            <NavRow
-              to={platform.items[0]!.to}
-              icon={platform.icon}
-              label={navLabel(t, platform, locale)}
-              active={isDomainActive(platform, pathname)}
-            />
-          )}
-          <Switch
-            className="jf-sidebar__switch"
-            label={t("shell.developerMode.label")}
-            hint={t("shell.developerMode.hint")}
-            hideHint
-            checked={developerMode}
-            onChange={setEnabled}
+          </div>
+        )}
+
+        {(pluginSections.length > 0 || extensions) && (
+          <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-plugins">
+            <span className="jf-nav__heading" id="jf-nav-plugins">
+              {t("shell.groups.plugins")}
+            </span>
+            {pluginSections.map((section) => {
+              const badgeUrl = section.items.find((item) => item.badgeUrl)?.badgeUrl;
+              return (
+                <NavRow
+                  key={section.slug}
+                  to={section.items[0]!.to}
+                  icon={section.icon}
+                  label={navLabel(t, section, locale)}
+                  active={!onTypeList && isDomainActive(section, pathname)}
+                  badge={badgeUrl ? badges[badgeUrl] : undefined}
+                />
+              );
+            })}
+            {extensionItems.map((item) => (
+              <NavRow
+                key={item.to}
+                to={item.to}
+                icon={item.icon}
+                label={
+                  EXTENSION_LABEL[item.to]
+                    ? t(EXTENSION_LABEL[item.to]!)
+                    : navLabel(t, item, locale)
+                }
+                active={isCurrent(item)}
+                badge={item.badgeUrl ? badges[item.badgeUrl] : undefined}
+              />
+            ))}
+          </div>
+        )}
+      </nav>
+
+      <div className="jf-sidebar__footer">
+        {settings.length > 0 && (
+          <NavRow
+            to={settings[0]!.items[0]!.to}
+            icon="settings"
+            label={t("nav.groups.settings")}
+            active={settings.some((section) => isDomainActive(section, pathname))}
           />
-          <UserMenu onLogout={onLogout} version={version} />
-          <CollapseToggle menu="nav" className="jf-sidebar__collapse" collapseLabel={t("shell.collapseMenu")} expandLabel={t("shell.expandMenu")} />
-        </div>
-      </aside>
-    </CollapsedContext.Provider>
+        )}
+        {platform && (
+          <NavRow
+            to={platform.items[0]!.to}
+            icon={platform.icon}
+            label={navLabel(t, platform, locale)}
+            active={isDomainActive(platform, pathname)}
+          />
+        )}
+        <Switch
+          className="jf-sidebar__switch"
+          label={t("shell.developerMode.label")}
+          hint={t("shell.developerMode.hint")}
+          hideHint
+          checked={developerMode}
+          onChange={setEnabled}
+        />
+        <UserMenu onLogout={onLogout} version={version} />
+        <CollapseToggle
+          menu="nav"
+          className="jf-sidebar__collapse"
+          collapseLabel={t("shell.collapseMenu")}
+          expandLabel={t("shell.expandMenu")}
+        />
+      </div>
+    </aside>
   );
 }
