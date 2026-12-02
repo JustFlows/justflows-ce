@@ -132,6 +132,7 @@ function currentHeight(element: Element): number {
   return Math.max(
     Math.ceil(rect.height),
     element.scrollHeight,
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: `document.body` is null while a script in <head> runs
     document.body ? document.body.scrollHeight : 0,
   );
 }
@@ -148,6 +149,7 @@ export function createAdminBridge(): AdminBridge {
   let frame = 0;
 
   function post(message: Record<string, unknown>): void {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: `host` is absent when the app is opened outside the admin
     if (host && host !== window) {
       host.postMessage({ source: PLUGIN_SOURCE, ...message }, origin);
     }
@@ -163,6 +165,7 @@ export function createAdminBridge(): AdminBridge {
       requestId?: unknown;
       sectionId?: unknown;
     };
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/prefer-optional-chain -- runtime guard: messages from other windows are not type-checked
     if (!data || data.source !== HOST_SOURCE) return;
 
     if (data.type === "context" && data.context && typeof data.context === "object") {
@@ -207,16 +210,19 @@ export function createAdminBridge(): AdminBridge {
       post({
         type: "saved",
         requestId,
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- runtime guard: plain-JavaScript plugins can pass any value
         ok: ok === true,
         ...(typeof error === "string" && error ? { error } : {}),
       });
     },
     reportDirty(dirty) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- runtime guard: plain-JavaScript plugins can pass any value
       post({ type: "dirty", dirty: dirty === true });
     },
     reportSections(sections, options) {
       if (!Array.isArray(sections)) return;
       const clean = sections
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: plain-JavaScript plugins can pass null entries
         .filter((section) => section && typeof section.id === "string" && typeof section.label === "string")
         .slice(0, 12)
         .map((section) => ({ id: section.id.slice(0, 40), label: section.label.slice(0, 60) }));
@@ -233,6 +239,7 @@ export function createAdminBridge(): AdminBridge {
       post({ type: "layout", mode: mode === "fill" ? "fill" : "default" });
     },
     reportHeight(pixels) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- runtime guard: plain-JavaScript plugins can pass a string
       const height = Number(pixels);
       if (Number.isFinite(height) && height > 0)
         post({ type: "resize", height: Math.ceil(height) });
@@ -251,6 +258,7 @@ export function createAdminBridge(): AdminBridge {
       if (typeof ResizeObserver !== "undefined") {
         resizeObserver = new ResizeObserver(report);
         resizeObserver.observe(element);
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: `document.body` is null while a script in <head> runs
         if (document.body && document.body !== element) resizeObserver.observe(document.body);
       }
       window.addEventListener("load", report);

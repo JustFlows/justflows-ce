@@ -148,7 +148,7 @@ export function field(options: { label: string; control: HTMLInputElement | HTML
   const wrapper = document.createElement("div");
   wrapper.className = "jf-field";
   const control = options.control;
-  if (!control.id) control.id = `jf-field-${(fieldCount += 1)}`;
+  if (!control.id) control.id = `jf-field-${String((fieldCount += 1))}`;
   if (!(control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio"))) control.classList.add("jf-input");
   const label = document.createElement("label");
   label.className = "jf-field__label";
@@ -191,7 +191,7 @@ export function card(title: string, actions: Node[] = []): { card: HTMLElement; 
 }
 
 /** A table like the admin's. Cells take text or nodes; `empty` shows when there are no rows. */
-export function table(options: { columns: string[]; rows: Array<Array<string | Node>>; empty?: string; cards?: boolean }): HTMLElement {
+export function table(options: { columns: string[]; rows: (string | Node)[][]; empty?: string; cards?: boolean }): HTMLElement {
   const wrap = document.createElement("div");
   wrap.className = "jf-tablewrap";
   const element = document.createElement("table");
@@ -229,6 +229,7 @@ export function table(options: { columns: string[]; rows: Array<Array<string | N
  */
 export function asCards(element: HTMLTableElement): HTMLTableElement {
   element.classList.add("jf-table--cards");
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a table may have a head without rows; cells always have text content
   const headers = Array.from(element.tHead?.rows[0]?.cells ?? []).map((cell) => cell.textContent?.trim() ?? "");
   for (const body of Array.from(element.tBodies)) {
     for (const row of Array.from(body.rows)) {
@@ -260,6 +261,8 @@ export function toast(message: string, options: { tone?: "ok" | "error" | "neutr
   element.setAttribute("role", tone === "error" ? "alert" : "status");
   element.textContent = message;
   region.append(element);
-  window.setTimeout(() => element.remove(), options.timeout ?? 4000);
+  window.setTimeout(() => {
+    element.remove();
+  }, options.timeout ?? 4000);
   return element;
 }

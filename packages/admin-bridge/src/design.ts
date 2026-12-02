@@ -56,8 +56,9 @@ export function syncHostDesign(theme?: string): void {
   const root = document.documentElement;
   if (theme === "light" || theme === "dark") root.setAttribute("data-jf-theme", theme);
   else if (theme === "") root.removeAttribute("data-jf-theme");
-  let parent: Document | null = null;
+  let parent: Document | null;
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a page opened on its own has no usable parent
     parent = window.parent && window.parent !== window ? window.parent.document : null;
   } catch {
     parent = null;
@@ -294,7 +295,9 @@ export function homeCard(options: HomeCardOptions): HTMLElement {
   label.className = "jf-homecard__sr";
   label.textContent = options.label;
   button.append(label);
-  button.addEventListener("click", () => options.onOpen());
+  button.addEventListener("click", () => {
+    options.onOpen();
+  });
   return button;
 }
 

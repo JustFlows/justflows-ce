@@ -117,7 +117,7 @@ export function lineIconFor(value: string): AdminIconName | null {
 
 /** The icon as SVG markup, for an app that writes HTML. Decorative: hidden from screen readers. */
 export function iconMarkup(name: AdminIconName, size = 18): string {
-  return `<svg class="jf-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ADMIN_ICONS[name]}</svg>`;
+  return `<svg class="jf-icon" width="${String(size)}" height="${String(size)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ADMIN_ICONS[name]}</svg>`;
 }
 
 /** The icon as an element, for an app that builds the DOM. Decorative: hidden from screen readers. */
