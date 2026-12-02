@@ -48,6 +48,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Fields, switches and keyboard focus are easier to see.** Text fields, input groups and the off state of switches have a darker edge that meets the WCAG 2.2 AA 3:1 contrast for controls in light and dark (`--jf-control-border`). Sidebar links, tabs, filters, switches, menus and the other controls that showed keyboard focus as a pale tint now show a solid 2px accent ring. Plugin screens get the same through `@justflows/admin-bridge`. A test checks every text and control colour pair in each colour scheme. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
 
+- **Settings on a phone open on the page itself.** Below 900 px each settings page shows its content first; the Settings menu (search, groups and pages) opens from an **All settings** button and closes again on the next page, instead of filling the screen above every page. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

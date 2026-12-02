@@ -5144,7 +5144,8 @@
       "deleteWebsite": "usuń witrynę, zamknij witrynę, likwidacja strony"
     },
     "collapseMenu": "Zwiń menu ustawień",
-    "expandMenu": "Rozwiń menu ustawień"
+    "expandMenu": "Rozwiń menu ustawień",
+    "allSettings": "Wszystkie ustawienia"
   },
   "tools": {
     "backup": {

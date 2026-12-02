@@ -4556,7 +4556,8 @@
       "deleteWebsite": "site verwijderen, website opheffen, website sluiten"
     },
     "collapseMenu": "Instellingenmenu inklappen",
-    "expandMenu": "Instellingenmenu uitklappen"
+    "expandMenu": "Instellingenmenu uitklappen",
+    "allSettings": "Alle instellingen"
   },
   "health": {
     "clipboard": {

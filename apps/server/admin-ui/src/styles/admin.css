@@ -5468,8 +5468,18 @@ input[type="range"] {
     transition: none;
   }
 }
+/* Phones: the page comes first; "All settings" opens the menu above it */
+.jf-settings__menutoggle {
+  display: none;
+}
 @media (max-width: 900px) {
   .jf-settings__collapse {
+    display: none;
+  }
+  .jf-settings__menutoggle {
+    display: inline-flex;
+  }
+  .jf-settings__menu:not([data-open="true"]) {
     display: none;
   }
 }

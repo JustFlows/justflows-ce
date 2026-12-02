@@ -228,6 +228,20 @@ describe("SettingsFrame", () => {
     await expectNoCriticalAxe(container);
   });
 
+  it("on phones, opens the menu from All settings and shuts it on the next page", async () => {
+    renderFrame("/admin/settings");
+    const toggle = screen.getByRole("button", { name: "All settings" });
+    const menu = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(menu).not.toHaveAttribute("data-open");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(menu).toHaveAttribute("data-open", "true");
+    fireEvent.click(within(menu).getByRole("link", { name: "Languages" }));
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/languages"));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("has no Developer group when Developer mode is off", () => {
     renderFrame("/admin/settings", ownerSections);
     expect(screen.queryByRole("group", { name: "Developer" })).toBeNull();

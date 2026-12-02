@@ -4559,7 +4559,8 @@
       "deleteWebsite": "Website löschen, Website entfernen, Website schließen"
     },
     "collapseMenu": "Einstellungsmenü einklappen",
-    "expandMenu": "Einstellungsmenü ausklappen"
+    "expandMenu": "Einstellungsmenü ausklappen",
+    "allSettings": "Alle Einstellungen"
   },
   "health": {
     "clipboard": {

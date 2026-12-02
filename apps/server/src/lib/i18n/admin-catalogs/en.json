@@ -4994,7 +4994,8 @@
       "deleteWebsite": "delete site, remove website, close website, shut down"
     },
     "collapseMenu": "Collapse settings menu",
-    "expandMenu": "Expand settings menu"
+    "expandMenu": "Expand settings menu",
+    "allSettings": "All settings"
   },
   "tools": {
     "backup": {
