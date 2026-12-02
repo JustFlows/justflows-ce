@@ -5,19 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0]
 
 ### Added
 
 - **News from Justflows on Home.** The installation root's Home shows a **From Justflows** card with announcements, new releases, events and offers that Justflows publishes for site owners. The server fetches them from `api.justflows.com` every six hours without sending anything about the site; items are plain text with links to justflows.com or into the admin. Administrators dismiss single items or turn the card off in Settings → General. See `docs/JUSTFLOWS-NEWS.md`.
-
-### Fixed
-
-- **Open registration no longer accepts a scripted signup.** Someone can still create an account at `/register`. The form includes a single-use token and a honeypot, and when a CAPTCHA is turned on under Settings → Discussion that same check runs before an account is created or the new-user email is sent. A request that posts straight to the registration API, reuses a token, or fails the CAPTCHA is refused.
-
-## [1.1.0]
-
-### Added
 
 - **SDK: a plugin can send one of its own email templates.** `ctx.mail.sendTemplate` sends a template that plugin registered, wrapped in the design from Admin → Emails. It needs the `mail:send` permission, and the template key must start with the plugin's id. An optional `content` block replaces the subject, preheader, HTML, or plain text for that send only and does not change the saved template. A template an administrator has turned off is not sent. Unknown variables in that one-off block refuse the send, instead of falling back to the built-in copy. `PluginTemplateMail` and `PluginTemplateMailContent` are exported.
 
@@ -69,6 +61,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - **Lint passes across the packages.** `@justflows/core`, `@justflows/plugin-api` and `@justflows/sdk` lint clean with no change to the SDK's public API (snapshot unchanged). Three rules are tuned in `eslint.config.mjs`, each with its reason: `require-await` off (async keeps Promise contracts), `no-unnecessary-type-parameters` off (public generics), and `prefer-nullish-coalescing` allows `||` on strings (an empty string counts as unset). Runtime checks of what plugins send stay, marked as such.
 
 ### Fixed
+
+- **Open registration no longer accepts a scripted signup.** Someone can still create an account at `/register`. The form includes a single-use token and a honeypot, and when a CAPTCHA is turned on under Settings → Discussion that same check runs before an account is created or the new-user email is sent. A request that posts straight to the registration API, reuses a token, or fails the CAPTCHA is refused.
 
 - **Dependabot alerts match the installed packages.** pnpm 12 writes `pnpm-lock.yaml` as two YAML documents and GitHub's dependency graph read only the first, so it kept an old snapshot and its 70 alerts never closed, although `develop` already had every patched version. A new workflow submits what pnpm installs on each push to `develop`, so fixed alerts close and new ones are accurate. When the repository's dependency graph is switched off, the workflow warns in its log and summary instead of failing.
 
