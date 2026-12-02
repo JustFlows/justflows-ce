@@ -56,7 +56,7 @@ original only, and **Regenerate** (below) can backfill it later.
 
 ## Configuration
 
-**Admin → Tools → Responsive images** writes these back to `.env` and applies
+**Admin → Settings → Tools → Responsive images** writes these back to `.env` and applies
 them immediately — no restart. New uploads and the next regeneration run pick up
 the change.
 
@@ -168,7 +168,7 @@ can flip it back on without regenerating.
 
 ## Regeneration
 
-**Admin → Tools → Responsive images → Regenerate all images**, or the
+**Admin → Settings → Tools → Responsive images → Regenerate all images**, or the
 **Regenerate responsive images** button in the Media Library.
 
 Walks every non-trashed image in the site, rebuilds its variant set with the
@@ -201,7 +201,7 @@ generated root `.htaccess` refuses it.
 
 That check runs in the application. A web server that serves `/uploads/` from
 disk, or a CDN that caches it as public, skips the check. Do not alias
-`/uploads/` to the uploads folder. **Admin → Security → Web server** (the
+`/uploads/` to the uploads folder. **Admin → Settings → Security → Web server** (the
 platform site) shows the file to copy for Apache, LiteSpeed, nginx, an Apache
 reverse proxy, Passenger, and Docker, filled in with this install's port and
 uploads directory. Apache and LiteSpeed pick up the site-root `.htaccess` on
@@ -241,7 +241,7 @@ is still only on disk stays available after the switch. It is not redirected to
 `STORAGE_S3_PUBLIC_URL`, it is sent with `Cache-Control: private, no-store`,
 and it is hidden once a trash copy exists. A public bucket is not used for
 private plugin files.
-The storage test on Admin → System → Health writes, reads, and deletes a probe
+The storage test on Admin → Settings → Developer → Diagnostics writes, reads, and deletes a probe
 file through the configured driver.
 
 The static export (`docs/STATIC-EXPORT.md`) follows `srcset` and `<source>`

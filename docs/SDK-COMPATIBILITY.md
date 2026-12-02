@@ -49,6 +49,42 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### admin-bridge — primitives and icons
+
+`@justflows/admin-bridge` adds `applyAdminStyles`, `button`, `field`, `pill`,
+`card`, `table`, `toast`, `icon`, `iconMarkup`, `ADMIN_ICONS`,
+`isAdminIconName` and `lineIconFor`. All additive; the primitive styles load
+only when an app calls `applyAdminStyles()`, so existing apps look the same.
+See [Plugins](PLUGINS.md#look-like-the-admin).
+
+### SDK 1.0.0 — setup steps
+
+`setupSteps` in the plugin manifest is additive and optional: up to three Home
+checklist steps, each with a `status` route the admin calls for `{ done }`.
+Hosts that do not know it ignore it. See [Plugins](PLUGINS.md#setup-steps).
+
+### SDK 1.0.0 — sidebar badges
+
+`badge` on an `adminMenu` item is additive and optional: a relative route path
+the admin calls for `{ count, label? }`. Hosts that do not know it ignore it.
+See [Plugins](PLUGINS.md#sidebar-badges).
+
+### SDK 1.0.0 — admin Home cards and search actions
+
+`dashboardPanels` and `adminActions` in the plugin manifest are additive and
+optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
+`PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
+do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### Unreleased — send a registered email template
+
+`ctx.mail.sendTemplate` is additive. It sends a template the calling plugin
+registered, wrapped in the site design, and needs `mail:send`. The key must
+start with the plugin id. `content` replaces the subject, preheader, HTML, or
+plain text for that send only. A disabled template is not sent. Hosts from
+before this method do not provide it. `PluginTemplateMail` and
+`PluginTemplateMailContent` are exported. See [Email](EMAIL.md).
+
 ### SDK 1.0.0 — hreflang filter
 
 The `html.alternates` filter and the `HtmlAlternate` type are additive. Pages

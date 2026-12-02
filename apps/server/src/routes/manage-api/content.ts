@@ -23,6 +23,8 @@ import {
   applyDraftUpdate,
   blockLockedBody,
   lockViolationsForWrite,
+  disallowedBlocksForWrite,
+  blockNotAllowedBody,
   CreateContentSchema,
   createContentEntry,
   now,
@@ -254,6 +256,11 @@ router.patch("/:id", async (req, res) => {
         res.status(403).json(blockLockedBody(violations));
         return;
       }
+    }
+    const refusedBlocks = await disallowedBlocksForWrite(row, String(row.type), body.data.blocks, req.apiKeyOwner!.siteId);
+    if (refusedBlocks.length) {
+      res.status(400).json(blockNotAllowedBody(refusedBlocks));
+      return;
     }
     const actor = actorOf(req);
     if (status === "published" && wantsUnpublish) {

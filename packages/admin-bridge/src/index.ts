@@ -57,6 +57,15 @@ export interface AdminContext {
    * the content editor and has published sections with `reportSections`.
    */
   sectionId?: string;
+  /**
+   * Where the host shows the frame. `sidebar`: the narrow entry sidebar
+   * beside the block canvas, where sections read best as collapsible rows
+   * (see `accordionSection`). `card`: a card on the admin Home page
+   * (`dashboardPanels`), where the host draws the card and its title, so the
+   * app shows only its summary (see `homeCard`). Absent or `page` on a full
+   * admin screen.
+   */
+  surface?: "page" | "sidebar" | "card";
 }
 
 /** One content-editor menu entry a plugin publishes for the row it is editing. */
@@ -92,10 +101,12 @@ export interface AdminBridge {
   /** Tell the host the frame has unsaved edits. */
   reportDirty(dirty: boolean): void;
   /**
-   * Publish content-editor menu entries. The host lists them beside Content
-   * and SEO and tells the frame which one is selected via `onSection`.
+   * Publish content-editor menu entries. The host lists them as tabs and
+   * tells the frame which one is selected via `onSection`. Pass
+   * `{ inline: true }` when the frame shows every section itself (as
+   * collapsible rows in the sidebar); the host then shows no tabs for them.
    */
-  reportSections(sections: AdminEditorSection[]): void;
+  reportSections(sections: AdminEditorSection[], options?: { inline?: boolean }): void;
   /** The host selected one of the sections published with `reportSections`. */
   onSection(listener: SectionListener): () => void;
   /** Ask the host to navigate elsewhere (`/admin/…` path, or an absolute URL → new tab). */
@@ -121,6 +132,7 @@ function currentHeight(element: Element): number {
   return Math.max(
     Math.ceil(rect.height),
     element.scrollHeight,
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: `document.body` is null while a script in <head> runs
     document.body ? document.body.scrollHeight : 0,
   );
 }
@@ -137,6 +149,7 @@ export function createAdminBridge(): AdminBridge {
   let frame = 0;
 
   function post(message: Record<string, unknown>): void {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: `host` is absent when the app is opened outside the admin
     if (host && host !== window) {
       host.postMessage({ source: PLUGIN_SOURCE, ...message }, origin);
     }
@@ -152,6 +165,7 @@ export function createAdminBridge(): AdminBridge {
       requestId?: unknown;
       sectionId?: unknown;
     };
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/prefer-optional-chain -- runtime guard: messages from other windows are not type-checked
     if (!data || data.source !== HOST_SOURCE) return;
 
     if (data.type === "context" && data.context && typeof data.context === "object") {
@@ -196,20 +210,23 @@ export function createAdminBridge(): AdminBridge {
       post({
         type: "saved",
         requestId,
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- runtime guard: plain-JavaScript plugins can pass any value
         ok: ok === true,
         ...(typeof error === "string" && error ? { error } : {}),
       });
     },
     reportDirty(dirty) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- runtime guard: plain-JavaScript plugins can pass any value
       post({ type: "dirty", dirty: dirty === true });
     },
-    reportSections(sections) {
+    reportSections(sections, options) {
       if (!Array.isArray(sections)) return;
       const clean = sections
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: plain-JavaScript plugins can pass null entries
         .filter((section) => section && typeof section.id === "string" && typeof section.label === "string")
         .slice(0, 12)
         .map((section) => ({ id: section.id.slice(0, 40), label: section.label.slice(0, 60) }));
-      post({ type: "sections", sections: clean });
+      post({ type: "sections", sections: clean, ...(options?.inline === true ? { inline: true } : {}) });
     },
     onSection(listener) {
       sectionListeners.add(listener);
@@ -222,6 +239,7 @@ export function createAdminBridge(): AdminBridge {
       post({ type: "layout", mode: mode === "fill" ? "fill" : "default" });
     },
     reportHeight(pixels) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- runtime guard: plain-JavaScript plugins can pass a string
       const height = Number(pixels);
       if (Number.isFinite(height) && height > 0)
         post({ type: "resize", height: Math.ceil(height) });
@@ -240,6 +258,7 @@ export function createAdminBridge(): AdminBridge {
       if (typeof ResizeObserver !== "undefined") {
         resizeObserver = new ResizeObserver(report);
         resizeObserver.observe(element);
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard: `document.body` is null while a script in <head> runs
         if (document.body && document.body !== element) resizeObserver.observe(document.body);
       }
       window.addEventListener("load", report);
@@ -264,3 +283,19 @@ export function createAdminBridge(): AdminBridge {
     },
   };
 }
+
+export {
+  ADMIN_DESIGN_TOKENS,
+  accordionSection,
+  applySurface,
+  createAccordionMemory,
+  homeCard,
+  homeCardMessage,
+  inSidebar,
+  syncHostDesign,
+  type AdminSurface,
+  type HomeCardOptions,
+} from "./design.js";
+
+export { ADMIN_ICONS, icon, iconMarkup, isAdminIconName, lineIconFor, type AdminIconName } from "./icons.js";
+export { applyAdminStyles, asCards, button, card, field, pill, table, toast, type ButtonVariant } from "./primitives.js";

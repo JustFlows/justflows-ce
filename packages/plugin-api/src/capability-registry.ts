@@ -31,7 +31,7 @@ export class PluginCapabilityRegistry {
     }
   }
 
-  all(): Array<UserCapabilityDefinition & { pluginId: string }> {
+  all(): (UserCapabilityDefinition & { pluginId: string })[] {
     return [...this.definitions.values()];
   }
 }

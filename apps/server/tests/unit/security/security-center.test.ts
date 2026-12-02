@@ -14,7 +14,7 @@ const HREFS = new Set([
   "/admin/settings/api",
   "/admin/security/headers",
   "/admin/security/integrity",
-  "/admin/tools",
+  "/admin/backups",
   "/admin/plugins",
 ]);
 

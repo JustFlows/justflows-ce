@@ -117,7 +117,12 @@ router.get("/me", requireSession, async (req, res) => {
   }
   const { enrolmentRequirement } = await import("../../lib/auth/mfa-policy.js");
   const enrolment = await enrolmentRequirement(session).catch(() => null);
+  /** The name the account chose, so Home can greet the person by name. */
+  const named = await (await getDb())
+    .query<{ display_name: string | null }>("SELECT display_name FROM users WHERE id = ? LIMIT 1", [session.userId])
+    .catch(() => []);
   res.json({
+    displayName: named[0]?.display_name?.trim() || undefined,
     passkeyEnrollmentRequired: passkeyEnrollmentRequired || enrolment === "passkey",
     mfaEnrollmentRequired: enrolment === "mfa",
     id: session.userId,

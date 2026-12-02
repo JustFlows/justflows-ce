@@ -27,7 +27,7 @@ documents use `design:read` and `design:manage` (see
 Authors and contributors can read design documents, including unpublished
 drafts of the header, footer and templates, because the builder shows a page
 inside them. Subscribers cannot use these routes. A custom role can, once an
-administrator gives it `design:read` or `design:manage` under Users → Roles.
+administrator gives it `design:read` or `design:manage` under Settings → People & roles → Roles.
 
 `apps/server/tests/integration/security/builder-authorization.test.ts` calls
 every design write route, and the history reads, as each role and as custom
@@ -89,7 +89,7 @@ draft previews never use them (see [Builder performance](BUILDER-PERFORMANCE.md#
 
 ## Audit log
 
-Site-wide design changes are recorded under Security → Audit log with the
+Site-wide design changes are recorded under Settings → Security → Audit log with the
 person, the site and the part changed. The entries never contain the content.
 
 | Action | When |

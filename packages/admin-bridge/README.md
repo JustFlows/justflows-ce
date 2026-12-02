@@ -37,6 +37,21 @@ bridge.ready();        // tell the host you have mounted; it replies with contex
 | `autoResize(el?)` | observe an element and report its height on change; returns a stop fn |
 | `destroy()` | remove every listener/observer this bridge installed |
 
+Design helpers, exported beside `createAdminBridge`:
+
+| Export | Purpose |
+| ------ | ------- |
+| `syncHostDesign(theme?)` | copy the admin's colour tokens, typeface and light/dark scheme into the frame |
+| `applySurface(surface)` | mark where the host shows the app (`page`, `sidebar` or `card`) and add the shared styles |
+| `accordionSection(options)` | a collapsible section like the admin's own settings sections |
+| `homeCard(options)` | a Home card's summary: one number, a note, and a line or bar chart, as one button that opens your plugin |
+| `homeCardMessage(text)` | a quiet line in place of the number (nothing yet, or no access) |
+| `applyAdminStyles()` | load the admin's primitive styles (buttons, fields, pills, cards, tables, toasts) and token defaults; opt in |
+| `button`, `field`, `pill`, `card`, `table`, `toast` | the admin's primitives as DOM elements |
+| `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS`, `lineIconFor` | the admin's line icons, the same set the admin uses; `lineIconFor` maps a name or common emoji to one |
+
+See [Look like the admin](../../docs/PLUGINS.md#look-like-the-admin) for an example and the icon names.
+
 ## Notes
 
 - The iframe is **same-origin**: read the CSRF cookie yourself

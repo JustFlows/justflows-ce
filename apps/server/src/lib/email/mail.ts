@@ -697,6 +697,21 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   }
 }
 
+type TemplateMailContent = { subject?: string; preheader?: string; html?: string; text?: string };
+
+/** Keep a one-off template inside the same limits as a saved template. */
+function clampTemplateContent(content?: TemplateMailContent): TemplateMailContent | undefined {
+  if (!content) return undefined;
+  const next: TemplateMailContent = {};
+  if (typeof content.subject === "string") next.subject = content.subject.replace(/[\r\n]/g, " ").slice(0, 500);
+  if (typeof content.preheader === "string") next.preheader = content.preheader.replace(/[\r\n]/g, " ").slice(0, 500);
+  if (typeof content.html === "string") next.html = content.html.slice(0, 200_000);
+  if (typeof content.text === "string") next.text = content.text.slice(0, 100_000);
+  return next.subject !== undefined || next.preheader !== undefined || next.html !== undefined || next.text !== undefined
+    ? next
+    : undefined;
+}
+
 /** Render and send a registered system template, with a built-in fallback on invalid customization. */
 export async function sendTemplateMail(input: {
   to: string;
@@ -704,10 +719,13 @@ export async function sendTemplateMail(input: {
   values: Record<string, string>;
   locale?: string;
   replyTo?: string;
+  /** Replaces the saved template for this send. Still wrapped in the site design. */
+  content?: TemplateMailContent;
 }): Promise<MailResult> {
   const siteId = await getSiteId();
   if (!siteId) return { ok: false, error: "No site found" };
   const general = await getGeneralSettings();
+  const content = clampTemplateContent(input.content);
   const { renderEmailTemplate } = await import("./email-templates.js");
   const rendered = await renderEmailTemplate({
     siteId,
@@ -720,7 +738,9 @@ export async function sendTemplateMail(input: {
     },
     mode: "published",
     absoluteAssets: true,
+    ...(content ? { source: content } : {}),
   });
+  if (content && rendered.errors.length) return { ok: false, error: rendered.errors.join(" ") };
   if (!rendered.enabled) return { ok: false, error: "This email template is disabled" };
   return sendMail({
     to: input.to,

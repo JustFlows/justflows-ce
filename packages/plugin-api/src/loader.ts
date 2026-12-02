@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-unnecessary-type-conversion -- it validates what plugins pass at runtime; the types describe the contract, not what a plain-JavaScript plugin may send */
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
   PLUGIN_ID_RE,
@@ -99,13 +100,13 @@ export type PluginI18nProvider = (siteId: string) => {
   defaultLocale(): Promise<string>;
   locales(): Promise<string[]>;
   timeZone(): Promise<string>;
-  countries(locale?: string): Promise<Array<{ code: string; name: string }>>;
+  countries(locale?: string): Promise<{ code: string; name: string }[]>;
 };
-export type PluginSettingsAdapter = {
+export interface PluginSettingsAdapter {
   get<T = unknown>(siteId: string, pluginId: string, key: string): Promise<T | undefined>;
   set<T = unknown>(siteId: string, pluginId: string, key: string, value: T): Promise<void>;
   delete?(siteId: string, pluginId: string, key: string): Promise<void>;
-};
+}
 
 /**
  * Host sink for plugin failures. Every `ctx.logger.error()` call and every
@@ -392,6 +393,9 @@ export class PluginLoader {
         send: async () => {
           throw new Error("Mail sending is not available in this runtime");
         },
+        sendTemplate: async () => {
+          throw new Error("Mail sending is not available in this runtime");
+        },
         register: () => {
           throw new Error("Mail transport registration is not available in this runtime");
         },
@@ -549,7 +553,7 @@ export class PluginLoader {
 
   async deactivate(pluginId: string, siteId: string): Promise<void> {
     const entry = this.plugins.get(pluginId);
-    if (!entry || entry.state !== "active") return;
+    if (entry?.state !== "active") return;
 
     const ctx = this.buildContext(entry.manifest, siteId);
 
@@ -595,6 +599,7 @@ export class PluginLoader {
     if (!entry) throw new Error(`Plugin "${pluginId}" is not registered`);
 
     const ctx = this.buildContext(entry.manifest, siteId);
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- plugin modules export plain functions, called without `this`
     const hook = entry.module.deleteData;
     if (typeof hook !== "function") {
       this.app.logger.warn("Plugin has no deleteData() hook", { pluginId });
@@ -647,15 +652,16 @@ export class PluginLoader {
     const permissions = new Set(manifest.permissions);
     const baseLogger = this.app.logger.child({ pluginId });
     const logger: PluginContext["logger"] = {
-      debug: (message, context) => baseLogger.debug(message, context),
-      info: (message, context) => baseLogger.info(message, context),
-      warn: (message, context) => baseLogger.warn(message, context),
+      debug: (message, context) => { baseLogger.debug(message, context); },
+      info: (message, context) => { baseLogger.info(message, context); },
+      warn: (message, context) => { baseLogger.warn(message, context); },
       error: (message, context) => {
         baseLogger.error(message, context);
         const detail = context?.["error"];
         this.reportError(
           pluginId,
           message,
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a plugin may throw anything; text is the last resort
           detail === undefined ? message : detail instanceof Error ? detail : String(detail),
         );
       },
@@ -724,10 +730,10 @@ export class PluginLoader {
       },
       permissions,
       capabilities: {
-        register: (definition) => this.capabilityRegistry.register(pluginId, definition),
+        register: (definition) => { this.capabilityRegistry.register(pluginId, definition); },
       },
       roles: {
-        register: (definition) => this.roleRegistry.register(pluginId, definition),
+        register: (definition) => { this.roleRegistry.register(pluginId, definition); },
       },
       users: {
         create: async (input, actor) => {
@@ -738,7 +744,7 @@ export class PluginLoader {
           }
           const role = String(input.role ?? "");
           const registered = this.roleRegistry.get(role);
-          if (!registered || registered.pluginId !== pluginId) {
+          if (registered?.pluginId !== pluginId) {
             return {
               ok: false,
               status: 400,
@@ -754,7 +760,7 @@ export class PluginLoader {
             );
           }
           const registered = this.roleRegistry.get(String(role ?? ""));
-          if (!registered || registered.pluginId !== pluginId) {
+          if (registered?.pluginId !== pluginId) {
             return {
               ok: false,
               status: 400,
@@ -774,7 +780,7 @@ export class PluginLoader {
             );
           }
           const registered = this.roleRegistry.get(String(role ?? ""));
-          if (!registered || registered.pluginId !== pluginId) {
+          if (registered?.pluginId !== pluginId) {
             return {
               ok: false,
               status: 400,
@@ -896,7 +902,7 @@ export class PluginLoader {
         },
         check: async (hook, event) => {
           assertMayEmit(hook);
-          await hooks.dispatchGate(hook, event as object, { siteId: this.currentSiteId?.() || siteId, source: "system" });
+          await hooks.dispatchGate(hook, event, { siteId: this.currentSiteId?.() || siteId, source: "system" });
         },
         has: (hook) => hooks.has(hook),
       },
@@ -907,11 +913,11 @@ export class PluginLoader {
       },
       http: {
         url: (path = "") => this.httpRouter.url(pluginId, path),
-        get: (path, handler, options) => this.httpRouter.register(pluginId, "GET", path, handler, options),
-        post: (path, handler, options) => this.httpRouter.register(pluginId, "POST", path, handler, options),
-        put: (path, handler, options) => this.httpRouter.register(pluginId, "PUT", path, handler, options),
-        patch: (path, handler, options) => this.httpRouter.register(pluginId, "PATCH", path, handler, options),
-        delete: (path, handler, options) => this.httpRouter.register(pluginId, "DELETE", path, handler, options),
+        get: (path, handler, options) => { this.httpRouter.register(pluginId, "GET", path, handler, options); },
+        post: (path, handler, options) => { this.httpRouter.register(pluginId, "POST", path, handler, options); },
+        put: (path, handler, options) => { this.httpRouter.register(pluginId, "PUT", path, handler, options); },
+        patch: (path, handler, options) => { this.httpRouter.register(pluginId, "PATCH", path, handler, options); },
+        delete: (path, handler, options) => { this.httpRouter.register(pluginId, "DELETE", path, handler, options); },
       },
       captcha: this.captchaFactory(pluginId),
       plugins: {
@@ -933,7 +939,7 @@ export class PluginLoader {
       quotas: this.quotasFactory(pluginId, permissions, siteId),
       files: this.scopedFiles(pluginId, siteId, permissions),
       cookies: {
-        declare: (cookie) => this.cookieRegistry.declare(pluginId, cookie),
+        declare: (cookie) => { this.cookieRegistry.declare(pluginId, cookie); },
         list: async () =>
           resolveCookies(
             [
@@ -989,7 +995,7 @@ export class PluginLoader {
       return { status: 404, body: { error: { code: "not_found", message: "That plugin is not available." } } };
     }
     const entry = this.plugins.get(targetId);
-    if (!entry || entry.state !== "active") {
+    if (entry?.state !== "active") {
       return { status: 404, body: { error: { code: "not_found", message: "That plugin is not available." } } };
     }
     const leaf = request.path.replace(/^\/+/, "");
@@ -1001,7 +1007,7 @@ export class PluginLoader {
       return { status: 400, body: { error: { code: "rejected", message: "Too many plugin calls." } } };
     }
     const matched = this.httpRouter.match(request.method, `/ext/${targetId}/${leaf}`);
-    if (!matched || matched.route.pluginId !== targetId) {
+    if (matched?.route.pluginId !== targetId) {
       return { status: 404, body: { error: { code: "not_found", message: "That action is not available." } } };
     }
     const httpRequest: PluginHttpRequest = {
@@ -1135,7 +1141,8 @@ export class PluginLoader {
       },
       enqueue: (name, options) => {
         assertJobs();
-        inner.enqueue(name, options);
+        /** Hand back the queue's promise, so a plugin that awaits it waits and sees a failure. */
+        return inner.enqueue(name, options);
       },
     };
   }

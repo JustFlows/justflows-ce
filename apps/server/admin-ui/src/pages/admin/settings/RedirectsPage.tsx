@@ -267,7 +267,7 @@ export default function RedirectsPage() {
               <p>{t("redirects.empty")}</p>
             ) : (
               <div style={{ overflowX: "auto" }}>
-                <table className="jf-table">
+                <table className="jf-table jf-table--cards">
                   <thead>
                     <tr>
                       {["source", "kind", "target", "status", "enabled", "actions"].map((key) => (
@@ -283,14 +283,14 @@ export default function RedirectsPage() {
                         <td>
                           <code>{item.source}</code>
                         </td>
-                        <td>{t(`redirects.${item.kind}`)}</td>
-                        <td style={{ overflowWrap: "anywhere" }}>
+                        <td data-label={t("redirects.kind")}>{t(`redirects.${item.kind}`)}</td>
+                        <td data-label={t("redirects.target")} style={{ overflowWrap: "anywhere" }}>
                           {config.content.find(
                             (c) => item.targetType === "content" && c.id === item.target,
                           )?.title ?? item.target}
                         </td>
-                        <td>{item.status}</td>
-                        <td>{t(item.enabled ? "redirects.yes" : "redirects.no")}</td>
+                        <td data-label={t("redirects.status")}>{item.status}</td>
+                        <td data-label={t("redirects.enabled")}>{t(item.enabled ? "redirects.yes" : "redirects.no")}</td>
                         <td>
                           <div className="jf-row">
                             <button
@@ -426,7 +426,7 @@ export default function RedirectsPage() {
               <p>{t("redirects.no404")}</p>
             ) : (
               <div style={{ overflowX: "auto" }}>
-                <table className="jf-table">
+                <table className="jf-table jf-table--cards">
                   <thead>
                     <tr>
                       {["source", "hits", "referrer", "firstSeen", "lastSeen", "actions"].map(
@@ -444,10 +444,10 @@ export default function RedirectsPage() {
                         <td>
                           <code>{entry.path}</code>
                         </td>
-                        <td>{entry.hits}</td>
-                        <td style={{ overflowWrap: "anywhere" }}>{entry.referrer || "—"}</td>
-                        <td>{entry.firstSeen}</td>
-                        <td>{entry.lastSeen}</td>
+                        <td data-label={t("redirects.hits")}>{entry.hits}</td>
+                        <td data-label={t("redirects.referrer")} style={{ overflowWrap: "anywhere" }}>{entry.referrer || "—"}</td>
+                        <td data-label={t("redirects.firstSeen")}>{entry.firstSeen}</td>
+                        <td data-label={t("redirects.lastSeen")}>{entry.lastSeen}</td>
                         <td>
                           <button
                             className="jf-btn"

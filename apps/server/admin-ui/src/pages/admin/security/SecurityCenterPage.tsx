@@ -4,39 +4,17 @@ import { initialJson } from "../../../ssr-data";
 import { useT } from "../../../i18n/I18nProvider";
 import { PageSkeleton } from "./components";
 import { securityCenterCopy } from "./security-center-copy";
-
-type CheckStatus = "pass" | "warn" | "fail" | "unknown" | "not_applicable";
-type CheckKind = "configuration" | "deployment";
-type CheckScope = "site" | "installation";
-
-interface SecurityCheck {
-  id: string;
-  status: CheckStatus;
-  severity: "critical" | "high" | "medium" | "low" | "info";
-  kind: CheckKind;
-  scope: CheckScope;
-  summary: string;
-  checkedAt: string;
-  href: string | null;
-  evidence: Record<string, string | number>;
-}
-
-interface SecurityCenterReport {
-  checkedAt: string;
-  installationRoot: boolean;
-  auditAvailable: boolean;
-  checks: SecurityCheck[];
-}
-
-const SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"];
-
-const STATUS_TONE: Record<CheckStatus, string> = {
-  pass: "jf-badge--ok",
-  warn: "jf-badge--warn",
-  fail: "jf-badge--error",
-  unknown: "jf-badge--info",
-  not_applicable: "",
-};
+import { SecuritySummary } from "./SecuritySummary";
+import { SigningInCard } from "./SigningInCard";
+import {
+  adminHref,
+  attentionChecks,
+  checkTitle,
+  STATUS_TONE,
+  type CheckStatus,
+  type SecurityCenterReport,
+  type SecurityCheck,
+} from "./security-checks";
 
 const GROUP_KEY: Record<CheckStatus, string> = {
   fail: "security.center.groups.attention",
@@ -45,11 +23,6 @@ const GROUP_KEY: Record<CheckStatus, string> = {
   pass: "security.center.groups.pass",
   not_applicable: "security.center.groups.notApplicable",
 };
-
-function adminHref(href: string | null): string | null {
-  if (!href || !href.startsWith("/admin/") || href.includes("://") || href.includes("\\")) return null;
-  return href;
-}
 
 function formatChecked(value: string): string {
   const date = new Date(value);
@@ -87,15 +60,7 @@ export default function SecurityCenterPage() {
   if (loading && !report) return <PageSkeleton />;
 
   const checks = report?.checks ?? [];
-  const counts = {
-    fail: checks.filter((check) => check.status === "fail").length,
-    warn: checks.filter((check) => check.status === "warn").length,
-    unknown: checks.filter((check) => check.status === "unknown").length,
-    pass: checks.filter((check) => check.status === "pass").length,
-  };
-  const attention = checks
-    .filter((check) => check.status === "fail" || check.status === "warn")
-    .sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
+  const attention = attentionChecks(checks);
   const later = (["unknown", "pass", "not_applicable"] as const)
     .map((status) => ({ status, checks: checks.filter((check) => check.status === status) }))
     .filter((group) => group.checks.length > 0);
@@ -126,23 +91,11 @@ export default function SecurityCenterPage() {
         </div>
       )}
 
-      {report && (
-        <div
-          className={
-            counts.fail > 0 ? "jf-banner jf-banner--error" : counts.warn > 0 ? "jf-banner jf-banner--warn" : "jf-banner jf-banner--ok"
-          }
-        >
-          <span className="jf-banner__icon" aria-hidden="true">
-            {counts.fail > 0 ? "⚠" : counts.warn > 0 ? "!" : "✓"}
-          </span>
-          <div>
-            <div className="jf-banner__title">
-              {t("security.center.banner", counts)}
-            </div>
-            <div className="jf-banner__sub">{t("security.center.checked", { time: formatChecked(report.checkedAt) })}</div>
-          </div>
-        </div>
+      {report && checks.length > 0 && (
+        <SecuritySummary checks={checks} checkedAt={t("security.center.checked", { time: formatChecked(report.checkedAt) })} />
       )}
+
+      <SigningInCard />
 
       {report?.auditAvailable && (
         <p>
@@ -217,41 +170,4 @@ function CheckGroup({ title, checks }: { title: string; checks: SecurityCheck[] 
       </div>
     </section>
   );
-}
-
-function checkTitle(id: string): string {
-  switch (id) {
-    case "runtime.node":
-      return "security.center.checks.runtimeNode.title";
-    case "runtime.update":
-      return "security.center.checks.runtimeUpdate.title";
-    case "runtime.advisories":
-      return "security.center.checks.runtimeAdvisories.title";
-    case "runtime.debug":
-      return "security.center.checks.runtimeDebug.title";
-    case "runtime.installer":
-      return "security.center.checks.runtimeInstaller.title";
-    case "accounts.mfa":
-      return "security.center.checks.accountsMfa.title";
-    case "accounts.sessions":
-      return "security.center.checks.accountsSessions.title";
-    case "accounts.apiKeys":
-      return "security.center.checks.accountsApiKeys.title";
-    case "transport.cookies":
-      return "security.center.checks.transportCookies.title";
-    case "transport.tls":
-      return "security.center.checks.transportTls.title";
-    case "transport.proxy":
-      return "security.center.checks.transportProxy.title";
-    case "headers.policy":
-      return "security.center.checks.headersPolicy.title";
-    case "extensions.integrity":
-      return "security.center.checks.extensionsIntegrity.title";
-    case "extensions.trust":
-      return "security.center.checks.extensionsTrust.title";
-    case "recovery.backup":
-      return "security.center.checks.recoveryBackup.title";
-    default:
-      return "security.center.missing";
-  }
 }

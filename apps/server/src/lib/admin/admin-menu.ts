@@ -3,6 +3,10 @@
 import {
   ADMIN_MENU_DOMAINS,
   AdminSectionSchema,
+  isValidPluginApiNamespace,
+  pluginApiUrl,
+  LocalizedTextSchema,
+  type LocalizedText,
   pluginAdminBasePath,
   RELATIVE_ADMIN_PATH_RE,
   resolvePluginAdminPath,
@@ -44,6 +48,12 @@ export interface AdminMenuEntry extends Omit<PluginAdminMenuItem, "path"> {
    * still check every request.
    */
   capabilities?: string[];
+  /**
+   * Where the admin reads this row's badge: the plugin's own GET route from
+   * `badge`, under its API namespace (`/api/<namespace>/…`, or `/ext/<id>/…`
+   * without one). The admin calls it with the user's session.
+   */
+  badgeUrl?: string;
 }
 
 /** A plugin's own sidebar section as the admin receives it. */
@@ -137,6 +147,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
   const rawSetupPath = typeof item.setupPath === "string" ? item.setupPath : undefined;
   const setupPath = rawSetupPath === undefined ? undefined : resolveAdminPath(rawSetupPath, pluginId);
   const contentType = asString(item.contentType);
+  const badge = asString(item.badge);
   const labels = sanitizeLabels(item.labels);
   const roles = sanitizeRoles(item.roles);
 
@@ -156,7 +167,162 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
     ...(roles ? { roles } : {}),
     setupPath: setupPath ?? undefined,
     contentType: contentType && CONTENT_TYPE_SLUG_RE.test(contentType) ? contentType : undefined,
+    ...(badge && badge.length <= 100 && BADGE_PATH_RE.test(badge) ? { badge } : {}),
   };
+}
+
+/** A badge route: relative, lowercase kebab segments (`orders/new-count`). */
+const BADGE_PATH_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+
+/**
+ * Turn each item's `badge` route into the URL the admin calls, under the
+ * owning plugin's API namespace, the same rule as `ctx.http.url()`.
+ */
+export function stampBadgeUrls(items: AdminMenuEntry[], namespaces: ReadonlyMap<string, string>): AdminMenuEntry[] {
+  return items.map((item) => {
+    if (!item.badge) return item;
+    const badgeUrl = pluginRouteUrl(item.pluginId, namespaces.get(item.pluginId), item.badge);
+    return badgeUrl ? { ...item, badgeUrl } : item;
+  });
+}
+
+/**
+ * Where the admin reaches one of a plugin's own GET routes (badges, setup
+ * step status): under its API namespace (`/api/<namespace>/…`), or
+ * `/ext/<id>/…` without one, the same rule as `ctx.http.url()`. `null` when
+ * the route is not a plain relative path.
+ */
+export function pluginRouteUrl(pluginId: string, namespace: string | undefined, route: string): string | null {
+  if (route.length > 100 || !BADGE_PATH_RE.test(route)) return null;
+  try {
+    return namespace && isValidPluginApiNamespace(namespace) ? pluginApiUrl(namespace, route) : `/ext/${pluginId}/${route}`;
+  } catch {
+    return null;
+  }
+}
+
+/** A setup step an active plugin adds to Home, as the admin receives it. */
+export interface PluginSetupStepEntry {
+  pluginId: string;
+  id: string;
+  label: LocalizedText;
+  /** The plugin's admin page that does it. */
+  href: string;
+  /** The plugin route that answers `{ done: boolean }`. */
+  statusUrl: string;
+}
+
+/**
+ * The setup steps a stored manifest declares (`setupSteps`), re-checked:
+ * at most three, a page inside the plugin's own admin, and a status route
+ * under its own API. A plugin without `admin:extend` adds none.
+ */
+export function setupStepsFromManifest(manifest: Record<string, unknown>, pluginId: string): PluginSetupStepEntry[] {
+  const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  if (!permissions.includes("admin:extend") || !Array.isArray(manifest.setupSteps)) return [];
+  const namespace = asString(manifest.apiNamespace);
+  const out: PluginSetupStepEntry[] = [];
+  const seen = new Set<string>();
+  for (const raw of manifest.setupSteps.slice(0, 3)) {
+    if (!raw || typeof raw !== "object") continue;
+    const step = raw as Record<string, unknown>;
+    const id = asString(step.id);
+    const label = LocalizedTextSchema.safeParse(step.label);
+    const href = resolveAdminPath(typeof step.path === "string" ? step.path : "", pluginId);
+    const statusUrl = pluginRouteUrl(pluginId, namespace, asString(step.status) ?? "");
+    if (!id || !MENU_ID_RE.test(id) || seen.has(id) || !label.success || !href || !statusUrl) continue;
+    seen.add(id);
+    out.push({ pluginId, id, label: label.data, href, statusUrl });
+  }
+  return out;
+}
+
+/** A search (⌘K) action from an active plugin, as the admin receives it. */
+export interface AdminActionEntry {
+  pluginId: string;
+  id: string;
+  label: LocalizedText;
+  /** Absolute `/admin/plugins/<id>/…` page the action opens. */
+  path: string;
+  icon?: string;
+  keywords?: string[];
+}
+
+/**
+ * Keep the search actions a stored manifest declares. Every field is
+ * re-checked, and the path must stay inside the plugin's own admin namespace.
+ * A plugin without `admin:extend` adds none.
+ */
+export function actionsFromManifest(manifest: Record<string, unknown>, pluginId: string): AdminActionEntry[] {
+  const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  if (!permissions.includes("admin:extend") || !Array.isArray(manifest.adminActions)) return [];
+  const out: AdminActionEntry[] = [];
+  const seen = new Set<string>();
+  for (const raw of manifest.adminActions.slice(0, 10)) {
+    if (!raw || typeof raw !== "object") continue;
+    const action = raw as Record<string, unknown>;
+    const id = asString(action.id);
+    const label = LocalizedTextSchema.safeParse(action.label);
+    const path = resolveAdminPath(typeof action.path === "string" ? action.path : "", pluginId);
+    if (!id || !MENU_ID_RE.test(id) || seen.has(id) || !label.success || !path) continue;
+    seen.add(id);
+    const icon = asString(action.icon);
+    const keywords = Array.isArray(action.keywords)
+      ? action.keywords.filter((word): word is string => typeof word === "string" && word.trim().length > 0).map((word) => word.trim().slice(0, 30)).slice(0, 8)
+      : [];
+    out.push({
+      pluginId,
+      id,
+      label: label.data,
+      path,
+      ...(icon && icon.length <= 16 ? { icon } : {}),
+      ...(keywords.length ? { keywords } : {}),
+    });
+  }
+  return out;
+}
+
+/** One field on a plugin's Settings page, for settings search. Labels only, never values. */
+export interface PluginSettingEntry {
+  pluginId: string;
+  /** The plugin's own name, shown as "Settings › Shop". */
+  pluginName: string;
+  key: string;
+  label: string;
+  description?: string;
+}
+
+const SETTING_KEY_RE = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
+
+/**
+ * The fields a stored manifest's `settingsSchema` declares, so admin search
+ * can find a plugin's setting by its label. At most 50 per plugin; labels and
+ * descriptions are trimmed, and nothing else of the schema is sent.
+ */
+export function settingsFromManifest(manifest: Record<string, unknown>, pluginId: string): PluginSettingEntry[] {
+  const schema = manifest.settingsSchema;
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return [];
+  const pluginName = (asString(manifest.name) ?? "").slice(0, 100) || pluginId;
+  const out: PluginSettingEntry[] = [];
+  for (const [key, raw] of Object.entries(schema as Record<string, unknown>).slice(0, 50)) {
+    if (!SETTING_KEY_RE.test(key) || !raw || typeof raw !== "object") continue;
+    const field = raw as Record<string, unknown>;
+    const label = (asString(field.label) ?? "").slice(0, 200);
+    if (!label) continue;
+    const description = (asString(field.description) ?? "").slice(0, 300);
+    out.push({ pluginId, pluginName, key, label, ...(description ? { description } : {}) });
+  }
+  return out;
+}
+
+/**
+ * Plugin setting labels for admin search, for the role that may open a
+ * plugin's Settings page (administrators). Everyone else gets none.
+ */
+export async function listSettingsForSearch(siteId: string, role: string): Promise<PluginSettingEntry[]> {
+  if (role !== "administrator") return [];
+  const { listFromActiveManifests } = await import("./app-panels.js");
+  return listFromActiveManifests(siteId, settingsFromManifest);
 }
 
 function manifestMenu(manifest: Record<string, unknown>, pluginId: string): AdminMenuEntry[] {
@@ -195,6 +361,8 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
   /** Plugins active on this site — used to drop stale adminApp / filter leftovers. */
   const activePluginIds = new Set<string>();
   const sections = new Map<string, AdminMenuSection>();
+  /** Each plugin's API namespace, for badge URLs. */
+  const namespaces = new Map<string, string>();
   /** Plugins whose Settings page shows a settings form. */
   const withSchema = new Set<string>();
   const { resolvePluginSettingsSchema } = await import("../plugins/plugins-db.js");
@@ -222,6 +390,8 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
 
     const section = manifestSection(manifest, row.plugin_id);
     if (section) sections.set(row.plugin_id, section);
+    const namespace = asString(manifest.apiNamespace);
+    if (namespace && isValidPluginApiNamespace(namespace)) namespaces.set(row.plugin_id, namespace);
 
     const items = "adminMenu" in manifest ? manifestMenu(manifest, row.plugin_id) : [];
 
@@ -251,8 +421,9 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
     activePluginIds.has(route.pluginId),
   );
 
-  const menu = finalizeAdminMenu(Array.isArray(filtered) ? filtered : entries).filter((item) =>
-    activePluginIds.has(item.pluginId),
+  const menu = stampBadgeUrls(
+    finalizeAdminMenu(Array.isArray(filtered) ? filtered : entries).filter((item) => activePluginIds.has(item.pluginId)),
+    namespaces,
   );
 
   const catalogFiles = await getPluginAdminCatalogFiles(siteId).catch(

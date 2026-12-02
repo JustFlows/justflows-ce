@@ -17,10 +17,15 @@ import { gzipSync } from "node:zlib";
  * budget only on purpose, in the same change that needs it.
  */
 
-/** About 10% over the sizes when the budgets were set (154, 12, 1.0, and 7.8 KB). */
+/**
+ * About 10% over the sizes when the budgets were set (154, 12, 1.0, and 7.8 KB).
+ * The admin's initial CSS was raised to 17 KB for the redesigned shell (#352):
+ * the collapsible sidebar and Settings menu, Home cards, dialogs and menu badges
+ * load on every admin page, which took it to 15.3 KB.
+ */
 const BUDGETS_KB = {
   adminInitialJs: 170,
-  adminInitialCss: 14,
+  adminInitialCss: 17,
   publicPlainPageJs: 1.5,
   publicInteractivePageJs: 9,
 };

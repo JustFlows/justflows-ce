@@ -171,7 +171,7 @@ export default function UsersPage() {
 
       <div className="jf-card">
         <div className="jf-tablewrap">
-          <table className="jf-table">
+          <table className="jf-table jf-table--cards">
             <thead>
               <tr>
                 <th>{t("users.name")}</th>
@@ -199,9 +199,9 @@ export default function UsersPage() {
                   <td className="jf-td--strong">
                     <Link to={`/admin/users/${u.id}`}>{u.displayName || u.email}</Link>
                   </td>
-                  <td>{u.email}</td>
-                  <td className="jf-td--mono">@{u.username}</td>
-                  <td>
+                  <td data-label={t("users.email")}>{u.email}</td>
+                  <td className="jf-td--mono" data-label={t("users.username")}>@{u.username}</td>
+                  <td data-label={t("users.role")}>
                     <div className="jf-row">
                       <span className={`jf-badge${u.role === "administrator" ? " jf-badge--info" : ""}`}>
                         {u.role}
@@ -211,7 +211,7 @@ export default function UsersPage() {
                       ))}
                     </div>
                   </td>
-                  <td className="jf-td--muted">{u.createdAt.slice(0, 10)}</td>
+                  <td className="jf-td--muted" data-label={t("users.joined")}>{u.createdAt.slice(0, 10)}</td>
                   {canManage && (
                     <td className="jf-td--actions">
                       <Link className="jf-btn jf-btn--quiet" to={`/admin/users/${u.id}`}>{t("users.editUser")}</Link>

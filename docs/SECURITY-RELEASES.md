@@ -61,3 +61,18 @@ The release body must contain the full matching `CHANGELOG.md` section.
 Check whether the same mistake exists elsewhere, and add a review or test that
 would have caught it. Repeat an independent review after material changes to auth,
 tenancy, extensions, or update trust.
+
+## Dependency alerts
+
+Dependabot alerts on `justflows-ce-development` come from the dependency
+graph, which the **Dependency submission** workflow
+(`.github/workflows/dependency-submission.yml`) feeds on every push to `develop`
+that changes `pnpm-lock.yaml` or a `package.json`. It sends what pnpm actually
+installs (`scripts/dependency-snapshot.mjs`, built from `pnpm ls`), because pnpm
+12 writes the lockfile as two YAML documents and GitHub's own reader only sees the
+first. Alerts close by themselves once a patched version is installed. Run the
+workflow by hand (**Actions → Dependency submission → Run workflow**) to refresh
+the graph without a dependency change. When the repository's dependency graph is
+off (**Settings → Advanced Security → Dependency graph**), the workflow does not
+fail: it sends nothing and shows a warning in its log and run summary. `pnpm audit --audit-level high` stays the
+gate in CI.

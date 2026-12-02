@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   actionStates,
+  blockTypesNotAllowed,
   duplicateBlocks,
   extendSelection,
   groupBlocks,
@@ -170,5 +171,22 @@ describe("actionStates", () => {
     expect(ctx(doc(), ["a"]).paste).toEqual({ ok: false, reason: "clipboardEmpty" });
     expect(ctx(doc(), ["a"], { hasClipboard: true }).paste).toEqual({ ok: true });
     expect(ctx(doc(), ["a"], { canSaveLibrary: false }).saveReusable).toEqual({ ok: false, reason: "permission" });
+  });
+});
+
+describe("blockTypesNotAllowed", () => {
+  const node = (id: string, type: string, children?: BlockNode[]): BlockNode => ({ id, type, version: 1, props: {}, ...(children ? { children } : {}) });
+
+  it("allows everything when the type sets no limit", () => {
+    expect(blockTypesNotAllowed([node("a", "core.html")], undefined, [])).toEqual([]);
+  });
+
+  it("names blocks outside the limit, nested ones too", () => {
+    const pattern = [node("s", "core.section", [node("h", "core.html"), node("r", "core.reusable")])];
+    expect(blockTypesNotAllowed(pattern, ["core.section", "core.paragraph"], [])).toEqual(["core.html", "core.reusable"]);
+  });
+
+  it("keeps blocks the entry already holds, like the server does", () => {
+    expect(blockTypesNotAllowed([node("h", "core.html")], ["core.paragraph"], [node("old", "core.html")])).toEqual([]);
   });
 });

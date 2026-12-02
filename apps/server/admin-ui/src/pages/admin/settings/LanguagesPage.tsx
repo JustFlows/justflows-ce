@@ -128,7 +128,7 @@ export default function LanguagesPage() {
           </div>
         ) : (
           <div className="jf-tablewrap">
-            <table className="jf-table">
+            <table className="jf-table jf-table--cards">
               <thead>
                 <tr>
                   <th>{t("languages.code")}</th>
@@ -140,7 +140,7 @@ export default function LanguagesPage() {
               <tbody>
                 {languages.map((lang) => (
                   <tr key={lang.id}>
-                    <td><code className="jf-code">{lang.code}</code></td>
+                    <td data-label={t("languages.code")}><code className="jf-code">{lang.code}</code></td>
                     <td className="jf-td--strong">
                       {lang.name}
                       {lang.isDefault && (
@@ -149,7 +149,7 @@ export default function LanguagesPage() {
                         </span>
                       )}
                     </td>
-                    <td>{lang.nativeName}</td>
+                    <td data-label={t("languages.nativeName")}>{lang.nativeName}</td>
                     {canManage && (
                       <td className="jf-td--actions">
                         {!lang.isDefault && (

@@ -1,6 +1,6 @@
 # Diagnostics and debug mode
 
-Admin → System → Diagnostics is restricted to administrators and is never
+Admin → Settings → Developer → Diagnostics is restricted to administrators and is never
 publicly cacheable. It reports sanitized runtime, database, cache, extension,
 hook, job, request-trace, and recent-error information. Support bundles contain
 the same previewed data and never include environment values, request bodies,
@@ -34,7 +34,7 @@ justflows db migrate
 Copy these with the "Copy" button on the Diagnostics page, or the block above.
 Set `ADMIN_URL` when the admin server is not at `http://localhost:3001`. Copy the
 `X-Request-Id` response header when reporting a failing request, then use the
-request ID to locate its trace in Admin → System → Diagnostics.
+request ID to locate its trace in Admin → Settings → Developer → Diagnostics.
 
 ## Plugin errors
 

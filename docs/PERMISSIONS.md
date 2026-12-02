@@ -45,7 +45,7 @@ allows inspecting the system-email design, templates, and previews under
 **Admin → Emails**; `email-templates:manage` allows saving, publishing,
 restoring, and test-sending them. The template pair is deliberately separate
 from the delivery-log pair so an administrator can grant template editing to a
-user through **Admin → Users → Individual access** (or a custom role) without
+user through **Admin → Settings → People & roles → Users → Individual access** (or a custom role) without
 also exposing the mail log. These are user capabilities, not plugin manifest
 permissions.
 
@@ -67,7 +67,7 @@ Administrators, editors, authors, and so on get capabilities from
 `packages/sdk/src/capabilities.ts`. Check capabilities in server code; do not
 hard-code role names.
 
-Sites may also create custom roles through Admin → Users. A user's effective
+Sites may also create custom roles through Admin → Settings → People & roles → Users. A user's effective
 access is resolved in this order:
 
 1. capabilities from the selected built-in or custom role, plus those of any
@@ -80,7 +80,7 @@ access is resolved in this order:
 
 A user has one primary role (`users.role`) and can hold additional built-in or
 plugin roles next to it. For example, a subscriber can also hold a plugin's
-`customer` role. Set them under **Admin → Users → (user) → Additional roles**, or
+`customer` role. Set them under **Admin → Settings → People & roles → Users → (user) → Additional roles**, or
 with `additionalRoles` on `PATCH /api/users/:id`. They are stored in
 `user_additional_roles`.
 
@@ -110,6 +110,14 @@ administrator's approval. Upload, Marketplace install, and manual updates answer
 before the installed version is touched. Send the same list as
 `approvedPermissions` to continue. Approval must cover every added permission,
 and it is recorded as `plugin.permissions_approved`.
+
+In the admin, the administrator sees a dialog that names the plugin and lists
+what it may do in plain words, such as "Send email from your site" for
+`mail:send`, with the sensitive permissions (`SENSITIVE_PERMISSIONS` in the
+SDK) marked and listed first. **Allow and continue** sends the approval;
+Cancel or Escape keeps the installed version. The same dialog appears on
+**Plugins → Get plugins**, on an upload in **Plugins → Manage plugins**, and
+for a manual update.
 
 Automatic updates never approve permissions. They skip that update and record
 `extension.auto_update_skipped`. Removing a permission needs no approval.
@@ -193,4 +201,4 @@ for example, when a membership subscription ends. Optional on older hosts.
 role first), or `null`. It needs `users:manage` and is optional on older
 hosts. Call it from a `user.created` or `user.updated` action to react to
 role changes, for example to create your own record for anyone who gains your
-role, including a role ticked under Admin → Users.
+role, including a role ticked under Admin → Settings → People & roles → Users.
