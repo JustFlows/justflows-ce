@@ -49,6 +49,15 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### Unreleased — send a registered email template
+
+`ctx.mail.sendTemplate` is additive. It sends a template the calling plugin
+registered, wrapped in the site design, and needs `mail:send`. The key must
+start with the plugin id. `content` replaces the subject, preheader, HTML, or
+plain text for that send only. A disabled template is not sent. Hosts from
+before this method do not provide it. `PluginTemplateMail` and
+`PluginTemplateMailContent` are exported. See [Email](EMAIL.md).
+
 ### SDK 1.0.0 — hreflang filter
 
 The `html.alternates` filter and the `HtmlAlternate` type are additive. Pages
