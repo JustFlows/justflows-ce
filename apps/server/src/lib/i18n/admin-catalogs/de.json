@@ -1799,6 +1799,7 @@
         "too-large": "Das ist zu viel, um es auf einmal einzufügen.",
         "nesting": "Diese Blöcke können hier nicht stehen. Wähle einen passenden Container und füge erneut ein."
       },
+      "notAllowed": "Dieser Inhaltstyp erlaubt diese Blöcke nicht: {blocks}.",
       "selectRefused": {
         "parent": "Mehrfachauswahl funktioniert nur für Blöcke im selben Container.",
         "context": "Blöcke im Header und auf der Seite können nicht zusammen ausgewählt werden."

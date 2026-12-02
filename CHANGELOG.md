@@ -42,6 +42,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Content list shows who wrote each entry.** A new Author column names the author ("You" for your own entries). `GET /api/content` now also returns `authorName`, from the same query as the list, so there are no per-row lookups. ([#356](https://github.com/JustFlows/justflows-ce/issues/356))
 
+- **Limited content types refuse other blocks in the editor too.** When a type allows only some blocks, pasting, inserting a pattern or turning blocks into a reusable reference no longer drops blocks it does not allow onto the canvas, to be refused only at save. The editor refuses them up front and names them, applying the same rule as the server. `docs/CONTENT_TYPES.md` describes the block and pattern limits. ([#357](https://github.com/JustFlows/justflows-ce/issues/357))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

@@ -47,6 +47,7 @@ import {
   groupBlocks,
   insertBlocksAt,
   pasteTarget,
+  blockTypesNotAllowed,
   freshCopy,
   removeBlocks,
   resetBlockStyles,
@@ -269,6 +270,21 @@ export default function PageBuilder({
     [catalog],
   );
   const blocks = Array.isArray(value?.blocks) ? value.blocks : [];
+  /**
+   * Paste and patterns can carry any block, so check them against the content
+   * type's allowed blocks before they land, the same rule the server applies
+   * on save. Says which blocks and returns true when it refuses.
+   */
+  const refuseNotAllowed = useCallback(
+    (incoming: BlockNode[]) => {
+      const refused = blockTypesNotAllowed(incoming, allowedBlockTypes, blocks);
+      if (refused.length === 0) return false;
+      const names = refused.map((type) => fullCatalog.find((entry) => entry.type === type)?.title ?? type);
+      announceRef.current({ tone: "error", text: t("builder.actions.notAllowed", { blocks: names.join(", ") }) });
+      return true;
+    },
+    [allowedBlockTypes, blocks, fullCatalog, t],
+  );
   const headerBlocks = Array.isArray(pageHeader.blocks) ? (pageHeader.blocks as BlockNode[]) : NO_BLOCKS;
   /** Accessibility checks over what this builder edits (justflows-ce#307). */
   const accessibilityIssues = useAccessibilityIssues(headerOnly ? headerBlocks : blocks, catalogMap);
@@ -394,6 +410,7 @@ export default function PageBuilder({
             },
           ]
         : reassignBlockIds(cloneBlocks(patternBlocks));
+      if (refuseNotAllowed(fresh)) return;
 
       if (
         replaceCanvas &&
@@ -406,7 +423,7 @@ export default function PageBuilder({
       emit(mergePatternBlocks(blocks, fresh, replaceCanvas));
       if (fresh[0]) setSelectedId(fresh[0].id);
     },
-    [blocks, emit],
+    [blocks, emit, refuseNotAllowed],
   );
 
   const handlePropsChange = useCallback(
@@ -446,14 +463,11 @@ export default function PageBuilder({
   const convertToReusable = useCallback(
     (ref: string) => {
       if (!selectedId || !ref) return;
-      handleSyncBlock({
-        id: selectedId,
-        type: "core.reusable",
-        version: 1,
-        props: { ref },
-      });
+      const reference: BlockNode = { id: selectedId, type: "core.reusable", version: 1, props: { ref } };
+      if (refuseNotAllowed([reference])) return;
+      handleSyncBlock(reference);
     },
-    [selectedId, handleSyncBlock],
+    [selectedId, handleSyncBlock, refuseNotAllowed],
   );
 
   /**
@@ -502,6 +516,7 @@ export default function PageBuilder({
         announce("error", t(`builder.actions.pasteFailed.${parsed.reason}`));
         return;
       }
+      if (refuseNotAllowed(parsed.blocks)) return;
       const target = pasteTarget(regionBlocks, actionIds, parsed.blocks, catalogMap);
       if (!target) {
         announce("error", t("builder.actions.pasteFailed.nesting"));
@@ -511,7 +526,7 @@ export default function PageBuilder({
       selectMany(parsed.blocks.map((b) => b.id));
       announce("ok", t("builder.actions.done.paste", { what: countText(parsed.blocks.length, parsed.blocks[0]) }));
     },
-    [regionBlocks, actionIds, catalogMap, emitRegion, t],
+    [regionBlocks, actionIds, catalogMap, emitRegion, refuseNotAllowed, t],
   );
 
   const runAction = useCallback(
@@ -616,12 +631,14 @@ export default function PageBuilder({
       const set = siblingSet(regionBlocks, actionIds);
       if (!set) return;
       const reference: BlockNode = { id: uid(), type: "core.reusable", version: 1, props: { ref } };
+      /** Saved to the library either way; the blocks stay in place when the type does not allow references. */
+      if (refuseNotAllowed([reference])) return;
       const without = removeBlocks(regionBlocks, set.ids);
       emitRegion(insertBlocksAt(without, set.parentId, set.indices[0]!, [reference]));
       setSelectedId(reference.id);
       announce("ok", t("builder.actions.done.saveReusable", { what: input.name || countText(nodes.length, nodes[0]) }));
     },
-    [selectedNodes, regionBlocks, actionIds, emitRegion, reloadReusable, setSelectedId, t],
+    [selectedNodes, regionBlocks, actionIds, emitRegion, reloadReusable, setSelectedId, refuseNotAllowed, t],
   );
 
   /** Ctrl/Cmd+click toggles a block, Shift+click selects the sibling range from the anchor. */

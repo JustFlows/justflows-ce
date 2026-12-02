@@ -1,6 +1,7 @@
 # Content type configuration
 
-Administrators configure each type under **Content → Content Types**. Save changes
+Administrators configure each type under **Content → Content types** (shown in
+Developer mode). Save changes
 explicitly after editing settings or fields. Existing types keep their previous
 behavior until an override is saved.
 
@@ -16,8 +17,20 @@ behavior until an override is saved.
 | SEO metadata and sitemap | Enables the entry editor's SEO settings, their public rendering, and published entries in the core sitemap. Turning this off is not a `noindex` directive or access restriction. |
 | Comments | Inherit the site default, enable comments by default, or disable them for the whole type. Disabled wins over an entry's Open override. Existing moderation, CAPTCHA, spam checks, and age limits still apply. |
 | Cache-Control | Inherit site policy or set a type policy. Private account and sign-in types remain locked to never cache. |
+| Limit blocks | Only the ticked blocks can be added to entries of this type (`settings.allowedBlocks`). See below. |
+| Limit patterns | The editor suggests only patterns from the ticked categories (`settings.patternCategories`). |
 
 Account and sign-in types cannot opt into public search, SEO, or comments.
+
+### What "Limit blocks" covers
+
+The editor offers only the allowed blocks, and it refuses pasted blocks,
+patterns and reusable-block references that contain others, naming the blocks
+it refused. The server applies the same rule to every write: the admin API, the
+management API (`/api/manage/v1/content`) and the MCP tools that use it answer
+`400 block_not_allowed` with the refused block types. Blocks an entry already
+holds stay allowed, so entries made before the type was limited still open and
+save.
 
 The authenticated content-type endpoints accept a `settings` object on create or
 update and return normalized settings on reads. Settings are scoped to the site

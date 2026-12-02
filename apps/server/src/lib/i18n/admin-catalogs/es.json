@@ -1799,6 +1799,7 @@
         "too-large": "Es demasiado para pegarlo de una vez.",
         "nesting": "Estos bloques no pueden ir aquí. Selecciona un contenedor adecuado y vuelve a pegar."
       },
+      "notAllowed": "Este tipo de contenido no permite estos bloques: {blocks}.",
       "selectRefused": {
         "parent": "La selección múltiple solo funciona con bloques del mismo contenedor.",
         "context": "Los bloques del encabezado y de la página no se pueden seleccionar juntos."

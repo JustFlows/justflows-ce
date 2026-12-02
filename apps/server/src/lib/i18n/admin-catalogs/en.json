@@ -1794,6 +1794,7 @@
         "too-large": "That is too much to paste at once.",
         "nesting": "These blocks can't go here. Select a fitting container and paste again."
       },
+      "notAllowed": "This content type does not allow these blocks: {blocks}.",
       "selectRefused": {
         "parent": "Multi-select only works for blocks in the same container.",
         "context": "Blocks in the header and the page can't be selected together."

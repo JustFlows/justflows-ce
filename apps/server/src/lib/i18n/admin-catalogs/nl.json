@@ -1796,6 +1796,7 @@
         "too-large": "Dat is te veel om in één keer te plakken.",
         "nesting": "Deze blokken kunnen hier niet staan. Selecteer een passende container en plak opnieuw."
       },
+      "notAllowed": "Dit contenttype staat deze blokken niet toe: {blocks}.",
       "selectRefused": {
         "parent": "Meerdere blokken selecteren kan alleen binnen dezelfde container.",
         "context": "Blokken in de header en op de pagina kunnen niet samen worden geselecteerd."

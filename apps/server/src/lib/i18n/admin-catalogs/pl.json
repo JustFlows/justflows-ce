@@ -1840,6 +1840,7 @@
         "too-large": "To za dużo, aby wkleić naraz.",
         "nesting": "Te bloki nie mogą się tu znaleźć. Zaznacz odpowiedni kontener i wklej ponownie."
       },
+      "notAllowed": "Ten typ treści nie pozwala na te bloki: {blocks}.",
       "selectRefused": {
         "parent": "Zaznaczanie wielu bloków działa tylko w obrębie jednego kontenera.",
         "context": "Bloków z nagłówka i ze strony nie można zaznaczyć razem."
