@@ -214,7 +214,6 @@
     "probeFail": "Verbindung fehlgeschlagen"
   },
   "plugins": {
-    "permissionApprovalConfirm": "„{name}“ fordert neue Berechtigungen an:\n\n{permissions}\n\nPlugins laufen als vertrauenswürdiger Servercode. Möchten Sie diese Berechtigungen genehmigen und fortfahren?",
     "deleteConfirm": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.\n\nDas Plugin führt seinen Hook zum Löschen der Daten aus. Je nach Einstellungen können dabei Datenbanktabellen und alle gespeicherten Zeilen entfernt werden.",
     "deleteFailed": "Das Plugin konnte nicht gelöscht werden.",
     "uploadInvalidFile": "Bitte eine .jfpkg-Datei hochladen",
@@ -279,6 +278,44 @@
       "failed": "Die Vertrauenseinstellung konnte nicht geändert werden.",
       "sandboxed": "Läuft in der Plugin-Sandbox, mit eingeschränktem Zugriff auf die Website.",
       "notLoaded": "Nicht geladen: Die Node.js-Version dieses Servers kann die Plugin-Sandbox nicht ausführen."
+    },
+    "permissions": {
+      "content:read": "Deine Inhalte lesen, auch Entwürfe",
+      "content:create": "Seiten, Beiträge und andere Einträge erstellen",
+      "content:update": "Deine Inhalte bearbeiten",
+      "content:delete": "Inhalte löschen",
+      "content:publish": "Inhalte veröffentlichen und zurückziehen",
+      "content:revisions:read": "Frühere Versionen deiner Inhalte sehen",
+      "content:revisions:restore": "Frühere Versionen wiederherstellen",
+      "content:revisions:discard": "Unveröffentlichte Änderungen verwerfen",
+      "media:read": "Deine Mediathek sehen",
+      "media:upload": "Dateien in deine Mediathek hochladen",
+      "media:delete": "Dateien aus deiner Mediathek löschen",
+      "users:read": "Deine Benutzer und ihre E-Mail-Adressen sehen",
+      "users:manage": "Benutzerkonten anlegen, ändern und entfernen",
+      "settings:read": "Deine Website-Einstellungen lesen",
+      "settings:manage": "Deine Website-Einstellungen ändern",
+      "network:outbound": "Mit Diensten im Internet verbinden",
+      "admin:extend": "Seiten und Bereiche zum Admin hinzufügen",
+      "jobs:register": "Aufgaben im Hintergrund ausführen",
+      "diagnostics:publish": "Probleme an die Diagnose melden",
+      "mail:send": "E-Mails von deiner Website senden",
+      "mail:transport": "Alle E-Mails deiner Website zustellen",
+      "mail:templates": "E-Mail-Vorlagen hinzufügen",
+      "mail:hook": "E-Mails vor dem Versand lesen und ändern",
+      "auth:hook": "Bei der Anmeldung mitwirken",
+      "platform:tenancy": "Websites auf dieser Plattform verwalten",
+      "platform:network": "Einstellungen für jede Website dieser Plattform ändern",
+      "files:private": "Private Dateien speichern",
+      "cache:store": "Den Cache-Speicher deiner Website bereitstellen"
+    },
+    "approval": {
+      "title": "„{name}“ das erlauben?",
+      "intro": "Nach der Installation darf das Plugin:",
+      "allow": "Erlauben und fortfahren",
+      "cancel": "Abbrechen",
+      "sensitive": "Sensibel",
+      "trust": "Plugins laufen als vertrauenswürdiger Code auf deinem Server. Erlaube nur Plugins, denen du vertraust."
     }
   },
   "content": {

@@ -214,7 +214,6 @@
     "probeFail": "Échec de la connexion"
   },
   "plugins": {
-    "permissionApprovalConfirm": "« {name} » demande de nouvelles autorisations :\n\n{permissions}\n\nLes extensions s’exécutent comme du code serveur de confiance. Approuver ces autorisations et continuer ?",
     "deleteConfirm": "Supprimer « {name} » ? Cette action est irréversible.\n\nL’extension exécutera son hook de suppression des données. Selon ses réglages, cela peut supprimer des tables de la base de données et toutes les lignes qu’elle a enregistrées.",
     "deleteFailed": "L’extension n’a pas pu être supprimée.",
     "uploadInvalidFile": "Veuillez téléverser un fichier .jfpkg",
@@ -279,6 +278,44 @@
       "failed": "Impossible de modifier le réglage de confiance.",
       "sandboxed": "S’exécute dans le bac à sable des extensions, avec un accès limité au site.",
       "notLoaded": "Non chargée : la version de Node.js de ce serveur ne peut pas exécuter le bac à sable des extensions."
+    },
+    "permissions": {
+      "content:read": "Lire votre contenu, brouillons compris",
+      "content:create": "Créer des pages, articles et autres contenus",
+      "content:update": "Modifier votre contenu",
+      "content:delete": "Supprimer du contenu",
+      "content:publish": "Publier et dépublier du contenu",
+      "content:revisions:read": "Voir les versions précédentes de votre contenu",
+      "content:revisions:restore": "Restaurer des versions précédentes",
+      "content:revisions:discard": "Abandonner les modifications non publiées",
+      "media:read": "Voir votre médiathèque",
+      "media:upload": "Téléverser des fichiers dans votre médiathèque",
+      "media:delete": "Supprimer des fichiers de votre médiathèque",
+      "users:read": "Voir vos utilisateurs et leurs adresses e-mail",
+      "users:manage": "Créer, modifier et supprimer des comptes",
+      "settings:read": "Lire les réglages de votre site",
+      "settings:manage": "Modifier les réglages de votre site",
+      "network:outbound": "Se connecter à des services sur Internet",
+      "admin:extend": "Ajouter des pages et des panneaux à l’administration",
+      "jobs:register": "Exécuter des tâches en arrière-plan",
+      "diagnostics:publish": "Signaler des problèmes dans les diagnostics",
+      "mail:send": "Envoyer des e-mails depuis votre site",
+      "mail:transport": "Acheminer tous les e-mails de votre site",
+      "mail:templates": "Ajouter des modèles d’e-mail",
+      "mail:hook": "Lire et modifier les e-mails avant leur envoi",
+      "auth:hook": "Intervenir dans la connexion",
+      "platform:tenancy": "Gérer les sites de cette plateforme",
+      "platform:network": "Modifier les réglages de chaque site de cette plateforme",
+      "files:private": "Stocker des fichiers privés",
+      "cache:store": "Fournir le stockage du cache de votre site"
+    },
+    "approval": {
+      "title": "Autoriser « {name} » à faire cela ?",
+      "intro": "Une fois installé, le plugin pourra :",
+      "allow": "Autoriser et continuer",
+      "cancel": "Annuler",
+      "sensitive": "Sensible",
+      "trust": "Les plugins s’exécutent comme du code de confiance sur votre serveur. N’autorisez que des plugins de confiance."
     }
   },
   "content": {

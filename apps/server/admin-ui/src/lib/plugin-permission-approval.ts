@@ -7,7 +7,8 @@ interface ApprovalRequest {
 }
 
 type Send = (approvedPermissions: string[] | undefined, signal: AbortSignal) => Promise<Response>;
-type Confirm = (name: string, permissions: string[]) => boolean;
+/** Asks the administrator; may answer later (a dialog) or at once. */
+type Confirm = (name: string, permissions: string[]) => boolean | Promise<boolean>;
 
 async function requestedPermissions(res: Response): Promise<{ name: string; permissions: string[] } | null> {
   if (res.status !== 409) return null;
@@ -40,6 +41,6 @@ export async function sendWithPermissionApproval(
 
   const first = await attempt();
   const request = await requestedPermissions(first);
-  if (!request || !confirmApproval(request.name, request.permissions)) return first;
+  if (!request || !(await confirmApproval(request.name, request.permissions))) return first;
   return attempt(request.permissions);
 }

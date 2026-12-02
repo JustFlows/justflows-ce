@@ -214,7 +214,6 @@
     "probeFail": "Falló la conexión"
   },
   "plugins": {
-    "permissionApprovalConfirm": "«{name}» solicita nuevos permisos:\n\n{permissions}\n\nLos plugins se ejecutan como código de servidor de confianza. ¿Quieres aprobar estos permisos y continuar?",
     "deleteConfirm": "¿Eliminar «{name}»? Esta acción no se puede deshacer.\n\nEl plugin ejecutará su hook de borrado de datos. Según su configuración, puede eliminar tablas de la base de datos y todos los registros que guardó.",
     "deleteFailed": "No se pudo eliminar el plugin.",
     "uploadInvalidFile": "Sube un archivo .jfpkg",
@@ -279,6 +278,44 @@
       "failed": "No se pudo cambiar el ajuste de confianza.",
       "sandboxed": "Se ejecuta en el entorno aislado de plugins, con acceso limitado al sitio.",
       "notLoaded": "No se ha cargado: la versión de Node.js de este servidor no puede ejecutar el entorno aislado de plugins."
+    },
+    "permissions": {
+      "content:read": "Leer tu contenido, borradores incluidos",
+      "content:create": "Crear páginas, entradas y otros contenidos",
+      "content:update": "Editar tu contenido",
+      "content:delete": "Eliminar contenido",
+      "content:publish": "Publicar y despublicar contenido",
+      "content:revisions:read": "Ver versiones anteriores de tu contenido",
+      "content:revisions:restore": "Restaurar versiones anteriores",
+      "content:revisions:discard": "Descartar cambios sin publicar",
+      "media:read": "Ver tu biblioteca de medios",
+      "media:upload": "Subir archivos a tu biblioteca de medios",
+      "media:delete": "Eliminar archivos de tu biblioteca de medios",
+      "users:read": "Ver tus usuarios y sus correos",
+      "users:manage": "Crear, cambiar y eliminar cuentas de usuario",
+      "settings:read": "Leer los ajustes de tu sitio",
+      "settings:manage": "Cambiar los ajustes de tu sitio",
+      "network:outbound": "Conectarse a servicios de internet",
+      "admin:extend": "Añadir páginas y paneles a la administración",
+      "jobs:register": "Ejecutar tareas en segundo plano",
+      "diagnostics:publish": "Informar problemas en Diagnóstico",
+      "mail:send": "Enviar correos desde tu sitio",
+      "mail:transport": "Entregar todo el correo de tu sitio",
+      "mail:templates": "Añadir plantillas de correo",
+      "mail:hook": "Leer y cambiar correos antes de enviarlos",
+      "auth:hook": "Intervenir en el inicio de sesión",
+      "platform:tenancy": "Gestionar los sitios de esta plataforma",
+      "platform:network": "Cambiar ajustes de todos los sitios de esta plataforma",
+      "files:private": "Guardar archivos privados",
+      "cache:store": "Proporcionar el almacenamiento de caché de tu sitio"
+    },
+    "approval": {
+      "title": "¿Permitir que «{name}» haga esto?",
+      "intro": "Al instalarlo, el plugin podrá:",
+      "allow": "Permitir y continuar",
+      "cancel": "Cancelar",
+      "sensitive": "Sensible",
+      "trust": "Los plugins se ejecutan como código de confianza en tu servidor. Permite solo plugins en los que confíes."
     }
   },
   "content": {

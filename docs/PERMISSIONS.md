@@ -111,6 +111,14 @@ before the installed version is touched. Send the same list as
 `approvedPermissions` to continue. Approval must cover every added permission,
 and it is recorded as `plugin.permissions_approved`.
 
+In the admin, the administrator sees a dialog that names the plugin and lists
+what it may do in plain words, such as "Send email from your site" for
+`mail:send`, with the sensitive permissions (`SENSITIVE_PERMISSIONS` in the
+SDK) marked and listed first. **Allow and continue** sends the approval;
+Cancel or Escape keeps the installed version. The same dialog appears on
+**Plugins → Get plugins**, on an upload in **Plugins → Manage plugins**, and
+for a manual update.
+
 Automatic updates never approve permissions. They skip that update and record
 `extension.auto_update_skipped`. Removing a permission needs no approval.
 

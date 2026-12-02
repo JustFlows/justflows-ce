@@ -5672,3 +5672,74 @@ input[type="range"] {
     text-overflow: ellipsis;
   }
 }
+
+/* Confirmation dialog (components/ui/ConfirmDialog) */
+.jf-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(2, 6, 23, 0.5);
+}
+.jf-dialog__panel {
+  width: min(32rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+  box-shadow: var(--jf-shadow-lg);
+}
+.jf-dialog__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.jf-dialog__body {
+  display: grid;
+  gap: 0.6rem;
+  color: var(--jf-text-2);
+  font-size: 0.9rem;
+}
+.jf-dialog__lead,
+.jf-dialog__note {
+  margin: 0;
+}
+.jf-dialog__note {
+  font-size: 0.8rem;
+  color: var(--jf-text-3);
+}
+.jf-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* What a plugin may do (components/PermissionApproval) */
+.jf-permissions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+}
+.jf-permissions__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid var(--jf-border);
+  color: var(--jf-text);
+}
+.jf-permissions__item:first-child {
+  border-top: 0;
+}
+.jf-permissions__label {
+  flex: 1;
+  min-width: 0;
+}

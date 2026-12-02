@@ -220,7 +220,6 @@
     "probeFail": "Połączenie nie powiodło się"
   },
   "plugins": {
-    "permissionApprovalConfirm": "„{name}” prosi o nowe uprawnienia:\n\n{permissions}\n\nWtyczki działają jako zaufany kod serwera. Zatwierdzić te uprawnienia i kontynuować?",
     "deleteConfirm": "Usunąć „{name}”? Tej operacji nie można cofnąć.\n\nWtyczka uruchomi funkcję usuwania danych. W zależności od ustawień może to spowodować usunięcie tabel bazy danych i każdego zapisanego w nich wiersza.",
     "deleteFailed": "Nie można usunąć wtyczki.",
     "uploadInvalidFile": "Prześlij plik .jfpkg",
@@ -285,6 +284,44 @@
       "failed": "Nie udało się zmienić ustawienia zaufania.",
       "sandboxed": "Działa w piaskownicy wtyczek, z ograniczonym dostępem do witryny.",
       "notLoaded": "Nie załadowano: wersja Node.js na tym serwerze nie obsługuje piaskownicy wtyczek."
+    },
+    "permissions": {
+      "content:read": "Czytać Twoje treści, także szkice",
+      "content:create": "Tworzyć strony, wpisy i inne treści",
+      "content:update": "Edytować Twoje treści",
+      "content:delete": "Usuwać treści",
+      "content:publish": "Publikować i wycofywać treści",
+      "content:revisions:read": "Widzieć wcześniejsze wersje treści",
+      "content:revisions:restore": "Przywracać wcześniejsze wersje",
+      "content:revisions:discard": "Odrzucać nieopublikowane zmiany",
+      "media:read": "Widzieć bibliotekę mediów",
+      "media:upload": "Przesyłać pliki do biblioteki mediów",
+      "media:delete": "Usuwać pliki z biblioteki mediów",
+      "users:read": "Widzieć użytkowników i ich adresy e-mail",
+      "users:manage": "Tworzyć, zmieniać i usuwać konta użytkowników",
+      "settings:read": "Czytać ustawienia witryny",
+      "settings:manage": "Zmieniać ustawienia witryny",
+      "network:outbound": "Łączyć się z usługami w internecie",
+      "admin:extend": "Dodawać strony i panele do panelu administracyjnego",
+      "jobs:register": "Uruchamiać zadania w tle",
+      "diagnostics:publish": "Zgłaszać problemy do diagnostyki",
+      "mail:send": "Wysyłać e-maile z witryny",
+      "mail:transport": "Doręczać całą pocztę witryny",
+      "mail:templates": "Dodawać szablony e-maili",
+      "mail:hook": "Czytać i zmieniać e-maile przed wysłaniem",
+      "auth:hook": "Uczestniczyć w logowaniu",
+      "platform:tenancy": "Zarządzać witrynami na tej platformie",
+      "platform:network": "Zmieniać ustawienia każdej witryny na tej platformie",
+      "files:private": "Przechowywać prywatne pliki",
+      "cache:store": "Dostarczać magazyn pamięci podręcznej witryny"
+    },
+    "approval": {
+      "title": "Zezwolić „{name}” na to?",
+      "intro": "Po instalacji wtyczka będzie mogła:",
+      "allow": "Zezwól i kontynuuj",
+      "cancel": "Anuluj",
+      "sensitive": "Wrażliwe",
+      "trust": "Wtyczki działają jako zaufany kod na Twoim serwerze. Zezwalaj tylko wtyczkom, którym ufasz."
     }
   },
   "content": {

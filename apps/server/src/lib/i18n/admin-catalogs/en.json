@@ -214,7 +214,6 @@
     "probeFail": "Connection failed"
   },
   "plugins": {
-    "permissionApprovalConfirm": "“{name}” asks for new permissions:\n\n{permissions}\n\nPlugins run as trusted server code. Approve these permissions and continue?",
     "deleteConfirm": "Delete “{name}”? This cannot be undone.\n\nThe plugin will run its delete-data hook. Depending on its settings, that may drop database tables and every row it stored.",
     "deleteFailed": "The plugin could not be deleted.",
     "uploadInvalidFile": "Please upload a .jfpkg file",
@@ -279,6 +278,44 @@
       "failed": "Could not change the trust setting.",
       "sandboxed": "Runs in the plugin sandbox, with limited access to the site.",
       "notLoaded": "Not loaded: this server's Node.js version cannot run the plugin sandbox."
+    },
+    "permissions": {
+      "content:read": "Read your content, drafts included",
+      "content:create": "Create pages, posts and other entries",
+      "content:update": "Edit your content",
+      "content:delete": "Delete content",
+      "content:publish": "Publish and unpublish content",
+      "content:revisions:read": "See earlier versions of your content",
+      "content:revisions:restore": "Restore earlier versions",
+      "content:revisions:discard": "Discard unpublished changes",
+      "media:read": "See your media library",
+      "media:upload": "Upload files to your media library",
+      "media:delete": "Delete files from your media library",
+      "users:read": "See your users and their email addresses",
+      "users:manage": "Create, change and remove user accounts",
+      "settings:read": "Read your site settings",
+      "settings:manage": "Change your site settings",
+      "network:outbound": "Connect to services on the internet",
+      "admin:extend": "Add pages and panels to the admin",
+      "jobs:register": "Run tasks in the background",
+      "diagnostics:publish": "Report problems to Diagnostics",
+      "mail:send": "Send email from your site",
+      "mail:transport": "Deliver all of your site's email",
+      "mail:templates": "Add email templates",
+      "mail:hook": "Read and change email before it is sent",
+      "auth:hook": "Take part in signing in",
+      "platform:tenancy": "Manage websites on this platform",
+      "platform:network": "Change settings for every website on this platform",
+      "files:private": "Store private files",
+      "cache:store": "Provide your site's cache storage"
+    },
+    "approval": {
+      "title": "Allow “{name}” to do this?",
+      "intro": "Installing it lets the plugin:",
+      "allow": "Allow and continue",
+      "cancel": "Cancel",
+      "sensitive": "Sensitive",
+      "trust": "Plugins run as trusted code on your server. Only allow plugins you trust."
     }
   },
   "content": {

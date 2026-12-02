@@ -214,7 +214,6 @@
     "probeFail": "Verbinding mislukt"
   },
   "plugins": {
-    "permissionApprovalConfirm": "“{name}” vraagt om nieuwe rechten:\n\n{permissions}\n\nPlug-ins draaien als vertrouwde servercode. Wil je deze rechten goedkeuren en doorgaan?",
     "deleteConfirm": "“{name}” verwijderen? Dit kan niet ongedaan worden gemaakt.\n\nDe plugin voert zijn opruimactie voor gegevens uit. Afhankelijk van de instellingen kan dat databasetabellen en alle opgeslagen rijen verwijderen.",
     "deleteFailed": "De plugin kon niet worden verwijderd.",
     "uploadInvalidFile": "Upload een .jfpkg-bestand",
@@ -279,6 +278,44 @@
       "failed": "De vertrouwensinstelling kon niet worden gewijzigd.",
       "sandboxed": "Draait in de plugin-sandbox, met beperkte toegang tot de site.",
       "notLoaded": "Niet geladen: de Node.js-versie van deze server kan de plugin-sandbox niet draaien."
+    },
+    "permissions": {
+      "content:read": "Je content lezen, ook concepten",
+      "content:create": "Pagina's, berichten en andere items maken",
+      "content:update": "Je content bewerken",
+      "content:delete": "Content verwijderen",
+      "content:publish": "Content publiceren en depubliceren",
+      "content:revisions:read": "Eerdere versies van je content bekijken",
+      "content:revisions:restore": "Eerdere versies terugzetten",
+      "content:revisions:discard": "Niet-gepubliceerde wijzigingen weggooien",
+      "media:read": "Je mediabibliotheek bekijken",
+      "media:upload": "Bestanden naar je mediabibliotheek uploaden",
+      "media:delete": "Bestanden uit je mediabibliotheek verwijderen",
+      "users:read": "Je gebruikers en hun e-mailadressen zien",
+      "users:manage": "Gebruikersaccounts maken, wijzigen en verwijderen",
+      "settings:read": "Je site-instellingen lezen",
+      "settings:manage": "Je site-instellingen wijzigen",
+      "network:outbound": "Verbinding maken met diensten op internet",
+      "admin:extend": "Pagina's en panelen aan het beheer toevoegen",
+      "jobs:register": "Taken op de achtergrond uitvoeren",
+      "diagnostics:publish": "Problemen aan Diagnose melden",
+      "mail:send": "E-mail vanaf je site versturen",
+      "mail:transport": "Alle e-mail van je site afleveren",
+      "mail:templates": "E-mailsjablonen toevoegen",
+      "mail:hook": "E-mail lezen en wijzigen voordat die verstuurd wordt",
+      "auth:hook": "Meedoen bij het inloggen",
+      "platform:tenancy": "Websites op dit platform beheren",
+      "platform:network": "Instellingen voor elke website op dit platform wijzigen",
+      "files:private": "Privébestanden opslaan",
+      "cache:store": "De cache-opslag van je site leveren"
+    },
+    "approval": {
+      "title": "“{name}” dit toestaan?",
+      "intro": "Na installatie mag de plug-in:",
+      "allow": "Toestaan en doorgaan",
+      "cancel": "Annuleren",
+      "sensitive": "Gevoelig",
+      "trust": "Plug-ins draaien als vertrouwde code op je server. Sta alleen plug-ins toe die je vertrouwt."
     }
   },
   "content": {
