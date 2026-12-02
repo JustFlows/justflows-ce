@@ -148,27 +148,63 @@ describe("ShellTopBar", () => {
 
 describe("SettingsFrame", () => {
   const sections = ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings");
+  /** As Developer mode off shows them: technical pages left out. */
+  const ownerSections = sections.map((section) => ({ ...section, items: section.items.filter((item) => !item.developer) }));
 
-  it("lists every settings page by section and finds them by name", async () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/admin/settings"]}>
+  function renderFrame(at: string, list = sections) {
+    return render(
+      <MemoryRouter initialEntries={[at]}>
         <Routes>
-          <Route path="*" element={<SettingsFrame sections={sections}><p>Page</p></SettingsFrame>} />
+          <Route path="*" element={<SettingsFrame sections={list}><input id="jf-site-name" aria-label="Site Title" /></SettingsFrame>} />
         </Routes>
         <Location />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("group", { name: "General" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Security" })).toBeInTheDocument();
+  }
+
+  it("lists the groups, opens the current one, and keeps Developer apart", async () => {
+    const { container } = renderFrame("/admin/security/sign-in");
+    const nav = screen.getByRole("navigation", { name: "Settings" });
+    const groups = within(nav).getAllByRole("link").map((link) => link.textContent);
+    expect(groups.slice(0, 6)).toEqual(["General", "Domains & addresses", "Languages", "Emails", "People & roles", "Security"]);
+    /** The open group shows its pages; others stay closed. */
+    expect(within(nav).getByRole("link", { name: "Sign-in" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).queryByRole("link", { name: "Data requests" })).toBeNull();
+    expect(within(nav).getByRole("group", { name: "Developer" })).toBeInTheDocument();
+    await expectNoCriticalAxe(container);
+  });
+
+  it("has no Developer group when Developer mode is off", () => {
+    renderFrame("/admin/settings", ownerSections);
+    expect(screen.queryByRole("group", { name: "Developer" })).toBeNull();
+  });
+
+  it("finds a setting by what it does and opens it at its field", async () => {
+    renderFrame("/admin/security");
+    const search = screen.getByRole("searchbox", { name: "Search settings…" });
+    fireEvent.change(search, { target: { value: "two-step" } });
+    expect(screen.getByText("1 result for “two-step”")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Security › Sign-in\s*Required second factor/ })).toHaveAttribute("href", "/admin/security/sign-in");
+    fireEvent.change(search, { target: { value: "favicon" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/settings"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Site Title" }).id).toBe("jf-site-name"));
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText(/No setting matches/)).toHaveTextContent("zzz");
+  });
+
+  it("finds pages by name and leaves out Developer-mode settings when it is off", () => {
+    renderFrame("/admin/settings", ownerSections);
     const search = screen.getByRole("searchbox", { name: "Search settings…" });
     fireEvent.change(search, { target: { value: "redir" } });
     expect(screen.getByRole("link", { name: /Redirects/ })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Security" })).toBeNull();
-    fireEvent.keyDown(search, { key: "Enter" });
-    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/redirects"));
-    fireEvent.change(search, { target: { value: "zzz" } });
-    expect(screen.getByText(/No setting matches/)).toHaveTextContent("zzz");
-    await expectNoCriticalAxe(container);
+    fireEvent.change(search, { target: { value: "webhook" } });
+    expect(screen.getByText(/No setting matches/)).toBeInTheDocument();
+  });
+
+  it("focuses the field a setting points at", async () => {
+    renderFrame("/admin/settings#jf-site-name");
+    await waitFor(() => expect(document.activeElement?.id).toBe("jf-site-name"));
   });
 });
 

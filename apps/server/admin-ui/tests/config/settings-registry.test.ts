@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MIT
+// @vitest-environment node
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { ADMIN_NAV_DOMAINS } from "../../src/config/admin-nav";
+import { groupSettingsPages, SETTING_ENTRIES, SETTINGS_GROUPS } from "../../src/config/settings-registry";
+
+const catalogRoot = fileURLToPath(new URL("../../../src/lib/i18n/admin-catalogs", import.meta.url));
+const locales = ["en", "nl", "de", "fr", "es", "pl", "uk", "ru"];
+const sections = ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings");
+const pages = new Set(sections.flatMap((section) => section.items.map((item) => item.to)));
+
+function lookup(catalog: Record<string, unknown>, key: string): unknown {
+  return key.split(".").reduce<unknown>((node, part) => (node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined), catalog);
+}
+
+describe("settings registry", () => {
+  it("points every setting at a settings page", () => {
+    for (const entry of SETTING_ENTRIES) expect(pages.has(entry.path), entry.id).toBe(true);
+  });
+
+  it("has a title, keywords and every group name in each admin language", () => {
+    for (const locale of locales) {
+      const catalog = JSON.parse(fs.readFileSync(`${catalogRoot}/${locale}.json`, "utf8")) as Record<string, unknown>;
+      for (const entry of SETTING_ENTRIES) {
+        expect(typeof lookup(catalog, entry.titleKey), `${locale} ${entry.titleKey}`).toBe("string");
+        expect(typeof lookup(catalog, `settings.find.${entry.id}`), `${locale} settings.find.${entry.id}`).toBe("string");
+      }
+      for (const group of SETTINGS_GROUPS) expect(typeof lookup(catalog, group.labelKey), `${locale} ${group.labelKey}`).toBe("string");
+    }
+  });
+
+  it("puts every core settings page in a group, technical pages under Developer", () => {
+    const grouped = groupSettingsPages(sections);
+    expect(grouped.flatMap((group) => group.items).length).toBe(pages.size);
+    const developer = grouped.find((group) => group.id === "developer")!.items.map((item) => item.to);
+    expect(developer).toEqual(expect.arrayContaining(["/admin/webhooks", "/admin/settings/api", "/admin/settings/storage"]));
+    expect(developer).not.toContain("/admin/security");
+  });
+
+  it("files a plugin's settings page by its section", () => {
+    const security = sections.find((section) => section.slug === "security")!;
+    const grouped = groupSettingsPages([{ ...security, items: [{ key: "x", label: "Firewall", to: "/admin/plugins/acme.firewall", icon: "shield" }] }]);
+    expect(grouped.map((group) => group.id)).toEqual(["security"]);
+  });
+});

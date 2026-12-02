@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "../admin-router";
 import { useT } from "../i18n/I18nProvider";
+import { SETTING_ENTRIES, SETTINGS_GROUPS, settingsGroupOf, settingsPageLabel } from "../config/settings-registry";
 import { ADMIN_DASHBOARD, localizedLabel, navLabel, type NavDomain } from "../config/admin-nav";
 import type { PluginAdminAction } from "./PluginMenuProvider";
 import type { ContentTypeMenu } from "../lib/content-type-navigation";
@@ -25,7 +26,11 @@ export type PaletteItem = {
   run: () => void;
 };
 
-/** Every page the viewer may open, Developer-mode pages included: search reaches everything. */
+/**
+ * Every page the viewer may open, Developer-mode pages included: search
+ * reaches everything. Settings pages show their Settings group, and each
+ * setting in the registry is a row of its own that opens it at its field.
+ */
 export function pageItems(
   domains: NavDomain[],
   t: (key: string, vars?: Record<string, string | number>) => string,
@@ -36,12 +41,15 @@ export function pageItems(
     { id: "page:home", group: "pages", label: t(ADMIN_DASHBOARD.key), icon: ADMIN_DASHBOARD.icon, run: () => go(ADMIN_DASHBOARD.to) },
   ];
   const seen = new Set<string>([ADMIN_DASHBOARD.to]);
+  const settingsPages = new Map<string, { label: string; where: string }>();
   for (const domain of domains) {
-    const section = domain.group ? `${t(`nav.groups.${domain.group}`)} › ${navLabel(t, domain, locale)}` : navLabel(t, domain, locale);
     for (const item of domain.items) {
       if (seen.has(item.to)) continue;
       seen.add(item.to);
-      const label = navLabel(t, item, locale);
+      const group = domain.group === "settings" ? SETTINGS_GROUPS.find((entry) => entry.id === settingsGroupOf(item, domain)) : undefined;
+      const label = group ? settingsPageLabel(t, item, locale) : navLabel(t, item, locale);
+      const section = group ? `${t("nav.groups.settings")} › ${t(group.labelKey)}` : navLabel(t, domain, locale);
+      if (group) settingsPages.set(item.to, { label, where: section });
       items.push({
         id: `page:${item.to}`,
         group: "pages",
@@ -51,6 +59,21 @@ export function pageItems(
         run: () => go(item.to),
       });
     }
+  }
+  for (const entry of SETTING_ENTRIES) {
+    const page = settingsPages.get(entry.path);
+    if (!page) continue;
+    const label = t(entry.titleKey);
+    if (label === page.label) continue;
+    items.push({
+      id: `setting:${entry.id}`,
+      group: "pages",
+      label,
+      hint: `${page.where} › ${page.label}`,
+      keywords: t(`settings.find.${entry.id}`).split(",").map((word) => word.trim()).filter(Boolean),
+      icon: "settings",
+      run: () => go(entry.field ? `${entry.path}#${entry.field}` : entry.path),
+    });
   }
   return items;
 }

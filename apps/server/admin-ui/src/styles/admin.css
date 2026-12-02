@@ -3114,10 +3114,85 @@ select.jf-input {
   width: 15px;
   height: 15px;
 }
-.jf-settings__group {
+.jf-settings__groups,
+.jf-settings__pages,
+.jf-settings__hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   gap: 1px;
-  margin-bottom: 0.5rem;
+}
+/* The open group's pages, indented under it */
+.jf-settings__pages {
+  margin: 0.15rem 0 0.35rem;
+  padding-inline-start: 2.05rem;
+}
+.jf-settings__sublink {
+  display: block;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--jf-radius-sm);
+  color: var(--jf-text-2);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+.jf-settings__sublink:hover {
+  background: var(--jf-surface-3);
+  color: var(--jf-text);
+}
+.jf-settings__sublink[aria-current="page"] {
+  color: var(--jf-accent);
+  font-weight: 600;
+}
+.jf-settings__sublink:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
+}
+.jf-settings__link[aria-current="true"] {
+  color: var(--jf-text);
+  font-weight: 600;
+}
+.jf-settings__developer {
+  display: grid;
+  gap: 1px;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-settings__count {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+/* A search hit: where it lives, then the setting */
+.jf-settings__hit {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--jf-border);
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface);
+  color: var(--jf-text);
+  text-decoration: none;
+}
+.jf-settings__hit:hover {
+  border-color: color-mix(in srgb, var(--jf-accent) 40%, var(--jf-border));
+}
+.jf-settings__hit:focus-visible {
+  outline: none;
+  box-shadow: var(--jf-ring);
+}
+.jf-settings__hits {
+  gap: 0.4rem;
+}
+.jf-settings__hitwhere {
+  font-size: 0.72rem;
+  color: var(--jf-text-3);
+}
+.jf-settings__hittitle {
+  font-size: 0.85rem;
+  font-weight: 550;
 }
 .jf-settings__heading {
   padding: 0.35rem 0.5rem 0.2rem;
@@ -3161,10 +3236,6 @@ select.jf-input {
 .jf-settings__text {
   display: grid;
   min-width: 0;
-}
-.jf-settings__hint {
-  font-size: 0.72rem;
-  color: var(--jf-text-3);
 }
 .jf-settings__empty {
   margin: 0;

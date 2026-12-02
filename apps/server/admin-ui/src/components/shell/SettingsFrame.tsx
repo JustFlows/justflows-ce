@@ -1,59 +1,137 @@
 // SPDX-License-Identifier: MIT
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Link, useNavigate } from "../../admin-router";
 import { internalAdminPath } from "../../admin-path";
-import { findNavItemForPath, navLabel, type NavDomain, type NavItem } from "../../config/admin-nav";
+import { findNavItemForPath, type NavDomain, type NavItem } from "../../config/admin-nav";
+import { groupSettingsPages, SETTING_ENTRIES, settingsPageLabel, type SettingsGroup } from "../../config/settings-registry";
 import { useT } from "../../i18n/I18nProvider";
 import { matchesWords } from "../../lib/match-words";
 import { NavGlyph } from "../Icon";
 
-/** A settings section's heading: the general section is "General", the others keep their names. */
-export function settingsGroupLabel(t: (key: string) => string, section: NavDomain, locale: string): string {
-  return section.slug === "system" ? t("nav.groups.settingsGeneral") : navLabel(t, section, locale);
-}
-
-/** Every settings page that matches the query, with its section, in menu order. */
-export function searchSettings(
-  sections: readonly NavDomain[],
-  query: string,
-  label: (item: NavItem) => string,
-  groupLabel: (section: NavDomain) => string,
-): Array<{ item: NavItem; section: NavDomain }> {
-  const out: Array<{ item: NavItem; section: NavDomain }> = [];
-  for (const section of sections) {
-    for (const item of section.items) {
-      if (matchesWords(query, [label(item), groupLabel(section)])) out.push({ item, section });
-    }
-  }
-  return out;
+/** One search hit: a setting or a whole page, with where it lives. */
+export interface SettingsHit {
+  key: string;
+  title: string;
+  /** "Security › Sign-in": the group, and the page when the hit is a setting on it. */
+  where: string;
+  /** Path to open, with `#field` when the hit is one field on the page. */
+  to: string;
 }
 
 /**
- * The one Settings page: every settings, people, security and maintenance
- * screen sits in it, listed by section in a column with a search that finds
- * any of them by name. The screen chosen shows beside the list.
+ * Every setting and settings page that matches the query, settings first.
+ * A setting is found by its title, its keywords in the admin language, its
+ * page and its group; a page by its name and group. Only pages this user may
+ * open take part, so a Developer-mode page stays out until that mode is on.
+ */
+export function searchSettings(
+  groups: readonly SettingsGroup[],
+  query: string,
+  t: (key: string) => string,
+  pageLabel: (item: NavItem) => string,
+): SettingsHit[] {
+  const pages = new Map<string, { item: NavItem; group: string }>();
+  for (const group of groups) for (const item of group.items) pages.set(item.to, { item, group: t(group.labelKey) });
+  const hits: SettingsHit[] = [];
+  const titles = new Set<string>();
+  for (const entry of SETTING_ENTRIES) {
+    const page = pages.get(entry.path);
+    if (!page) continue;
+    const title = t(entry.titleKey);
+    const keywords = t(`settings.find.${entry.id}`);
+    const label = pageLabel(page.item);
+    if (!matchesWords(query, [title, keywords, label, page.group])) continue;
+    titles.add(`${entry.path}|${title}`);
+    hits.push({
+      key: `setting:${entry.id}`,
+      title,
+      where: title === label ? page.group : `${page.group} › ${label}`,
+      to: entry.field ? `${entry.path}#${entry.field}` : entry.path,
+    });
+  }
+  for (const { item, group } of pages.values()) {
+    const label = pageLabel(item);
+    if (titles.has(`${item.to}|${label}`) || !matchesWords(query, [label, group])) continue;
+    hits.push({ key: `page:${item.to}`, title: label, where: group, to: item.to });
+  }
+  return hits;
+}
+
+/**
+ * After opening a setting, bring its field into view and focus it. The page
+ * may still be loading, so look for it for a few seconds.
+ */
+function useFocusFieldFromHash(): void {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    const id = decodeURIComponent(hash.replace(/^#/, ""));
+    if (!/^[a-z][a-z0-9-]*$/i.test(id)) return;
+    let frame = 0;
+    let tries = 0;
+    const look = () => {
+      const field = document.getElementById(id);
+      if (field) {
+        field.scrollIntoView?.({ block: "center" });
+        field.focus({ preventScroll: true });
+        return;
+      }
+      if (++tries < 180) frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash]);
+}
+
+/**
+ * The one Settings page. A column lists the groups (General, Domains &
+ * addresses, Languages, Emails, People & roles, Security, Backups & updates,
+ * and Developer in Developer mode); the open group shows its pages. Search
+ * finds any setting by what it does and opens it at the right field.
  */
 export function SettingsFrame({ sections, children }: { sections: NavDomain[]; children: ReactNode }) {
   const { t, locale } = useT();
   const navigate = useNavigate();
   const pathname = internalAdminPath(useLocation().pathname);
   const [query, setQuery] = useState("");
+  useFocusFieldFromHash();
+  const groups = groupSettingsPages(sections);
   const current = findNavItemForPath(pathname, sections);
-  const label = (item: NavItem) => navLabel(t, item, locale);
-  const groupLabel = (section: NavDomain) => settingsGroupLabel(t, section, locale);
-  const results = query.trim() ? searchSettings(sections, query, label, groupLabel) : [];
+  const pageLabel = (item: NavItem) => settingsPageLabel(t, item, locale);
+  const hits = query.trim() ? searchSettings(groups, query, t, pageLabel) : [];
+  const open = (to: string) => {
+    navigate(to);
+    setQuery("");
+  };
 
-  const row = (item: NavItem, hint?: string) => (
-    <Link key={item.to} to={item.to} className="jf-settings__link" aria-current={current?.to === item.to ? "page" : undefined}>
-      <NavGlyph icon={item.icon} className="jf-settings__icon" />
-      <span className="jf-settings__text">
-        <span>{label(item)}</span>
-        {hint ? <span className="jf-settings__hint">{hint}</span> : null}
-      </span>
-    </Link>
-  );
+  const groupRow = (group: SettingsGroup) => {
+    const active = group.items.some((item) => item.to === current?.to);
+    return (
+      <li key={group.id}>
+        <Link
+          to={group.items[0]!.to}
+          className="jf-settings__link"
+          aria-current={active && group.items.length === 1 ? "page" : active ? "true" : undefined}
+        >
+          <NavGlyph icon={group.icon} className="jf-settings__icon" />
+          <span className="jf-settings__text">{t(group.labelKey)}</span>
+        </Link>
+        {active && group.items.length > 1 && (
+          <ul className="jf-settings__pages">
+            {group.items.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="jf-settings__sublink" aria-current={current?.to === item.to ? "page" : undefined}>
+                  {pageLabel(item)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  };
 
+  const developer = groups.find((group) => group.id === "developer");
   return (
     <div className="jf-settings">
       <aside className="jf-settings__nav">
@@ -68,32 +146,58 @@ export function SettingsFrame({ sections, children }: { sections: NavDomain[]; c
             placeholder={t("settings.search.label")}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && results[0]) {
+              if (event.key === "Enter" && hits[0]) {
                 event.preventDefault();
-                navigate(results[0].item.to);
-                setQuery("");
+                open(hits[0].to);
               }
+              if (event.key === "Escape") setQuery("");
             }}
           />
         </label>
         <nav aria-label={t("nav.groups.settings")}>
           {query.trim() ? (
-            results.length ? (
-              <div className="jf-settings__group">{results.map(({ item, section }) => row(item, groupLabel(section)))}</div>
+            hits.length ? (
+              <>
+                <p className="jf-settings__count" role="status">
+                  {t("settings.search.results", { count: hits.length, query: query.trim() })}
+                </p>
+                <ul className="jf-settings__hits">
+                  {hits.map((hit) => (
+                    <li key={hit.key}>
+                      <Link to={hit.to} className="jf-settings__hit" onClick={() => setQuery("")}>
+                        <span className="jf-settings__hitwhere">{hit.where}</span>
+                        <span className="jf-settings__hittitle">{hit.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
               <p className="jf-settings__empty" role="status">
                 {t("settings.search.empty", { query: query.trim() })}
               </p>
             )
           ) : (
-            sections.map((section) => (
-              <div key={section.slug} className="jf-settings__group" role="group" aria-labelledby={`jf-settings-${section.slug}`}>
-                <span className="jf-settings__heading" id={`jf-settings-${section.slug}`}>
-                  {groupLabel(section)}
-                </span>
-                {section.items.map((item) => row(item))}
-              </div>
-            ))
+            <>
+              <ul className="jf-settings__groups">{groups.filter((group) => group.id !== "developer").map(groupRow)}</ul>
+              {developer && (
+                <div className="jf-settings__developer" role="group" aria-labelledby="jf-settings-developer">
+                  <span className="jf-settings__heading" id="jf-settings-developer">
+                    {t(developer.labelKey)}
+                  </span>
+                  <ul className="jf-settings__groups">
+                    {developer.items.map((item) => (
+                      <li key={item.to}>
+                        <Link to={item.to} className="jf-settings__link" aria-current={current?.to === item.to ? "page" : undefined}>
+                          <NavGlyph icon={item.icon} className="jf-settings__icon" />
+                          <span className="jf-settings__text">{pageLabel(item)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
           )}
         </nav>
       </aside>

@@ -67,6 +67,15 @@ describe("CommandPalette", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/admin/settings/api");
   });
 
+  it("finds a setting by what it does, with its Settings group, and opens its page", async () => {
+    const { input } = renderPalette();
+    fireEvent.change(input, { target: { value: "favicon" } });
+    const option = await screen.findByRole("option", { name: /Site Icon/ });
+    expect(option).toHaveTextContent("Settings › General › General Settings");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("location")).toHaveTextContent("/admin/settings");
+  });
+
   it("offers create actions for content types", async () => {
     const { input } = renderPalette();
     fireEvent.change(input, { target: { value: "new post" } });
