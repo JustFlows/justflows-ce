@@ -2150,7 +2150,8 @@
         "resizeSpacing": "Cambiar el espaciado y la altura con un tirador enfocado",
         "gridPlacement": "Colocar y dimensionar un elemento en una cuadrícula",
         "cancelDrag": "Cancelar un arrastre",
-        "shortcuts": "Mostrar esta lista"
+        "shortcuts": "Mostrar esta lista",
+        "slashInsert": "Añadir un bloque donde va el siguiente"
       },
       "how": {
         "moveTo": "«Mover a…» en Capas",

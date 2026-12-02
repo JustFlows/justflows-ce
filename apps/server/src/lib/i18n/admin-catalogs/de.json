@@ -2150,7 +2150,8 @@
         "resizeSpacing": "Abstand und Höhe mit einem fokussierten Griff ändern",
         "gridPlacement": "Element im Raster platzieren und Größe festlegen",
         "cancelDrag": "Ziehen abbrechen",
-        "shortcuts": "Diese Liste anzeigen"
+        "shortcuts": "Diese Liste anzeigen",
+        "slashInsert": "Einen Block dort hinzufügen, wo der nächste hingehört"
       },
       "how": {
         "moveTo": "„Verschieben nach…“ in Ebenen",

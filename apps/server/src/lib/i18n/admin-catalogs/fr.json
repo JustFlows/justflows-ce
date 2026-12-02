@@ -2150,7 +2150,8 @@
         "resizeSpacing": "Modifier l’espacement et la hauteur avec une poignée ciblée",
         "gridPlacement": "Placer et dimensionner un élément dans une grille",
         "cancelDrag": "Annuler un glisser",
-        "shortcuts": "Afficher cette liste"
+        "shortcuts": "Afficher cette liste",
+        "slashInsert": "Ajouter un bloc là où va le suivant"
       },
       "how": {
         "moveTo": "« Déplacer vers… » dans Calques",

@@ -2147,7 +2147,8 @@
         "resizeSpacing": "Ruimte en hoogte wijzigen met een greep die focus heeft",
         "gridPlacement": "Een item in een raster plaatsen en de grootte bepalen",
         "cancelDrag": "Slepen annuleren",
-        "shortcuts": "Deze lijst tonen"
+        "shortcuts": "Deze lijst tonen",
+        "slashInsert": "Een blok toevoegen waar het volgende komt"
       },
       "how": {
         "moveTo": "„Verplaatsen naar…” in Lagen",

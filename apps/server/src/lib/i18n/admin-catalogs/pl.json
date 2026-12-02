@@ -2223,7 +2223,8 @@
         "resizeSpacing": "Zmień odstępy i wysokość uchwytem z fokusem",
         "gridPlacement": "Umieść element w siatce i ustaw jego rozmiar",
         "cancelDrag": "Anuluj przeciąganie",
-        "shortcuts": "Pokaż tę listę"
+        "shortcuts": "Pokaż tę listę",
+        "slashInsert": "Dodaj blok tam, gdzie trafi następny"
       },
       "how": {
         "moveTo": "„Przenieś do…” w Warstwach",

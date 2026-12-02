@@ -2145,7 +2145,8 @@
         "resizeSpacing": "Change spacing and height with a focused handle",
         "gridPlacement": "Place and size an item in a grid",
         "cancelDrag": "Cancel a drag",
-        "shortcuts": "Show this list"
+        "shortcuts": "Show this list",
+        "slashInsert": "Add a block where the next one goes"
       },
       "how": {
         "moveTo": "“Move to…” in Layers",

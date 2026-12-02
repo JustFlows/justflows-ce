@@ -16,6 +16,7 @@ Press `?` in the builder (or **Shortcuts** in the toolbar) for this list.
 | Action | Keys |
 | --- | --- |
 | Select a block (Tab to its name) | `Tab` to the block's name, then `Enter` or `Space` |
+| Add a block where the next one goes | `/` (outside a text field): opens the block list in the selected block, or in the block that holds it |
 | Open the block's actions menu | `Shift`+`F10`, or the context-menu key, or the "⋯" button |
 | Duplicate | `Ctrl`+`D` |
 | Group | `Ctrl`+`G` |

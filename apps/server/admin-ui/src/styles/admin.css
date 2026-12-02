@@ -5575,3 +5575,14 @@ input[type="range"] {
     display: none;
   }
 }
+
+/* Builder: the "/" hint on the canvas's add button (components/builder/BlockCanvas) */
+.jf-addslot__kbd {
+  margin-inline-start: 0.5rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--jf-border-strong);
+  border-radius: 4px;
+  background: var(--jf-surface);
+  font: 500 0.7rem var(--jf-font-mono);
+  color: var(--jf-text-3);
+}
