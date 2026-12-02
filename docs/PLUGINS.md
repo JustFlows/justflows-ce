@@ -636,7 +636,8 @@ paths) that answers `{ "done": true }` once the step is finished:
 ]
 ```
 
-The admin calls `status` with the administrator's session. Until it answers
+The admin calls `status` with the administrator's session and the admin
+language as `?locale=`. Until it answers
 `done: true`, or when it fails, the step stays open. When every step, core
 and plugin, is done, the checklist goes away. Needs `admin:extend`; older
 cores ignore `setupSteps`.
@@ -656,13 +657,15 @@ Set `badge` to one of your own GET routes, relative like `ctx.http` paths:
 ctx.http.get("orders/new-count", async (req) => {
   if (!req.session?.capabilities?.includes("shop:orders")) return { status: 403, body: {} };
   const count = await countNewOrders();
-  return { body: { count, label: `${count} new` } };
+  const word = req.query.locale === "nl" ? "nieuw" : "new";
+  return { body: { count, label: `${count} ${word}` } };
 });
 ```
 
 The admin calls the route with the signed-in user's session on each page
 change, so your own checks decide what that user may count; answer 403 to
-people who should see none. The row shows `label` (at most 20 characters)
+people who should see none. It adds the admin language as `?locale=` (such as
+`nl` or `de`), so you can answer with a `label` in that language. The row shows `label` (at most 20 characters)
 or else `count`, and nothing when `count` is 0. A plugin with its own sidebar
 section shows the badge of the first page that declares one. Keep the route
 fast: it runs on every page. Older cores ignore `badge`.

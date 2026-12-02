@@ -52,7 +52,7 @@ function mockFetch(
       if (url === "/api/dashboard/setup") {
         return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
-      if (opts.stepStatus && url in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url] });
+      if (opts.stepStatus && url.split("?")[0]! in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url.split("?")[0]!] });
       if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
       if (url.startsWith("/api/comments")) return jsonResponse({ comments: [], total: opts.pendingComments ?? 0 });
       if (url === "/api/content?status=draft&limit=5") return jsonResponse({ items: opts.drafts ?? [] });

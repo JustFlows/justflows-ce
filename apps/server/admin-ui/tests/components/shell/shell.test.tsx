@@ -38,9 +38,9 @@ beforeEach(() => {
           ? { counts: { post: 8, product: 29 } }
           : url.startsWith("/api/comments")
             ? { comments: [], total: 2 }
-            : url === "/api/shop/orders/new-count"
+            : url.split("?")[0] === "/api/shop/orders/new-count"
               ? { count: 3, label: "3 new" }
-              : url === "/api/forms/inbox/count"
+              : url.split("?")[0] === "/api/forms/inbox/count"
                 ? { count: 0 }
           : url === "/api/auth/me"
             ? { id: "u1", email: "sam.kerr@bakery.test", role: "administrator" }
@@ -146,7 +146,8 @@ describe("ShellSidebar", () => {
     );
     expect(await screen.findByRole("link", { name: "Shop, 3 new" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Forms" })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith("/api/forms/inbox/count", expect.anything());
+    /** The admin language goes along, so the plugin can answer in it. */
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/forms\/inbox\/count\?locale=[a-z]/), expect.anything());
   });
 
   it("lists plugin pages before Manage plugins and Get plugins", () => {
