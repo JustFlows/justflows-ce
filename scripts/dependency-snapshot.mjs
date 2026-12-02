@@ -9,11 +9,13 @@
  * one, so its dependency graph froze and Dependabot alerts never closed. The
  * submitted snapshot gives GitHub the packages that are actually installed.
  *
- * Usage: node scripts/dependency-snapshot.mjs > snapshot.json
- * (reads GITHUB_SHA, GITHUB_REF, GITHUB_RUN_ID, GITHUB_SERVER_URL and
- * GITHUB_REPOSITORY when set).
+ * Usage: `node scripts/dependency-snapshot.mjs` prints the snapshot;
+ * `--submit` sends it (needs GITHUB_TOKEN and GITHUB_REPOSITORY). Reads
+ * GITHUB_SHA, GITHUB_REF, GITHUB_RUN_ID, GITHUB_SERVER_URL and GITHUB_API_URL
+ * when set.
  */
 import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** The manifest the snapshot speaks for; the same path GitHub reads statically. */
@@ -86,6 +88,39 @@ export function buildSnapshot(importers, meta) {
   };
 }
 
+/**
+ * Send a snapshot. Resolves `submitted` when GitHub accepts it and
+ * `graph-disabled` when the repository's dependency graph is off (GitHub
+ * answers 404 with that reason), so the caller can warn instead of failing a
+ * release on a repository setting. Any other answer rejects.
+ */
+export async function submitSnapshot(snapshot, { token, repository, apiUrl = "https://api.github.com", fetchImpl = fetch }) {
+  const res = await fetchImpl(`${apiUrl}/repos/${repository}/dependency-graph/snapshots`, {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    body: JSON.stringify(snapshot),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.ok) return { status: "submitted", detail: body.message ?? body.result ?? "" };
+  if (res.status === 404 && /dependency graph is disabled/i.test(String(body.message ?? ""))) {
+    return { status: "graph-disabled", detail: String(body.message) };
+  }
+  throw new Error(`Dependency snapshot was refused (${res.status}): ${String(body.message ?? res.statusText)}`);
+}
+
+/** The warning the workflow shows when the dependency graph is off. */
+export function graphDisabledWarning(repository) {
+  return (
+    `The dependency graph is off for ${repository}, so the dependency snapshot was not sent and Dependabot alerts cannot close. ` +
+    `Turn it on under Settings → Advanced Security → Dependency graph, then run this workflow again.`
+  );
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const output = execFileSync("pnpm", ["ls", "-r", "--json", "--depth", "Infinity"], { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
   const env = process.env;
@@ -96,5 +131,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     detectorUrl: `${env.GITHUB_SERVER_URL ?? "https://github.com"}/${env.GITHUB_REPOSITORY ?? "JustFlows/justflows-ce-development"}`,
     scanned: new Date().toISOString(),
   });
-  process.stdout.write(JSON.stringify(snapshot));
+  if (!process.argv.includes("--submit")) {
+    process.stdout.write(JSON.stringify(snapshot));
+  } else {
+    const repository = env.GITHUB_REPOSITORY ?? "";
+    const outcome = await submitSnapshot(snapshot, { token: env.GITHUB_TOKEN ?? "", repository, apiUrl: env.GITHUB_API_URL });
+    if (outcome.status === "submitted") {
+      console.log(`Dependency snapshot sent for ${repository}.`);
+    } else {
+      const warning = graphDisabledWarning(repository);
+      console.log(`::warning title=Dependency graph is off::${warning}`);
+      if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `### Dependency snapshot not sent\n\n${warning}\n`);
+    }
+  }
 }

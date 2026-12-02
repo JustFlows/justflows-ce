@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSnapshot, npmPurl } from "../dependency-snapshot.mjs";
+import { buildSnapshot, graphDisabledWarning, npmPurl, submitSnapshot } from "../dependency-snapshot.mjs";
 
 /** A two-importer workspace as `pnpm ls -r --json` reports it. */
 const importers = [
@@ -59,4 +59,43 @@ test("lists installed packages under pnpm-lock.yaml with scope, relationship and
 test("leaves out workspace links", () => {
   const resolved = buildSnapshot(importers, meta).manifests["pnpm-lock.yaml"].resolved;
   assert.equal(Object.keys(resolved).some((purl) => purl.includes("justflows")), false);
+});
+
+/** A fetch that answers once with `status` and `body`, and records the request. */
+function answer(status, body) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    return { ok: status >= 200 && status < 300, status, statusText: "", json: async () => body };
+  };
+  return { fetchImpl, calls };
+}
+
+test("sends the snapshot to the repository's dependency graph", async () => {
+  const { fetchImpl, calls } = answer(201, { result: "SUCCESS" });
+  const snapshot = buildSnapshot(importers, meta);
+  const outcome = await submitSnapshot(snapshot, { token: "t0ken", repository: "JustFlows/x", fetchImpl });
+  assert.equal(outcome.status, "submitted");
+  assert.equal(calls[0].url, "https://api.github.com/repos/JustFlows/x/dependency-graph/snapshots");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer t0ken");
+  assert.deepEqual(JSON.parse(calls[0].init.body), snapshot);
+});
+
+test("reports a disabled dependency graph instead of failing", async () => {
+  const { fetchImpl } = answer(404, { message: "The Dependency graph is disabled for this repository. Please enable it before submitting snapshots." });
+  const outcome = await submitSnapshot(buildSnapshot(importers, meta), { token: "t", repository: "JustFlows/x", fetchImpl });
+  assert.equal(outcome.status, "graph-disabled");
+  assert.match(graphDisabledWarning("JustFlows/x"), /dependency graph is off for JustFlows\/x/);
+});
+
+test("fails on any other refusal", async () => {
+  await assert.rejects(
+    submitSnapshot(buildSnapshot(importers, meta), { token: "t", repository: "JustFlows/x", fetchImpl: answer(404, { message: "Not Found" }).fetchImpl }),
+    /refused \(404\): Not Found/,
+  );
+  await assert.rejects(
+    submitSnapshot(buildSnapshot(importers, meta), { token: "t", repository: "JustFlows/x", fetchImpl: answer(401, { message: "Bad credentials" }).fetchImpl }),
+    /refused \(401\)/,
+  );
 });
