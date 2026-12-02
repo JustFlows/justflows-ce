@@ -76,6 +76,15 @@ optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
 
+### Unreleased — send a registered email template
+
+`ctx.mail.sendTemplate` is additive. It sends a template the calling plugin
+registered, wrapped in the site design, and needs `mail:send`. The key must
+start with the plugin id. `content` replaces the subject, preheader, HTML, or
+plain text for that send only. A disabled template is not sent. Hosts from
+before this method do not provide it. `PluginTemplateMail` and
+`PluginTemplateMailContent` are exported. See [Email](EMAIL.md).
+
 ### SDK 1.0.0 — hreflang filter
 
 The `html.alternates` filter and the `HtmlAlternate` type are additive. Pages

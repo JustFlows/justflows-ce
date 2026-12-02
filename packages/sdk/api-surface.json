@@ -243,6 +243,8 @@
   "PluginSchemaTable",
   "PluginSecretsApi",
   "PluginSettingsField",
+  "PluginTemplateMail",
+  "PluginTemplateMailContent",
   "PluginTemplatesSchema",
   "PluginTenancyApi",
   "PluginTenancyResult",

@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **SDK: a plugin can send one of its own email templates.** `ctx.mail.sendTemplate` sends a template that plugin registered, wrapped in the design from Admin → Emails. It needs the `mail:send` permission, and the template key must start with the plugin's id. An optional `content` block replaces the subject, preheader, HTML, or plain text for that send only and does not change the saved template. A template an administrator has turned off is not sent. Unknown variables in that one-off block refuse the send, instead of falling back to the built-in copy. `PluginTemplateMail` and `PluginTemplateMailContent` are exported.
+
 ### Changed
 
 - **A calmer admin with a light/dark switch.** The admin now uses the Inter typeface, served with the admin itself so no font loads from another site, and a refreshed colour palette. The sidebar is light in light mode and dark in dark mode. Emoji menu icons are replaced by line icons. A new System / Light / Dark switch at the bottom of the sidebar keeps your choice in this browser, and the page opens in that scheme without a flash. Plugins can use the same icons by naming one (`"forms"`, `"calendar"`, `"bag"` and more) as the `icon` of a menu page or section. Emoji and image icons still work. Inter is licensed under the SIL Open Font License; its text ships in `licenses/OFL-1.1-Inter.txt`. ([#352](https://github.com/JustFlows/justflows-ce/issues/352), [#353](https://github.com/JustFlows/justflows-ce/issues/353))
@@ -34,6 +38,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))
+- **`tar` is updated to 8.0.4.** The copy `@justflows/installer` depended on was 7.5.22, which has high advisories. Package extraction still uses Justflows' own archive reader.
 
 ## [1.0.1]
 

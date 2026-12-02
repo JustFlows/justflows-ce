@@ -53,6 +53,15 @@ the runtime rejects cross-plugin names and removes live registrations on
 deactivation without deleting stored customizations. A definition supplies its
 typed variables, safe synthetic fixture values, and built-in localized content.
 
+`ctx.mail.sendTemplate({ to, key, values, locale, content })` sends that
+template through the published site design. It requires `mail:send`, and the
+key must start with the plugin id. `content` replaces the subject, preheader,
+HTML, or plain text for that send only and is still wrapped in the site
+design; it does not change the saved template. A template an administrator has
+turned off is not sent. Unknown variables in a one-off `content` block refuse
+the send. A published template with unknown variables falls back to its
+built-in copy.
+
 Administrators configure outgoing mail under **Settings → Outgoing mail**. The
 built-in transports are local sendmail and SMTP. SMTP supports no encryption,
 STARTTLS, and implicit SSL/TLS. Passwords are encrypted at rest and are never
