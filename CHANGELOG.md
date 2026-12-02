@@ -36,6 +36,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - **Documentation follows the new admin.** Menu paths in the README and docs now name where each screen lives: **Settings → People & roles**, **Settings → Security**, **Settings → Tools**, **Settings → Backups & updates**, **Settings → Developer** (Developer mode), **Plugins → Manage plugins** and **Get plugins**, and **Design → Themes**. The plugin guide explains where each `adminMenu` `domain` lands in the sidebar and on the Settings page. ([#354](https://github.com/JustFlows/justflows-ce/issues/354))
 - The `jf_admin_theme` cookie is listed in the cookie registry as a preference cookie. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))
 
+- **Admin first-load CSS budget is 17 KB.** The redesigned shell's styles (collapsible sidebar and Settings menu, Home cards, dialogs, menu badges) load on every admin page, so `pnpm assets:check` allows 17 KB gzipped instead of 14 KB. Styles left over from the old tab rows, inner lists and revision list were removed. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

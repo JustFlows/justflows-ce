@@ -390,74 +390,6 @@ textarea {
   }
 }
 
-/* Content editor: settings sections navigated from a left sub-nav so the page
-   doesn't stack into one long scroll. */
-.jf-editmain {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  min-width: 0;
-}
-
-.jf-editpane {
-  display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.jf-editnav {
-  position: sticky;
-  top: calc(var(--jf-mobilebar-h) + var(--jf-topbar-h) + var(--jf-gutter));
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.jf-editnav__item {
-  appearance: none;
-  border: 0;
-  background: none;
-  text-align: left;
-  padding: 0.5rem 0.7rem;
-  border-radius: var(--jf-radius-sm);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--jf-text-2);
-  cursor: pointer;
-}
-
-.jf-editnav__item:hover {
-  background: var(--jf-surface-2);
-  color: var(--jf-text);
-}
-
-.jf-editnav__item.is-active {
-  background: var(--jf-accent-soft);
-  color: var(--jf-accent);
-  font-weight: 600;
-}
-
-.jf-editsection {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  min-width: 0;
-}
-
-@media (max-width: 900px) {
-  .jf-editpane {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .jf-editnav {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-}
-
 /* --------------------------------------------------------------- nav --- */
 
 .jf-sidebar {
@@ -475,16 +407,6 @@ textarea {
   z-index: 40;
 }
 
-.jf-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  height: var(--jf-topbar-h);
-  padding-inline: 1.25rem;
-  border-bottom: 1px solid var(--jf-nav-border);
-  flex-shrink: 0;
-}
-
 .jf-brand__logo {
   width: 28px;
   height: 28px;
@@ -492,13 +414,6 @@ textarea {
   object-fit: cover;
   flex-shrink: 0;
   display: block;
-}
-
-.jf-brand__name {
-  color: var(--jf-text);
-  font-weight: 700;
-  font-size: 0.975rem;
-  letter-spacing: -0.01em;
 }
 
 .jf-nav {
@@ -807,11 +722,6 @@ textarea {
   .jf-switch::after {
     transition: none;
   }
-}
-
-/* Settings: the group row above a section's own tabs */
-.jf-domainnav--groups {
-  background: var(--jf-surface-2);
 }
 
 /* Segmented control: one choice out of a few (components/ui/SegmentedControl) */
@@ -2081,14 +1991,6 @@ select.jf-input {
   color: var(--jf-accent);
 }
 
-.jf-filterbar__sep {
-  width: 1px;
-  align-self: stretch;
-  min-height: 1.5rem;
-  background: var(--jf-border);
-  margin-inline: 0.3rem;
-}
-
 /* --------------------------------------------------------------- tabs --- */
 
 .jf-tabs {
@@ -2127,15 +2029,6 @@ select.jf-input {
   color: var(--jf-accent);
   font-weight: 700;
   border-bottom-color: var(--jf-accent);
-}
-
-.jf-tab--add {
-  color: var(--jf-text-3);
-  font-style: italic;
-}
-
-.jf-tab--add:hover {
-  color: var(--jf-accent);
 }
 
 /* -------------------------------------------------------------- tiles --- */
@@ -2188,10 +2081,6 @@ select.jf-input {
 .jf-tile__label {
   font-weight: 650;
   margin-bottom: 0.2rem;
-}
-.jf-tile__desc {
-  font-size: 0.83rem;
-  color: var(--jf-text-2);
 }
 
 /* Tabs (components/ui/Tabs) */
@@ -2693,9 +2582,6 @@ select.jf-input {
 .jf-entry__json {
   border-top: 1px solid var(--jf-border);
   padding-top: 0.75rem;
-}
-.jf-entry-page__body {
-  max-width: 820px;
 }
 
 /* Find-and-add block menu (components/builder/BlockInserter) */
@@ -3573,66 +3459,6 @@ a.jf-home__title:hover {
   font-size: 0.82rem;
   color: var(--jf-text-2);
   margin: 0.15rem 0 0;
-}
-
-.jf-revision-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.jf-revision-list__item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--jf-border);
-}
-
-.jf-revision-list__item:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.jf-revision-list__main {
-  flex: 1;
-  min-width: 0;
-}
-
-.jf-revision-list__title {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 650;
-  font-size: 0.875rem;
-  color: var(--jf-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.jf-revision-list__title:focus-visible {
-  outline: 2px solid var(--jf-accent);
-  outline-offset: 2px;
-}
-
-.jf-revision-list__meta {
-  margin: 0.15rem 0 0;
-  font-size: 0.82rem;
-  color: var(--jf-text-2);
-}
-
-.jf-revision-list__detail {
-  margin: 0.4rem 0 0;
-  font-size: 0.82rem;
-  color: var(--jf-text-2);
 }
 
 .jf-toolbar {
@@ -5016,16 +4842,6 @@ input[type="range"] {
 }
 
 /* ── AI: assistant panel, agent setup (#159) ─────────────────────────────── */
-
-.jf-nav__button {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 0.85rem;
-  text-align: left;
-  cursor: pointer;
-}
 
 .jf-code-snippet {
   margin: 0;
