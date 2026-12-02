@@ -54,6 +54,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **The admin fits a 360 px phone.** The editor opens on the page with its Blocks and Settings drawers shut; one opens at a time, and Escape or a tap on the page closes it. Plugin descriptions no longer wrap one word per line, because a list row's buttons move below its text. Search in the top bar is an icon button. The content list's status tabs fit on one line. The editor's top bar keeps Back, the title and Publish on a phone; Preview, the header picker, AI actions and Revisions open from **More**. Users, Trash, Categories & tags, Languages and Redirects show one card per row on a phone instead of a table you scroll sideways. Plugins get the same through `@justflows/admin-bridge`: `table({ cards: true })` and `asCards(table)`. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
 
+- **`pnpm lint` runs again.** The ESLint configuration moved from `.eslintrc.js`, which ESLint 10 no longer reads, to `eslint.config.mjs` with the same rules (ESLint recommended plus typescript-eslint's strict and stylistic type-checked sets). `@eslint/js` is a new dev dependency.
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))
