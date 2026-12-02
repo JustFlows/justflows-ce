@@ -258,6 +258,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@justflows/admin-bridge':
+        specifier: workspace:*
+        version: link:../../packages/admin-bridge
       '@justflows/blocks':
         specifier: file:../../packages/blocks
         version: link:../../packages/blocks

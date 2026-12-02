@@ -49,6 +49,14 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### admin-bridge — primitives and icons
+
+`@justflows/admin-bridge` adds `applyAdminStyles`, `button`, `field`, `pill`,
+`card`, `table`, `toast`, `icon`, `iconMarkup`, `ADMIN_ICONS`,
+`isAdminIconName` and `lineIconFor`. All additive; the primitive styles load
+only when an app calls `applyAdminStyles()`, so existing apps look the same.
+See [Plugins](PLUGINS.md#look-like-the-admin).
+
 ### SDK 1.0.0 — setup steps
 
 `setupSteps` in the plugin manifest is additive and optional: up to three Home

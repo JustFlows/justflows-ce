@@ -288,3 +288,6 @@ export {
   type AdminSurface,
   type HomeCardOptions,
 } from "./design.js";
+
+export { ADMIN_ICONS, icon, iconMarkup, isAdminIconName, lineIconFor, type AdminIconName } from "./icons.js";
+export { applyAdminStyles, button, card, field, pill, table, toast, type ButtonVariant } from "./primitives.js";

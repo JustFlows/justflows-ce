@@ -491,6 +491,43 @@ example `{ "save": "Save" }`. A minimal English catalog may contain only the
 strings the screen shows. CI rejects a plugin manifest that ships `adminApp`
 without `locales.en`, and rejects a declared path whose JSON file is missing.
 
+### Look like the admin
+
+`@justflows/admin-bridge` gives an admin app the admin's own look, so your
+screens match core in light and dark without copying its stylesheet.
+
+```ts
+import { applyAdminStyles, button, card, createAdminBridge, field, pill, syncHostDesign, table, toast } from "@justflows/admin-bridge";
+
+applyAdminStyles();                          // the admin's buttons, fields, pills, tables, cards, toasts
+const bridge = createAdminBridge();
+bridge.onContext((context) => {
+  syncHostDesign(context.theme);             // the admin's colours, typeface and light/dark choice
+  const { card: orders, body } = card("Orders", [button({ label: "Add order", variant: "primary", icon: "plus" })]);
+  body.append(table({ columns: ["Order", "Status"], rows: [["#1042", pill("Paid", "ok")]], empty: "No orders yet." }));
+  document.body.replaceChildren(orders);
+});
+bridge.ready();
+```
+
+| Export | What it gives you |
+| --- | --- |
+| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. Call it again when the context changes so you follow the admin's switch. |
+| `applyAdminStyles()` | The admin's classes (`jf-btn`, `jf-field`, `jf-input`, `jf-badge`, `jf-card`, `jf-table`) and token defaults for use outside the admin. Opt in: an app that styles these class names itself is left alone. |
+| `button`, `field`, `pill`, `card`, `table`, `toast` | The same primitives as DOM elements: one main action per screen (`variant: "primary"`), labelled fields with hints, status pills (`ok`, `warn`, `error`, `info`), and toasts screen readers hear. |
+| `accordionSection` | The collapsible section the admin's settings use (Disclosure). |
+| `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS` | The admin's line icons, 24×24 and stroked with `currentColor`. |
+
+**Icons by name.** Wherever a manifest takes an icon (`adminMenu`,
+`adminSection`, `adminActions`), name one of the admin's line icons instead of
+an emoji, so your plugin's rows look like core's in light and dark:
+
+home, file, folder, box, tag, image, chat, trash, bag, brush, sliders, layout, user, users, key, lock, plug, grid, wrench, pulse, refresh, shield, server, search, gauge, list, puzzle, route, code, login, history, settings, link, phone, redirect, mail, globe, webhook, sparkles, cloud, database, building, scale, forms, calendar, sun, moon, monitor, logout, menu, sidebar, plus, check, chevron, chart, cookie, truck, card, pin, receipt, flask, bolt, play, store, download, percent, inbox, pencil, bell, book, clock, alert, external, fingerprint.
+
+An `adminMenu` icon is at most 8 characters, so use a shorter name there
+(`fingerprint` fits `adminActions` and `adminSection`). Common emoji (📅, 🛍,
+💬, 📊…) still show as the matching line icon; any other emoji shows as is.
+
 ## Content editor panels
 
 `editorPanels` in the manifest adds sections to the content editor, next to
@@ -741,7 +778,7 @@ generic plugin page for the menu item.
       "id": "reports",
       "label": "Reports",
       "path": "reports",
-      "icon": "📊",
+      "icon": "chart",
       "domain": "extensions"
     }
   ]

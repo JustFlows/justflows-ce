@@ -46,6 +46,11 @@ Design helpers, exported beside `createAdminBridge`:
 | `accordionSection(options)` | a collapsible section like the admin's own settings sections |
 | `homeCard(options)` | a Home card's summary: one number, a note, and a line or bar chart, as one button that opens your plugin |
 | `homeCardMessage(text)` | a quiet line in place of the number (nothing yet, or no access) |
+| `applyAdminStyles()` | load the admin's primitive styles (buttons, fields, pills, cards, tables, toasts) and token defaults; opt in |
+| `button`, `field`, `pill`, `card`, `table`, `toast` | the admin's primitives as DOM elements |
+| `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS`, `lineIconFor` | the admin's line icons, the same set the admin uses; `lineIconFor` maps a name or common emoji to one |
+
+See [Look like the admin](../../docs/PLUGINS.md#look-like-the-admin) for an example and the icon names.
 
 ## Notes
 

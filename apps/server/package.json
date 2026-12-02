@@ -19,6 +19,7 @@
     "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit"
   },
   "dependencies": {
+    "@justflows/admin-bridge": "workspace:*",
     "@justflows/blocks": "file:../../packages/blocks",
     "@justflows/cache": "file:../../packages/cache",
     "@justflows/check": "workspace:*",
