@@ -1,12 +1,12 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Start",
     "domains": {
       "content": "Inhalte",
       "commerce": "Shop",
-      "appearance": "Erscheinungsbild",
+      "appearance": "Design",
       "users": "Benutzer",
-      "extensions": "Erweiterungen",
+      "extensions": "Plugins",
       "tools": "Tools",
       "security": "Sicherheit",
       "system": "Einstellungen",
@@ -60,7 +60,14 @@
     "securityPasskeys": "Passkeys",
     "dataRequests": "Datenanfragen",
     "securityCustomCode": "Eigener Code",
-    "securitySignIn": "Anmeldung"
+    "securitySignIn": "Anmeldung",
+    "groups": {
+      "settings": "Einstellungen",
+      "settingsGeneral": "Allgemein"
+    },
+    "getPlugins": "Plugins finden",
+    "managePlugins": "Plugins verwalten",
+    "backups": "Backups"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -207,7 +214,6 @@
     "probeFail": "Verbindung fehlgeschlagen"
   },
   "plugins": {
-    "permissionApprovalConfirm": "„{name}“ fordert neue Berechtigungen an:\n\n{permissions}\n\nPlugins laufen als vertrauenswürdiger Servercode. Möchten Sie diese Berechtigungen genehmigen und fortfahren?",
     "deleteConfirm": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.\n\nDas Plugin führt seinen Hook zum Löschen der Daten aus. Je nach Einstellungen können dabei Datenbanktabellen und alle gespeicherten Zeilen entfernt werden.",
     "deleteFailed": "Das Plugin konnte nicht gelöscht werden.",
     "uploadInvalidFile": "Bitte eine .jfpkg-Datei hochladen",
@@ -272,6 +278,49 @@
       "failed": "Die Vertrauenseinstellung konnte nicht geändert werden.",
       "sandboxed": "Läuft in der Plugin-Sandbox, mit eingeschränktem Zugriff auf die Website.",
       "notLoaded": "Nicht geladen: Die Node.js-Version dieses Servers kann die Plugin-Sandbox nicht ausführen."
+    },
+    "permissions": {
+      "content:read": "Deine Inhalte lesen, auch Entwürfe",
+      "content:create": "Seiten, Beiträge und andere Einträge erstellen",
+      "content:update": "Deine Inhalte bearbeiten",
+      "content:delete": "Inhalte löschen",
+      "content:publish": "Inhalte veröffentlichen und zurückziehen",
+      "content:revisions:read": "Frühere Versionen deiner Inhalte sehen",
+      "content:revisions:restore": "Frühere Versionen wiederherstellen",
+      "content:revisions:discard": "Unveröffentlichte Änderungen verwerfen",
+      "media:read": "Deine Mediathek sehen",
+      "media:upload": "Dateien in deine Mediathek hochladen",
+      "media:delete": "Dateien aus deiner Mediathek löschen",
+      "users:read": "Deine Benutzer und ihre E-Mail-Adressen sehen",
+      "users:manage": "Benutzerkonten anlegen, ändern und entfernen",
+      "settings:read": "Deine Website-Einstellungen lesen",
+      "settings:manage": "Deine Website-Einstellungen ändern",
+      "network:outbound": "Mit Diensten im Internet verbinden",
+      "admin:extend": "Seiten und Bereiche zum Admin hinzufügen",
+      "jobs:register": "Aufgaben im Hintergrund ausführen",
+      "diagnostics:publish": "Probleme an die Diagnose melden",
+      "mail:send": "E-Mails von deiner Website senden",
+      "mail:transport": "Alle E-Mails deiner Website zustellen",
+      "mail:templates": "E-Mail-Vorlagen hinzufügen",
+      "mail:hook": "E-Mails vor dem Versand lesen und ändern",
+      "auth:hook": "Bei der Anmeldung mitwirken",
+      "platform:tenancy": "Websites auf dieser Plattform verwalten",
+      "platform:network": "Einstellungen für jede Website dieser Plattform ändern",
+      "files:private": "Private Dateien speichern",
+      "cache:store": "Den Cache-Speicher deiner Website bereitstellen"
+    },
+    "approval": {
+      "title": "„{name}“ das erlauben?",
+      "intro": "Nach der Installation darf das Plugin:",
+      "allow": "Erlauben und fortfahren",
+      "cancel": "Abbrechen",
+      "sensitive": "Sensibel",
+      "trust": "Plugins laufen als vertrauenswürdiger Code auf deinem Server. Erlaube nur Plugins, denen du vertraust."
+    },
+    "frame": {
+      "loading": "{name} wird geladen…",
+      "failed": "{name} konnte nicht geladen werden.",
+      "retry": "Erneut versuchen"
     }
   },
   "content": {
@@ -361,7 +410,6 @@
     "list": {
       "heading": "Inhalt",
       "subtitle": "Beiträge, Seiten und eigene Inhaltstypen",
-      "allTypes": "Alle",
       "allLanguages": "Alle Sprachen",
       "emptyTitle": "Hier ist noch nichts",
       "emptyCreateFirst": "Erstellen Sie Ihren ersten Beitrag oder Ihre erste Seite, um zu beginnen.",
@@ -370,6 +418,8 @@
       "colType": "Typ",
       "colLanguage": "Sprache",
       "colStatus": "Status",
+      "colAuthor": "Autor",
+      "authorYou": "Du",
       "colSlug": "Slug",
       "colUpdated": "Aktualisiert",
       "homeBadge": "Startseite",
@@ -381,7 +431,54 @@
       "statusAll": "Alle",
       "statusDraft": "Entwurf",
       "statusPublished": "Veröffentlicht",
-      "statusScheduled": "Geplant"
+      "statusScheduled": "Geplant",
+      "badge": {
+        "draft": "Entwurf",
+        "published": "Veröffentlicht",
+        "archived": "Archiviert",
+        "scheduled": "Geplant"
+      },
+      "filters": {
+        "author": "Verfasst von",
+        "anyone": "Alle",
+        "me": "Mir",
+        "updated": "Aktualisiert",
+        "anyTime": "Jederzeit",
+        "last7": "Letzte 7 Tage",
+        "last30": "Letzte 30 Tage",
+        "reset": "Filter zurücksetzen",
+        "anyTerm": "Alle"
+      },
+      "views": {
+        "label": "Gespeicherte Ansichten",
+        "name": "Name der Ansicht",
+        "save": "Ansicht speichern",
+        "saveCurrent": "Diese Ansicht speichern",
+        "remove": "Ansicht {name} entfernen"
+      },
+      "bulk": {
+        "selected": {
+          "one": "{count} ausgewählt",
+          "other": "{count} ausgewählt"
+        },
+        "clear": "Auswahl aufheben",
+        "working": "Wird ausgeführt…",
+        "done": {
+          "one": "{count} Eintrag geändert.",
+          "other": "{count} Einträge geändert."
+        },
+        "failed": {
+          "one": "{count} konnte nicht geändert werden:",
+          "other": "{count} konnten nicht geändert werden:"
+        },
+        "publish": "Veröffentlichen",
+        "unpublish": "Veröffentlichung aufheben",
+        "trash": "In den Papierkorb",
+        "selectAll": "Alle auf dieser Seite auswählen",
+        "selectRow": "{title} auswählen",
+        "addTo": "Hinzufügen zu…",
+        "addToMenu": "Die ausgewählten Einträge einer Kategorie oder einem Schlagwort hinzufügen"
+      }
     },
     "new": {
       "createFailed": "Erstellen fehlgeschlagen",
@@ -1573,6 +1670,7 @@
       "conflictPart": "Jemand anderes hat dies gespeichert, nachdem du es geöffnet hast. Deine Änderungen sind noch da und wurden nicht gespeichert.",
       "overwritePartConfirm": "Die neuere Version durch deine ersetzen? Die Änderungen der anderen Person gehen dabei verloren.",
       "revisions": "Revisionen",
+      "more": "Mehr",
       "revisionsLoading": "Versionen werden geladen…",
       "revisionsEmpty": "Noch keine früheren Versionen. Jedes Speichern fügt eine hinzu.",
       "revisionsPick": "Wähle eine Version, um zu sehen, was das Wiederherstellen ändern würde.",
@@ -1702,6 +1800,7 @@
         "too-large": "Das ist zu viel, um es auf einmal einzufügen.",
         "nesting": "Diese Blöcke können hier nicht stehen. Wähle einen passenden Container und füge erneut ein."
       },
+      "notAllowed": "Dieser Inhaltstyp erlaubt diese Blöcke nicht: {blocks}.",
       "selectRefused": {
         "parent": "Mehrfachauswahl funktioniert nur für Blöcke im selben Container.",
         "context": "Blöcke im Header und auf der Seite können nicht zusammen ausgewählt werden."
@@ -2101,46 +2200,22 @@
         "resizeSpacing": "Abstand und Höhe mit einem fokussierten Griff ändern",
         "gridPlacement": "Element im Raster platzieren und Größe festlegen",
         "cancelDrag": "Ziehen abbrechen",
-        "shortcuts": "Diese Liste anzeigen"
+        "shortcuts": "Diese Liste anzeigen",
+        "slashInsert": "Einen Block dort hinzufügen, wo der nächste hingehört"
       },
       "how": {
         "moveTo": "„Verschieben nach…“ in Ebenen",
         "gridPlacement": "Felder für die Rasterplatzierung im Tab Layout"
       }
+    },
+    "inserter": {
+      "title": "Block hinzufügen",
+      "search": "Block suchen…",
+      "fromPlugins": "Aus deinen Plugins",
+      "empty": "Kein Block passt zu „{query}“."
     }
   },
   "dashboard": {
-    "welcome": {
-      "title": "Willkommen bei JustFlows",
-      "subtitle": "Ein paar Anlaufstellen für den Einstieg. Alles hier ist optional – Sie können dieses Panel minimieren oder ausblenden.",
-      "minimize": "Minimieren",
-      "expand": "Ausklappen",
-      "dismiss": "Willkommens-Panel ausblenden",
-      "restore": "Willkommens-Panel anzeigen",
-      "opensNewTab": "(wird in einem neuen Tab geöffnet)",
-      "cards": {
-        "docs": {
-          "title": "Dokumentation",
-          "desc": "Anleitungen zum Einrichten und Betreiben Ihrer Website."
-        },
-        "marketplace": {
-          "title": "Marktplatz",
-          "desc": "Durchsuchen Sie Plugins und Themes, um Ihre Website zu erweitern."
-        },
-        "updates": {
-          "title": "Updates",
-          "desc": "Nach neuen JustFlows-Versionen suchen und sie einspielen."
-        },
-        "roadmap": {
-          "title": "Roadmap",
-          "desc": "Sehen Sie, was veröffentlicht wurde und was als Nächstes kommt."
-        },
-        "community": {
-          "title": "Community",
-          "desc": "Treten Sie dem JustFlows-Discord bei, um Fragen zu stellen und Ideen zu teilen."
-        }
-      }
-    },
     "subtitle": "Alles, was Sie brauchen, um Ihre Website zu betreiben, an einem Ort.",
     "newPage": "+ Neue Seite",
     "newPost": "+ Neuer Beitrag",
@@ -2390,7 +2465,46 @@
   "shell": {
     "closeNavigation": "Navigation schließen",
     "adminNavLabel": "Admin",
-    "openNavigation": "Navigation öffnen"
+    "openNavigation": "Navigation öffnen",
+    "theme": {
+      "label": "Darstellung",
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "developerMode": {
+      "label": "Entwicklermodus",
+      "hint": "Technische Bereiche wie Inhaltstypen, API-Schlüssel, Webhooks und Sicherheits-Header anzeigen."
+    },
+    "tabBar": "Hauptbereiche",
+    "create": "Neu",
+    "more": "Mehr",
+    "groups": {
+      "content": "Inhalte",
+      "site": "Website",
+      "plugins": "Plugins"
+    },
+    "viewSite": "Website ansehen",
+    "searchPlaceholder": "Suchen oder fragen…",
+    "ask": "Fragen",
+    "account": "Dein Konto",
+    "userMenu": "Kontomenü",
+    "createMenu": "Etwas Neues erstellen",
+    "collapseMenu": "Menü einklappen",
+    "expandMenu": "Menü ausklappen",
+    "help": {
+      "title": "Hilfe",
+      "docs": "Dokumentation",
+      "roadmap": "Roadmap",
+      "community": "Community"
+    },
+    "opensNewTab": "(wird in einem neuen Tab geöffnet)",
+    "signals": {
+      "commentsWaiting": {
+        "one": "{count} wartet",
+        "other": "{count} warten"
+      }
+    }
   },
   "mediaField": {
     "noImageSelected": "Kein Bild ausgewählt",
@@ -2552,7 +2666,7 @@
       "setupKeyStep2Between": "und öffnen Sie"
     },
     "done": {
-      "dashboardCta": "Zum Admin-Dashboard →",
+      "dashboardCta": "Zum Admin →",
       "heading": "{name} ist fertig!",
       "defaultSiteName": "Ihre Website",
       "signInPrefix": "Melden Sie sich mit",
@@ -2679,7 +2793,7 @@
     "features": "Features",
     "newEntry": "New {label}",
     "settingsLabels": {
-      "quickAction": "Dashboard quick action",
+      "quickAction": "Zuerst in Erstellen",
       "revisions": "Revision history",
       "preview": "Draft previews",
       "search": "Public search",
@@ -2687,7 +2801,7 @@
       "comments": "Comments"
     },
     "settingsHints": {
-      "quickAction": "Show a shortcut for creating an entry on the dashboard.",
+      "quickAction": "Diesen Typ im Menü „Erstellen“ oben im Admin zuerst anzeigen.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
@@ -2734,6 +2848,16 @@
       "media": "Media",
       "date": "Date",
       "select": "Select"
+    },
+    "limits": {
+      "title": "Was Redakteure hinzufügen können",
+      "hint": "Halte Einträge dieses Typs einheitlich, indem du festlegst, was der Editor anbietet. Bestehende Inhalte bleiben unverändert.",
+      "blocks": "Blöcke einschränken",
+      "blocksHint": "Nur die angehakten Blöcke können Einträgen dieses Typs hinzugefügt werden.",
+      "blocksList": "Erlaubte Blöcke",
+      "patterns": "Vorlagen einschränken",
+      "patternsHint": "Der Editor schlägt nur Vorlagen aus den angehakten Kategorien vor.",
+      "patternsList": "Vorgeschlagene Vorlagenkategorien"
     }
   },
   "trash": {
@@ -3183,7 +3307,6 @@
     "center": {
       "title": "Sicherheitscenter",
       "subtitle": "Prüfungen, die diese Installation beantworten kann. Eine bestandene Zeile ist nur diese Prüfung, keine Note für die Website.",
-      "banner": "{fail} brauchen Aufmerksamkeit, {warn} Warnungen, {unknown} nicht geprüft, {pass} in Ordnung.",
       "checked": "Geprüft {time}",
       "checkAgain": "Erneut prüfen",
       "checking": "Wird geprüft…",
@@ -3989,6 +4112,37 @@
         "remove": "Anbieter entfernen",
         "add": "Anbieter hinzufügen"
       }
+    },
+    "summary": {
+      "protected": "Deine Website ist gut geschützt",
+      "attention": "Deine Website braucht Aufmerksamkeit",
+      "allClear": "Jede Prüfung, die diese Website beantworten kann, ist bestanden.",
+      "oneLeft": "Noch eine Sache: {check}.",
+      "moreLeft": {
+        "one": "Noch {count} Sache. Beginne mit: {check}.",
+        "other": "Noch {count} Sachen. Beginne mit: {check}."
+      },
+      "fixIt": "Beheben",
+      "score": "{passed} von {total} Prüfungen bestanden"
+    },
+    "quick": {
+      "title": "Anmeldung",
+      "twoStep": "Zweistufige Anmeldung für Mitarbeiter",
+      "twoStepHint": "Mitarbeiter bestätigen mit einem Passkey oder einem Code aus einer App. Verhindert die meisten Kontoübernahmen.",
+      "twoStepSome": "Derzeit Pflicht für {roles}. Einschalten, um es für alle Mitarbeiter zu verlangen.",
+      "hideAdmin": "Admin-Adresse verbergen",
+      "hideAdminHint": "Den Admin von /admin wegverlegen, damit Bots ihn nicht finden.",
+      "change": "Ändern",
+      "setUp": "Einrichten",
+      "wrongPasswords": "Wiederholte falsche Passwörter blockieren",
+      "wrongPasswordsHint": "Die Anmeldung pausiert 15 Minuten nach 10 falschen Passwörtern für ein Konto oder 20 von einer Adresse.",
+      "alwaysOn": "Immer an",
+      "allSignIn": "Alle Anmeldeeinstellungen",
+      "advanced": "Erweitert",
+      "advancedSummary": "Sicherheits-Header, Dateiintegrität, Audit-Log, Webserver",
+      "turnOn": "Einschalten",
+      "ownAccount": "Eigenes Konto prüfen",
+      "otherSettings": "Weitere Sicherheitseinstellungen"
     }
   },
   "emails": {
@@ -4318,7 +4472,96 @@
       "deleting": "Deleting…",
       "confirm": "Delete this website? This cannot be undone.",
       "failed": "Could not delete this website."
-    }
+    },
+    "search": {
+      "label": "Einstellungen durchsuchen…",
+      "empty": "Keine Einstellung passt zu „{query}“.",
+      "results": {
+        "one": "{count} Treffer für „{query}“",
+        "other": "{count} Treffer für „{query}“"
+      }
+    },
+    "groups": {
+      "general": "Allgemein",
+      "domains": "Domains & Adressen",
+      "languages": "Sprachen",
+      "emails": "E-Mails",
+      "people": "Personen & Rollen",
+      "security": "Sicherheit",
+      "backups": "Backups & Updates",
+      "tools": "Werkzeuge",
+      "developer": "Entwickler"
+    },
+    "find": {
+      "siteTitle": "Seitenname, Name, Titel, Marke",
+      "tagline": "Slogan, Untertitel, Kurzbeschreibung",
+      "siteIcon": "Favicon, Symbol, Logo, Browser-Tab",
+      "adminEmail": "E-Mail, Kontaktadresse, Benachrichtigungen, Inhaber",
+      "outgoingMail": "SMTP, Mailserver, Absender, Absenderadresse, E-Mail-Versand",
+      "incomingMail": "IMAP, Posteingang, Antworten, Postfach",
+      "defaultRole": "Registrierung, Anmeldung, neue Benutzer, Mitglieder",
+      "siteLanguage": "Sprache, Gebietsschema",
+      "timezone": "Zeitzone, Uhrzeit, Ortszeit",
+      "weekStart": "Kalender, Montag, Sonntag, Datumsformat",
+      "siteLive": "Start, live schalten, demnächst, offline, Website veröffentlichen",
+      "maintenance": "Wartung, Baustelle, offline, geschlossen",
+      "errorPage": "500, Fehlerseite, etwas ist schiefgelaufen",
+      "searchEngines": "SEO, Google, noindex, Robots, vor Suchmaschinen verbergen",
+      "postsPerPage": "Lesen, Beiträge pro Seite, Blog, Seitennummerierung",
+      "trash": "Papierkorb, gelöschte Elemente, leeren",
+      "comments": "Kommentare, Diskussion, Antworten, Moderation",
+      "captcha": "Captcha, Spam, Bots, Turnstile, reCAPTCHA",
+      "ai": "Assistent, künstliche Intelligenz, KI-Modell, Schreibhilfe",
+      "twoStep": "zweistufig, Zwei-Faktor, 2FA, MFA, Authenticator, Code",
+      "sso": "Single Sign-on, SSO, OpenID, Google-Anmeldung, Microsoft-Anmeldung",
+      "passkeys": "Passkey, Fingerabdruck, Face ID, Sicherheitsschlüssel, ohne Passwort",
+      "adminAddress": "Admin verbergen, Anmeldeadresse, Admin-URL, Bots",
+      "auditLog": "Aktivität, Verlauf, wer hat was geändert, Protokoll",
+      "domains": "eigene Domain, Domainname, DNS, www, HTTPS",
+      "redirects": "301, verschobene Seiten, alte Links, Weiterleitung",
+      "permalinks": "URL-Struktur, Slugs, Links, Adressen",
+      "languages": "Übersetzungen, mehrsprachig, Sprachen, übersetzen",
+      "emailTemplates": "E-Mail-Vorlagen, Benachrichtigungen, Nachrichten, Willkommensmail",
+      "users": "Team, Mitarbeiter, Personen, Rollen, einladen",
+      "account": "Passwort, Profil, mein Konto, meine E-Mail",
+      "dataRequests": "DSGVO, Datenschutz, Daten exportieren, Daten löschen",
+      "backups": "Backup, Sicherung, wiederherstellen, Website herunterladen",
+      "performance": "Cache, Geschwindigkeit, GZIP, schnellere Seiten",
+      "responsiveImages": "Bildgrößen, Vorschaubilder, WebP, AVIF, neu erzeugen",
+      "staticExport": "statische Website, HTML-Export, Dateien veröffentlichen",
+      "updates": "Upgrade, neue Version, Justflows aktualisieren",
+      "apiKeys": "API-Schlüssel, Tokens, MCP, Integrationen",
+      "webhooks": "Webhook, andere Dienste benachrichtigen, Integrationen, Ereignisse",
+      "customCode": "Skripte, Tracking-Code, Head-Code, HTML-Schnipsel",
+      "headers": "Sicherheits-Header, CSP, Content Security Policy, HSTS",
+      "storage": "Dateispeicher, Uploads, S3, Mediendateien",
+      "cdn": "CDN, Content Delivery, Edge, Caching",
+      "siteUrl": "Website-Adresse, URL, Adresse, https",
+      "commentDepth": "verschachtelte Kommentare, Antworten, Ebenen",
+      "commentLength": "Kommentarlänge, Zeichen, lange Kommentare",
+      "commentsPerPage": "Kommentare pro Seite, Seitenaufteilung",
+      "captchaScore": "reCAPTCHA-Wert, Bot-Wert, Captcha-Strenge",
+      "spamHold": "Spamfilter, Moderationswarteschlange, zur Prüfung, verdächtige Kommentare",
+      "spamReject": "automatisch Spam, Spam blockieren, Kommentare ablehnen",
+      "spamTiming": "Bots, zu schnell, Absendezeit",
+      "spamLinks": "Links in Kommentaren, Linkspam, zu viele Links",
+      "spamRetention": "Spam löschen, Spam aufbewahren, Spam bereinigen",
+      "mailFromName": "Absendername, von, E-Mail-Name",
+      "replyTo": "Reply-To, Antworten an, Antwortadresse",
+      "envelopeSender": "Bounce-Adresse, Return-Path, Rückläufer",
+      "mailRate": "Sendelimit, drosseln, E-Mails pro Sekunde",
+      "aiLimit": "KI-Limit, Nutzung, Anfragen pro Tag, Kontingent",
+      "pwa": "App, installieren, offline, Startbildschirm, Manifest",
+      "placeholders": "Platzhalterbild, Standardbild, Ersatzbild, fehlendes Bild",
+      "health": "Diagnose, Systemstatus, Serverinfo, Prüfungen",
+      "headerGrade": "Sicherheitswert, Note, Header prüfen",
+      "integrity": "geänderte Dateien, Manipulation, Malware, Prüfsummen",
+      "webServer": "nginx, apache, caddy, Serverkonfiguration",
+      "deleteWebsite": "Website löschen, Website entfernen, Website schließen"
+    },
+    "collapseMenu": "Einstellungsmenü einklappen",
+    "expandMenu": "Einstellungsmenü ausklappen",
+    "allSettings": "Alle Einstellungen"
   },
   "health": {
     "clipboard": {
@@ -6177,5 +6420,90 @@
     "selfServiceHint": "Angemeldete Mitglieder verwalten ihre eigenen Daten auf der Kontoseite „Deine Daten“. Wähle, was sie anbietet. Ist beides aus, bittet die Seite Mitglieder, dich zu kontaktieren.",
     "selfDownload": "Mitglieder können ihre Daten herunterladen",
     "selfErasure": "Mitglieder können die Löschung ihrer Daten beantragen"
+  },
+  "palette": {
+    "open": "Suchen",
+    "title": "Im Adminbereich suchen",
+    "placeholder": "Seiten, Einstellungen und Inhalte suchen…",
+    "viewSite": "Website ansehen",
+    "askAssistant": "Den Assistenten fragen",
+    "untitled": "Ohne Titel",
+    "empty": "Nichts gefunden für „{query}“.",
+    "searching": "Suche läuft…",
+    "move": "wählen",
+    "choose": "öffnen",
+    "shortcut": "Strg K",
+    "shortcutMac": "⌘K",
+    "escapeKey": "Esc",
+    "groups": {
+      "actions": "Aktionen",
+      "pages": "Seiten",
+      "content": "Inhalte",
+      "assistant": "Assistent"
+    }
+  },
+  "home": {
+    "greeting": {
+      "default": "Willkommen zurück",
+      "morning": "Guten Morgen",
+      "afternoon": "Guten Tag",
+      "evening": "Guten Abend",
+      "named": "{greeting}, {name}"
+    },
+    "subtitle": "Das braucht heute deine Aufmerksamkeit.",
+    "subtitleSite": "Das braucht heute auf {site} deine Aufmerksamkeit.",
+    "loading": "Wird geladen…",
+    "setup": {
+      "title": "Richte deine Website fertig ein",
+      "progress": "{done} von {total} erledigt",
+      "start": "Starten",
+      "markDone": "Als erledigt markieren",
+      "doneLabel": "erledigt",
+      "steps": {
+        "identity": "Logo hinzufügen",
+        "theme": "Theme und Farben wählen",
+        "page": "Erste Seite veröffentlichen",
+        "domain": "Eigene Domain verbinden",
+        "mfa": "Anmeldung in zwei Schritten einschalten"
+      },
+      "hide": "Ausblenden",
+      "show": "Einrichtungsschritte anzeigen",
+      "failed": "Die Einrichtungsschritte konnten nicht geladen werden."
+    },
+    "attention": {
+      "title": "Braucht deine Aufmerksamkeit",
+      "comments": {
+        "one": "{count} Kommentar wartet auf Freigabe",
+        "other": "{count} Kommentare warten auf Freigabe"
+      },
+      "update": "Justflows {version} ist verfügbar",
+      "new": "Neu",
+      "review": "Prüfen",
+      "open": "Öffnen",
+      "clear": "Gerade wartet nichts auf dich.",
+      "clearBadge": "Alles in Ordnung",
+      "failed": "Einige Prüfungen konnten nicht geladen werden, daher ist diese Liste möglicherweise unvollständig."
+    },
+    "drafts": {
+      "title": "Weitermachen, wo du aufgehört hast",
+      "all": "Alle Entwürfe",
+      "empty": "Noch keine Entwürfe. Alles, was du schreibst, bleibt ein Entwurf, bis du es veröffentlichst.",
+      "edited": "bearbeitet {when}",
+      "goesLive": "geht {when} online",
+      "draft": "Entwurf",
+      "scheduled": "Geplant",
+      "failed": "Deine Entwürfe konnten nicht geladen werden."
+    },
+    "retry": "Erneut versuchen"
+  },
+  "entry": {
+    "details": "Details",
+    "moreActions": "Weitere Veröffentlichungsoptionen",
+    "selectHint": "Wähle einen Block, um ihn zu ändern. Klicke auf eine leere Stelle der Arbeitsfläche, um zu den Einstellungen des Eintrags zurückzukehren.",
+    "settings": "Einstellungen",
+    "tabs": "Bereiche des Eintrags"
+  },
+  "backups": {
+    "subtitle": "Kopien dieser Website herunterladen, planen und wiederherstellen."
   }
 }

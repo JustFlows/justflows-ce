@@ -115,7 +115,7 @@ export default function TrashPage() {
       ) : (
         <div className="jf-card">
           <div className="jf-tablewrap">
-            <table className="jf-table">
+            <table className="jf-table jf-table--cards">
               <thead>
                 <tr>
                   <th>{t("trash.colItem")}</th>
@@ -134,8 +134,8 @@ export default function TrashPage() {
                         <div className="jf-status jf-status--warning">{t("trash.referencedByContent")}</div>
                       )}
                     </td>
-                    <td>{item.type}</td>
-                    <td>{new Date(item.trashedAt).toLocaleString()}</td>
+                    <td data-label={t("trash.colType")}>{item.type}</td>
+                    <td data-label={t("trash.colTrashed")}>{new Date(item.trashedAt).toLocaleString()}</td>
                     <td>
                       <div className="jf-row">
                         <button

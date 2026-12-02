@@ -35,9 +35,9 @@ export function sanitizeMediaSrc(url: string): string {
 
   if (UNSAFE_PROTOCOL.test(trimmed)) return "";
 
-  const match = trimmed.match(/^([a-z][a-z0-9+.-]*):\/\//i);
+  const match = /^([a-z][a-z0-9+.-]*):\/\//i.exec(trimmed);
   if (match) {
-    const protocol = match[1]!.toLowerCase();
+    const protocol = (match[1] ?? "").toLowerCase();
     if (protocol === "http" || protocol === "https") {
       return trimmed;
     }
@@ -146,6 +146,7 @@ function sanitizeSources(sources: ResponsiveSource[] | undefined): ResponsiveSou
   if (!Array.isArray(sources)) return [];
   const out: ResponsiveSource[] = [];
   for (const source of sources) {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- plugins and stored content may hold anything
     if (!source || typeof source !== "object") continue;
     const type = typeof source.type === "string" && TYPE_RE.test(source.type) ? source.type : "";
     const srcset = sanitizeSrcset(source.srcset);
@@ -158,8 +159,8 @@ function styleFor(input: ResponsiveImageInput): string {
   const parts = ["display:block", "max-width:100%"];
   const dw = clampInt(input.displayWidth, 10000);
   const dh = clampInt(input.displayHeight, 10000);
-  if (dw > 0) parts.push(`width:${dw}px`);
-  if (dh > 0) parts.push(`height:${dh}px`);
+  if (dw > 0) parts.push(`width:${String(dw)}px`);
+  if (dh > 0) parts.push(`height:${String(dh)}px`);
   const fit = input.objectFit;
   if (dh > 0 && (fit === "cover" || fit === "fill")) {
     parts.push(`object-fit:${fit}`);
@@ -193,8 +194,8 @@ export function renderResponsiveImage(input: ResponsiveImageInput): string {
     eager ? 'loading="eager"' : 'loading="lazy"',
     'decoding="async"',
     eager ? 'fetchpriority="high"' : "",
-    width > 0 ? `width="${width}"` : "",
-    height > 0 ? `height="${height}"` : "",
+    width > 0 ? `width="${String(width)}"` : "",
+    height > 0 ? `height="${String(height)}"` : "",
     fallbackSrcset ? `srcset="${fallbackSrcset}"` : "",
     fallbackSrcset && sizes ? `sizes="${escapeHtml(sizes)}"` : "",
     input.className ? `class="${escapeHtml(input.className)}"` : "",

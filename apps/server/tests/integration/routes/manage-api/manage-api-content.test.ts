@@ -38,6 +38,8 @@ vi.mock("../../../../src/lib/content/content-write.js", async (orig) => ({
   ...(await orig<typeof import("../../../../src/lib/content/content-write.js")>()),
   createContentEntry: (...args: unknown[]) => createContentEntry(...(args as [])),
   lockViolationsForWrite: (...args: unknown[]) => lockViolationsForWrite(...(args as [])),
+  /** Allowed-block rules are covered in tests/unit/content/allowed-blocks.test.ts. */
+  disallowedBlocksForWrite: async () => [],
   applyDraftUpdate: (...args: unknown[]) => applyDraftUpdate(...(args as [never, never, never, never])),
   saveWorkingRow: (...args: unknown[]) => applyDraftUpdate(...(args as [never, never, never, never])),
 }));

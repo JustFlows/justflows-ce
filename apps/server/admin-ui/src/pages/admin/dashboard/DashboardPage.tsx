@@ -1,60 +1,89 @@
-import { useContentTypeMenu } from "../../../components/PluginMenuProvider";
-import { contentTypeQuickActions } from "../../../lib/content-type-navigation";
-import { Link } from "../../../admin-router";
-import { canAccessPath } from "../../../config/admin-nav";
-import { useSessionRole } from "@components/SessionProvider";
+import { useEffect, useState } from "react";
+import { PluginPanelCards, usePluginPanels, type PluginPanel } from "../../../components/PluginPanels";
+import { useOptionalSession } from "../../../components/SessionProvider";
+import { useNavAccess } from "../../../components/useNavAccess";
 import { useT } from "../../../i18n/I18nProvider";
-import DashboardWelcomePanel, { useDashboardWelcome } from "./DashboardWelcomePanel";
+import { initialJson } from "../../../ssr-data";
+import { AttentionList } from "./AttentionList";
+import { RecentDrafts } from "./RecentDrafts";
+import { SetupChecklist, useSetupSteps } from "./SetupChecklist";
+import { useSetupPreference } from "./setup-preference";
 
-const tiles = [
-  { key: "content", href: "/admin/content", icon: "📝" },
-  { key: "media", href: "/admin/media", icon: "🖼" },
-  { key: "plugins", href: "/admin/plugins", icon: "🔌" },
-  { key: "themes", href: "/admin/themes", icon: "🎨" },
-  { key: "users", href: "/admin/users", icon: "👤" },
-  { key: "settings", href: "/admin/settings", icon: "⚙" },
-] as const;
+/** Morning before 12:00, afternoon before 18:00, evening after, in the viewer's own clock. */
+export function greetingKey(hour: number): string {
+  if (hour < 12) return "home.greeting.morning";
+  if (hour < 18) return "home.greeting.afternoon";
+  return "home.greeting.evening";
+}
 
+/** The first word of the account's name, for "Good afternoon, Sam". */
+export function firstName(displayName: string | undefined): string {
+  return displayName?.trim().split(/\s+/)[0] ?? "";
+}
+
+const isWide = (panel: PluginPanel) => panel.size === "wide";
+/**
+ * At most this many plugin cards on Home, numbers first, so Home loads a
+ * bounded number of frames however many plugins are active.
+ */
+export const MAX_HOME_CARDS = 8;
+/** A Home card's frame starts this tall (a number, a note and a chart) and grows to fit. */
+const HOME_CARD_MIN_HEIGHT = 96;
+
+/**
+ * Home: what to do today. Plugins' number cards across the top, then setting
+ * up the site beside what needs attention, then drafts to pick up, then any
+ * wide plugin cards. The sidebar lists every section and the top bar creates
+ * content, so Home repeats neither.
+ */
 export default function AdminDashboard() {
-  const role = useSessionRole();
-  const contentTypes = useContentTypeMenu();
-  const quickActions = contentTypeQuickActions(contentTypes);
   const { t } = useT();
-  const welcome = useDashboardWelcome();
-  const visibleTiles = tiles.filter((tile) => role === null || canAccessPath(role, tile.href));
+  const session = useOptionalSession();
+  const { role, canOpen } = useNavAccess();
+  const setup = useSetupPreference();
+  const { steps, failed: setupFailed, retry: retrySetup } = useSetupSteps();
+  const setupOpen = steps.some((step) => !step.done);
+  const isAdmin = role === "administrator";
+  const siteTitle = initialJson<{ siteTitle?: string }>("/api/site/identity")?.siteTitle ?? "";
+  const name = firstName(session?.displayName);
+  /** The server does not know the viewer's clock; greet neutrally until the browser does. */
+  const [greeting, setGreeting] = useState("home.greeting.default");
+  useEffect(() => setGreeting(greetingKey(new Date().getHours())), []);
+  /** Plugin cards this viewer may open: small ones are the number row, wide ones follow the drafts. */
+  const panels = usePluginPanels("/api/plugins/dashboard-panels").filter((panel) => canOpen(`/admin/plugins/${panel.pluginId}`));
+  const numbers = panels.filter((panel) => !isWide(panel)).slice(0, MAX_HOME_CARDS);
+  const wide = panels.filter(isWide).slice(0, MAX_HOME_CARDS - numbers.length);
 
   return (
-    <div className="jf-page">
+    <div className="jf-page jf-home">
       <header className="jf-pagehead">
         <div className="jf-pagehead__text">
-          <h1>{t("nav.dashboard")}</h1>
-          <p>{t("dashboard.subtitle")}</p>
-        </div>
-        <div className="jf-pagehead__actions">
-          {quickActions.map(type => <Link key={type.slug} className="jf-btn jf-btn--primary" to={`/admin/content/new?type=${encodeURIComponent(type.slug)}`}>{t("contentTypes.newEntry", { label: type.label })}</Link>)}
+          <h1>{name ? t("home.greeting.named", { greeting: t(greeting), name }) : t(greeting)}</h1>
+          <p>{siteTitle ? t("home.subtitleSite", { site: siteTitle }) : t("home.subtitle")}</p>
         </div>
       </header>
 
-      <DashboardWelcomePanel welcome={welcome} />
+      {numbers.length > 0 && (
+        <div className="jf-home__stats">
+          <PluginPanelCards panels={numbers} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
+        </div>
+      )}
 
-      <div className="jf-tiles">
-        {visibleTiles.map((item) => (
-          <Link key={item.href} to={item.href} className="jf-tile">
-            <span className="jf-tile__icon" aria-hidden="true">{item.icon}</span>
-            <div className="jf-tile__label">{t(`nav.${item.key}`)}</div>
-            <div className="jf-tile__desc">{t(`dashboard.tiles.${item.key}`)}</div>
-          </Link>
-        ))}
+      <div className="jf-home__pair">
+        {isAdmin && !setup.state.dismissed && (
+          <SetupChecklist steps={steps} failed={setupFailed} onRetry={retrySetup} onHide={() => setup.update({ dismissed: true })} />
+        )}
+        <AttentionList />
       </div>
 
-      {role === "administrator" && welcome.state.dismissed && (
-        <p className="jf-dashboard__restore">
-          <button
-            type="button"
-            className="jf-btn jf-btn--ghost jf-btn--sm"
-            onClick={() => welcome.update({ dismissed: false })}
-          >
-            {t("dashboard.welcome.restore")}
+      <RecentDrafts />
+
+      <PluginPanelCards panels={wide} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
+
+      {isAdmin && setup.state.dismissed && setupOpen && (
+        <p className="jf-home__restore">
+          <button type="button" className="jf-btn jf-btn--ghost jf-btn--sm" onClick={() => setup.update({ dismissed: false })}>
+            {t("home.setup.show")}
           </button>
         </p>
       )}

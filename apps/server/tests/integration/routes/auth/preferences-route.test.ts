@@ -93,6 +93,24 @@ describe("/api/preferences", () => {
     });
   });
 
+  it("PUT stores developer mode and rejects anything but a boolean", async () => {
+    const put = await req("PUT", "/developer_mode", { enabled: true });
+    expect(put.status).toBe(200);
+    expect((await req("GET", "/")).body).toEqual({ preferences: { developer_mode: { enabled: true } } });
+    expect((await req("PUT", "/developer_mode", { enabled: "yes" })).status).toBe(400);
+    expect((await req("PUT", "/developer_mode", { enabled: false, role: "administrator" })).status).toBe(400);
+  });
+
+  it("PUT stores saved content views and rejects malformed ones", async () => {
+    const view = { id: "my-drafts", name: "My drafts", filters: { status: "draft", author: "me", term: "6f1c2b9e-1d2a-4f3b-9c8d-7e6f5a4b3c2d" } };
+    expect((await req("PUT", "/content_views", { views: [view] })).status).toBe(200);
+    expect((await req("GET", "/")).body).toEqual({ preferences: { content_views: { views: [view] } } });
+    expect((await req("PUT", "/content_views", { views: [{ ...view, filters: { status: "<script>" } }] })).status).toBe(400);
+    expect((await req("PUT", "/content_views", { views: [{ ...view, filters: { sort: "x" } }] })).status).toBe(400);
+    const many = Array.from({ length: 21 }, (_, i) => ({ ...view, id: `v${i}` }));
+    expect((await req("PUT", "/content_views", { views: many })).status).toBe(400);
+  });
+
   it("PUT rejects an unknown preference key", async () => {
     const r = await req("PUT", "/theme_color", { dismissed: true, collapsed: true });
     expect(r.status).toBe(400);

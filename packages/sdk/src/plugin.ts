@@ -4,6 +4,9 @@ import { z } from "zod";
 import { gplLicenseValidationMessage, isAcceptedManifestLicense } from "./license.js";
 import { RegistryListingSchema } from "./registry.js";
 import { ExtensionEnginesSchema } from "./compatibility.js";
+import type { CacheStoreDefinition } from "./cache.js";
+import type { PluginMediaApi } from "./placeholders.js";
+import type { PluginVisibilityApi } from "./visibility.js";
 import type { PluginCookiesApi } from "./cookies.js";
 import type { BlockPattern } from "./patterns.js";
 import type { AccessPolicy, UserCapability, UserCapabilityDefinition } from "./capabilities.js";
@@ -132,6 +135,7 @@ function stripSlashes(input: string): string {
  */
 export function resolvePluginAdminPath(pluginId: string, relativePath?: string | null): string {
   const base = pluginAdminBasePath(pluginId);
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- plain-JavaScript plugins may pass anything
   const rel = stripSlashes(String(relativePath ?? ""));
   return rel ? `${base}/${rel}` : base;
 }
@@ -209,6 +213,20 @@ export const AdminMenuItemSchema = z.object({
     .array(z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, "Role ids are lowercase kebab-case"))
     .min(1)
     .max(10)
+    .optional(),
+  /**
+   * A badge on this page's sidebar row, such as "3 new". Name one of this
+   * plugin's own GET routes, relative like `ctx.http` paths
+   * (`"orders/new-count"`). The admin calls it with the signed-in user's
+   * session on each page change, so your route's own checks decide what that
+   * user may count. Answer `{ count: number, label?: string }`: the row shows
+   * `label` (up to 20 characters, such as "3 new") or the count, and nothing
+   * at 0. Keep it fast; answer 403 to people who should see no badge.
+   */
+  badge: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Badge must be a relative route path like orders/new-count")
     .optional(),
   /**
    * CMS type slug. When set, the generic plugin host lists every content row
@@ -328,6 +346,56 @@ export const WorkspacePanelSchema = z.object({
 });
 
 export type PluginWorkspacePanel = z.infer<typeof WorkspacePanelSchema>;
+
+/**
+ * A card on the admin Home page, filled by the plugin's own admin app
+ * (`/ext/<plugin id>/admin/<app>`), like a workspace panel. The card shows to
+ * users who may open the plugin's admin pages. Keep it to a summary that
+ * links into the plugin, such as today's orders or the next bookings.
+ */
+export const DashboardPanelSchema = WorkspacePanelSchema.extend({
+  /** `wide` spans the full width of Home; `small` (the default) shares a row. */
+  size: z.enum(["small", "wide"]).optional(),
+});
+
+export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;
+
+/**
+ * A step this plugin adds to "Finish setting up your site" on the admin Home
+ * page, shown to administrators while the plugin is active. `path` is the
+ * plugin's admin page that does it (relative like `adminMenu` paths; omit for
+ * the plugin's root). `status` is one of the plugin's own GET routes
+ * (relative like `ctx.http` paths) that answers `{ done: boolean }`; the
+ * admin calls it with the administrator's session.
+ */
+const SetupStepSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Setup step id must be lowercase kebab-case"),
+  label: LocalizedTextSchema,
+  path: RelativeAdminPathSchema.optional(),
+  status: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Status must be a relative route path like setup/payments"),
+});
+
+/**
+ * Something a user can do from admin search (⌘K), such as "Add a product".
+ * It opens one of the plugin's own admin pages, so a role that cannot open
+ * that page never sees the action.
+ */
+export const AdminActionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Action id must be lowercase kebab-case"),
+  /** What the action does, as a short command: "Add a product". */
+  label: LocalizedTextSchema,
+  /** Page to open, relative to `/admin/plugins/<your plugin id>` like `adminMenu` paths. */
+  path: RelativeAdminPathSchema.optional(),
+  /** An admin line-icon name (`"bag"`, `"calendar"`, `"forms"`…) or an emoji. */
+  icon: z.string().min(1).max(16).optional(),
+  /** Other words people may type to find it, such as "item" or "sku". */
+  keywords: z.array(z.string().min(1).max(30)).max(8).optional(),
+});
+
+export type PluginAdminAction = z.infer<typeof AdminActionSchema>;
 
 /** A plugin asset path: relative, no traversal, `.js`/`.mjs`/`.css` only. */
 const PluginAssetFileSchema = z
@@ -625,6 +693,12 @@ export const PluginManifestSchema = z
     adminSection: AdminSectionSchema.optional(),
     /** Platform → Workspace cards this plugin adds. Honoured with `admin:extend`. */
     workspacePanels: z.array(WorkspacePanelSchema).max(5).optional(),
+    /** Cards on the admin Home page. Honoured with `admin:extend`. */
+    dashboardPanels: z.array(DashboardPanelSchema).max(3).optional(),
+    /** Steps on the admin Home setup checklist. Honoured with `admin:extend`. */
+    setupSteps: z.array(SetupStepSchema).max(3).optional(),
+    /** Actions offered in admin search (⌘K). Honoured with `admin:extend`. */
+    adminActions: z.array(AdminActionSchema).max(10).optional(),
     /**
      * Page to open after activation when the plugin still needs a first-run
      * setup (database topology, credentials, store identity). Relative to the
@@ -721,7 +795,7 @@ export const PluginManifestSchema = z
   // and everything downstream work in absolute `/admin/plugins/<id>/…` URLs.
   // Resolve them here, once, so a parsed manifest always carries the real path.
   // Keys are only rewritten when present, so `adminMenu` / `adminApp` /
-  // `setupPath` stay optional on the inferred type.
+  // `setupPath` / `adminActions` stay optional on the inferred type.
   .transform((manifest) => {
     const out: typeof manifest = { ...manifest };
     if (manifest.adminMenu) {
@@ -741,6 +815,12 @@ export const PluginManifestSchema = z
     }
     if (manifest.setupPath !== undefined) {
       out.setupPath = resolvePluginAdminPath(manifest.id, manifest.setupPath);
+    }
+    if (manifest.adminActions) {
+      out.adminActions = manifest.adminActions.map((action) => ({
+        ...action,
+        path: resolvePluginAdminPath(manifest.id, action.path),
+      }));
     }
     return out;
   });
@@ -782,7 +862,7 @@ export interface PluginCacheApi {
    * while the plugin is active on the main site. Removed on deactivate.
    * Absent on older hosts. Available from SDK 0.1.9.
    */
-  registerStore?(definition: import("./cache.js").CacheStoreDefinition): void;
+  registerStore?(definition: CacheStoreDefinition): void;
 }
 
 export interface PluginCapabilitiesApi {
@@ -1446,12 +1526,10 @@ export interface PluginBlockDefinition {
    * block has its own alignment field.
    */
   inspector?: Partial<Record<"themeVariables" | "animation" | "spacing" | "size" | "appearance" | "colors" | "advanced", boolean>> & {
-    hideFields?: Array<
-      | "padTop" | "padBottom" | "padX" | "marginTop" | "marginBottom"
+    hideFields?: (| "padTop" | "padBottom" | "padX" | "marginTop" | "marginBottom"
       | "width" | "alignSelf" | "minHeight" | "maxWidth" | "maxHeight"
       | "textAlign" | "radius" | "shadow"
-      | "background" | "textColor" | "accent" | "opacity"
-    >;
+      | "background" | "textColor" | "accent" | "opacity")[];
   };
   /**
    * Props an author may edit directly on the builder canvas. Mark the element
@@ -1478,13 +1556,13 @@ export interface PluginBlockDefinition {
   /** Hide the block from the library; existing blocks keep rendering. */
   deprecated?: true | { since: string; replacedBy?: string; message?: string };
   /** One-click prop changes offered in the block's menu (and its canvas toolbar with `toolbar: true`). */
-  actions?: Array<{ id: string; label: string; props: Record<string, unknown>; toolbar?: boolean }>;
+  actions?: { id: string; label: string; props: Record<string, unknown>; toolbar?: boolean }[];
   /** How the builder previews the block: its own render (`server`, default) or a `placeholder`, with optional sample props. */
   preview?: { mode?: "server" | "placeholder"; sampleProps?: Record<string, unknown>; minHeight?: number };
   /** Host features the block takes part in: `containerLayout` lets a container become a row, column or grid. */
   supports?: { containerLayout?: boolean | { target?: string } };
   /** Steps that upgrade stored props from an older `version`, from N to N + 1, covering every version below the current one. */
-  migrations?: Array<{ from: number; to: number; migrate(props: Readonly<Record<string, unknown>>): Record<string, unknown> }>;
+  migrations?: { from: number; to: number; migrate(props: Readonly<Record<string, unknown>>): Record<string, unknown> }[];
   render(props: Record<string, unknown>, children?: string): string;
   validateProps(raw: unknown): Record<string, unknown>;
 }
@@ -1513,6 +1591,7 @@ export interface PluginPatternsApi {
 }
 
 /** Idempotent content-type and page helpers. Require `content:create` (and `content:publish` to publish). */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a type alias, not an interface, so plugins can assign it to Record types
 export type PluginContentField = {
   key: string;
   label: string;
@@ -1521,12 +1600,14 @@ export type PluginContentField = {
   options?: string[];
 };
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a type alias, not an interface, so plugins can assign it to Record types
 export type PluginContentEnsureResult = {
   created: boolean;
   id: string;
   slug: string;
 };
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a type alias, not an interface, so plugins can assign it to Record types
 export type PluginContentDeleteTypeResult = {
   pages: number;
   typeDeleted: boolean;
@@ -2120,6 +2201,7 @@ export interface PluginRowOps {
     options?: PluginRowIncrementOptions,
   ): Promise<number>;
   /** Returns the number of deleted rows. `where` must name at least one column. */
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- older hosts resolve with nothing; plugins must handle both
   delete(table: string, where: PluginRowMatch): Promise<number | void>;
 }
 
@@ -2412,14 +2494,14 @@ export interface PluginContext {
    * Add content visibility rule types. Requires `content:read`. Removed on
    * deactivate. See `docs/CONTENT_VISIBILITY.md`.
    */
-  visibility: import("./visibility.js").PluginVisibilityApi;
+  visibility: PluginVisibilityApi;
 
   /**
    * Placeholder images for empty image slots. Use `placeholder()` instead of
    * shipping a private fallback so the site owner's choice applies everywhere.
    * No permission required.
    */
-  media: import("./placeholders.js").PluginMediaApi;
+  media: PluginMediaApi;
 
   /**
    * Create content types and pages the plugin needs. Requires `content:create`.
@@ -2441,7 +2523,7 @@ export interface PluginContext {
      * Every ISO 3166-1 country with its name in `locale` (default: the site's
      * default locale), sorted by name. The same list core and plugin settings use.
      */
-    countries(locale?: string): Promise<Array<{ code: string; name: string }>>;
+    countries(locale?: string): Promise<{ code: string; name: string }[]>;
   };
 
   /**

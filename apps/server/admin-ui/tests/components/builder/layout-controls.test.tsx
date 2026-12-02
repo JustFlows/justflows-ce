@@ -251,14 +251,14 @@ describe("add block picker", () => {
     const add = await screen.findByRole("button", { name: /Add block/ });
     fireEvent.click(add);
     expect(add).toHaveAttribute("aria-expanded", "true");
-    expect(await screen.findByRole("button", { name: /Paragraph/ })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: /Paragraph/ })).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole("button", { name: /Paragraph/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Paragraph/ })).not.toBeInTheDocument();
 
     fireEvent.click(add);
-    expect(screen.getByRole("button", { name: /Paragraph/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Paragraph/ })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("button", { name: /Paragraph/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Paragraph/ })).not.toBeInTheDocument();
     expect(add).toHaveFocus();
   });
 });

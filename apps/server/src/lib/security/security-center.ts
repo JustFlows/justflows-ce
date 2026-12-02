@@ -138,7 +138,7 @@ const UPDATES_HREF = "/admin/updates";
 const ACCOUNT_HREF = "/admin/users/me";
 const API_KEYS_HREF = "/admin/settings/api";
 const HEADERS_HREF = "/admin/security/headers";
-const BACKUP_HREF = "/admin/tools";
+const BACKUP_HREF = "/admin/backups";
 
 /** A schedule this far past its run time has stopped running. */
 const BACKUP_OVERDUE_MS = 24 * 60 * 60 * 1000;

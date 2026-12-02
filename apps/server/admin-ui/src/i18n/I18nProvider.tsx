@@ -85,6 +85,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<Messages>(initialPrimary ?? {});
   const [fallback, setFallback] = useState<Messages>(initialFallback ?? embedded ?? {});
   const [loading, setLoading] = useState(!initialPrimary);
+  /** Bumped once the bundled English copy arrives after a missing key, to render that key again. */
+  const [embeddedReady, setEmbeddedReady] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,11 +124,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       const msg =
         lookupMessage(messages, key, locale, vars) ??
         lookupMessage(fallback, key, "en", vars) ??
-        (embedded ? lookupMessage(embedded, key, "en", vars) : undefined) ??
-        key;
-      return interpolate(msg, vars);
+        (embedded ? lookupMessage(embedded, key, "en", vars) : undefined);
+      /**
+       * A key the server's catalogs lack (a server still running older
+       * catalogs than this admin build): load the English copy bundled with
+       * the admin once and render again, so people never see a raw key.
+       */
+      if (msg === undefined && !embedded && typeof window !== "undefined") {
+        void embeddedEnglish().then(() => setEmbeddedReady((n) => n + 1));
+      }
+      return interpolate(msg ?? key, vars);
     },
-    [messages, fallback, locale],
+    /** `embeddedReady` gives a new `t` once the bundled copy arrives, so consumers render again. */
+    [messages, fallback, locale, embeddedReady],
   );
 
   const value = useMemo(() => ({ locale, setLocale, t, loading }), [locale, setLocale, t, loading]);

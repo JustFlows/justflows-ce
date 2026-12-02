@@ -4,6 +4,8 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { installSsrFetchCache, readAdminSsrPayload, setAdminSsrPayload } from "./ssr-data";
 import { installCsrfFetch } from "./fetch-client";
+/** Inter, self-hosted: the admin CSP allows only same-origin fonts. Subsets load by unicode-range. */
+import "@fontsource-variable/inter";
 import "./styles/admin.css";
 import { installAdminPathNavigation } from "./admin-path";
 

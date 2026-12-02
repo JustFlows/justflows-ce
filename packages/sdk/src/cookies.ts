@@ -69,7 +69,7 @@ export interface PluginCookiesApi {
 /** Resolve raw declarations against operator overrides, de-duplicating by name
  * (host entries win over plugin entries for the same name). */
 export function resolveCookies(
-  declared: Array<CookieDeclaration & { declaredBy: string }>,
+  declared: (CookieDeclaration & { declaredBy: string })[],
   overrides: Record<string, CookieCategory> = {},
 ): ResolvedCookie[] {
   const byName = new Map<string, CookieDeclaration & { declaredBy: string }>();

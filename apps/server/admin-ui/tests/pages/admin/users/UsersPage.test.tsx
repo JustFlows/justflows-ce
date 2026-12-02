@@ -55,6 +55,16 @@ describe("UsersPage as an administrator", () => {
   beforeEach(() => mockFetch("administrator"));
   afterEach(() => vi.unstubAllGlobals());
 
+  it("labels each cell for the phone card layout", async () => {
+    mockFetch("administrator");
+    renderPage();
+    const row = (await screen.findByText("Member One")).closest("tr")!;
+    expect(row.closest("table")).toHaveClass("jf-table--cards");
+    expect(within(row).getByText("member@example.com").closest("td")).toHaveAttribute("data-label", "Email");
+    expect(within(row).getByText("@member").closest("td")).toHaveAttribute("data-label", "Username");
+    expect(within(row).getByText("2026-01-02").closest("td")).toHaveAttribute("data-label", "Joined");
+  });
+
   it("shows Edit for every user and Remove only for non-administrators", async () => {
     renderPage();
 

@@ -1,6 +1,5 @@
 import { readStaticExportJson, pollStaticExportJob } from "../../../lib/static-export-request";
 import { SearchToolsCard } from "../../../components/SearchToolsCard";
-import { BackupCard } from "./BackupCard";
 import { useEffect, useRef, useState } from "react";
 import { manualRestartKey, serviceUnitName } from "../../../lib/restart-notice.js";
 import { waitForSiteRestart } from "../../../lib/wait-for-restart.js";
@@ -1707,8 +1706,6 @@ export default function ToolsPage() {
           )}
         </div>
       </div>
-
-      <BackupCard installationRoot={installationRoot} />
 
       <SearchToolsCard />
       <ResponsiveImagesCard />

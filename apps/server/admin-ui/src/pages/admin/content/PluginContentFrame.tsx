@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useT } from "../../../i18n/I18nProvider";
+import { currentAdminTheme, onAdminThemeChange } from "../../../lib/admin-theme";
 import { parsePluginSections, type PluginEditorSection, type PluginMenuItem } from "../../../config/admin-nav";
 import { internalAdminPath } from "../../../admin-path";
 
@@ -25,7 +26,8 @@ const PluginContentFrame = forwardRef<
     hidden: boolean;
     sectionId?: string;
     onDirty: (dirty: boolean) => void;
-    onSections: (sections: PluginEditorSection[]) => void;
+    /** `inline`: the frame shows every section itself (collapsible rows), so the host shows no tabs. */
+    onSections: (sections: PluginEditorSection[], inline: boolean) => void;
   }
 >(function PluginContentFrame({ item, contentId, translationGroupId, hidden, sectionId, onDirty, onSections }, ref) {
   const { locale } = useT();
@@ -39,7 +41,7 @@ const PluginContentFrame = forwardRef<
   }, []);
 
   const sendContext = useCallback(() => {
-    const theme = document.documentElement.dataset.theme ?? "";
+    const theme = currentAdminTheme();
     post({
       type: "context",
       context: {
@@ -49,11 +51,16 @@ const PluginContentFrame = forwardRef<
         theme,
         contentId,
         translationGroupId,
+        /** Frames here sit in the entry sidebar beside the canvas. */
+        surface: "sidebar",
         ...(sectionId ? { sectionId } : {}),
         ...(item.adminCatalogs ? { catalogs: item.adminCatalogs } : {}),
       },
     });
   }, [post, locale, item.path, item.adminCatalogs, contentId, translationGroupId, sectionId]);
+
+  /** Tell the frame when the admin switches between light and dark. */
+  useEffect(() => onAdminThemeChange(sendContext), [sendContext]);
 
   useImperativeHandle(
     ref,
@@ -98,7 +105,7 @@ const PluginContentFrame = forwardRef<
         return;
       }
       if (data.type === "sections") {
-        onSections(parsePluginSections(data.sections));
+        onSections(parsePluginSections(data.sections), data.inline === true);
         return;
       }
       if (data.type === "saved" && typeof data.requestId === "string") {

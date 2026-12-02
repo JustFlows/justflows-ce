@@ -283,13 +283,13 @@ async function signIn(email: string, jar: Jar) {
 }
 
 describe("GET /api/auth/me", () => {
-  it("reports the signed-in account's id, email and role", async () => {
+  it("reports the signed-in account's id, email, role and name", async () => {
     const jar = new Jar();
     await signIn(admin1.email, jar);
 
     const res = await get("/api/auth/me", jar);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ id: admin1.id, email: admin1.email, role: "administrator" });
+    expect(res.body).toMatchObject({ id: admin1.id, email: admin1.email, role: "administrator", displayName: "Admin One" });
   });
 
   it("401s without a session", async () => {

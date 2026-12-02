@@ -97,6 +97,63 @@ describe("BuilderShell", () => {
     expect(screen.getByRole("complementary", { name: "Blocks" })).toBeInTheDocument();
   });
 
+  it("on a phone, opens the side panels as drawers that start shut, one at a time", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 960px)", media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <Controlled isPage />
+      </I18nProvider>,
+    );
+    const blocks = await screen.findByRole("button", { name: "Blocks" });
+    const settings = screen.getByRole("button", { name: "Settings" });
+    /** The page shows first: both drawers shut, whatever the saved desktop layout says. */
+    expect(blocks).toHaveAttribute("aria-expanded", "false");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    await user.click(settings);
+    expect(settings).toHaveAttribute("aria-expanded", "true");
+    await user.click(blocks);
+    expect(blocks).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    await user.keyboard("{Escape}");
+    expect(blocks).toHaveAttribute("aria-expanded", "true");
+    /** Escape from a control inside the open drawer shuts it. */
+    within(screen.getByRole("complementary", { name: "Blocks" })).getAllByRole("button")[0]!.focus();
+    await user.keyboard("{Escape}");
+    expect(blocks).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("puts Preview and the less-used bar controls behind More, which phones show", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <Controlled
+          isPage
+          shellBar={{
+            title: "About us",
+            onExit: () => {},
+            previewUrl: "/about",
+            actions: <button type="button">Save</button>,
+            secondaryActions: <button type="button">Revisions</button>,
+          }}
+        />
+      </I18nProvider>,
+    );
+    const more = await screen.findByRole("button", { name: "More" });
+    const panel = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(within(panel).getByRole("link", { name: /Preview/ })).toHaveAttribute("href", "/about");
+    expect(within(panel).getByRole("button", { name: "Revisions" })).toBeInTheDocument();
+    /** Save stays in the bar itself. */
+    expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
+    expect(panel).not.toHaveAttribute("data-open");
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(panel).toHaveAttribute("data-open", "true");
+    within(panel).getByRole("button", { name: "Revisions" }).focus();
+    await user.keyboard("{Escape}");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("renders the stand-alone top bar with save state and exit", async () => {
     const user = userEvent.setup();
     const onExit = vi.fn();
