@@ -4726,7 +4726,7 @@
       "title": "Membership",
       "allowRegistration": "Anyone can register",
       "registrationHintBefore": "When checked, visitors can create an account at",
-      "registrationHintAfter": ". New accounts receive the default role below.",
+      "registrationHintAfter": ". New accounts receive the default role below. A CAPTCHA turned on under Discussion is required on this form too.",
       "defaultRoleLabel": "New User Default Role",
       "roles": {
         "subscriber": "Subscriber",

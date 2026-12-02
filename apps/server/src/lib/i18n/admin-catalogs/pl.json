@@ -4874,7 +4874,7 @@
       "title": "Członkostwo",
       "allowRegistration": "Każdy może się zarejestrować",
       "registrationHintBefore": "Po zaznaczeniu odwiedzający mogą założyć konto pod adresem",
-      "registrationHintAfter": ". Nowe konta otrzymują domyślną rolę przedstawioną poniżej.",
+      "registrationHintAfter": ". Nowe konta otrzymują domyślną rolę przedstawioną poniżej. CAPTCHA włączona w sekcji Dyskusja jest wymagana także na tym formularzu.",
       "defaultRoleLabel": "Nowa domyślna rola użytkownika",
       "roles": {
         "subscriber": "Abonent",

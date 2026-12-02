@@ -4294,7 +4294,7 @@
       "title": "Inscriptions",
       "allowRegistration": "Tout le monde peut s’inscrire",
       "registrationHintBefore": "Si cette case est cochée, les visiteurs peuvent créer un compte sur",
-      "registrationHintAfter": ". Les nouveaux comptes reçoivent le rôle par défaut ci-dessous.",
+      "registrationHintAfter": ". Les nouveaux comptes reçoivent le rôle par défaut ci-dessous. Un CAPTCHA activé sous Commentaires est aussi exigé sur ce formulaire.",
       "defaultRoleLabel": "Rôle par défaut des nouveaux utilisateurs",
       "roles": {
         "subscriber": "Abonné",
