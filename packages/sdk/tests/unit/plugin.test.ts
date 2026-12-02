@@ -217,6 +217,13 @@ describe("PluginManifestSchema — admin menu labels", () => {
     expect(parsed.adminMenu?.[0]?.labels).toEqual({ nl: "Widget NL", "de-DE": "Widget DE" });
   });
 
+  it("accepts setup steps with a status route, at most three", () => {
+    const step = { id: "payments", label: { en: "Connect payments" }, path: "settings/payments", status: "setup/payments" };
+    expect(PluginManifestSchema.parse({ ...withPerm, setupSteps: [step] }).setupSteps?.[0]?.status).toBe("setup/payments");
+    expect(() => PluginManifestSchema.parse({ ...withPerm, setupSteps: [{ ...step, status: "/api/users" }] })).toThrow();
+    expect(() => PluginManifestSchema.parse({ ...withPerm, setupSteps: [step, { ...step, id: "b" }, { ...step, id: "c" }, { ...step, id: "d" }] })).toThrow();
+  });
+
   it("accepts a relative badge route and rejects anything else", () => {
     const parsed = PluginManifestSchema.parse({ ...withPerm, adminMenu: [{ id: "orders", label: "Orders", badge: "orders/new-count" }] });
     expect(parsed.adminMenu?.[0]?.badge).toBe("orders/new-count");

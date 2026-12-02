@@ -181,15 +181,60 @@ const BADGE_PATH_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$
 export function stampBadgeUrls(items: AdminMenuEntry[], namespaces: ReadonlyMap<string, string>): AdminMenuEntry[] {
   return items.map((item) => {
     if (!item.badge) return item;
-    const namespace = namespaces.get(item.pluginId);
-    let badgeUrl: string;
-    try {
-      badgeUrl = namespace ? pluginApiUrl(namespace, item.badge) : `/ext/${item.pluginId}/${item.badge}`;
-    } catch {
-      return item;
-    }
-    return { ...item, badgeUrl };
+    const badgeUrl = pluginRouteUrl(item.pluginId, namespaces.get(item.pluginId), item.badge);
+    return badgeUrl ? { ...item, badgeUrl } : item;
   });
+}
+
+/**
+ * Where the admin reaches one of a plugin's own GET routes (badges, setup
+ * step status): under its API namespace (`/api/<namespace>/…`), or
+ * `/ext/<id>/…` without one, the same rule as `ctx.http.url()`. `null` when
+ * the route is not a plain relative path.
+ */
+export function pluginRouteUrl(pluginId: string, namespace: string | undefined, route: string): string | null {
+  if (route.length > 100 || !BADGE_PATH_RE.test(route)) return null;
+  try {
+    return namespace && isValidPluginApiNamespace(namespace) ? pluginApiUrl(namespace, route) : `/ext/${pluginId}/${route}`;
+  } catch {
+    return null;
+  }
+}
+
+/** A setup step an active plugin adds to Home, as the admin receives it. */
+export interface PluginSetupStepEntry {
+  pluginId: string;
+  id: string;
+  label: LocalizedText;
+  /** The plugin's admin page that does it. */
+  href: string;
+  /** The plugin route that answers `{ done: boolean }`. */
+  statusUrl: string;
+}
+
+/**
+ * The setup steps a stored manifest declares (`setupSteps`), re-checked:
+ * at most three, a page inside the plugin's own admin, and a status route
+ * under its own API. A plugin without `admin:extend` adds none.
+ */
+export function setupStepsFromManifest(manifest: Record<string, unknown>, pluginId: string): PluginSetupStepEntry[] {
+  const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  if (!permissions.includes("admin:extend") || !Array.isArray(manifest.setupSteps)) return [];
+  const namespace = asString(manifest.apiNamespace);
+  const out: PluginSetupStepEntry[] = [];
+  const seen = new Set<string>();
+  for (const raw of manifest.setupSteps.slice(0, 3)) {
+    if (!raw || typeof raw !== "object") continue;
+    const step = raw as Record<string, unknown>;
+    const id = asString(step.id);
+    const label = LocalizedTextSchema.safeParse(step.label);
+    const href = resolveAdminPath(typeof step.path === "string" ? step.path : "", pluginId);
+    const statusUrl = pluginRouteUrl(pluginId, namespace, asString(step.status) ?? "");
+    if (!id || !MENU_ID_RE.test(id) || seen.has(id) || !label.success || !href || !statusUrl) continue;
+    seen.add(id);
+    out.push({ pluginId, id, label: label.data, href, statusUrl });
+  }
+  return out;
 }
 
 /** A search (⌘K) action from an active plugin, as the admin receives it. */

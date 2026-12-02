@@ -49,6 +49,12 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### SDK 1.0.0 — setup steps
+
+`setupSteps` in the plugin manifest is additive and optional: up to three Home
+checklist steps, each with a `status` route the admin calls for `{ done }`.
+Hosts that do not know it ignore it. See [Plugins](PLUGINS.md#setup-steps).
+
 ### SDK 1.0.0 — sidebar badges
 
 `badge` on an `adminMenu` item is additive and optional: a relative route path

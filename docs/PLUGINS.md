@@ -585,6 +585,25 @@ bridge.ready();
 Older cores ignore `dashboardPanels`, so a plugin can declare cards without
 raising its minimum core version.
 
+### Setup steps
+
+`setupSteps` adds up to three steps to "Finish setting up your site" on the
+admin Home page, shown to administrators while your plugin is active. Each
+step names the admin page that does it (`path`, relative like `adminMenu`
+paths) and one of your own GET routes (`status`, relative like `ctx.http`
+paths) that answers `{ "done": true }` once the step is finished:
+
+```json
+"setupSteps": [
+  { "id": "payments", "label": { "en": "Connect payments", "nl": "Betalingen koppelen" }, "path": "settings/payments", "status": "setup/payments" }
+]
+```
+
+The admin calls `status` with the administrator's session. Until it answers
+`done: true`, or when it fails, the step stays open. When every step, core
+and plugin, is done, the checklist goes away. Needs `admin:extend`; older
+cores ignore `setupSteps`.
+
 ### Sidebar badges
 
 A menu item can show a badge on your plugin's sidebar row, such as "3 new".

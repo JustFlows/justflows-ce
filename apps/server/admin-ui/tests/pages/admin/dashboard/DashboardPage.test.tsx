@@ -23,6 +23,8 @@ function mockFetch(
     preferences?: Record<string, unknown>;
     preferencesFails?: boolean;
     setup?: Array<{ id: string; done: boolean; href: string }>;
+    pluginSteps?: Array<Record<string, unknown>>;
+    stepStatus?: Record<string, boolean>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
     displayName?: string;
@@ -48,8 +50,9 @@ function mockFetch(
         return jsonResponse({ ok: true });
       }
       if (url === "/api/dashboard/setup") {
-        return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
+        return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
+      if (opts.stepStatus && url in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url] });
       if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
       if (url.startsWith("/api/comments")) return jsonResponse({ comments: [], total: opts.pendingComments ?? 0 });
       if (url === "/api/content?status=draft&limit=5") return jsonResponse({ items: opts.drafts ?? [] });
@@ -163,6 +166,21 @@ describe("Home layout", () => {
     await user.click(within(setup).getByRole("button", { name: "Hide" }));
     expect(screen.queryByRole("region", { name: "Finish setting up your site" })).toBeNull();
     expect(screen.getByRole("button", { name: "Show setup steps" })).toBeInTheDocument();
+  });
+
+  it("adds steps from active plugins, done when the plugin says so", async () => {
+    mockFetch({
+      setup: [{ id: "page", done: true, href: "/admin/content/new?type=page" }],
+      pluginSteps: [
+        { pluginId: "justflows.shop", id: "payments", label: { en: "Connect payments", nl: "Betalingen koppelen" }, href: "/admin/plugins/justflows.shop/settings/payments", statusUrl: "/api/shop/setup/payments" },
+        { pluginId: "justflows.shop", id: "product", label: "Add your first product", href: "/admin/plugins/justflows.shop/products", statusUrl: "/api/shop/setup/product" },
+      ],
+      stepStatus: { "/api/shop/setup/payments": false, "/api/shop/setup/product": true },
+    });
+    renderDashboard();
+    expect(await screen.findByRole("link", { name: "Start: Connect payments" })).toHaveAttribute("href", "/admin/plugins/justflows.shop/settings/payments");
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "2 of 3 done" })).toBeInTheDocument());
+    expect(screen.queryByRole("link", { name: "Start: Add your first product" })).toBeNull();
   });
 
   it("takes the first word of a name", () => {

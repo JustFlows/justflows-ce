@@ -357,6 +357,24 @@ export const DashboardPanelSchema = WorkspacePanelSchema.extend({
 export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;
 
 /**
+ * A step this plugin adds to "Finish setting up your site" on the admin Home
+ * page, shown to administrators while the plugin is active. `path` is the
+ * plugin's admin page that does it (relative like `adminMenu` paths; omit for
+ * the plugin's root). `status` is one of the plugin's own GET routes
+ * (relative like `ctx.http` paths) that answers `{ done: boolean }`; the
+ * admin calls it with the administrator's session.
+ */
+const SetupStepSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Setup step id must be lowercase kebab-case"),
+  label: LocalizedTextSchema,
+  path: RelativeAdminPathSchema.optional(),
+  status: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Status must be a relative route path like setup/payments"),
+});
+
+/**
  * Something a user can do from admin search (⌘K), such as "Add a product".
  * It opens one of the plugin's own admin pages, so a role that cannot open
  * that page never sees the action.
@@ -673,6 +691,8 @@ export const PluginManifestSchema = z
     workspacePanels: z.array(WorkspacePanelSchema).max(5).optional(),
     /** Cards on the admin Home page. Honoured with `admin:extend`. */
     dashboardPanels: z.array(DashboardPanelSchema).max(3).optional(),
+    /** Steps on the admin Home setup checklist. Honoured with `admin:extend`. */
+    setupSteps: z.array(SetupStepSchema).max(3).optional(),
     /** Actions offered in admin search (⌘K). Honoured with `admin:extend`. */
     adminActions: z.array(AdminActionSchema).max(10).optional(),
     /**

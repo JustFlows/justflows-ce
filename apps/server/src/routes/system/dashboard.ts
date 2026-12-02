@@ -14,7 +14,14 @@ const setupLimit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "dr
 /** The Home setup checklist for the signed-in administrator. */
 router.get("/setup", setupLimit, requireRole("administrator"), async (req, res) => {
   try {
-    res.json({ steps: await loadSetupSteps(req.session!.siteId, req.session!.userId) });
+    const { listFromActiveManifests } = await import("../../lib/admin/app-panels.js");
+    const { setupStepsFromManifest } = await import("../../lib/admin/admin-menu.js");
+    const [steps, pluginSteps] = await Promise.all([
+      loadSetupSteps(req.session!.siteId, req.session!.userId),
+      /** Steps active plugins add; their done state comes from each plugin's own status route. */
+      listFromActiveManifests(req.session!.siteId, setupStepsFromManifest).catch(() => []),
+    ]);
+    res.json({ steps, pluginSteps });
   } catch (err) {
     sendServerError(res, "dashboard", err);
   }

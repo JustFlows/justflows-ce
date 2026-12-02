@@ -6,25 +6,52 @@ import { Card } from "../../../components/ui/Card";
 import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
+import { localizedLabel, type LocalizedLabel } from "../../../config/admin-nav";
+import { usePluginRouteAnswers } from "../../../lib/use-plugin-route-answers";
 
-/** One checklist step as `/api/dashboard/setup` returns it. */
-export interface SetupStep {
+/** A core step as `/api/dashboard/setup` returns it; the admin owns its wording. */
+interface CoreStep {
   id: string;
   done: boolean;
   href: string;
 }
 
+/** A step an active plugin adds, with its own label and status route. */
+interface PluginStep {
+  pluginId: string;
+  id: string;
+  label: LocalizedLabel;
+  href: string;
+  statusUrl: string;
+}
+
+/** One row of the checklist, core or plugin, ready to show. */
+export interface SetupStep {
+  key: string;
+  label: string;
+  done: boolean;
+  href: string;
+}
+
+type SetupBody = { steps?: CoreStep[]; pluginSteps?: PluginStep[] };
+
 const ENDPOINT = "/api/dashboard/setup";
 
-/** The steps a new site still needs, for administrators. Empty until loaded or when unavailable. */
+/**
+ * The steps a new site still needs, for administrators: core steps first,
+ * then steps active plugins add. A plugin step is done when its own status
+ * route says `{ done: true }`; until then, or when that route fails, it is
+ * open. Empty until loaded or when unavailable.
+ */
 export function useSetupSteps(): SetupStep[] {
-  const [steps, setSteps] = useState<SetupStep[]>(() => initialJson<{ steps?: SetupStep[] }>(ENDPOINT)?.steps ?? []);
+  const { t, locale } = useT();
+  const [body, setBody] = useState<SetupBody>(() => initialJson<SetupBody>(ENDPOINT) ?? {});
   useEffect(() => {
     let cancelled = false;
     fetch(ENDPOINT, { headers: { Accept: "application/json" } })
-      .then((res) => (res.ok ? (res.json() as Promise<{ steps?: SetupStep[] }>) : { steps: [] }))
+      .then((res) => (res.ok ? (res.json() as Promise<SetupBody>) : {}))
       .then((data) => {
-        if (!cancelled) setSteps(Array.isArray(data.steps) ? data.steps : []);
+        if (!cancelled) setBody(data);
       })
       .catch(() => {
         /** Keep what the server render showed. */
@@ -33,8 +60,29 @@ export function useSetupSteps(): SetupStep[] {
       cancelled = true;
     };
   }, []);
-  return steps;
+  const pluginSteps = Array.isArray(body.pluginSteps) ? body.pluginSteps.filter((step) => PLUGIN_STATUS_URL.test(step.statusUrl)) : [];
+  const done = usePluginRouteAnswers(
+    pluginSteps.map((step) => step.statusUrl),
+    (answer) => ((answer as { done?: unknown } | null)?.done === true ? true : null),
+  );
+  return [
+    ...(Array.isArray(body.steps) ? body.steps : []).map((step) => ({
+      key: step.id,
+      label: t(`home.setup.steps.${step.id}`),
+      done: step.done,
+      href: step.href,
+    })),
+    ...pluginSteps.map((step) => ({
+      key: `${step.pluginId}:${step.id}`,
+      label: localizedLabel(step.label, locale),
+      done: done[step.statusUrl] === true,
+      href: step.href,
+    })),
+  ];
 }
+
+/** A status route the server built: the plugin's own API namespace or `/ext/<id>/…`, plain segments only. */
+const PLUGIN_STATUS_URL = /^\/(?:api\/[a-z][a-z0-9-]{0,39}|ext\/[a-z0-9.-]+)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 
 /**
  * "Finish setting up your site": progress and one link per open step, as a
@@ -64,18 +112,18 @@ export function SetupChecklist({ steps, onHide }: { steps: SetupStep[]; onHide?:
       <ProgressBar value={done} max={steps.length} label={progress} />
       <ul className="jf-setup__steps">
         {steps.map((step) => (
-          <li key={step.id} className={step.done ? "jf-setup__step jf-setup__step--done" : "jf-setup__step"}>
+          <li key={step.key} className={step.done ? "jf-setup__step jf-setup__step--done" : "jf-setup__step"}>
             <span className="jf-setup__mark" aria-hidden="true">
               {step.done ? <Icon name="check" size={12} /> : null}
             </span>
             <span className="jf-setup__label">
-              {t(`home.setup.steps.${step.id}`)}
+              {step.label}
               {step.done ? <span className="jf-sr-only"> ({t("home.setup.doneLabel")})</span> : null}
             </span>
             {step.done ? null : (
               <Link className="jf-setup__go" to={step.href}>
                 {t("home.setup.start")}
-                <span className="jf-sr-only">: {t(`home.setup.steps.${step.id}`)}</span>
+                <span className="jf-sr-only">: {step.label}</span>
               </Link>
             )}
           </li>
