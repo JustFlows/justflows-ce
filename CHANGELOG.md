@@ -60,9 +60,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Dependabot alerts match the installed packages.** pnpm 12 writes `pnpm-lock.yaml` as two YAML documents and GitHub's dependency graph read only the first, so it kept an old snapshot and its 70 alerts never closed, although `develop` already had every patched version. A new workflow submits what pnpm installs on each push to `develop`, so fixed alerts close and new ones are accurate.
+
 - **`ctx.jobs.enqueue()` can be awaited.** The permission wrapper around a plugin's job queue dropped the queue's promise, so a plugin awaiting `enqueue` went on before the job was queued, and a failure to queue was never reported to it.
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))
+
 - **`tar` is updated to 8.0.4.** The copy `@justflows/installer` depended on was 7.5.22, which has high advisories. Package extraction still uses Justflows' own archive reader.
 
 ## [1.0.1]
