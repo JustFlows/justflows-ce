@@ -50,6 +50,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **Settings on a phone open on the page itself.** Below 900 px each settings page shows its content first; the Settings menu (search, groups and pages) opens from an **All settings** button and closes again on the next page, instead of filling the screen above every page. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
 
+- **Themes can add setup steps to Home.** A theme lists up to three steps in `setupSteps` (an id, a label and the admin page that does it). They appear in "Finish setting up your site" next to core's and plugins' steps, and an administrator ticks each off with **Mark as done**, remembered per site. See `docs/THEMES.md`. ([#355](https://github.com/JustFlows/justflows-ce/issues/355))
+
 ### Fixed
 
 - **Plugin screens now follow the admin's light or dark choice.** The admin told plugin admin apps the scheme from an attribute it never set, so `AdminContext.theme` was always empty. It now reports `"light"` or `"dark"` when the user picked one, `""` when the admin follows the system, and sends a new context to open plugin screens as soon as the user switches. ([#353](https://github.com/JustFlows/justflows-ce/issues/353))

@@ -381,6 +381,25 @@ the database on activation, and an admin edit always wins.
   re-validated by `parsePageHeader`, so an unsafe `background` is dropped. A page
   that picks its own header, or `__none__`, still overrides this.
 
+## Setup steps
+
+A theme can add up to three steps to "Finish setting up your site" on the
+admin Home page, such as setting up the menu its header expects. Each step
+has an `id`, a `label` (a string or one per language) and the admin page that
+does it (`path`, below `/admin`, such as `menus`, `widgets` or
+`themes/customize`):
+
+```json
+"setupSteps": [
+  { "id": "menu", "label": { "en": "Set up your main menu", "nl": "Stel je hoofdmenu in" }, "path": "menus" }
+]
+```
+
+Themes have no server routes to report progress, so the administrator ticks a
+step off with **Mark as done**; that is remembered for the site and the theme.
+Steps with an invalid id, label or path are left out. Older cores ignore
+`setupSteps`.
+
 ## New-content patterns
 
 `patterns/product.json` and `patterns/post.json` double as the starting canvas

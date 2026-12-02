@@ -6453,6 +6453,7 @@
       "title": "Maak je site af",
       "progress": "{done} van {total} klaar",
       "start": "Starten",
+      "markDone": "Markeren als klaar",
       "doneLabel": "klaar",
       "steps": {
         "identity": "Voeg je logo toe",

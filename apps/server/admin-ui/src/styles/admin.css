@@ -3275,6 +3275,12 @@ select.jf-input {
 .jf-setup__go:hover {
   text-decoration: underline;
 }
+.jf-setup__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
 
 /*
  * Home (pages/admin/dashboard): plugins' number cards in a row, setting up

@@ -24,6 +24,7 @@ function mockFetch(
     preferencesFails?: boolean;
     setup?: Array<{ id: string; done: boolean; href: string }>;
     pluginSteps?: Array<Record<string, unknown>>;
+    themeSteps?: Array<Record<string, unknown>>;
     stepStatus?: Record<string, boolean>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
@@ -52,8 +53,12 @@ function mockFetch(
         if (method === "GET") return jsonResponse({ preferences: opts.preferences ?? {} });
         return jsonResponse({ ok: true });
       }
+      if (url.startsWith("/api/dashboard/setup/theme-steps/") && method === "PUT") {
+        const id = decodeURIComponent(url.split("/").pop()!);
+        return jsonResponse({ themeSteps: (opts.themeSteps ?? []).map((step) => (step.id === id ? { ...step, done: true } : step)) });
+      }
       if (url === "/api/dashboard/setup") {
-        return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
+        return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [], themeSteps: opts.themeSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
       if (opts.stepStatus && url.split("?")[0]! in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url.split("?")[0]!] });
       if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
@@ -184,6 +189,20 @@ describe("Home layout", () => {
     expect(await screen.findByRole("link", { name: "Start: Connect payments" })).toHaveAttribute("href", "/admin/plugins/justflows.shop/settings/payments");
     await waitFor(() => expect(screen.getByRole("progressbar", { name: "2 of 3 done" })).toBeInTheDocument());
     expect(screen.queryByRole("link", { name: "Start: Add your first product" })).toBeNull();
+  });
+
+  it("adds the active theme's steps, which an administrator marks done", async () => {
+    const { calls } = mockFetch({
+      setup: [{ id: "page", done: true, href: "/admin/content/new?type=page" }],
+      themeSteps: [{ themeId: "acme.zine", id: "menu", label: { en: "Set up your main menu" }, href: "/admin/menus", done: false }],
+    });
+    renderDashboard();
+    expect(await screen.findByRole("link", { name: "Start: Set up your main menu" })).toHaveAttribute("href", "/admin/menus");
+    expect(screen.getByRole("progressbar", { name: "1 of 2 done" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mark as done: Set up your main menu" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.url === "/api/dashboard/setup/theme-steps/menu" && (c.body as { done?: boolean }).done === true)).toBe(true));
+    /** Every step done: the checklist goes away. */
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Finish setting up your site" })).toBeNull());
   });
 
   it("takes the first word of a name", () => {

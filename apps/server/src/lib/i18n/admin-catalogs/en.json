@@ -6451,6 +6451,7 @@
       "title": "Finish setting up your site",
       "progress": "{done} of {total} done",
       "start": "Start",
+      "markDone": "Mark as done",
       "doneLabel": "done",
       "steps": {
         "identity": "Add your logo",

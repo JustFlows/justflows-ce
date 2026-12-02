@@ -6635,6 +6635,7 @@
       "title": "Dokończ konfigurację witryny",
       "progress": "Ukończono {done} z {total}",
       "start": "Zacznij",
+      "markDone": "Oznacz jako zrobione",
       "doneLabel": "gotowe",
       "steps": {
         "identity": "Dodaj logo",

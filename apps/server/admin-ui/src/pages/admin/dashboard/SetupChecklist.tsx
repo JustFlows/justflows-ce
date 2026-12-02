@@ -26,15 +26,26 @@ interface PluginStep {
   statusUrl: string;
 }
 
-/** One row of the checklist, core or plugin, ready to show. */
+/** A step the active theme adds; themes report no progress, so an administrator marks it done. */
+interface ThemeStep {
+  themeId: string;
+  id: string;
+  label: LocalizedLabel;
+  href: string;
+  done: boolean;
+}
+
+/** One row of the checklist, core, plugin or theme, ready to show. */
 export interface SetupStep {
   key: string;
   label: string;
   done: boolean;
   href: string;
+  /** Theme steps only: mark it done by hand. */
+  markDone?: () => void;
 }
 
-type SetupBody = { steps?: CoreStep[]; pluginSteps?: PluginStep[] };
+type SetupBody = { steps?: CoreStep[]; pluginSteps?: PluginStep[]; themeSteps?: ThemeStep[] };
 
 const ENDPOINT = "/api/dashboard/setup";
 
@@ -70,6 +81,26 @@ export function useSetupSteps(): { steps: SetupStep[]; failed: boolean; retry: (
     };
   }, [attempt]);
   const pluginSteps = Array.isArray(body.pluginSteps) ? body.pluginSteps.filter((step) => PLUGIN_STATUS_URL.test(step.statusUrl)) : [];
+  /** Tick a theme step off at once; the server's answer replaces the list, and a failure puts it back. */
+  const markThemeStep = (id: string) => {
+    setBody((current) => ({ ...current, themeSteps: current.themeSteps?.map((step) => (step.id === id ? { ...step, done: true } : step)) }));
+    fetch(`${ENDPOINT}/theme-steps/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ done: true }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json() as Promise<{ themeSteps?: ThemeStep[] }>;
+      })
+      .then((data) => {
+        if (Array.isArray(data.themeSteps)) setBody((current) => ({ ...current, themeSteps: data.themeSteps }));
+      })
+      .catch(() => {
+        setBody((current) => ({ ...current, themeSteps: current.themeSteps?.map((step) => (step.id === id ? { ...step, done: false } : step)) }));
+      });
+  };
+  const themeSteps = Array.isArray(body.themeSteps) ? body.themeSteps.filter((step) => /^\/admin\//.test(step.href)) : [];
   const done = usePluginRouteAnswers(
     pluginSteps.map((step) => step.statusUrl),
     (answer) => ((answer as { done?: unknown } | null)?.done === true ? true : null),
@@ -86,6 +117,13 @@ export function useSetupSteps(): { steps: SetupStep[]; failed: boolean; retry: (
       label: localizedLabel(step.label, locale),
       done: done[step.statusUrl] === true,
       href: step.href,
+    })),
+    ...themeSteps.map((step) => ({
+      key: `theme:${step.themeId}:${step.id}`,
+      label: localizedLabel(step.label, locale),
+      done: step.done,
+      href: step.href,
+      markDone: () => markThemeStep(step.id),
     })),
   ];
   return { steps, failed, retry: () => setAttempt((n) => n + 1) };
@@ -149,10 +187,18 @@ export function SetupChecklist({
               {step.done ? <span className="jf-sr-only"> ({t("home.setup.doneLabel")})</span> : null}
             </span>
             {step.done ? null : (
-              <Link className="jf-setup__go" to={step.href}>
-                {t("home.setup.start")}
-                <span className="jf-sr-only">: {step.label}</span>
-              </Link>
+              <span className="jf-setup__acts">
+                {step.markDone ? (
+                  <button type="button" className="jf-btn jf-btn--quiet jf-btn--sm" onClick={step.markDone}>
+                    {t("home.setup.markDone")}
+                    <span className="jf-sr-only">: {step.label}</span>
+                  </button>
+                ) : null}
+                <Link className="jf-setup__go" to={step.href}>
+                  {t("home.setup.start")}
+                  <span className="jf-sr-only">: {step.label}</span>
+                </Link>
+              </span>
             )}
           </li>
         ))}

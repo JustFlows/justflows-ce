@@ -6456,6 +6456,7 @@
       "title": "Richte deine Website fertig ein",
       "progress": "{done} von {total} erledigt",
       "start": "Starten",
+      "markDone": "Als erledigt markieren",
       "doneLabel": "erledigt",
       "steps": {
         "identity": "Logo hinzufügen",

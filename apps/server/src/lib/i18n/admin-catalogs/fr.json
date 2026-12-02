@@ -6456,6 +6456,7 @@
       "title": "Terminez la configuration de votre site",
       "progress": "{done} sur {total} terminées",
       "start": "Commencer",
+      "markDone": "Marquer comme fait",
       "doneLabel": "terminé",
       "steps": {
         "identity": "Ajouter votre logo",
