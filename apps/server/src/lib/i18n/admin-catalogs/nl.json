@@ -3247,7 +3247,6 @@
     "center": {
       "title": "Beveiligingscentrum",
       "subtitle": "Controles die deze installatie kan beantwoorden. Een geslaagde rij is alleen die controle, geen cijfer voor de site.",
-      "banner": "{fail} vragen aandacht, {warn} waarschuwingen, {unknown} niet geverifieerd, {pass} in orde.",
       "checked": "Gecontroleerd {time}",
       "checkAgain": "Opnieuw controleren",
       "checking": "Controleren…",
@@ -4053,6 +4052,18 @@
         "remove": "Provider verwijderen",
         "add": "Provider toevoegen"
       }
+    },
+    "summary": {
+      "protected": "Je site is goed beveiligd",
+      "attention": "Je site heeft aandacht nodig",
+      "allClear": "Elke controle die deze site kan beantwoorden slaagt.",
+      "oneLeft": "Nog één ding: {check}.",
+      "moreLeft": {
+        "one": "Nog {count} ding. Begin met: {check}.",
+        "other": "Nog {count} dingen. Begin met: {check}."
+      },
+      "fixIt": "Oplossen",
+      "score": "{passed} van {total} controles slagen"
     }
   },
   "emails": {

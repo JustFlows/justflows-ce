@@ -3769,7 +3769,6 @@
     "center": {
       "title": "Security Center",
       "subtitle": "Checks this installation can answer. A passing row is that one check, not a grade for the site.",
-      "banner": "{fail} need attention, {warn} warnings, {unknown} not verified, {pass} in place.",
       "checked": "Checked {time}",
       "checkAgain": "Check again",
       "checking": "Checking…",
@@ -4575,6 +4574,18 @@
         "remove": "Remove provider",
         "add": "Add provider"
       }
+    },
+    "summary": {
+      "protected": "Your site is well protected",
+      "attention": "Your site needs attention",
+      "allClear": "Every check this site can answer passes.",
+      "oneLeft": "One thing left: {check}.",
+      "moreLeft": {
+        "one": "{count} thing left. Start with: {check}.",
+        "other": "{count} things left. Start with: {check}."
+      },
+      "fixIt": "Fix it",
+      "score": "{passed} of {total} checks pass"
     }
   },
   "settings": {

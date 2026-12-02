@@ -3250,7 +3250,6 @@
     "center": {
       "title": "Centro de seguridad",
       "subtitle": "Comprobaciones que esta instalación puede responder. Una fila superada es solo esa comprobación, no una nota del sitio.",
-      "banner": "{fail} requieren atención, {warn} avisos, {unknown} sin verificar, {pass} en orden.",
       "checked": "Comprobado {time}",
       "checkAgain": "Comprobar de nuevo",
       "checking": "Comprobando…",
@@ -4056,6 +4055,18 @@
         "remove": "Eliminar proveedor",
         "add": "Añadir proveedor"
       }
+    },
+    "summary": {
+      "protected": "Tu sitio está bien protegido",
+      "attention": "Tu sitio necesita atención",
+      "allClear": "Todas las comprobaciones que este sitio puede responder se superan.",
+      "oneLeft": "Queda una cosa: {check}.",
+      "moreLeft": {
+        "one": "Queda {count} cosa. Empieza por: {check}.",
+        "other": "Quedan {count} cosas. Empieza por: {check}."
+      },
+      "fixIt": "Arreglarlo",
+      "score": "{passed} de {total} comprobaciones superadas"
     }
   },
   "emails": {

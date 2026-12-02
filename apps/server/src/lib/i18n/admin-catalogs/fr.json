@@ -3250,7 +3250,6 @@
     "center": {
       "title": "Centre de sécurité",
       "subtitle": "Contrôles que cette installation peut répondre. Une ligne réussie est ce contrôle seul, pas une note pour le site.",
-      "banner": "{fail} à traiter, {warn} avertissements, {unknown} non vérifiés, {pass} en place.",
       "checked": "Vérifié {time}",
       "checkAgain": "Vérifier à nouveau",
       "checking": "Vérification…",
@@ -4056,6 +4055,18 @@
         "remove": "Retirer le fournisseur",
         "add": "Ajouter un fournisseur"
       }
+    },
+    "summary": {
+      "protected": "Votre site est bien protégé",
+      "attention": "Votre site demande votre attention",
+      "allClear": "Toutes les vérifications que ce site peut effectuer sont réussies.",
+      "oneLeft": "Il reste une chose : {check}.",
+      "moreLeft": {
+        "one": "Il reste {count} chose. Commencez par : {check}.",
+        "other": "Il reste {count} choses. Commencez par : {check}."
+      },
+      "fixIt": "Corriger",
+      "score": "{passed} vérifications sur {total} réussies"
     }
   },
   "emails": {

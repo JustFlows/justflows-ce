@@ -3895,7 +3895,6 @@
     "center": {
       "title": "Centrum zabezpieczeń",
       "subtitle": "Kontrole, na które ta instalacja potrafi odpowiedzieć. Zaliczony wiersz to tylko ta kontrola, nie ocena witryny.",
-      "banner": "{fail} wymaga uwagi, {warn} ostrzeżeń, {unknown} niezweryfikowanych, {pass} w porządku.",
       "checked": "Sprawdzono {time}",
       "checkAgain": "Sprawdź ponownie",
       "checking": "Sprawdzanie…",
@@ -4719,6 +4718,20 @@
         "remove": "Usuń dostawcę",
         "add": "Dodaj dostawcę"
       }
+    },
+    "summary": {
+      "protected": "Twoja witryna jest dobrze chroniona",
+      "attention": "Twoja witryna wymaga uwagi",
+      "allClear": "Każde sprawdzenie, na które ta witryna może odpowiedzieć, przechodzi.",
+      "oneLeft": "Została jedna rzecz: {check}.",
+      "moreLeft": {
+        "one": "Została {count} rzecz. Zacznij od: {check}.",
+        "few": "Zostały {count} rzeczy. Zacznij od: {check}.",
+        "many": "Zostało {count} rzeczy. Zacznij od: {check}.",
+        "other": "Zostało {count} rzeczy. Zacznij od: {check}."
+      },
+      "fixIt": "Napraw",
+      "score": "Przechodzi {passed} z {total} sprawdzeń"
     }
   },
   "settings": {

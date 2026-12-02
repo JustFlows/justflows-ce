@@ -3250,7 +3250,6 @@
     "center": {
       "title": "Sicherheitscenter",
       "subtitle": "Prüfungen, die diese Installation beantworten kann. Eine bestandene Zeile ist nur diese Prüfung, keine Note für die Website.",
-      "banner": "{fail} brauchen Aufmerksamkeit, {warn} Warnungen, {unknown} nicht geprüft, {pass} in Ordnung.",
       "checked": "Geprüft {time}",
       "checkAgain": "Erneut prüfen",
       "checking": "Wird geprüft…",
@@ -4056,6 +4055,18 @@
         "remove": "Anbieter entfernen",
         "add": "Anbieter hinzufügen"
       }
+    },
+    "summary": {
+      "protected": "Deine Website ist gut geschützt",
+      "attention": "Deine Website braucht Aufmerksamkeit",
+      "allClear": "Jede Prüfung, die diese Website beantworten kann, ist bestanden.",
+      "oneLeft": "Noch eine Sache: {check}.",
+      "moreLeft": {
+        "one": "Noch {count} Sache. Beginne mit: {check}.",
+        "other": "Noch {count} Sachen. Beginne mit: {check}."
+      },
+      "fixIt": "Beheben",
+      "score": "{passed} von {total} Prüfungen bestanden"
     }
   },
   "emails": {

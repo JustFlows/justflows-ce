@@ -4,6 +4,7 @@ import { initialJson } from "../../../ssr-data";
 import { useT } from "../../../i18n/I18nProvider";
 import { PageSkeleton } from "./components";
 import { securityCenterCopy } from "./security-center-copy";
+import { SecuritySummary } from "./SecuritySummary";
 import {
   adminHref,
   attentionChecks,
@@ -58,12 +59,6 @@ export default function SecurityCenterPage() {
   if (loading && !report) return <PageSkeleton />;
 
   const checks = report?.checks ?? [];
-  const counts = {
-    fail: checks.filter((check) => check.status === "fail").length,
-    warn: checks.filter((check) => check.status === "warn").length,
-    unknown: checks.filter((check) => check.status === "unknown").length,
-    pass: checks.filter((check) => check.status === "pass").length,
-  };
   const attention = attentionChecks(checks);
   const later = (["unknown", "pass", "not_applicable"] as const)
     .map((status) => ({ status, checks: checks.filter((check) => check.status === status) }))
@@ -95,22 +90,8 @@ export default function SecurityCenterPage() {
         </div>
       )}
 
-      {report && (
-        <div
-          className={
-            counts.fail > 0 ? "jf-banner jf-banner--error" : counts.warn > 0 ? "jf-banner jf-banner--warn" : "jf-banner jf-banner--ok"
-          }
-        >
-          <span className="jf-banner__icon" aria-hidden="true">
-            {counts.fail > 0 ? "⚠" : counts.warn > 0 ? "!" : "✓"}
-          </span>
-          <div>
-            <div className="jf-banner__title">
-              {t("security.center.banner", counts)}
-            </div>
-            <div className="jf-banner__sub">{t("security.center.checked", { time: formatChecked(report.checkedAt) })}</div>
-          </div>
-        </div>
+      {report && checks.length > 0 && (
+        <SecuritySummary checks={checks} checkedAt={t("security.center.checked", { time: formatChecked(report.checkedAt) })} />
       )}
 
       {report?.auditAvailable && (

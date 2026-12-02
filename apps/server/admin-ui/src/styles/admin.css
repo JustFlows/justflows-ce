@@ -5458,3 +5458,63 @@ input[type="range"] {
     width: 15rem;
   }
 }
+
+/* Security: the plain answer at the top (pages/admin/security/SecuritySummary) */
+.jf-secsummary__body {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.1rem 1.25rem;
+}
+.jf-secsummary__ring {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+.jf-secsummary__track {
+  fill: none;
+  stroke: var(--jf-surface-3);
+  stroke-width: 6;
+}
+.jf-secsummary__fill {
+  fill: none;
+  stroke: var(--jf-success);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.jf-secsummary--warn .jf-secsummary__fill {
+  stroke: var(--jf-warning);
+}
+.jf-secsummary--error .jf-secsummary__fill {
+  stroke: var(--jf-danger);
+}
+.jf-secsummary__score {
+  fill: var(--jf-text);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.jf-secsummary__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.jf-secsummary__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.jf-secsummary__line {
+  margin: 0;
+  color: var(--jf-text-2);
+}
+.jf-secsummary__checked {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--jf-text-3);
+}
+@media (max-width: 720px) {
+  .jf-secsummary__body {
+    flex-wrap: wrap;
+  }
+}
