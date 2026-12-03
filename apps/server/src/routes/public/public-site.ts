@@ -1316,10 +1316,17 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
    * private account page. Sync — this is a render path.
    */
   if (!data.preview && !data.privateAccount && siteId && hooks.has("analytics.head")) {
+    /**
+     * A consent plugin reports whether this site will rewrite the tag.
+     * The host passes that on; a tag plugin does not look up a consent plugin by id.
+     */
+    const gated = hooks.has("analytics.consentGate")
+      ? hooks.applyFilterSync("analytics.consentGate", false, { siteId }, { siteId, source: "http" }) === true
+      : false;
     analyticsHead = hooks.applyFilterSync(
       "analytics.head",
       analyticsHead,
-      { siteId, path: String(data.restPath ?? "/") },
+      { siteId, path: String(data.restPath ?? "/"), gated },
       { siteId, source: "http" },
     );
   }
