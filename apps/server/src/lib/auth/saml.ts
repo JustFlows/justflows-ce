@@ -6,7 +6,7 @@ import { generate as generateCertificate } from "selfsigned";
 import { z } from "zod";
 import { getDb } from "../database/db.js";
 import { sqlTimestamp } from "../database/sql-time.js";
-import { pinnedFetch, unpinnedFetch } from "../security/pinned-fetch.js";
+import { pinnedFetch } from "../security/pinned-fetch.js";
 import { decryptSecret, encryptSecret } from "../security/secret-box.js";
 import { getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
 
@@ -149,6 +149,51 @@ export function normalizeCertificate(raw: string): string {
   return pem;
 }
 
+function isXmlNameChar(char: string): boolean {
+  const code = char.charCodeAt(0);
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || char === "." || char === "-" || char === "_";
+}
+
+/** True when `nameAt` is the local name of an opening tag, not a closing tag. */
+function opensTag(xml: string, nameAt: number): boolean {
+  let index = nameAt - 1;
+  while (index >= 0 && isXmlNameChar(xml[index] ?? "")) index -= 1;
+  if (xml[index] === ":") {
+    index -= 1;
+    while (index >= 0 && isXmlNameChar(xml[index] ?? "")) index -= 1;
+  }
+  return xml[index] === "<";
+}
+
+/**
+ * Base64 bodies of `X509Certificate` elements. A scan, not a quantified
+ * expression: a metadata document is attacker-controlled and must not be able
+ * to stall the parser.
+ */
+function certificateBodies(xml: string): string[] {
+  const bodies: string[] = [];
+  const needle = "X509Certificate";
+  let from = 0;
+  while (from < xml.length) {
+    const at = xml.indexOf(needle, from);
+    if (at < 0) break;
+    from = at + needle.length;
+    if (!opensTag(xml, at)) continue;
+    const openEnd = xml.indexOf(">", at);
+    if (openEnd < 0) break;
+    const close = xml.indexOf("</", openEnd + 1);
+    if (close < 0) break;
+    const closeEnd = xml.indexOf(">", close + 2);
+    if (closeEnd < 0) break;
+    const closeTag = xml.slice(close + 2, closeEnd).trim();
+    const colon = closeTag.lastIndexOf(":");
+    const closeName = colon >= 0 ? closeTag.slice(colon + 1).trim() : closeTag;
+    if (closeName === needle) bodies.push(xml.slice(openEnd + 1, close));
+    from = closeEnd + 1;
+  }
+  return bodies;
+}
+
 /**
  * Entity id, HTTP sign-in URL, and signing certificates from an IdP metadata
  * document. Redirect binding is preferred. A document with a doctype is refused.
@@ -166,8 +211,7 @@ export function parseIdpMetadata(xml: string): { entityId: string; ssoUrl: strin
       break;
     }
   }
-  const certificates = [...xml.matchAll(/<(?:[\w.-]+:)?X509Certificate[^>]*>\s*([^<]+?)\s*<\/(?:[\w.-]+:)?X509Certificate>/g)]
-    .map((match) => normalizeCertificate(match[1] ?? ""));
+  const certificates = certificateBodies(xml).map((body) => normalizeCertificate(body));
   if (!entityId || !ssoUrl || certificates.length === 0) {
     throw new Error("The metadata is missing the entity id, sign-in URL, or certificate");
   }
@@ -189,8 +233,12 @@ function requireHttps(value: string, label: string): string {
 
 async function readMetadataUrl(metadataUrl: string): Promise<string> {
   const url = requireHttps(metadataUrl, "The metadata address");
-  const fetcher = allowInsecureSaml() ? unpinnedFetch : pinnedFetch;
-  const response = await fetcher(url, { redirect: "manual", signal: AbortSignal.timeout(8_000) });
+  /**
+   * The address is typed by an administrator, but it is still remote data.
+   * pinnedFetch refuses private and loopback targets. A local provider is
+   * pasted as XML instead.
+   */
+  const response = await pinnedFetch(url, { redirect: "manual", signal: AbortSignal.timeout(8_000) });
   if (response.status >= 300 && response.status < 400) throw new Error("The metadata address must not redirect");
   if (!response.ok) throw new Error("The metadata address could not be read");
   const text = await response.text();

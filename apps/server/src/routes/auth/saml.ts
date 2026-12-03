@@ -241,32 +241,66 @@ router.post("/complete", flowLimit, async (req, res) => {
     res.status(401).json({ error: "The sign-in has expired. Start again." });
     return;
   }
+  /** Closures do not keep the narrowing from the checks above. */
+  const attempt = pending;
+  const account = user;
   const { claimTotpStep, consumeRecoveryCode, getTotpState } = await import("../../lib/auth/totp-db.js");
   const { acceptedTotpStep } = await import("../../lib/auth/totp.js");
   const factors = await usablePasskeys(pending.s, pending.h, pending.u, pending.role);
   const totp = await getTotpState(pending.u, pending.h);
   const totpAccepted = totp.enabled && !(factors.mode === "require" && factors.passkeys.length > 0);
-  let ok = false;
-  if (body.data.passkey && factors.passkeys.length > 0) {
-    ok = (await verifyPasskeyForAccount(req, { requestSiteId: pending.s, homeSiteId: pending.h, userId: pending.u, role: pending.role, answer: body.data.passkey, purpose: "second", requireUserVerification: false })).ok;
-  } else if (body.data.totp?.trim()) {
-    const code = body.data.totp.trim();
-    const step = totpAccepted ? acceptedTotpStep(totp.secret ?? "", code) : null;
-    ok = step !== null ? await claimTotpStep(pending.u, pending.h, step) : await consumeRecoveryCode(pending.u, pending.h, code);
-  }
-  if (!ok) {
-    void auditLog({ siteId: pending.s, action: "auth.login_failed", outcome: "failure", actorId: pending.u, actorEmail: user.email, ...auditContext(req), detail: `saml:${pending.p} wrong second factor` });
+
+  async function rejectFactor(passkey: boolean): Promise<void> {
+    void auditLog({ siteId: attempt.s, action: "auth.login_failed", outcome: "failure", actorId: attempt.u, actorEmail: account.email, ...auditContext(req), detail: `saml:${attempt.p} wrong second factor` });
     await new Promise((resolve) => setTimeout(resolve, 300 + Math.random() * 200));
-    res.status(401).json({ error: body.data.passkey ? "That passkey could not be verified" : "That code is not valid" });
+    res.status(401).json({ error: passkey ? "That passkey could not be verified" : "That code is not valid" });
+  }
+
+  async function openSession(): Promise<void> {
+    res.clearCookie(PENDING_COOKIE, { path: "/api/auth/saml" });
+    const signedIn = await finishSignIn(req, res, { id: attempt.u, site_id: attempt.s, email: account.email, role: attempt.role, token_version: account.token_version }, `saml:${attempt.p}`);
+    if (!signedIn) {
+      res.status(503).json({ error: "Sign-in could not be completed. Try again." });
+      return;
+    }
+    res.json({ ok: true, role: attempt.role, redirectTo: await postAuthRedirect(attempt.role, attempt.u, attempt.s) });
+  }
+
+  /**
+   * A missing passkey answer leaves through the authenticator or recovery
+   * code. The passkey check itself is not inside that branch: a request must
+   * not choose whether the check runs.
+   */
+  const passkey = body.data.passkey;
+  if (!passkey || factors.passkeys.length === 0) {
+    const code = body.data.totp?.trim() ?? "";
+    const step = code && totpAccepted ? acceptedTotpStep(totp.secret ?? "", code) : null;
+    const ok = !code
+      ? false
+      : step !== null
+        ? await claimTotpStep(pending.u, pending.h, step)
+        : await consumeRecoveryCode(pending.u, pending.h, code);
+    if (!ok) {
+      await rejectFactor(false);
+      return;
+    }
+    await openSession();
     return;
   }
-  res.clearCookie(PENDING_COOKIE, { path: "/api/auth/saml" });
-  const signedIn = await finishSignIn(req, res, { id: pending.u, site_id: pending.s, email: user.email, role: pending.role, token_version: user.token_version }, `saml:${pending.p}`);
-  if (!signedIn) {
-    res.status(503).json({ error: "Sign-in could not be completed. Try again." });
+  const verified = await verifyPasskeyForAccount(req, {
+    requestSiteId: attempt.s,
+    homeSiteId: attempt.h,
+    userId: attempt.u,
+    role: attempt.role,
+    answer: passkey,
+    purpose: "second",
+    requireUserVerification: false,
+  });
+  if (!verified.ok) {
+    await rejectFactor(true);
     return;
   }
-  res.json({ ok: true, role: pending.role, redirectTo: await postAuthRedirect(pending.role, pending.u, pending.s) });
+  await openSession();
 });
 
 export default router;
