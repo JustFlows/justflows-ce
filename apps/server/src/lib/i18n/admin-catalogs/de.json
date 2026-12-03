@@ -4146,6 +4146,29 @@
         "mfaHint": "Belegt das ID-Token des Anbieters einen dieser Werte, gilt die Anmeldung als Zwei-Faktor-Anmeldung. Andernfalls werden Personen, die hier einen eigenen zweiten Faktor haben, zusätzlich danach gefragt.",
         "remove": "Anbieter entfernen",
         "add": "Anbieter hinzufügen"
+      },
+      "saml": {
+        "title": "Single Sign-on (SAML 2.0)",
+        "hint": "Mitarbeitende können sich über einen SAML-Identitätsanbieter anmelden. Angemeldet werden nur bestehende Konten: über die NameID, sobald sie verknüpft ist, oder beim ersten Mal über die E-Mail-Adresse in der signierten Assertion. Es wird niemand angelegt, und die Anmeldung mit Passwort bleibt möglich.",
+        "none": "Noch keine SAML-Anbieter.",
+        "newProvider": "Neuer Anbieter",
+        "enabled": "Auf der Anmeldeseite für Mitarbeitende anzeigen",
+        "name": "Beschriftung der Schaltfläche",
+        "id": "ID",
+        "metadata": "Metadaten-Adresse für den Anbieter:",
+        "idpMetadata": "Metadaten des Identitätsanbieters",
+        "idpMetadataHint": "Fügen Sie die Metadaten-XML ein oder wählen Sie die Datei. Oder geben Sie unten die https-Adresse an. Entitäts-ID, Anmeldeadresse und Zertifikat werden daraus gelesen.",
+        "metadataUrl": "Metadaten-Adresse",
+        "entityId": "Entitäts-ID des Identitätsanbieters",
+        "ssoUrl": "Anmeldeadresse",
+        "certificate": "Zertifikat",
+        "certificateHint": "Das Signaturzertifikat des Identitätsanbieters als PEM. Leer lassen, um das gespeicherte Zertifikat zu behalten. Ein Metadatendokument ersetzt es.",
+        "allowedDomains": "Zulässige E-Mail-Domänen",
+        "allowedDomainsHint": "Eine pro Zeile. Leer erlaubt jede Adresse in der Assertion, die zu einem bestehenden Konto passt.",
+        "mfaContexts": "AuthnContext-Werte, die als MFA gelten",
+        "mfaHint": "Wenn AuthnContextClassRef einer dieser Werte ist, zählt die Anmeldung als zweiter Faktor. Sonst werden Personen, die hier einen eigenen zweiten Faktor haben, auch danach gefragt.",
+        "remove": "Anbieter entfernen",
+        "add": "Anbieter hinzufügen"
       }
     },
     "summary": {
@@ -4549,6 +4572,7 @@
       "ai": "Assistent, künstliche Intelligenz, KI-Modell, Schreibhilfe",
       "twoStep": "zweistufig, Zwei-Faktor, 2FA, MFA, Authenticator, Code",
       "sso": "Single Sign-on, SSO, OpenID, Google-Anmeldung, Microsoft-Anmeldung",
+      "saml": "saml, single sign-on, identitätsanbieter, adfs, shibboleth",
       "passkeys": "Passkey, Fingerabdruck, Face ID, Sicherheitsschlüssel, ohne Passwort",
       "adminAddress": "Admin verbergen, Anmeldeadresse, Admin-URL, Bots",
       "auditLog": "Aktivität, Verlauf, wer hat was geändert, Protokoll",

@@ -4674,6 +4674,29 @@
         "mfaHint": "When the provider's ID token proves one of these, its sign-in counts as two-factor. Otherwise, people who have their own second factor here are also asked for it.",
         "remove": "Remove provider",
         "add": "Add provider"
+      },
+      "saml": {
+        "title": "Single sign-on (SAML 2.0)",
+        "hint": "Staff can sign in through a SAML identity provider. Only existing accounts are signed in: by the provider's NameID once linked, or the first time by the email address in the signed assertion. Nobody is created, and password sign-in keeps working.",
+        "none": "No SAML providers yet.",
+        "newProvider": "New provider",
+        "enabled": "Show on the staff sign-in page",
+        "name": "Button label",
+        "id": "ID",
+        "metadata": "Metadata URL to give the provider:",
+        "idpMetadata": "Identity provider metadata",
+        "idpMetadataHint": "Paste the metadata XML, or choose the file. Or give its https address below. The entity id, sign-in URL and certificate are read from it.",
+        "metadataUrl": "Metadata address",
+        "entityId": "Identity provider entity ID",
+        "ssoUrl": "Sign-in URL",
+        "certificate": "Certificate",
+        "certificateHint": "The identity provider's signing certificate, as PEM. Leave empty to keep the stored one. A metadata document replaces it.",
+        "allowedDomains": "Allowed email domains",
+        "allowedDomainsHint": "One per line. Empty allows any address in the assertion that matches an existing account.",
+        "mfaContexts": "AuthnContext values that count as MFA",
+        "mfaHint": "When the assertion's AuthnContextClassRef is one of these, the sign-in counts as two-factor. Otherwise, people who have their own second factor here are also asked for it.",
+        "remove": "Remove provider",
+        "add": "Add provider"
       }
     },
     "summary": {
@@ -4993,6 +5016,7 @@
       "ai": "assistant, artificial intelligence, ai model, writing help",
       "twoStep": "two-step, two-factor, 2fa, mfa, authenticator, code",
       "sso": "single sign-on, sso, openid, google login, microsoft login",
+      "saml": "saml, single sign-on, identity provider, adfs, shibboleth",
       "passkeys": "passkey, fingerprint, face id, security key, passwordless",
       "adminAddress": "hide admin, login address, admin url, bots",
       "auditLog": "activity, history, who changed what, log",

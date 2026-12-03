@@ -30,6 +30,7 @@
     "@justflows/media": "workspace:*",
     "@justflows/plugin-api": "file:../../packages/plugin-api",
     "@modelcontextprotocol/sdk": "^1.32.1",
+    "@node-saml/node-saml": "5.1.0",
     "basic-ftp": "^6.2.1",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
@@ -44,6 +45,7 @@
     "nodemailer": "^10.2.1",
     "openid-client": "^6.9.0",
     "postgres": "^3.4.9",
+    "selfsigned": "5.5.0",
     "undici": "8.12.3",
     "zod": "^4.6.7"
   },

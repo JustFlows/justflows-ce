@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = [
   "auth.identity_unlinked",
   "security.mfa_policy_changed",
   "security.oidc_providers_changed",
+  "security.saml_providers_changed",
   "auth.passkey_renamed",
   "auth.passkey_revoked",
   "auth.recovery_codes_regenerated",

@@ -4146,6 +4146,29 @@
         "mfaHint": "Si le jeton d’identité du fournisseur prouve l’une de ces valeurs, la connexion compte comme une double authentification. Sinon, les personnes qui ont leur propre second facteur ici devront aussi le fournir.",
         "remove": "Retirer le fournisseur",
         "add": "Ajouter un fournisseur"
+      },
+      "saml": {
+        "title": "Authentification unique (SAML 2.0)",
+        "hint": "Le personnel peut se connecter via un fournisseur d'identité SAML. Seuls les comptes existants sont connectés : par le NameID une fois lié, ou la première fois par l'adresse e-mail de l'assertion signée. Personne n'est créé, et la connexion par mot de passe reste possible.",
+        "none": "Aucun fournisseur SAML pour le moment.",
+        "newProvider": "Nouveau fournisseur",
+        "enabled": "Afficher sur la page de connexion du personnel",
+        "name": "Libellé du bouton",
+        "id": "ID",
+        "metadata": "Adresse des métadonnées à donner au fournisseur :",
+        "idpMetadata": "Métadonnées du fournisseur d'identité",
+        "idpMetadataHint": "Collez le XML des métadonnées, ou choisissez le fichier. Ou indiquez son adresse https ci-dessous. L'identifiant d'entité, l'adresse de connexion et le certificat en sont lus.",
+        "metadataUrl": "Adresse des métadonnées",
+        "entityId": "Identifiant d'entité du fournisseur",
+        "ssoUrl": "Adresse de connexion",
+        "certificate": "Certificat",
+        "certificateHint": "Le certificat de signature du fournisseur, au format PEM. Laissez vide pour garder celui qui est enregistré. Un document de métadonnées le remplace.",
+        "allowedDomains": "Domaines e-mail autorisés",
+        "allowedDomainsHint": "Un par ligne. Vide autorise toute adresse de l'assertion qui correspond à un compte existant.",
+        "mfaContexts": "Valeurs AuthnContext qui comptent comme MFA",
+        "mfaHint": "Quand AuthnContextClassRef est l'une de ces valeurs, la connexion compte comme un second facteur. Sinon, les personnes qui ont déjà leur propre second facteur ici doivent aussi le donner.",
+        "remove": "Retirer le fournisseur",
+        "add": "Ajouter un fournisseur"
       }
     },
     "summary": {
@@ -4549,6 +4572,7 @@
       "ai": "assistant, intelligence artificielle, modèle d’ia, aide à l’écriture",
       "twoStep": "deux étapes, double authentification, 2fa, mfa, authentificateur, code",
       "sso": "authentification unique, sso, openid, connexion google, connexion microsoft",
+      "saml": "saml, authentification unique, fournisseur d'identité, adfs, shibboleth",
       "passkeys": "clé d’accès, empreinte, face id, clé de sécurité, sans mot de passe",
       "adminAddress": "masquer l’admin, adresse de connexion, url d’admin, robots",
       "auditLog": "activité, historique, qui a modifié quoi, journal",

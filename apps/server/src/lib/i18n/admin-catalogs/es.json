@@ -4146,6 +4146,29 @@
         "mfaHint": "Si el token de ID del proveedor demuestra uno de estos valores, el inicio de sesión cuenta como de dos factores. Si no, a quienes tengan aquí su propio segundo factor también se les pedirá.",
         "remove": "Eliminar proveedor",
         "add": "Añadir proveedor"
+      },
+      "saml": {
+        "title": "Inicio de sesión único (SAML 2.0)",
+        "hint": "El personal puede iniciar sesión con un proveedor de identidad SAML. Solo se inicia sesión en cuentas que ya existen: por el NameID una vez vinculado, o la primera vez por el correo de la aserción firmada. No se crea nadie, y el inicio con contraseña sigue disponible.",
+        "none": "Todavía no hay proveedores SAML.",
+        "newProvider": "Nuevo proveedor",
+        "enabled": "Mostrar en la página de inicio del personal",
+        "name": "Texto del botón",
+        "id": "ID",
+        "metadata": "Dirección de metadatos para el proveedor:",
+        "idpMetadata": "Metadatos del proveedor de identidad",
+        "idpMetadataHint": "Pega el XML de metadatos o elige el archivo. O indica abajo su dirección https. De ahí se leen el identificador de entidad, la dirección de inicio y el certificado.",
+        "metadataUrl": "Dirección de metadatos",
+        "entityId": "Identificador de entidad del proveedor",
+        "ssoUrl": "Dirección de inicio de sesión",
+        "certificate": "Certificado",
+        "certificateHint": "El certificado de firma del proveedor, en PEM. Déjalo vacío para conservar el guardado. Un documento de metadatos lo sustituye.",
+        "allowedDomains": "Dominios de correo permitidos",
+        "allowedDomainsHint": "Uno por línea. Vacío permite cualquier dirección de la aserción que coincida con una cuenta existente.",
+        "mfaContexts": "Valores AuthnContext que cuentan como MFA",
+        "mfaHint": "Si AuthnContextClassRef es uno de estos, el inicio cuenta como segundo factor. Si no, a quien ya tenga aquí su propio segundo factor también se le pide.",
+        "remove": "Quitar proveedor",
+        "add": "Añadir proveedor"
       }
     },
     "summary": {
@@ -4549,6 +4572,7 @@
       "ai": "asistente, inteligencia artificial, modelo de ia, ayuda para escribir",
       "twoStep": "dos pasos, doble factor, 2fa, mfa, autenticador, código",
       "sso": "inicio de sesión único, sso, openid, acceso con google, acceso con microsoft",
+      "saml": "saml, inicio de sesión único, proveedor de identidad, adfs, shibboleth",
       "passkeys": "llave de acceso, huella, face id, llave de seguridad, sin contraseña",
       "adminAddress": "ocultar admin, dirección de acceso, url de admin, bots",
       "auditLog": "actividad, historial, quién cambió qué, registro",
