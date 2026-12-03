@@ -1321,7 +1321,7 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
      * The host passes that on; a tag plugin does not look up a consent plugin by id.
      */
     const gated = hooks.has("analytics.consentGate")
-      ? hooks.applyFilterSync("analytics.consentGate", false, { siteId }, { siteId, source: "http" }) === true
+      ? hooks.applyFilterSync<boolean>("analytics.consentGate", false, { siteId }, { siteId, source: "http" }) === true
       : false;
     analyticsHead = hooks.applyFilterSync(
       "analytics.head",
