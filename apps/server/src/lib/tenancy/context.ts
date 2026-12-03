@@ -24,6 +24,11 @@ export interface TenantRequestContext {
   /** Plugin ids active for this site. Null means the allowlist could not be loaded. */
   activePluginIds: ReadonlySet<string> | null;
   /**
+   * Plugins whose `<plugin id>.enabled` site switch is stored off.
+   * Their site hooks and per-site jobs do not run. Absent means the switch was not loaded.
+   */
+  disabledPluginIds?: ReadonlySet<string>;
+  /**
    * Plugin ids active on the installation's main site. Their `{ network: true }`
    * hook handlers run on this site too. Absent outside a site request.
    */

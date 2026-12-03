@@ -4,6 +4,7 @@ import type { PluginHttpResponse } from "@justflows/sdk";
 import { getControlDb, getDb } from "../database/db.js";
 import { getTenantContext, runWithTenant, type TenantRequestContext } from "../tenancy/context.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
+import { pluginsTurnedOff } from "../tenancy/site-features.js";
 import { runWithSiteDatabase } from "../tenancy/provision.js";
 
 /** A plugin call may read another site only when both belong to the active workspace. */
@@ -83,6 +84,7 @@ export async function runPluginCallForSite(
         [siteId],
       );
       context.activePluginIds = new Set(plugins.map((plugin) => String(plugin.plugin_id)));
+      context.disabledPluginIds = await pluginsTurnedOff(siteId).catch(() => new Set<string>());
     } catch {
       context.activePluginIds = null;
     }
