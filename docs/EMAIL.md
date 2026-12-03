@@ -2,7 +2,7 @@
 
 ## System email design and templates
 
-Users with `email-templates:read` can inspect **Admin → Emails**. The
+Users with `email-templates:read` can inspect **Settings → Emails**. The
 `email-templates:manage` capability is required to save, publish, restore, or
 test a design or template. Both are separate from the `mail:read` / `mail:manage`
 capabilities that govern delivery records and suppressions, so an administrator
@@ -28,6 +28,12 @@ Each template has a subject, hidden preheader, sanitized HTML body, and editable
 plain-text companion. Previews use clearly marked synthetic values and support
 desktop, mobile, and plain-text views. Test delivery only goes to the explicitly
 entered address and is rate limited.
+
+The page can be opened on one layout: `/admin/emails?template=<key>` selects
+that template (for example `?template=shop.order-confirmation`), and
+`?panel=design` opens the global design. A plugin can link an administrator
+straight to the layout of the email it sends. An unknown or malformed key opens
+the first template.
 
 Variables use `{{variable_name}}`; optional sections use
 `{{#if variable_name}}...{{/if}}`. Every template declares a typed allowlist and
