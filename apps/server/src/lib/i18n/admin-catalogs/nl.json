@@ -500,7 +500,41 @@
     "noLanguages": "Nog geen talen geconfigureerd.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Elke BCP 47-tag, bijvoorbeeld nl-NL of en-US. Openbare URL's gebruiken deze code als padprefix.",
-    "deleteConfirm": "{code} verwijderen? Pagina's en berichten in deze taal blijven bestaan, maar bezoekers zien deze taal niet meer in de taalkiezer."
+    "deleteConfirm": "{code} verwijderen? Pagina's en berichten in deze taal blijven bestaan, maar bezoekers zien deze taal niet meer in de taalkiezer.",
+    "move": {
+      "title": "Inhoud naar een andere taal verplaatsen",
+      "intro": "Verplaatst items met hun revisies, e-mailsjablonen, header- en widgetvertalingen, taalregels in menu's en taalgebonden toegang van de ene taal naar de andere. Plugins krijgen een melding zodat ze hun eigen gegevens kunnen verplaatsen. Wat de doeltaal al heeft, wordt nooit overschreven.",
+      "from": "Van",
+      "to": "Naar",
+      "removeSource": "Brontaal verwijderen als alles is verplaatst",
+      "removeSourceHint": "Was dit de standaardtaal, dan wordt de doeltaal de standaard.",
+      "check": "Controleren",
+      "run": "Inhoud verplaatsen",
+      "confirmTitle": "Inhoud van {from} naar {to} verplaatsen?",
+      "confirmBody": "Verplaatste items verdwijnen uit {from}. Items die {to} al heeft, blijven staan. Maak eerst een back-up als je twijfelt.",
+      "previewTitle": "Wat er van {from} naar {to} gaat",
+      "resultTitle": "Verplaatst van {from} naar {to}",
+      "nothing": "Er is niets te verplaatsen.",
+      "counts": {
+        "content": "Items",
+        "revisions": "Revisies",
+        "emailTemplates": "E-mailsjablonen",
+        "headerOverrides": "Headervertalingen",
+        "widgetOverrides": "Vertalingen van widgetgebieden",
+        "menus": "Menu's met taalregels",
+        "accessScopes": "Gebruikers en API-sleutels beperkt tot deze taal"
+      },
+      "conflictsTitle": "Blijft in {from}: {count}",
+      "conflictsHint": "{to} heeft hier al een eigen versie van. Verplaats of verwijder ze handmatig en start de verplaatsing opnieuw.",
+      "reason": {
+        "slug": "zelfde adres",
+        "translation": "al vertaald",
+        "exists": "bestaat al"
+      },
+      "sourceRemoved": "{from} is verwijderd.",
+      "sourceKept": "{from} is behouden omdat er items zijn achtergebleven.",
+      "failed": "Inhoud kon niet worden verplaatst"
+    }
   },
   "menus": {
     "title": "Menu's",

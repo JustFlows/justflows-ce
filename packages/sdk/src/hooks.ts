@@ -861,6 +861,21 @@ export interface QuotaUpdatedEvent {
   limits: Record<string, number | null>;
 }
 
+/**
+ * Everything stored under one language was moved to another language of the
+ * same site (Settings → Languages → Move content). Plugins that keep their own
+ * per-language data move it from `from` to `to` here.
+ */
+export interface LanguageContentMovedEvent {
+  siteId: string;
+  /** The source locale code, e.g. `en`. */
+  from: string;
+  /** The target locale code, e.g. `en-US`. */
+  to: string;
+  /** The source language was deleted after the move. */
+  sourceRemoved: boolean;
+}
+
 /** A custom domain a website connected. */
 export interface DomainEvent {
   siteId: string;
@@ -962,6 +977,9 @@ export interface ActionEventMap {
   "page.viewed": PageViewedEvent;
 
   "site.underConstruction.viewed": UnderConstructionViewedEvent;
+
+  /** Core content of one language was moved to another language. */
+  "language.contentMoved": LanguageContentMovedEvent;
 
   /** Fired after selective cache revalidation completes. */
   "cache.revalidated": CacheRevalidatedEvent;

@@ -500,7 +500,41 @@
     "noLanguages": "Noch keine Sprachen konfiguriert.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Beliebiges BCP-47-Tag, z. B. nl-NL oder en-US. Öffentliche URLs verwenden diesen Code als Pfadpräfix.",
-    "deleteConfirm": "{code} entfernen? Seiten und Beiträge in dieser Sprache bleiben erhalten, aber Besucher sehen die Sprache nicht mehr im Sprachumschalter."
+    "deleteConfirm": "{code} entfernen? Seiten und Beiträge in dieser Sprache bleiben erhalten, aber Besucher sehen die Sprache nicht mehr im Sprachumschalter.",
+    "move": {
+      "title": "Inhalte in eine andere Sprache verschieben",
+      "intro": "Verschiebt Einträge mit ihren Revisionen, E-Mail-Vorlagen, Header- und Widget-Übersetzungen, Sprachregeln in Menüs und sprachgebundene Zugriffe von einer Sprache in eine andere. Plugins werden benachrichtigt, damit sie ihre eigenen Daten verschieben können. Was die Zielsprache bereits hat, wird nie überschrieben.",
+      "from": "Von",
+      "to": "Nach",
+      "removeSource": "Ausgangssprache entfernen, wenn alles verschoben ist",
+      "removeSourceHint": "War sie die Standardsprache, wird die Zielsprache zum Standard.",
+      "check": "Prüfen",
+      "run": "Inhalte verschieben",
+      "confirmTitle": "Inhalte von {from} nach {to} verschieben?",
+      "confirmBody": "Verschobene Elemente verlassen {from}. Elemente, die {to} bereits hat, bleiben, wo sie sind. Erstelle vorher ein Backup, wenn du unsicher bist.",
+      "previewTitle": "Was von {from} nach {to} verschoben wird",
+      "resultTitle": "Von {from} nach {to} verschoben",
+      "nothing": "Es gibt nichts zu verschieben.",
+      "counts": {
+        "content": "Einträge",
+        "revisions": "Revisionen",
+        "emailTemplates": "E-Mail-Vorlagen",
+        "headerOverrides": "Header-Übersetzungen",
+        "widgetOverrides": "Übersetzungen von Widget-Bereichen",
+        "menus": "Menüs mit Sprachregeln",
+        "accessScopes": "Benutzer und API-Schlüssel, die auf diese Sprache beschränkt sind"
+      },
+      "conflictsTitle": "Bleibt in {from}: {count}",
+      "conflictsHint": "{to} hat davon bereits eine eigene Version. Verschiebe oder lösche sie von Hand und starte das Verschieben erneut.",
+      "reason": {
+        "slug": "gleiche Adresse",
+        "translation": "bereits übersetzt",
+        "exists": "existiert bereits"
+      },
+      "sourceRemoved": "{from} wurde entfernt.",
+      "sourceKept": "{from} wurde behalten, weil Elemente zurückgeblieben sind.",
+      "failed": "Inhalte konnten nicht verschoben werden"
+    }
   },
   "menus": {
     "title": "Menüs",

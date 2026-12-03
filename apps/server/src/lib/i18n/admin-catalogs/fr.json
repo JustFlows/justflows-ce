@@ -500,7 +500,41 @@
     "noLanguages": "Aucune langue configurée.",
     "codePlaceholder": "nl-NL",
     "codeHint": "N'importe quelle balise BCP 47, par exemple nl-NL ou en-US. Les URL publiques l'utilisent comme préfixe de chemin.",
-    "deleteConfirm": "Supprimer {code} ? Les pages et articles dans cette langue sont conservés, mais les visiteurs ne la verront plus dans le sélecteur de langue."
+    "deleteConfirm": "Supprimer {code} ? Les pages et articles dans cette langue sont conservés, mais les visiteurs ne la verront plus dans le sélecteur de langue.",
+    "move": {
+      "title": "Déplacer le contenu vers une autre langue",
+      "intro": "Déplace les entrées avec leurs révisions, les modèles d’e-mail, les traductions de l’en-tête et des widgets, les règles de langue des menus et les accès limités à une langue d’une langue vers une autre. Les plugins sont prévenus pour pouvoir déplacer leurs propres données. Rien de ce que la langue cible possède déjà n’est écrasé.",
+      "from": "De",
+      "to": "Vers",
+      "removeSource": "Supprimer la langue source une fois tout déplacé",
+      "removeSourceHint": "Si c’était la langue par défaut, la langue cible devient la langue par défaut.",
+      "check": "Vérifier",
+      "run": "Déplacer le contenu",
+      "confirmTitle": "Déplacer le contenu de {from} vers {to} ?",
+      "confirmBody": "Les éléments déplacés quittent {from}. Ceux que {to} possède déjà restent en place. Faites d’abord une sauvegarde en cas de doute.",
+      "previewTitle": "Ce qui passe de {from} à {to}",
+      "resultTitle": "Déplacé de {from} vers {to}",
+      "nothing": "Rien à déplacer.",
+      "counts": {
+        "content": "Entrées",
+        "revisions": "Révisions",
+        "emailTemplates": "Modèles d’e-mail",
+        "headerOverrides": "Traductions de l’en-tête",
+        "widgetOverrides": "Traductions des zones de widgets",
+        "menus": "Menus avec règles de langue",
+        "accessScopes": "Utilisateurs et clés API limités à cette langue"
+      },
+      "conflictsTitle": "Reste en {from} : {count}",
+      "conflictsHint": "{to} a déjà sa propre version de ces éléments. Déplacez-les ou supprimez-les à la main, puis relancez le déplacement.",
+      "reason": {
+        "slug": "même adresse",
+        "translation": "déjà traduit",
+        "exists": "existe déjà"
+      },
+      "sourceRemoved": "{from} a été supprimée.",
+      "sourceKept": "{from} a été conservée car des éléments sont restés.",
+      "failed": "Impossible de déplacer le contenu"
+    }
   },
   "menus": {
     "title": "Menus",

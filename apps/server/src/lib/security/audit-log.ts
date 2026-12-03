@@ -141,6 +141,7 @@ export const AUDIT_ACTIONS = [
   "content.revision_restored",
   "content.revision_discarded",
   "content.revision_pruned",
+  "content.language_moved",
   "design.part_published",
   "design.part_reset",
   "design.presets_published",
