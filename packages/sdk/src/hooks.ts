@@ -1244,7 +1244,15 @@ export interface FilterValueMap {
    * same-origin script for any inline setup: the host adds no CSP hashes.
    * Runs on the sync render path, so handlers must be synchronous.
    */
-  "analytics.head": [string, { siteId: string; path: string }];
+  "analytics.head": [string, { siteId: string; path: string; gated?: boolean }];
+  /**
+   * Whether this site gates `analytics.head`, seeded with `false`. A consent
+   * plugin returns `true` when it will rewrite that markup on this site, and
+   * the incoming value otherwise, so another plugin's `true` is kept.
+   * The host passes the result as `gated` on `analytics.head`. A tag plugin
+   * must not look up a consent plugin by id. Synchronous.
+   */
+  "analytics.consentGate": [boolean, { siteId: string }];
   /**
    * Extra CSS appended to the site stylesheet served at `/theme.css`, after the
    * theme's own styles and the Customizer tokens but before the site owner's
@@ -1389,6 +1397,7 @@ export const SYNC_FILTERS = [
   "http.responseHeaders",
   "html.head",
   "analytics.head",
+  "analytics.consentGate",
   "site.underConstruction.render",
   "media.placeholder",
 ] as const;
