@@ -43,6 +43,26 @@ function method(over: Partial<RestartProbe>): RestartMethod {
 }
 
 describe("planAppRestart", () => {
+  it("touches tmp/restart.txt under LiteSpeed's Node runtime", () => {
+    for (const over of [{ liteSpeed: true }, { env: { LSNODE_ROOT: "/home/site/app" } }] as Partial<RestartProbe>[]) {
+      const plan = planAppRestart("/opt/justflows", probe(over));
+      expect(plan.method).toBe("litespeed");
+      expect(plan.passengerFile).toBe(path.join("/opt/justflows", "tmp", "restart.txt"));
+      expect(plan.launch).toBeUndefined();
+    }
+  });
+
+  it("writes the LiteSpeed restart file and reports the method", async () => {
+    const written: string[] = [];
+    const result = await requestAppRestart("/opt/justflows", {
+      probe: probe({ liteSpeed: true }),
+      mkdir: async () => undefined,
+      writeFile: async (file) => { written.push(file); },
+    });
+    expect(result).toMatchObject({ ok: true, method: "litespeed", path: path.join("/opt/justflows", "tmp", "restart.txt") });
+    expect(written).toEqual([path.join("/opt/justflows", "tmp", "restart.txt")]);
+  });
+
   it("asks Passenger to reload on the next request", () => {
     const plan = planAppRestart("/opt/justflows", probe({ env: { PASSENGER_APP_ENV: "production" } }));
     expect(plan.method).toBe("passenger");

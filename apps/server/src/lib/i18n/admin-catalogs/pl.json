@@ -3598,7 +3598,16 @@
       "disabled": "Wyłączone",
       "cacheActivity": "Aktywność pamięci podręcznej",
       "cacheActivityBase": "{hits} trafia · {misses} chybia",
-      "cacheHitRateSuffix": "· {hitRate}%"
+      "cacheHitRateSuffix": "· {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Nie wykryto",
+      "liteSpeedCacheOn": "LiteSpeed Cache włączony",
+      "liteSpeedCacheOff": "LiteSpeed Cache wyłączony",
+      "liteSpeedSource": {
+        "env": "Zadeklarowany (JF_LITESPEED)",
+        "lsnode": "Środowisko Node LiteSpeed",
+        "request": "LiteSpeed przed aplikacją"
+      }
     },
     "pluginChecks": {
       "title": "Kontrola stanu wtyczki",
@@ -5365,10 +5374,12 @@
     "manualRestartBody": "Uruchom ponownie Justflows na serwerze, a następnie odśwież tę stronę.",
     "manualRestartBodyContainer": "Uruchom ponownie kontener Justflows, a następnie odśwież tę stronę.",
     "manualRestartBodyPassenger": "Przejdź do Plesk → Node.js → Uruchom ponownie aplikację, a następnie odśwież tę stronę.",
+    "manualRestartBodyLiteSpeed": "Uruchom ponownie aplikację w panelu hostingu (na przykład cPanel → Setup Node.js App → Restart) lub zmień tmp/restart.txt, a potem odśwież tę stronę.",
     "manualRestartBodySystemd": "Uruchom ponownie usługę {unit}, a następnie odśwież tę stronę.",
     "manualRestartNeededLog": "Nie można automatycznie uruchomić ponownie — uruchom ponownie Justflows na serwerze",
     "manualRestartNeededLogContainer": "Nie można automatycznie uruchomić ponownie — uruchom ponownie kontener Justflows",
     "manualRestartNeededLogPassenger": "Nie można automatycznie uruchomić ponownie — uruchom ponownie ręcznie w Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Nie udało się automatycznie uruchomić ponownie — uruchom aplikację ponownie w panelu hostingu lub zmień tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Nie można automatycznie uruchomić ponownie — uruchom ponownie usługę {unit}",
     "manualRestartTitle": "Konieczne ręczne ponowne uruchomienie",
     "performance": {
@@ -5446,7 +5457,14 @@
       "staticMaxAgeLabel": "Statyczny maksymalny wiek (y)",
       "swrLabel": "Nieaktualne podczas ponownej weryfikacji",
       "title": "Pakiet wydajności",
-      "ttlLabel": "TTL (sekundy)"
+      "ttlLabel": "TTL (sekundy)",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "Przed tą witryną działa LiteSpeed. Może przechowywać strony publiczne w swojej pamięci podręcznej stron. Strony są czyszczone według tagów, gdy zmienia się treść, menu, motyw, ustawienia lub dostawca CSS. Zalogowani użytkownicy, podglądy, panel administracyjny i API nigdy nie trafiają do pamięci podręcznej. Aby sprawdzić stronę, zobacz nagłówek odpowiedzi",
+      "enableLiteSpeed": "Przechowuj strony publiczne w pamięci podręcznej LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache włączony",
+      "liteSpeedOff": "LiteSpeed Cache wyłączony",
+      "liteSpeedTtlLabel": "Czas życia strony (sekundy)",
+      "liteSpeedTtlHint": "Jak długo LiteSpeed przechowuje stronę, gdy nic się nie zmienia. Typ treści z własnym, krótszym czasem pamięci podręcznej zachowuje ten czas."
     },
     "responsiveImages": {
       "adminOnlyRegenerate": "Tylko administratorzy mogą ponownie wygenerować bibliotekę",
@@ -5651,6 +5669,7 @@
       "manualRestartNeeded": "Nie można automatycznie uruchomić ponownie — uruchom ponownie Justflows na serwerze",
       "manualRestartNeededContainer": "Nie można automatycznie uruchomić ponownie — uruchom ponownie kontener Justflows",
       "manualRestartNeededPassenger": "Nie można automatycznie uruchomić ponownie — uruchom ponownie ręcznie w Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Nie udało się automatycznie uruchomić ponownie — uruchom aplikację ponownie w panelu hostingu lub zmień tmp/restart.txt",
       "manualRestartNeededSystemd": "Nie można automatycznie uruchomić ponownie — uruchom ponownie usługę {unit}",
       "restartInProgress": "Ponowne uruchomienie może nadal trwać — w razie potrzeby odśwież stronę ręcznie",
       "runningInBackground": "Aktualizacja działająca w tle…",
@@ -5666,6 +5685,7 @@
     "manualRestartBody": "Uruchom ponownie Justflows na serwerze, a następnie odśwież tę stronę.",
     "manualRestartBodyContainer": "Uruchom ponownie kontener Justflows, a następnie odśwież tę stronę.",
     "manualRestartBodyPassenger": "Przejdź do Plesk → Node.js → Uruchom ponownie aplikację, a następnie odśwież tę stronę.",
+    "manualRestartBodyLiteSpeed": "Uruchom ponownie aplikację w panelu hostingu (na przykład cPanel → Setup Node.js App → Restart) lub zmień tmp/restart.txt, a potem odśwież tę stronę.",
     "manualRestartBodySystemd": "Uruchom ponownie usługę {unit}, a następnie odśwież tę stronę.",
     "manualRestartTitle": "Konieczne ręczne ponowne uruchomienie",
     "releaseNotes": "Informacje o wydaniu",

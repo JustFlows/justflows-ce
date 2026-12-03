@@ -3,11 +3,13 @@
 import { execFile, spawn } from "node:child_process";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { startedByLsnode } from "./litespeed-runtime.js";
 
 /**
  * Ask whatever is running Justflows to start it again.
  *
- * Passenger (Plesk, cPanel) reloads when `tmp/restart.txt` changes. Everywhere
+ * Passenger (Plesk, cPanel) and LiteSpeed's Node runtime reload when
+ * `tmp/restart.txt` changes. Everywhere
  * else a detached helper waits until this request has finished writing its
  * result, then restarts the supervisor. The helper is separate so an update
  * worker can exit — and flush the update log — before the app is stopped.
@@ -19,6 +21,7 @@ import path from "node:path";
 
 export type RestartMethod =
   | "passenger"
+  | "litespeed"
   | "systemd"
   | "pm2"
   | "nodemon"
@@ -73,6 +76,12 @@ export type RestartProbe = {
   containerEnvFile: boolean;
   /** Same signals as `isPassenger()` in server.ts, plus the Passenger global. */
   passenger: boolean;
+  /**
+   * Started by LiteSpeed's Node runtime (`lsnode.js`, as in cPanel's "Setup
+   * Node.js App" on LiteSpeed). Like Passenger it reloads the app when
+   * `tmp/restart.txt` changes. Optional for probes built before this existed.
+   */
+  liteSpeed?: boolean;
   /** This process is the detached core-update worker, not the server. */
   worker: boolean;
   /**
@@ -291,7 +300,7 @@ export async function requestAppRestart(
     } catch (err) {
       return {
         ok: false,
-        method: "passenger",
+        method: plan.method,
         path: plan.passengerFile,
         detail: "Could not trigger restart",
         error: err instanceof Error ? err.message : String(err),
@@ -347,6 +356,17 @@ export async function requestAppRestart(
 export const requestPassengerRestart = requestAppRestart;
 
 export function planAppRestart(appRoot: string, probe: RestartProbe): RestartPlan {
+  if (isLiteSpeedNode(probe)) {
+    const file = path.join(appRoot, "tmp", "restart.txt");
+    return {
+      ok: true,
+      method: "litespeed",
+      detail: "LiteSpeed will reload the app on the next request",
+      target: file,
+      passengerFile: file,
+    };
+  }
+
   if (isPassenger(probe)) {
     const file = path.join(appRoot, "tmp", "restart.txt");
     return {
@@ -441,6 +461,7 @@ export async function loadRestartProbe(): Promise<RestartProbe> {
     dockerEnvFile: await exists("/.dockerenv"),
     containerEnvFile: await exists("/run/.containerenv"),
     passenger: passengerFromProcess(),
+    liteSpeed: startedByLsnode(),
     worker: isUpdateWorker(process.argv),
     relaunch: parseServerRelaunch(process.env[SERVER_RELAUNCH_ENV]),
   };
@@ -512,6 +533,10 @@ function launchHelper(args: string[]): boolean {
   });
   child.unref();
   return typeof child.pid === "number";
+}
+
+function isLiteSpeedNode(probe: RestartProbe): boolean {
+  return probe.liteSpeed === true || startedByLsnode(probe.env, "");
 }
 
 function isPassenger(probe: RestartProbe): boolean {

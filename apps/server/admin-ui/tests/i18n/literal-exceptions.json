@@ -54,6 +54,7 @@
   "JF_DEBUG_EXPIRES_AT": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",
   ".env": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",
   "X-Jf-Cache": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",
+  "X-LiteSpeed-Cache": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",
   "X-Jf-Page-Cache": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",
   "Content-Encoding": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",
   "Cache-Control": "Protocol/identifier, brand, unit, formatting icon, or example input; not interface prose.",

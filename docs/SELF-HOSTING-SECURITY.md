@@ -28,10 +28,11 @@ URL with no trailing slash. It controls absolute links and whether session
 cookies are marked `Secure`; a TLS proxy with an `http:` `APP_URL` is therefore
 not equivalent.
 
-The shipped [`docker/nginx.conf`](../docker/nginx.conf) enables TLS 1.2/1.3,
-forwards the original protocol, redirects only when the operator enables the
-port-80 return, and keeps `/uploads` behind the application. Replace its sample
-certificate paths and `server_name`, then test both the public site and admin.
+The shipped [`docker/nginx.conf`](../docker/nginx.conf) and
+[`docker/openlitespeed.conf`](../docker/openlitespeed.conf) enable TLS 1.2/1.3,
+forward the original protocol, redirect only when the operator enables the
+port-80 redirect, and keep `/uploads` behind the application. Replace the sample
+certificate paths and host names, then test both the public site and admin.
 Apache, LiteSpeed, OpenLiteSpeed, Passenger, and nginx operators should also
 copy the installation-specific rules from **Admin → Settings → Security → Web server**.
 
@@ -156,8 +157,9 @@ protected.
   `127.0.0.1:${PORT:-3000}:3000`). Keep the database port unpublished.
 - **nginx or Apache reverse proxy:** bind Node to loopback, use the forwarded
   header rules above, and set request-size/time limits deliberately.
-- **Passenger/Plesk/cPanel:** use `server.js`, production mode, and the host's
-  restart control. Confirm the application root and `install-token/` are not
+- **Passenger/Plesk/cPanel (Apache or LiteSpeed):** use `server.js`, production
+  mode, and the host's restart control (`tmp/restart.txt` under Passenger and
+  LiteSpeed's Node runtime). Confirm the application root and `install-token/` are not
   web-readable. Passenger on the same host uses the default `loopback` trust.
 - **Apache/LiteSpeed document root:** preserve the shipped `.htaccess` first
   line and allow the generated rules. A vhost that disables overrides must copy

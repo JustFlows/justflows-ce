@@ -4746,7 +4746,16 @@
       "disabled": "Désactivé",
       "cacheActivity": "Activité du cache",
       "cacheActivityBase": "{hits} réussites · {misses} échecs",
-      "cacheHitRateSuffix": " · {hitRate} %"
+      "cacheHitRateSuffix": " · {hitRate} %",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Non détecté",
+      "liteSpeedCacheOn": "LiteSpeed Cache activé",
+      "liteSpeedCacheOff": "LiteSpeed Cache désactivé",
+      "liteSpeedSource": {
+        "env": "Déclaré (JF_LITESPEED)",
+        "lsnode": "Runtime Node de LiteSpeed",
+        "request": "LiteSpeed en façade"
+      }
     },
     "pluginChecks": {
       "title": "Vérifications d’état des extensions",
@@ -5121,7 +5130,14 @@
       "description": "Cache d’objets, compression GZIP et en-têtes de cache navigateur pour des pages publiques plus rapides. Les réponses incluent",
       "hitsMisses": "{hits} réussites / {misses} échecs",
       "hitRateSuffix": " ({rate} %)",
-      "refreshStats": "Actualiser les statistiques"
+      "refreshStats": "Actualiser les statistiques",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed est placé devant ce site. Il peut garder les pages publiques dans son cache de pages. Les pages sont purgées par tag dès que le contenu, les menus, le thème, les réglages ou un fournisseur CSS changent. Les visiteurs connectés, les aperçus, l'administration et l'API ne sont jamais mis en cache. Pour vérifier une page, regardez l'en-tête de réponse",
+      "enableLiteSpeed": "Garder les pages publiques dans le cache LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache activé",
+      "liteSpeedOff": "LiteSpeed Cache désactivé",
+      "liteSpeedTtlLabel": "Durée de vie d'une page (secondes)",
+      "liteSpeedTtlHint": "Durée pendant laquelle LiteSpeed garde une page si rien ne change. Un type de contenu avec sa propre durée de cache plus courte garde cette durée."
     },
     "staticExport": {
       "saveFailed": "Impossible d'enregistrer les paramètres",
@@ -5240,6 +5256,7 @@
     "manualRestartBody": "Redémarrez Justflows sur le serveur, puis actualisez cette page.",
     "manualRestartBodyContainer": "Redémarrez le conteneur Justflows, puis actualisez cette page.",
     "manualRestartBodyPassenger": "Allez dans Plesk → Node.js → Restart App, puis actualisez cette page.",
+    "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "wordpress": {
       "title": "Importer depuis WordPress",
@@ -5294,6 +5311,7 @@
     "manualRestartNeededLog": "Redémarrage automatique impossible — redémarrez Justflows sur le serveur",
     "manualRestartNeededLogContainer": "Redémarrage automatique impossible — redémarrez le conteneur Justflows",
     "manualRestartNeededLogPassenger": "Redémarrage automatique impossible — redémarrez manuellement dans Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Redémarrage automatique impossible — redémarrez l'application dans votre panneau d'hébergement ou modifiez tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Redémarrage automatique impossible — redémarrez le service {unit}"
   },
   "updates": {
@@ -5311,6 +5329,7 @@
       "manualRestartNeeded": "Redémarrage automatique impossible — redémarrez Justflows sur le serveur",
       "manualRestartNeededContainer": "Redémarrage automatique impossible — redémarrez le conteneur Justflows",
       "manualRestartNeededPassenger": "Redémarrage automatique impossible — redémarrez manuellement dans Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Redémarrage automatique impossible — redémarrez l'application dans votre panneau d'hébergement ou modifiez tmp/restart.txt",
       "manualRestartNeededSystemd": "Redémarrage automatique impossible — redémarrez le service {unit}",
       "lostContact": "Contact perdu avec le serveur — actualisez cette page pour vérifier le résultat",
       "appRestarting": "L’application redémarre — en attente du retour du site…",
@@ -5353,6 +5372,7 @@
     "manualRestartBody": "Redémarrez Justflows sur le serveur, puis actualisez cette page.",
     "manualRestartBodyContainer": "Redémarrez le conteneur Justflows, puis actualisez cette page.",
     "manualRestartBodyPassenger": "Allez dans Plesk → Node.js → Restart App, puis actualisez cette page.",
+    "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "empty": {
       "title": "Aucune mise à jour à distance disponible",

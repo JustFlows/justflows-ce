@@ -4746,7 +4746,16 @@
       "disabled": "Desactivada",
       "cacheActivity": "Actividad de caché",
       "cacheActivityBase": "{hits} aciertos · {misses} fallos",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "No detectado",
+      "liteSpeedCacheOn": "LiteSpeed Cache activada",
+      "liteSpeedCacheOff": "LiteSpeed Cache desactivada",
+      "liteSpeedSource": {
+        "env": "Declarado (JF_LITESPEED)",
+        "lsnode": "Runtime de Node de LiteSpeed",
+        "request": "LiteSpeed delante"
+      }
     },
     "pluginChecks": {
       "title": "Comprobaciones de estado de los plugins",
@@ -5121,7 +5130,14 @@
       "description": "Caché de objetos, compresión GZIP y cabeceras de caché del navegador para que las páginas públicas sean más rápidas. Las respuestas incluyen",
       "hitsMisses": "{hits} aciertos / {misses} fallos",
       "hitRateSuffix": " ({rate}%)",
-      "refreshStats": "Actualizar estadísticas"
+      "refreshStats": "Actualizar estadísticas",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed está delante de este sitio. Puede guardar las páginas públicas en su caché de páginas. Las páginas se purgan por etiqueta cuando cambian el contenido, los menús, el tema, los ajustes o un proveedor de CSS. Los visitantes con sesión iniciada, las vistas previas, la administración y la API nunca se almacenan en caché. Para comprobar una página, mira la cabecera de respuesta",
+      "enableLiteSpeed": "Guardar las páginas públicas en la caché de LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache activada",
+      "liteSpeedOff": "LiteSpeed Cache desactivada",
+      "liteSpeedTtlLabel": "Duración de una página (segundos)",
+      "liteSpeedTtlHint": "Cuánto tiempo guarda LiteSpeed una página si nada cambia. Un tipo de contenido con su propio tiempo de caché más corto conserva ese tiempo."
     },
     "staticExport": {
       "saveFailed": "No se pudieron guardar los ajustes",
@@ -5240,6 +5256,7 @@
     "manualRestartBody": "Reinicia Justflows en el servidor y luego actualiza esta página.",
     "manualRestartBodyContainer": "Reinicia el contenedor de Justflows y luego actualiza esta página.",
     "manualRestartBodyPassenger": "Ve a Plesk → Node.js → Restart App y luego actualiza esta página.",
+    "manualRestartBodyLiteSpeed": "Reinicia la aplicación en tu panel de hosting (por ejemplo cPanel → Setup Node.js App → Restart) o modifica tmp/restart.txt y luego actualiza esta página.",
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "wordpress": {
       "title": "Importar desde WordPress",
@@ -5294,6 +5311,7 @@
     "manualRestartNeededLog": "No se pudo reiniciar automáticamente: reinicia Justflows en el servidor",
     "manualRestartNeededLogContainer": "No se pudo reiniciar automáticamente: reinicia el contenedor de Justflows",
     "manualRestartNeededLogPassenger": "No se pudo reiniciar automáticamente: reinicia manualmente en Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "No se pudo reiniciar automáticamente — reinicia la aplicación en tu panel de hosting o modifica tmp/restart.txt",
     "manualRestartNeededLogSystemd": "No se pudo reiniciar automáticamente: reinicia el servicio {unit}"
   },
   "updates": {
@@ -5311,6 +5329,7 @@
       "manualRestartNeeded": "No se pudo reiniciar automáticamente: reinicia Justflows en el servidor",
       "manualRestartNeededContainer": "No se pudo reiniciar automáticamente: reinicia el contenedor de Justflows",
       "manualRestartNeededPassenger": "No se pudo reiniciar automáticamente: reinicia manualmente en Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "No se pudo reiniciar automáticamente — reinicia la aplicación en tu panel de hosting o modifica tmp/restart.txt",
       "manualRestartNeededSystemd": "No se pudo reiniciar automáticamente: reinicia el servicio {unit}",
       "lostContact": "Se perdió el contacto con el servidor: actualiza esta página para ver el resultado",
       "appRestarting": "La app se está reiniciando; esperando a que el sitio vuelva…",
@@ -5353,6 +5372,7 @@
     "manualRestartBody": "Reinicia Justflows en el servidor y luego actualiza esta página.",
     "manualRestartBodyContainer": "Reinicia el contenedor de Justflows y luego actualiza esta página.",
     "manualRestartBodyPassenger": "Ve a Plesk → Node.js → Restart App y luego actualiza esta página.",
+    "manualRestartBodyLiteSpeed": "Reinicia la aplicación en tu panel de hosting (por ejemplo cPanel → Setup Node.js App → Restart) o modifica tmp/restart.txt y luego actualiza esta página.",
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "empty": {
       "title": "No hay actualizaciones remotas disponibles",

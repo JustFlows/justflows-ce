@@ -3492,7 +3492,16 @@
       "disabled": "Disabled",
       "cacheActivity": "Cache activity",
       "cacheActivityBase": "{hits} hits · {misses} misses",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Not detected",
+      "liteSpeedCacheOn": "LiteSpeed Cache on",
+      "liteSpeedCacheOff": "LiteSpeed Cache off",
+      "liteSpeedSource": {
+        "env": "Declared (JF_LITESPEED)",
+        "lsnode": "LiteSpeed Node runtime",
+        "request": "LiteSpeed in front"
+      }
     },
     "pluginChecks": {
       "title": "Plugin health checks",
@@ -5201,10 +5210,12 @@
     "manualRestartBody": "Restart Justflows on the server, then refresh this page.",
     "manualRestartBodyContainer": "Restart the Justflows container, then refresh this page.",
     "manualRestartBodyPassenger": "Go to Plesk → Node.js → Restart App, then refresh this page.",
+    "manualRestartBodyLiteSpeed": "Restart the app in your hosting panel (for example cPanel → Setup Node.js App → Restart) or change tmp/restart.txt, then refresh this page.",
     "manualRestartBodySystemd": "Restart the {unit} service, then refresh this page.",
     "manualRestartNeededLog": "Could not auto-restart — restart Justflows on the server",
     "manualRestartNeededLogContainer": "Could not auto-restart — restart the Justflows container",
     "manualRestartNeededLogPassenger": "Could not auto-restart — restart manually in Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Could not auto-restart — restart the app in your hosting panel or change tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Could not auto-restart — restart the {unit} service",
     "manualRestartTitle": "Manual restart needed",
     "performance": {
@@ -5280,7 +5291,14 @@
       "staticMaxAgeLabel": "Static max-age (s)",
       "swrLabel": "Stale-while-revalidate (s)",
       "title": "Performance suite",
-      "ttlLabel": "TTL (seconds)"
+      "ttlLabel": "TTL (seconds)",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed is in front of this site. It can keep public pages in its page cache. Pages are purged by tag when content, menus, the theme, settings or a CSS provider change. Signed-in visitors, previews, the admin and the API are never cached. To check a page, look at the response header",
+      "enableLiteSpeed": "Keep public pages in the LiteSpeed cache",
+      "liteSpeedOn": "LiteSpeed Cache on",
+      "liteSpeedOff": "LiteSpeed Cache off",
+      "liteSpeedTtlLabel": "Page lifetime (seconds)",
+      "liteSpeedTtlHint": "How long LiteSpeed keeps a page when nothing changes. A content type with its own shorter cache time keeps that time."
     },
     "responsiveImages": {
       "adminOnlyRegenerate": "Only administrators can regenerate the library",
@@ -5481,6 +5499,7 @@
       "manualRestartNeeded": "Could not auto-restart — restart Justflows on the server",
       "manualRestartNeededContainer": "Could not auto-restart — restart the Justflows container",
       "manualRestartNeededPassenger": "Could not auto-restart — restart manually in Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Could not auto-restart — restart the app in your hosting panel or change tmp/restart.txt",
       "manualRestartNeededSystemd": "Could not auto-restart — restart the {unit} service",
       "restartInProgress": "Restart may still be in progress — refresh the page manually if needed",
       "runningInBackground": "Update running in the background…",
@@ -5496,6 +5515,7 @@
     "manualRestartBody": "Restart Justflows on the server, then refresh this page.",
     "manualRestartBodyContainer": "Restart the Justflows container, then refresh this page.",
     "manualRestartBodyPassenger": "Go to Plesk → Node.js → Restart App, then refresh this page.",
+    "manualRestartBodyLiteSpeed": "Restart the app in your hosting panel (for example cPanel → Setup Node.js App → Restart) or change tmp/restart.txt, then refresh this page.",
     "manualRestartBodySystemd": "Restart the {unit} service, then refresh this page.",
     "manualRestartTitle": "Manual restart needed",
     "releaseNotes": "Release notes",
