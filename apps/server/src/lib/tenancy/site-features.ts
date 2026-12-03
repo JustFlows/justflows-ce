@@ -2,8 +2,8 @@
 
 import { PLUGIN_ID_RE, pluginAdminBasePath } from "@justflows/sdk";
 import type { RequestHandler } from "express";
-import { getTenantContext } from "./context.js";
-import { enforceQuota, quotaLimitMap } from "./quotas.js";
+import { getTenantContext, type TenantRequestContext } from "./context.js";
+import { enforceQuota, listMeterDefinitions, quotaLimitMap, type QuotaMeterDefinition } from "./quotas.js";
 
 /** A site feature. Off (stored 0) hides the admin paths and blocks the feature. Absent stays on. */
 export interface SiteFeature {
@@ -82,6 +82,50 @@ function disabledPathsFromLimits(limits: Map<string, number>): string[] {
     if (PLUGIN_ID_RE.test(pluginId)) paths.push(pluginAdminBasePath(pluginId));
   }
   return paths;
+}
+
+/**
+ * Plugin ids whose `<plugin id>.enabled` switch is stored off.
+ * A missing value stays on, including a flag declared `whenUnset: "off"`, matching route checks.
+ */
+export function pluginIdsTurnedOff(
+  limits: ReadonlyMap<string, number>,
+  meters: readonly Pick<QuotaMeterDefinition, "key" | "unit" | "whenUnset">[],
+): ReadonlySet<string> {
+  const off = new Set<string>();
+  for (const meter of meters) {
+    if (meter.unit !== "flag" || !meter.key.endsWith(PLUGIN_FEATURE_SUFFIX) || !limits.has(meter.key)) continue;
+    const pluginId = meter.key.slice(0, -PLUGIN_FEATURE_SUFFIX.length);
+    if (!PLUGIN_ID_RE.test(pluginId)) continue;
+    const stored = limits.get(meter.key) ?? 0;
+    const disabled = meter.whenUnset === "off" ? stored <= 0 : stored === 0;
+    if (disabled) off.add(pluginId);
+  }
+  return off;
+}
+
+/** Plugins stored off on this website. */
+export async function pluginsTurnedOff(siteId: string): Promise<ReadonlySet<string>> {
+  const meters = listMeterDefinitions("site");
+  if (!meters.some((meter) => meter.unit === "flag" && meter.key.endsWith(PLUGIN_FEATURE_SUFFIX))) return new Set();
+  return pluginIdsTurnedOff(await quotaLimitMap("site", siteId), meters);
+}
+
+/**
+ * Whether this plugin's hook may run for the request.
+ * A site switch stored off skips site handlers. A network handler from the main site still runs.
+ * No allowlist means nothing is skipped, the same as before the switch was loaded.
+ */
+export function allowPluginHook(
+  pluginId: string,
+  siteId: string,
+  scope: "site" | "network",
+  current: Pick<TenantRequestContext, "siteId" | "activePluginIds" | "networkPluginIds" | "disabledPluginIds"> | undefined,
+): boolean {
+  if (!current || current.siteId !== siteId || current.activePluginIds === null) return true;
+  if (scope !== "network" && current.disabledPluginIds?.has(pluginId)) return false;
+  if (current.activePluginIds.has(pluginId)) return true;
+  return scope === "network" && current.networkPluginIds?.has(pluginId) === true;
 }
 
 /** True when the feature is allowed. No site, or no stored 0, means allowed. */

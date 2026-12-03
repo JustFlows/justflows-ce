@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { getTenantContext } from "../tenancy/context.js";
+import { allowPluginHook } from "../tenancy/site-features.js";
 import { App, loadConfig } from "@justflows/core";
 import { PluginLoader } from "@justflows/plugin-api";
 import type { PluginModule } from "@justflows/sdk";
@@ -322,12 +323,7 @@ export async function ensurePluginRuntime(): Promise<void> {
       registerOperatorKeyHook(app.hooks);
       await app.start();
       app.hooks.setPluginSiteGate(
-        (pluginId, siteId, scope) => {
-          const current = getTenantContext();
-          if (!current || current.siteId !== siteId || current.activePluginIds === null) return true;
-          if (current.activePluginIds.has(pluginId)) return true;
-          return scope === "network" && current.networkPluginIds?.has(pluginId) === true;
-        },
+        (pluginId, siteId, scope) => allowPluginHook(pluginId, siteId, scope, getTenantContext()),
         () => getTenantContext()?.siteId,
       );
       const { getJfCache } = await import("../cache/jf-cache.js");
