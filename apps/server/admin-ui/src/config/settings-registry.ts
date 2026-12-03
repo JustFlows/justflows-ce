@@ -131,6 +131,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { id: "ai", path: "/admin/settings/ai", titleKey: "nav.ai" },
   { id: "twoStep", path: "/admin/security/sign-in", titleKey: "security.signIn.mfa.title" },
   { id: "sso", path: "/admin/security/sign-in", titleKey: "security.signIn.providers.title" },
+  { id: "saml", path: "/admin/security/sign-in", titleKey: "security.signIn.saml.title" },
   { id: "passkeys", path: "/admin/security/passkeys", field: "passkey-default-mode", titleKey: "security.passkeys.title" },
   { id: "adminAddress", path: "/admin/security/admin-path", field: "admin-path", titleKey: "security.adminPath.address.title" },
   { id: "auditLog", path: "/admin/security/audit", titleKey: "nav.securityAudit" },

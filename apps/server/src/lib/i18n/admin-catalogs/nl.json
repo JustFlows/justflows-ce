@@ -4143,6 +4143,29 @@
         "mfaHint": "Bewijst het ID-token van de provider een van deze waarden, dan telt de login als tweestapsverificatie. Anders wordt mensen die hier een eigen tweede factor hebben daar ook om gevraagd.",
         "remove": "Provider verwijderen",
         "add": "Provider toevoegen"
+      },
+      "saml": {
+        "title": "Single sign-on (SAML 2.0)",
+        "hint": "Medewerkers kunnen inloggen via een SAML-identityprovider. Alleen bestaande accounts worden ingelogd: op het NameID zodra dat gekoppeld is, of de eerste keer op het e-mailadres in de ondertekende assertion. Er wordt niemand aangemaakt, en inloggen met een wachtwoord blijft werken.",
+        "none": "Nog geen SAML-providers.",
+        "newProvider": "Nieuwe provider",
+        "enabled": "Tonen op de inlogpagina voor medewerkers",
+        "name": "Tekst op de knop",
+        "id": "ID",
+        "metadata": "Metadata-adres voor de provider:",
+        "idpMetadata": "Metadata van de identityprovider",
+        "idpMetadataHint": "Plak de metadata-XML, of kies het bestand. Of geef hieronder het https-adres. Het entity-id, het inlogadres en het certificaat worden daaruit gelezen.",
+        "metadataUrl": "Metadata-adres",
+        "entityId": "Entity-id van de identityprovider",
+        "ssoUrl": "Inlogadres",
+        "certificate": "Certificaat",
+        "certificateHint": "Het ondertekencertificaat van de identityprovider, als PEM. Laat leeg om het opgeslagen certificaat te houden. Een metadatadocument vervangt het.",
+        "allowedDomains": "Toegestane e-maildomeinen",
+        "allowedDomainsHint": "Eén per regel. Leeg staat elk adres in de assertion toe dat bij een bestaand account hoort.",
+        "mfaContexts": "AuthnContext-waarden die als MFA gelden",
+        "mfaHint": "Als AuthnContextClassRef hier een van is, telt de aanmelding als tweestaps. Anders wordt mensen die hier zelf een tweede factor hebben, die ook gevraagd.",
+        "remove": "Provider verwijderen",
+        "add": "Provider toevoegen"
       }
     },
     "summary": {
@@ -4546,6 +4569,7 @@
       "ai": "assistent, kunstmatige intelligentie, ai-model, schrijfhulp",
       "twoStep": "tweestaps, twee-factor, 2fa, mfa, authenticator, code",
       "sso": "single sign-on, sso, openid, inloggen met google, inloggen met microsoft",
+      "saml": "saml, single sign-on, identityprovider, adfs, shibboleth",
       "passkeys": "passkey, vingerafdruk, face id, beveiligingssleutel, zonder wachtwoord",
       "adminAddress": "beheer verbergen, inlogadres, beheer-url, bots",
       "auditLog": "activiteit, geschiedenis, wie wijzigde wat, logboek",

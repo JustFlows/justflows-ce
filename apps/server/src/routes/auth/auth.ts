@@ -35,6 +35,7 @@ import { finishSignIn } from "../../lib/auth/sign-in.js";
 import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
 import passkeyRoutes from "./passkeys.js";
 import oidcRoutes, { identityRoutes } from "./oidc.js";
+import samlRoutes from "./saml.js";
 import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
 
 const router = Router();
@@ -1113,6 +1114,7 @@ router.post("/2fa/disable", totpDisableRequestLimit, requireSession, async (req,
 
 router.use(passkeyRoutes);
 router.use("/oidc", oidcRoutes);
+router.use("/saml", samlRoutes);
 router.use("/identities", identityRoutes);
 
 router.get("/sessions", requireSession, async (req, res) => {

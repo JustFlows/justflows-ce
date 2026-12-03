@@ -4820,6 +4820,29 @@
         "mfaHint": "Jeśli token ID dostawcy potwierdza jedną z tych wartości, logowanie liczy się jako dwuskładnikowe. W przeciwnym razie osoby, które mają tutaj własny drugi składnik, również zostaną o niego poproszone.",
         "remove": "Usuń dostawcę",
         "add": "Dodaj dostawcę"
+      },
+      "saml": {
+        "title": "Logowanie jednokrotne (SAML 2.0)",
+        "hint": "Pracownicy mogą logować się przez dostawcę tożsamości SAML. Logowane są tylko istniejące konta: po NameID po powiązaniu albo za pierwszym razem po adresie e-mail w podpisanej asercji. Nikt nie jest tworzony, a logowanie hasłem nadal działa.",
+        "none": "Nie ma jeszcze dostawców SAML.",
+        "newProvider": "Nowy dostawca",
+        "enabled": "Pokaż na stronie logowania pracowników",
+        "name": "Napis na przycisku",
+        "id": "ID",
+        "metadata": "Adres metadanych dla dostawcy:",
+        "idpMetadata": "Metadane dostawcy tożsamości",
+        "idpMetadataHint": "Wklej XML metadanych albo wybierz plik. Albo podaj poniżej adres https. Z niego odczytywane są identyfikator encji, adres logowania i certyfikat.",
+        "metadataUrl": "Adres metadanych",
+        "entityId": "Identyfikator encji dostawcy",
+        "ssoUrl": "Adres logowania",
+        "certificate": "Certyfikat",
+        "certificateHint": "Certyfikat podpisu dostawcy w formacie PEM. Zostaw puste, aby zachować zapisany. Dokument metadanych go zastępuje.",
+        "allowedDomains": "Dozwolone domeny e-mail",
+        "allowedDomainsHint": "Jedna w wierszu. Puste pozwala na każdy adres z asercji, który pasuje do istniejącego konta.",
+        "mfaContexts": "Wartości AuthnContext liczone jako MFA",
+        "mfaHint": "Gdy AuthnContextClassRef jest jedną z tych wartości, logowanie liczy się jako drugi składnik. W przeciwnym razie osoby, które mają tu własny drugi składnik, też są o niego proszone.",
+        "remove": "Usuń dostawcę",
+        "add": "Dodaj dostawcę"
       }
     },
     "summary": {
@@ -5143,6 +5166,7 @@
       "ai": "asystent, sztuczna inteligencja, model ai, pomoc w pisaniu",
       "twoStep": "dwuetapowe, dwuskładnikowe, 2fa, mfa, aplikacja uwierzytelniająca, kod",
       "sso": "jednokrotne logowanie, sso, openid, logowanie google, logowanie microsoft",
+      "saml": "saml, logowanie jednokrotne, dostawca tożsamości, adfs, shibboleth",
       "passkeys": "klucz dostępu, odcisk palca, face id, klucz bezpieczeństwa, bez hasła",
       "adminAddress": "ukryj panel, adres logowania, url panelu, boty",
       "auditLog": "aktywność, historia, kto co zmienił, dziennik",

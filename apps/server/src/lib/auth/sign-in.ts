@@ -24,7 +24,7 @@ export async function finishSignIn(
   req: Request,
   res: Response,
   account: SignInAccount,
-  method: "password" | "passkey" | `oidc:${string}`,
+  method: "password" | "passkey" | `oidc:${string}` | `saml:${string}`,
 ): Promise<boolean> {
   const sid = await createDeviceSession({
     userId: account.id,
