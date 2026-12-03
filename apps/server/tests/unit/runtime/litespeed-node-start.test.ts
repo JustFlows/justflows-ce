@@ -12,13 +12,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
  * listen() the way lsnode points it at its socket, then require()s the
  * startup file. The stub reports the call and exits before anything binds.
  */
-function loadUnder(title: string, env: Record<string, string> = {}): string {
+/**
+ * Which marker the child printed. server.js may log first (on an install that
+ * is not set up yet it prints the installation token), so only the marker counts.
+ */
+function loadUnder(title: string, env: Record<string, string> = {}): "listen" | "no-listen" | string {
   const script = `
     process.title = ${JSON.stringify(title)};
     const http = require("http");
-    http.Server.prototype.listen = function () { process.stdout.write("LISTEN"); process.exit(0); };
+    http.Server.prototype.listen = function () { process.stdout.write("\\n<<jf:listen>>\\n"); process.exit(0); };
     require(${JSON.stringify(path.join(ROOT, "server.js"))});
-    process.stdout.write("NO-LISTEN");
+    process.stdout.write("\\n<<jf:no-listen>>\\n");
     process.exit(0);
   `;
   const result = spawnSync(process.execPath, ["-e", script], {
@@ -27,20 +31,20 @@ function loadUnder(title: string, env: Record<string, string> = {}): string {
     env: { PATH: process.env.PATH ?? "", JF_EAGER_BOOT: "0", ...env },
     timeout: 20_000,
   });
-  return result.stdout;
+  return /<<jf:(listen|no-listen)>>/.exec(result.stdout)?.[1] ?? `no marker: ${result.stdout}${result.stderr}`;
 }
 
 describe("server.js under LiteSpeed's Node runtime", () => {
   it("listens when lsnode.js loads it with require()", () => {
-    expect(loadUnder("lsnode:/home/site/justflows/")).toBe("LISTEN");
+    expect(loadUnder("lsnode:/home/site/justflows/")).toBe("listen");
   });
 
   it("listens when only LSNODE_ variables show the runtime", () => {
-    expect(loadUnder("node", { LSNODE_ROOT: "/home/site/justflows" })).toBe("LISTEN");
+    expect(loadUnder("node", { LSNODE_ROOT: "/home/site/justflows" })).toBe("listen");
   });
 
   it("does not listen when another program require()s it", () => {
-    expect(loadUnder("node")).toBe("NO-LISTEN");
+    expect(loadUnder("node")).toBe("no-listen");
   });
 });
 
