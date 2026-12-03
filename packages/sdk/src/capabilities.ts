@@ -18,6 +18,12 @@ export const USER_CAPABILITIES = [
   "media:upload",
   "media:delete",
   "comments:moderate",
+  /**
+   * Read and change comment block/allow rules, spam-signal terms, and the
+   * spam-policy thresholds (justflows-ce#143). Administrators only: moderating
+   * a comment does not include changing why comments are held.
+   */
+  "comments:rules:manage",
   "users:read",
   "users:manage",
   "plugins:read",

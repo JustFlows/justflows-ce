@@ -6,6 +6,7 @@ import {
   commentsStateFor,
   normalizeCommentSettings,
   readCommentsOverride,
+  spamPolicyOf,
   toPublicCommentSettings,
 } from "../../../src/lib/comments/comments-settings.js";
 
@@ -40,6 +41,22 @@ describe("normalizeCommentSettings", () => {
     const s = normalizeCommentSettings({ spamHoldThreshold: 90, spamRejectThreshold: 50 });
     expect(s.spamRejectThreshold).toBe(50);
     expect(s.spamHoldThreshold).toBe(50);
+  });
+});
+
+describe("spamPolicyOf", () => {
+  it("returns the seven policy fields and leaves the captcha secret out", () => {
+    const policy = spamPolicyOf({ ...enabled, captchaSecretKey: "s3cr3t", spamHoldThreshold: 20 });
+    expect(policy).toEqual({
+      spamHoldThreshold: 20,
+      spamRejectThreshold: enabled.spamRejectThreshold,
+      minRenderAgeSeconds: enabled.minRenderAgeSeconds,
+      linkThreshold: enabled.linkThreshold,
+      firstCommentHold: enabled.firstCommentHold,
+      autoApprovePreviouslyApproved: enabled.autoApprovePreviouslyApproved,
+      spamRetentionDays: enabled.spamRetentionDays,
+    });
+    expect(policy).not.toHaveProperty("captchaSecretKey");
   });
 });
 
