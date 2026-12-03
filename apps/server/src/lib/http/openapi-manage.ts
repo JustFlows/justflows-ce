@@ -321,15 +321,19 @@ export const MANAGE_API_OPENAPI = {
     },
     "/trash/restore": { post: op("Restore trash items", "content:delete") },
     "/comment-rules": {
-      get: op("List comment block and allow rules", "comments:moderate"),
-      post: op("Add a comment moderation rule", "settings:manage", { "201": { description: "Created" } }),
+      get: op("List comment block and allow rules", "comments:rules:manage"),
+      post: op("Add a comment moderation rule", "comments:rules:manage", { "201": { description: "Created" } }),
     },
-    "/comment-rules/{id}": { delete: op("Remove a comment moderation rule", "settings:manage") },
+    "/comment-rules/{id}": { delete: op("Remove a comment moderation rule", "comments:rules:manage") },
     "/comment-spam-terms": {
-      get: op("List spam terms", "comments:moderate"),
-      post: op("Add a spam term", "settings:manage", { "201": { description: "Created" } }),
+      get: op("List spam terms", "comments:rules:manage"),
+      post: op("Add a spam term", "comments:rules:manage", { "201": { description: "Created" } }),
     },
-    "/comment-spam-terms/{id}": { delete: op("Remove a spam term", "settings:manage") },
+    "/comment-spam-terms/{id}": { delete: op("Remove a spam term", "comments:rules:manage") },
+    "/comment-spam-policy": {
+      get: op("Read comment spam-policy thresholds", "comments:rules:manage"),
+      patch: op("Change comment spam-policy thresholds", "comments:rules:manage"),
+    },
     "/cookies": {
       get: op("Read the cookie registry and category overrides", "settings:read"),
       put: op("Reclassify cookies by name", "settings:manage"),

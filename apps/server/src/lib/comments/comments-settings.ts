@@ -154,6 +154,32 @@ function asScoreThreshold(value: unknown): number {
   return Math.min(Math.max(score, 0), 1);
 }
 
+/** The thresholds and flags an integration may read and change without the rest of comment settings. */
+export const SPAM_POLICY_KEYS = [
+  "spamHoldThreshold",
+  "spamRejectThreshold",
+  "minRenderAgeSeconds",
+  "linkThreshold",
+  "firstCommentHold",
+  "autoApprovePreviouslyApproved",
+  "spamRetentionDays",
+] as const;
+
+export type SpamPolicy = Pick<CommentSettings, (typeof SPAM_POLICY_KEYS)[number]>;
+
+/** The spam policy only. Captcha secrets and the other comment settings stay out. */
+export function spamPolicyOf(settings: CommentSettings): SpamPolicy {
+  return {
+    spamHoldThreshold: settings.spamHoldThreshold,
+    spamRejectThreshold: settings.spamRejectThreshold,
+    minRenderAgeSeconds: settings.minRenderAgeSeconds,
+    linkThreshold: settings.linkThreshold,
+    firstCommentHold: settings.firstCommentHold,
+    autoApprovePreviouslyApproved: settings.autoApprovePreviouslyApproved,
+    spamRetentionDays: settings.spamRetentionDays,
+  };
+}
+
 export async function getCommentSettings(siteId?: string | null): Promise<CommentSettings> {
   const id = siteId ?? (await getSiteId());
   if (!id) return { ...DEFAULT_COMMENT_SETTINGS };
