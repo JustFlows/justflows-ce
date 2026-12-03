@@ -9,8 +9,8 @@ describe("access policies", () => {
 
   it("keeps comment spam policy on its own capability", () => {
     expect(USER_CAPABILITIES).toContain("comments:rules:manage");
-    expect(ROLE_CAPABILITIES.administrator).toContain("comments:rules:manage");
-    expect(ROLE_CAPABILITIES.editor).not.toContain("comments:rules:manage");
+    expect(ROLE_CAPABILITIES["administrator"]).toContain("comments:rules:manage");
+    expect(ROLE_CAPABILITIES["editor"]).not.toContain("comments:rules:manage");
   });
 
   it("exposes system email template editing as its own capability pair", () => {

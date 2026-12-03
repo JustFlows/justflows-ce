@@ -117,6 +117,9 @@ export function etagFor(req: Request, body: string): string | undefined {
  * comparison is done here rather than through `req.fresh`, because `fetch`
  * adds `Cache-Control: no-cache` to a request that sets `If-None-Match` itself
  * and `req.fresh` never answers 304 to that.
+ *
+ * `send` of a string defaults to HTML. The content type is set on its own
+ * line, before the body, so the response cannot be read as a page.
  */
 export function sendJson(req: Request, res: Response, payload: unknown): void {
   const body = JSON.stringify(payload);
@@ -128,5 +131,7 @@ export function sendJson(req: Request, res: Response, payload: unknown): void {
       return;
     }
   }
-  res.type("application/json").send(body);
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.send(body);
 }
