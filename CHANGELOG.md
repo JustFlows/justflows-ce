@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Move a language's content to another language.** Settings → Languages has a **Move content** card for administrators: pick a source and a target language (for example `en` to `en-US`), press **Check** to see what would move, then move it. It moves pages, posts and other entries with their revisions, email templates, header and widget area translations, menu items limited to that language, and users and API keys limited to it. Nothing the target already has is overwritten: an entry with the same address or an existing translation in the target, a template the target already has, or a widget area already translated stays in the source and is listed. Optionally the source language is removed afterwards, only when nothing stayed behind; if it was the default, the target becomes the default. The move is recorded in the audit log, and plugins get the new `language.contentMoved` action (`LanguageContentMovedEvent` in the SDK) to move their own data.
+
 ### Fixed
 
 - **The release zip builds from a clean checkout again.** `scripts/make-zip.sh` did not build `@justflows/admin-bridge`, which the admin imports since the redesign, so a clean `make-zip` failed until the bridge was built by hand (as for 1.1.0). A test now checks that the script builds every workspace package the server needs, in dependency order.

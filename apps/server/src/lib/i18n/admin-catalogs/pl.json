@@ -512,7 +512,41 @@
     "noLanguages": "Nie skonfigurowano jeszcze żadnych języków.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Dowolny tag BCP 47, na przykład nl-NL lub en-US. Publiczny URLs używa tego kodu jako przedrostka ścieżki.",
-    "deleteConfirm": "Usunąć {code}? Strony i posty w tym języku zostaną zachowane, ale odwiedzający nie będą go już widzieć w przełączniku języka."
+    "deleteConfirm": "Usunąć {code}? Strony i posty w tym języku zostaną zachowane, ale odwiedzający nie będą go już widzieć w przełączniku języka.",
+    "move": {
+      "title": "Przenieś treści do innego języka",
+      "intro": "Przenosi wpisy wraz z ich wersjami, szablony e-maili, tłumaczenia nagłówka i widżetów, reguły językowe w menu oraz dostęp ograniczony do języka z jednego języka do drugiego. Wtyczki dostają powiadomienie, aby mogły przenieść własne dane. Nic, co język docelowy już ma, nie zostanie nadpisane.",
+      "from": "Z",
+      "to": "Do",
+      "removeSource": "Usuń język źródłowy, gdy wszystko zostanie przeniesione",
+      "removeSourceHint": "Jeśli był językiem domyślnym, domyślnym stanie się język docelowy.",
+      "check": "Sprawdź",
+      "run": "Przenieś treści",
+      "confirmTitle": "Przenieść treści z {from} do {to}?",
+      "confirmBody": "Przeniesione elementy znikną z {from}. Elementy, które {to} już ma, zostaną na miejscu. W razie wątpliwości najpierw zrób kopię zapasową.",
+      "previewTitle": "Co przejdzie z {from} do {to}",
+      "resultTitle": "Przeniesiono z {from} do {to}",
+      "nothing": "Nie ma nic do przeniesienia.",
+      "counts": {
+        "content": "Wpisy",
+        "revisions": "Wersje",
+        "emailTemplates": "Szablony e-maili",
+        "headerOverrides": "Tłumaczenia nagłówka",
+        "widgetOverrides": "Tłumaczenia obszarów widżetów",
+        "menus": "Menu z regułami językowymi",
+        "accessScopes": "Użytkownicy i klucze API ograniczeni do tego języka"
+      },
+      "conflictsTitle": "Zostaje w {from}: {count}",
+      "conflictsHint": "{to} ma już własną wersję tych elementów. Przenieś je lub usuń ręcznie, a potem uruchom przenoszenie ponownie.",
+      "reason": {
+        "slug": "ten sam adres",
+        "translation": "już przetłumaczone",
+        "exists": "już istnieje"
+      },
+      "sourceRemoved": "Usunięto {from}.",
+      "sourceKept": "Zachowano {from}, bo część elementów została.",
+      "failed": "Nie udało się przenieść treści"
+    }
   },
   "menus": {
     "title": "Menu",

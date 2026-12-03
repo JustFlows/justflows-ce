@@ -500,7 +500,41 @@
     "noLanguages": "Aún no hay idiomas configurados.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Cualquier etiqueta BCP 47, por ejemplo nl-NL o en-US. Las URL públicas usan este código como prefijo de ruta.",
-    "deleteConfirm": "¿Quitar {code}? Las páginas y entradas en este idioma se conservan, pero los visitantes ya no lo verán en el selector de idioma."
+    "deleteConfirm": "¿Quitar {code}? Las páginas y entradas en este idioma se conservan, pero los visitantes ya no lo verán en el selector de idioma.",
+    "move": {
+      "title": "Mover contenido a otro idioma",
+      "intro": "Mueve las entradas con sus revisiones, las plantillas de correo, las traducciones de la cabecera y de los widgets, las reglas de idioma de los menús y los accesos limitados a un idioma de un idioma a otro. Se avisa a los plugins para que muevan sus propios datos. Nunca se sobrescribe lo que ya tiene el idioma de destino.",
+      "from": "De",
+      "to": "A",
+      "removeSource": "Eliminar el idioma de origen cuando todo se haya movido",
+      "removeSourceHint": "Si era el idioma predeterminado, el de destino pasa a serlo.",
+      "check": "Comprobar",
+      "run": "Mover contenido",
+      "confirmTitle": "¿Mover el contenido de {from} a {to}?",
+      "confirmBody": "Los elementos movidos salen de {from}. Los que {to} ya tiene se quedan donde están. Haz antes una copia de seguridad si no estás seguro.",
+      "previewTitle": "Lo que pasa de {from} a {to}",
+      "resultTitle": "Movido de {from} a {to}",
+      "nothing": "No hay nada que mover.",
+      "counts": {
+        "content": "Entradas",
+        "revisions": "Revisiones",
+        "emailTemplates": "Plantillas de correo",
+        "headerOverrides": "Traducciones de la cabecera",
+        "widgetOverrides": "Traducciones de áreas de widgets",
+        "menus": "Menús con reglas de idioma",
+        "accessScopes": "Usuarios y claves API limitados a este idioma"
+      },
+      "conflictsTitle": "Se queda en {from}: {count}",
+      "conflictsHint": "{to} ya tiene su propia versión de estos elementos. Muévelos o elimínalos a mano y vuelve a ejecutar el traslado.",
+      "reason": {
+        "slug": "misma dirección",
+        "translation": "ya traducido",
+        "exists": "ya existe"
+      },
+      "sourceRemoved": "Se eliminó {from}.",
+      "sourceKept": "Se conservó {from} porque quedaron elementos.",
+      "failed": "No se pudo mover el contenido"
+    }
   },
   "menus": {
     "title": "Menús",

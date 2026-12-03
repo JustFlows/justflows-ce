@@ -500,7 +500,41 @@
     "noLanguages": "No languages configured yet.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Any BCP 47 tag, for example nl-NL or en-US. Public URLs use this code as the path prefix.",
-    "deleteConfirm": "Remove {code}? Pages and posts in this language are kept, but visitors will no longer see it in the language switcher."
+    "deleteConfirm": "Remove {code}? Pages and posts in this language are kept, but visitors will no longer see it in the language switcher.",
+    "move": {
+      "title": "Move content to another language",
+      "intro": "Moves entries with their revisions, email templates, header and widget translations, menu language rules and language-limited access from one language to another. Plugins are told so they can move their own data. Nothing the target language already has is overwritten.",
+      "from": "From",
+      "to": "To",
+      "removeSource": "Remove the source language when everything has moved",
+      "removeSourceHint": "If it was the default language, the target becomes the default.",
+      "check": "Check",
+      "run": "Move content",
+      "confirmTitle": "Move content from {from} to {to}?",
+      "confirmBody": "Moved items leave {from}. Items {to} already has stay where they are. Make a backup first if you are not sure.",
+      "previewTitle": "What moves from {from} to {to}",
+      "resultTitle": "Moved from {from} to {to}",
+      "nothing": "Nothing to move.",
+      "counts": {
+        "content": "Entries",
+        "revisions": "Revisions",
+        "emailTemplates": "Email templates",
+        "headerOverrides": "Header translations",
+        "widgetOverrides": "Widget area translations",
+        "menus": "Menus with language rules",
+        "accessScopes": "Users and API keys limited to this language"
+      },
+      "conflictsTitle": "Stays in {from}: {count}",
+      "conflictsHint": "{to} already has its own version of these. Move or delete them by hand, then run the move again.",
+      "reason": {
+        "slug": "same address",
+        "translation": "already translated",
+        "exists": "already exists"
+      },
+      "sourceRemoved": "{from} was removed.",
+      "sourceKept": "{from} was kept because some items stayed behind.",
+      "failed": "Could not move content"
+    }
   },
   "menus": {
     "title": "Menus",

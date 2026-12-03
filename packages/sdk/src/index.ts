@@ -73,6 +73,7 @@ export type {
   SiteCreateEvent,
   SiteCreateGateEvent,
   DomainEvent,
+  LanguageContentMovedEvent,
   DomainAddGateEvent,
   AppEvent,
   ContentRef,

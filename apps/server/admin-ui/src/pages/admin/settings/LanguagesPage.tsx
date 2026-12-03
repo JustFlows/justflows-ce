@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "../../../i18n/I18nProvider";
 import { useSessionRole } from "@components/SessionProvider";
+import { LanguageMoveCard } from "./LanguageMoveCard";
 
 interface Language {
   id: string;
@@ -35,8 +36,9 @@ export default function LanguagesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
-    setLoading(true);
+  /** `quiet` refreshes the list without the loading skeleton, so open cards keep their state. */
+  async function load(quiet = false) {
+    if (!quiet) setLoading(true);
     try {
       const langRes = await fetch("/api/languages");
       const langData = await langRes.json();
@@ -174,6 +176,10 @@ export default function LanguagesPage() {
           </div>
         )}
       </div>
+
+      {canManage && languages.length >= 2 && (
+        <LanguageMoveCard languages={languages} onMoved={() => load(true)} />
+      )}
 
       {canManage && (
         <div className="jf-card">

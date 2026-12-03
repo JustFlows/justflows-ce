@@ -92,6 +92,7 @@
   "HookSource",
   "HtmlAlternate",
   "JustflowsRuntimeVersions",
+  "LanguageContentMovedEvent",
   "LocalizedText",
   "LocalizedTextSchema",
   "MEGA_MENU_SAFE_BLOCK_KINDS",
