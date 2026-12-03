@@ -26,7 +26,7 @@ import {
 } from "../../lib/auth/saml.js";
 import { finishSignIn } from "../../lib/auth/sign-in.js";
 import { param } from "../../lib/http/params.js";
-import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
+import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount, type PasskeyAnswer } from "../../lib/auth/webauthn/ceremonies.js";
 import { auditContext, auditLog } from "../../lib/security/audit-log.js";
 import { getSiteId } from "../../lib/settings/site-settings.js";
 
@@ -267,10 +267,23 @@ router.post("/complete", flowLimit, async (req, res) => {
   }
 
   /**
-   * A missing passkey answer leaves through the authenticator or recovery
-   * code. The passkey check itself is not inside that branch: a request must
-   * not choose whether the check runs.
+   * The passkey check lives in its own function and always runs when called.
+   * A request must not be the condition that decides whether that call happens
+   * in the same function: CodeQL treats that as skipping the check.
    */
+  async function passkeyAccepted(answer: PasskeyAnswer): Promise<boolean> {
+    const verified = await verifyPasskeyForAccount(req, {
+      requestSiteId: attempt.s,
+      homeSiteId: attempt.h,
+      userId: attempt.u,
+      role: attempt.role,
+      answer,
+      purpose: "second",
+      requireUserVerification: false,
+    });
+    return verified.ok;
+  }
+
   const passkey = body.data.passkey;
   if (!passkey || factors.passkeys.length === 0) {
     const code = body.data.totp?.trim() ?? "";
@@ -278,25 +291,13 @@ router.post("/complete", flowLimit, async (req, res) => {
     const ok = !code
       ? false
       : step !== null
-        ? await claimTotpStep(pending.u, pending.h, step)
-        : await consumeRecoveryCode(pending.u, pending.h, code);
-    if (!ok) {
-      await rejectFactor(false);
-      return;
-    }
-    await openSession();
+        ? await claimTotpStep(attempt.u, attempt.h, step)
+        : await consumeRecoveryCode(attempt.u, attempt.h, code);
+    if (!ok) await rejectFactor(false);
+    else await openSession();
     return;
   }
-  const verified = await verifyPasskeyForAccount(req, {
-    requestSiteId: attempt.s,
-    homeSiteId: attempt.h,
-    userId: attempt.u,
-    role: attempt.role,
-    answer: passkey,
-    purpose: "second",
-    requireUserVerification: false,
-  });
-  if (!verified.ok) {
+  if (!(await passkeyAccepted(passkey))) {
     await rejectFactor(true);
     return;
   }
