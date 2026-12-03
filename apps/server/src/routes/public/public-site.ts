@@ -2267,6 +2267,8 @@ export async function renderSinglePageHtml(
   }
   /** Tell the on-demand exporter which entry this page shows, so an edit can mark it stale. */
   if (isOnDemandRenderRequest(req)) res.setHeader(EXPORT_DEPS_HEADER, exportDepsFor(pageContent));
+  /** LiteSpeed Cache tags the page with its entry and type (see middleware/litespeed-cache.ts). */
+  res.locals.jfLiteSpeedEntry = { id: String(pageContent.id), type: String(pageContent.type) };
   // Rows saved without a body (seeds, imports, older installs) render the
   // type's starting pattern — the same canvas the editor seeds on open —
   // instead of an empty page. Translations stay empty, matching the editor.

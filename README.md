@@ -102,6 +102,15 @@ You do not need a terminal, npm, a command line, or a frontend build step.
 **If the first page says Node.js is not running:** set the startup file to
 `server.js`, click Restart App, and refresh.
 
+**LiteSpeed hosts** (cPanel's *Setup Node.js App* on LiteSpeed, OpenLiteSpeed):
+the same steps work. LiteSpeed starts `server.js` itself and reloads it when
+`tmp/restart.txt` changes, which Justflows writes after settings that need a
+restart. Public pages can then be kept in LiteSpeed's page cache from
+**Settings → Tools → Performance suite → LiteSpeed Cache**. To proxy to your own
+Node process on OpenLiteSpeed instead, use
+[`docker/openlitespeed.conf`](docker/openlitespeed.conf). See
+[LiteSpeed / OpenLiteSpeed](docs/CACHE.md#litespeed--openlitespeed-lscache).
+
 **Advanced (optional terminal):** `npm run setup` or `npm run install:all`
 still work if you prefer the command line. Git checkouts cannot use the browser
 installer — use Option C.

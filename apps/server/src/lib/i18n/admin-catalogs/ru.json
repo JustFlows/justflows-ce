@@ -3598,7 +3598,16 @@
       "disabled": "Отключено",
       "cacheActivity": "Активация кэша",
       "cacheActivityBase": "{hits} хиты · {misses} Промахи",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Не обнаружен",
+      "liteSpeedCacheOn": "LiteSpeed Cache включён",
+      "liteSpeedCacheOff": "LiteSpeed Cache выключен",
+      "liteSpeedSource": {
+        "env": "Задан (JF_LITESPEED)",
+        "lsnode": "Среда Node от LiteSpeed",
+        "request": "LiteSpeed перед приложением"
+      }
     },
     "pluginChecks": {
       "title": "Проверки состояния плагинов",
@@ -5365,10 +5374,12 @@
     "manualRestartBody": "Перезапустите Justflows на сервере, затем обновите эту страницу.",
     "manualRestartBodyContainer": "Перезапустите контейнер Justflows, затем обновите эту страницу.",
     "manualRestartBodyPassenger": "Перейдите в Plesk → Node.js → Restart App, затем обновите эту страницу.",
+    "manualRestartBodyLiteSpeed": "Перезапустите приложение в панели хостинга (например, cPanel → Setup Node.js App → Restart) или измените tmp/restart.txt, затем обновите эту страницу.",
     "manualRestartBodySystemd": "Перезапустите службу {unit}, затем обновите эту страницу.",
     "manualRestartNeededLog": "Не удалось перезапустить автоматически — перезапустите Justflows на сервере",
     "manualRestartNeededLogContainer": "Не удалось перезапустить автоматически — перезапустите контейнер Justflows",
     "manualRestartNeededLogPassenger": "Не удалось перезапустить автоматически — перезапустите вручную в Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Не удалось перезапустить автоматически — перезапустите приложение в панели хостинга или измените tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Не удалось перезапустить автоматически — перезапустите службу {unit}",
     "manualRestartTitle": "Необходимость в ручной перезагрузке",
     "performance": {
@@ -5446,7 +5457,14 @@
       "staticMaxAgeLabel": "Максимум (с) статического возраста",
       "swrLabel": "b) Подтверждающее значение (с)",
       "title": "Комплект для оценки результатов работы",
-      "ttlLabel": "TTL (секунды)"
+      "ttlLabel": "TTL (секунды)",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "Перед этим сайтом работает LiteSpeed. Он может хранить публичные страницы в своём кэше страниц. Страницы очищаются по тегам, когда меняются материалы, меню, тема, настройки или CSS-провайдер. Вошедшие пользователи, предпросмотры, админка и API никогда не кэшируются. Чтобы проверить страницу, посмотрите заголовок ответа",
+      "enableLiteSpeed": "Хранить публичные страницы в кэше LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache включён",
+      "liteSpeedOff": "LiteSpeed Cache выключен",
+      "liteSpeedTtlLabel": "Время жизни страницы (секунды)",
+      "liteSpeedTtlHint": "Сколько LiteSpeed хранит страницу, если ничего не меняется. Тип содержимого со своим, более коротким временем кэша сохраняет это время."
     },
     "responsiveImages": {
       "adminOnlyRegenerate": "Только администраторы могут восстановить библиотеку",
@@ -5651,6 +5669,7 @@
       "manualRestartNeeded": "Не удалось перезапустить автоматически — перезапустите Justflows на сервере",
       "manualRestartNeededContainer": "Не удалось перезапустить автоматически — перезапустите контейнер Justflows",
       "manualRestartNeededPassenger": "Не удалось перезапустить автоматически — перезапустите вручную в Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Не удалось перезапустить автоматически — перезапустите приложение в панели хостинга или измените tmp/restart.txt",
       "manualRestartNeededSystemd": "Не удалось перезапустить автоматически — перезапустите службу {unit}",
       "restartInProgress": "Перезапуск, возможно, все еще продолжается — освежить страницу вручную, если это необходимо",
       "runningInBackground": "Обновление данных на заднем плане...",
@@ -5666,6 +5685,7 @@
     "manualRestartBody": "Перезапустите Justflows на сервере, затем обновите эту страницу.",
     "manualRestartBodyContainer": "Перезапустите контейнер Justflows, затем обновите эту страницу.",
     "manualRestartBodyPassenger": "Перейдите в Plesk → Node.js → Restart App, затем обновите эту страницу.",
+    "manualRestartBodyLiteSpeed": "Перезапустите приложение в панели хостинга (например, cPanel → Setup Node.js App → Restart) или измените tmp/restart.txt, затем обновите эту страницу.",
     "manualRestartBodySystemd": "Перезапустите службу {unit}, затем обновите эту страницу.",
     "manualRestartTitle": "Необходимость в ручной перезагрузке",
     "releaseNotes": "Выпуск нот",

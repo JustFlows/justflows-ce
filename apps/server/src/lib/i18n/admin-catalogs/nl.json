@@ -4743,7 +4743,16 @@
       "disabled": "Uitgeschakeld",
       "cacheActivity": "Cache-activiteit",
       "cacheActivityBase": "{hits} treffers · {misses} missers",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Niet gevonden",
+      "liteSpeedCacheOn": "LiteSpeed Cache aan",
+      "liteSpeedCacheOff": "LiteSpeed Cache uit",
+      "liteSpeedSource": {
+        "env": "Ingesteld (JF_LITESPEED)",
+        "lsnode": "LiteSpeed Node-runtime",
+        "request": "LiteSpeed ervoor"
+      }
     },
     "pluginChecks": {
       "title": "Statuscontroles van plugins",
@@ -5118,7 +5127,14 @@
       "description": "Objectcache, GZIP-compressie en browsercacheheaders voor snellere openbare pagina's. Antwoorden bevatten",
       "hitsMisses": "{hits} treffers / {misses} missers",
       "hitRateSuffix": " ({rate}%)",
-      "refreshStats": "Statistieken vernieuwen"
+      "refreshStats": "Statistieken vernieuwen",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed staat voor deze site. Het kan openbare pagina's in zijn paginacache bewaren. Pagina's worden per tag gewist zodra content, menu's, het thema, instellingen of een CSS-provider veranderen. Ingelogde bezoekers, voorbeelden, de beheeromgeving en de API worden nooit gecachet. Controleer een pagina met de response-header",
+      "enableLiteSpeed": "Openbare pagina's in de LiteSpeed-cache bewaren",
+      "liteSpeedOn": "LiteSpeed Cache aan",
+      "liteSpeedOff": "LiteSpeed Cache uit",
+      "liteSpeedTtlLabel": "Levensduur van een pagina (seconden)",
+      "liteSpeedTtlHint": "Hoe lang LiteSpeed een pagina bewaart als er niets verandert. Een contenttype met een eigen, kortere cachetijd houdt die tijd."
     },
     "staticExport": {
       "saveFailed": "Instellingen konden niet worden opgeslagen",
@@ -5237,6 +5253,7 @@
     "manualRestartBody": "Herstart Justflows op de server en vernieuw daarna deze pagina.",
     "manualRestartBodyContainer": "Herstart de Justflows-container en vernieuw daarna deze pagina.",
     "manualRestartBodyPassenger": "Ga naar Plesk → Node.js → Restart App en vernieuw daarna deze pagina.",
+    "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "wordpress": {
       "title": "Importeren uit WordPress",
@@ -5291,6 +5308,7 @@
     "manualRestartNeededLog": "Automatisch herstarten is niet gelukt — herstart Justflows op de server",
     "manualRestartNeededLogContainer": "Automatisch herstarten is niet gelukt — herstart de Justflows-container",
     "manualRestartNeededLogPassenger": "Automatisch herstarten is niet gelukt — herstart handmatig in Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Automatisch herstarten lukte niet — herstart de app in je hostingpaneel of wijzig tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Automatisch herstarten is niet gelukt — herstart de service {unit}"
   },
   "updates": {
@@ -5308,6 +5326,7 @@
       "manualRestartNeeded": "Automatisch herstarten is niet gelukt — herstart Justflows op de server",
       "manualRestartNeededContainer": "Automatisch herstarten is niet gelukt — herstart de Justflows-container",
       "manualRestartNeededPassenger": "Automatisch herstarten is niet gelukt — herstart handmatig in Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Automatisch herstarten lukte niet — herstart de app in je hostingpaneel of wijzig tmp/restart.txt",
       "manualRestartNeededSystemd": "Automatisch herstarten is niet gelukt — herstart de service {unit}",
       "lostContact": "Contact met de server verloren — vernieuw deze pagina om het resultaat te bekijken",
       "appRestarting": "De app wordt herstart — wachten tot de site terug is…",
@@ -5350,6 +5369,7 @@
     "manualRestartBody": "Herstart Justflows op de server en vernieuw daarna deze pagina.",
     "manualRestartBodyContainer": "Herstart de Justflows-container en vernieuw daarna deze pagina.",
     "manualRestartBodyPassenger": "Ga naar Plesk → Node.js → Restart App en vernieuw daarna deze pagina.",
+    "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "empty": {
       "title": "Geen externe updates beschikbaar",

@@ -19,6 +19,7 @@ import { serveAdminI18n } from "./lib/i18n/admin-catalog.js";
 import { pluginApiCsrf } from "./middleware/plugin-api-csrf.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
 import { securityHeaders } from "./middleware/security-headers.js";
+import { liteSpeedCacheMiddleware } from "./middleware/litespeed-cache.js";
 import { cacheTraceMiddleware } from "./middleware/cache-trace.js";
 import { createGzipMiddleware } from "./middleware/gzip.js";
 import { browserCacheMiddleware, staticMaxAgeMs } from "./middleware/browser-cache.js";
@@ -139,6 +140,8 @@ export function createApp(): express.Application {
   // both of which are stored per site. csrfProtection still runs after the
   // headers, so its own 403 keeps the policy.
   app.use(tenantContext);
+  /** LiteSpeed Cache headers need the site, and are added as the head is written. */
+  app.use(liteSpeedCacheMiddleware);
   app.use(rejectForeignSiteId);
   app.use(visibilityRequestContext);
   app.use(securityHeaders);

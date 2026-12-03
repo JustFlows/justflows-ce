@@ -4746,7 +4746,16 @@
       "disabled": "Deaktiviert",
       "cacheActivity": "Cache-Aktivität",
       "cacheActivityBase": "{hits} Treffer · {misses} Fehltreffer",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Nicht erkannt",
+      "liteSpeedCacheOn": "LiteSpeed Cache an",
+      "liteSpeedCacheOff": "LiteSpeed Cache aus",
+      "liteSpeedSource": {
+        "env": "Festgelegt (JF_LITESPEED)",
+        "lsnode": "LiteSpeed-Node-Laufzeit",
+        "request": "LiteSpeed davor"
+      }
     },
     "pluginChecks": {
       "title": "Statusprüfungen der Plugins",
@@ -5121,7 +5130,14 @@
       "description": "Objekt-Cache, GZIP-Komprimierung und Browser-Cache-Header für schnellere öffentliche Seiten. Antworten enthalten",
       "hitsMisses": "{hits} Treffer / {misses} Fehltreffer",
       "hitRateSuffix": " ({rate}%)",
-      "refreshStats": "Statistik aktualisieren"
+      "refreshStats": "Statistik aktualisieren",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed läuft vor dieser Website. Öffentliche Seiten können in seinem Seitencache bleiben. Seiten werden per Tag geleert, sobald sich Inhalte, Menüs, das Theme, Einstellungen oder ein CSS-Provider ändern. Angemeldete Besucher, Vorschauen, der Adminbereich und die API werden nie gecacht. Prüfen Sie eine Seite am Response-Header",
+      "enableLiteSpeed": "Öffentliche Seiten im LiteSpeed-Cache halten",
+      "liteSpeedOn": "LiteSpeed Cache an",
+      "liteSpeedOff": "LiteSpeed Cache aus",
+      "liteSpeedTtlLabel": "Lebensdauer einer Seite (Sekunden)",
+      "liteSpeedTtlHint": "Wie lange LiteSpeed eine Seite behält, wenn sich nichts ändert. Ein Inhaltstyp mit eigener, kürzerer Cachezeit behält diese."
     },
     "staticExport": {
       "saveFailed": "Einstellungen konnten nicht gespeichert werden",
@@ -5240,6 +5256,7 @@
     "manualRestartBody": "Starten Sie Justflows auf dem Server neu und aktualisieren Sie dann diese Seite.",
     "manualRestartBodyContainer": "Starten Sie den Justflows-Container neu und aktualisieren Sie dann diese Seite.",
     "manualRestartBodyPassenger": "Gehen Sie zu Plesk → Node.js → Restart App und aktualisieren Sie dann diese Seite.",
+    "manualRestartBodyLiteSpeed": "Starten Sie die App in Ihrem Hosting-Panel neu (zum Beispiel cPanel → Setup Node.js App → Restart) oder ändern Sie tmp/restart.txt, und laden Sie diese Seite dann neu.",
     "manualRestartBodySystemd": "Starten Sie den Dienst {unit} neu und aktualisieren Sie dann diese Seite.",
     "wordpress": {
       "title": "Import aus WordPress",
@@ -5294,6 +5311,7 @@
     "manualRestartNeededLog": "Automatischer Neustart nicht möglich – starten Sie Justflows auf dem Server neu",
     "manualRestartNeededLogContainer": "Automatischer Neustart nicht möglich – starten Sie den Justflows-Container neu",
     "manualRestartNeededLogPassenger": "Automatischer Neustart nicht möglich – starten Sie manuell in Plesk → Node.js neu",
+    "manualRestartNeededLogLiteSpeed": "Automatischer Neustart nicht möglich — starten Sie die App im Hosting-Panel neu oder ändern Sie tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Automatischer Neustart nicht möglich – starten Sie den Dienst {unit} neu"
   },
   "updates": {
@@ -5311,6 +5329,7 @@
       "manualRestartNeeded": "Automatischer Neustart nicht möglich – starten Sie Justflows auf dem Server neu",
       "manualRestartNeededContainer": "Automatischer Neustart nicht möglich – starten Sie den Justflows-Container neu",
       "manualRestartNeededPassenger": "Automatischer Neustart nicht möglich – starten Sie manuell in Plesk → Node.js neu",
+      "manualRestartNeededLiteSpeed": "Automatischer Neustart nicht möglich — starten Sie die App im Hosting-Panel neu oder ändern Sie tmp/restart.txt",
       "manualRestartNeededSystemd": "Automatischer Neustart nicht möglich – starten Sie den Dienst {unit} neu",
       "lostContact": "Verbindung zum Server verloren – aktualisieren Sie diese Seite, um das Ergebnis zu prüfen",
       "appRestarting": "Die App wird neu gestartet – warte, bis die Website wieder erreichbar ist…",
@@ -5353,6 +5372,7 @@
     "manualRestartBody": "Starten Sie Justflows auf dem Server neu und aktualisieren Sie dann diese Seite.",
     "manualRestartBodyContainer": "Starten Sie den Justflows-Container neu und aktualisieren Sie dann diese Seite.",
     "manualRestartBodyPassenger": "Gehen Sie zu Plesk → Node.js → Restart App und aktualisieren Sie dann diese Seite.",
+    "manualRestartBodyLiteSpeed": "Starten Sie die App in Ihrem Hosting-Panel neu (zum Beispiel cPanel → Setup Node.js App → Restart) oder ändern Sie tmp/restart.txt, und laden Sie diese Seite dann neu.",
     "manualRestartBodySystemd": "Starten Sie den Dienst {unit} neu und aktualisieren Sie dann diese Seite.",
     "empty": {
       "title": "Keine Remote-Updates verfügbar",

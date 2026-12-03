@@ -54,12 +54,19 @@ interface RevalidateSettings {
   };
 }
 
+interface LiteSpeedSettings {
+  enabled: boolean;
+  ttlSeconds: number;
+}
+
 interface PerformanceSettingsResponse {
   settings: {
     cache: CacheSettings;
     gzip: GzipSettings;
     browserCache: BrowserCacheSettings;
     revalidate: RevalidateSettings;
+    /** Absent on servers before LiteSpeed support. */
+    liteSpeed?: LiteSpeedSettings;
   };
   runtime: {
     active: boolean;
@@ -68,6 +75,8 @@ interface PerformanceSettingsResponse {
     gzip: boolean;
     browserCache: boolean;
     revalidate: boolean;
+    /** Whether LiteSpeed is in front; the LSCache switch is shown only then. */
+    liteSpeed?: { detected: boolean; source: "env" | "lsnode" | "request" | null; active: boolean };
     /** Status of the selected plugin cache store; absent for a built-in driver. */
     store?: CacheStoreStatus;
   };
@@ -207,6 +216,8 @@ export default function ToolsPage() {
       site: true,
     },
   });
+  /** Null until the server reports LiteSpeed settings, so an older server is never sent them. */
+  const [liteSpeed, setLiteSpeed] = useState<LiteSpeedSettings | null>(null);
   const [envPath, setEnvPath] = useState("");
   const [runtime, setRuntime] = useState<PerformanceSettingsResponse["runtime"] | null>(null);
   const [perfSaving, setPerfSaving] = useState(false);
@@ -264,6 +275,7 @@ export default function ToolsPage() {
         setGzip(data.settings.gzip);
         setBrowserCache(data.settings.browserCache);
         if (data.settings.revalidate) setRevalidate(data.settings.revalidate);
+        setLiteSpeed(data.settings.liteSpeed ?? null);
         setEnvPath(data.envPath);
         setRuntime(data.runtime);
         setCacheStores(data.stores ?? []);
@@ -511,6 +523,9 @@ export default function ToolsPage() {
         enabled: revalidate.enabled,
         objects: { ...revalidate.objects },
       },
+      ...(liteSpeed
+        ? { liteSpeed: { enabled: liteSpeed.enabled, ttlSeconds: Number(liteSpeed.ttlSeconds) } }
+        : {}),
     };
 
     try {
@@ -545,6 +560,7 @@ export default function ToolsPage() {
         setGzip(data.settings.gzip);
         setBrowserCache(data.settings.browserCache);
         if (data.settings.revalidate) setRevalidate(data.settings.revalidate);
+        if (data.settings.liteSpeed) setLiteSpeed(data.settings.liteSpeed);
       }
       setPerfSaved(true);
       addLog(`✓ ${t("tools.performance.settingsWritten")}`);
@@ -876,6 +892,57 @@ export default function ToolsPage() {
                     </label>
                   ))}
                 </div>
+
+                {liteSpeed && runtime?.liteSpeed?.detected && (
+                  <>
+                    <hr className="jf-divider" />
+
+                    <h3 className="jf-card__subtitle">{t("tools.performance.liteSpeedHeading")}</h3>
+                    <p className="jf-field__hint">
+                      {t("tools.performance.liteSpeedHint")}{" "}
+                      <code className="jf-code">X-LiteSpeed-Cache</code>
+                    </p>
+
+                    <div className="jf-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+                      <span className={`jf-badge jf-badge--${runtime.liteSpeed.active ? "ok" : "warn"}`}>
+                        {runtime.liteSpeed.active
+                          ? t("tools.performance.liteSpeedOn")
+                          : t("tools.performance.liteSpeedOff")}
+                      </span>
+                    </div>
+
+                    <label className="jf-checkrow">
+                      <input
+                        type="checkbox"
+                        checked={liteSpeed.enabled}
+                        onChange={(e) => setLiteSpeed((s) => (s ? { ...s, enabled: e.target.checked } : s))}
+                        disabled={perfBusy}
+                      />
+                      <span>{t("tools.performance.enableLiteSpeed")}</span>
+                    </label>
+
+                    <div className="jf-grid jf-grid--2">
+                      <div className="jf-field">
+                        <label className="jf-field__label" htmlFor="jf-lscache-ttl">
+                          {t("tools.performance.liteSpeedTtlLabel")}
+                        </label>
+                        <input
+                          id="jf-lscache-ttl"
+                          className="jf-input"
+                          type="number"
+                          min={1}
+                          max={604800}
+                          value={liteSpeed.ttlSeconds}
+                          onChange={(e) =>
+                            setLiteSpeed((s) => (s ? { ...s, ttlSeconds: Number(e.target.value) || 1 } : s))
+                          }
+                          disabled={perfBusy || !liteSpeed.enabled}
+                        />
+                        <p className="jf-field__hint">{t("tools.performance.liteSpeedTtlHint")}</p>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <hr className="jf-divider" />
 

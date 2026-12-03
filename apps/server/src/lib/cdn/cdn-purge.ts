@@ -4,6 +4,7 @@ import { getControlDb } from "../database/db.js";
 import { getTenantContext } from "../tenancy/context.js";
 import { loadActiveCdn, type ActiveCdn } from "./cdn-settings.js";
 import { CdnProviderError } from "./providers/index.js";
+import { queueLiteSpeedSitePurge } from "../cache/litespeed.js";
 
 const SITE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HOSTNAME =
@@ -75,6 +76,8 @@ export async function purgeCdnCache(opts?: {
   all?: boolean;
 }): Promise<void> {
   const siteId = opts?.siteId && SITE_ID.test(opts.siteId) ? opts.siteId : undefined;
+  /** LiteSpeed is an edge cache on the same host: every CDN purge also drops its pages. */
+  queueLiteSpeedSitePurge(siteId ?? getTenantContext()?.siteId, { all: opts?.all });
   const active = await loadActiveCdn(siteId);
   if (!active) return;
 
