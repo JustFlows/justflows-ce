@@ -1,6 +1,6 @@
 {
   "name": "@justflows/admin-bridge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": false,
   "description": "Justflows admin bridge — the tiny postMessage client a plugin's admin app uses to talk to the admin shell",
   "repository": {
@@ -10,7 +10,9 @@
   },
   "homepage": "https://github.com/JustFlows/justflows-ce-development/tree/develop/packages/admin-bridge#readme",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "provenance": true
   },
   "type": "module",
   "exports": {

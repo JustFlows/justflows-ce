@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Packages published to GitHub Packages (npm.pkg.github.com) by
+ * Packages published to npmjs.org by
  * `.github/workflows/publish-packages.yml`, keyed by their tag prefix.
  * A tag `sdk-v1.2.0` publishes `packages/sdk` at version 1.2.0.
  */
@@ -13,8 +13,12 @@ export const PUBLISHED_PACKAGES = {
   "admin-bridge": "packages/admin-bridge",
 };
 
-/** The registry every published package must point `publishConfig` at. */
-export const GITHUB_PACKAGES_REGISTRY = "https://npm.pkg.github.com";
+/**
+ * The public npm registry. Every published package must name it in
+ * `publishConfig`, with public access and provenance, so `npm install` works
+ * without a token and each release links to the commit it was built from.
+ */
+export const NPM_REGISTRY = "https://registry.npmjs.org/";
 
 const TAG = /^(?<prefix>[a-z][a-z-]*)-v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 
@@ -49,12 +53,15 @@ export function resolvePackageTag(tag, readManifest) {
   if (typeof manifest.name !== "string" || !manifest.name.startsWith("@justflows/")) {
     throw new Error(`${dir}/package.json must be in the @justflows scope`);
   }
-  const registry = /** @type {{ registry?: string } | undefined} */ (manifest.publishConfig)
-    ?.registry;
-  if (registry !== GITHUB_PACKAGES_REGISTRY) {
-    throw new Error(
-      `${dir}/package.json publishConfig.registry must be ${GITHUB_PACKAGES_REGISTRY}`,
+  const publish =
+    /** @type {{ registry?: string, access?: string, provenance?: boolean } | undefined} */ (
+      manifest.publishConfig
     );
+  if (publish?.registry !== NPM_REGISTRY) {
+    throw new Error(`${dir}/package.json publishConfig.registry must be ${NPM_REGISTRY}`);
+  }
+  if (publish.access !== "public" || publish.provenance !== true) {
+    throw new Error(`${dir}/package.json publishConfig needs access "public" and provenance true`);
   }
   return { dir, name: manifest.name, version };
 }

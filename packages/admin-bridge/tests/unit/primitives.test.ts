@@ -69,7 +69,7 @@ describe("primitives", () => {
   });
 
   it("turns a table into phone cards, labelling each cell by its column", () => {
-    const grid = table({ columns: ["Order", "Status", ""], rows: [["#1042", pill("Paid"), button("Open")]], cards: true });
+    const grid = table({ columns: ["Order", "Status", ""], rows: [["#1042", pill("Paid"), button({ label: "Open" })]], cards: true });
     const element = grid.querySelector("table")!;
     expect(element.classList.contains("jf-table--cards")).toBe(true);
     const cells = Array.from(element.tBodies[0]!.rows[0]!.cells);

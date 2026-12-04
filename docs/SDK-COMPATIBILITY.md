@@ -7,16 +7,18 @@ Versioning.
 
 ## Installing the SDK
 
-`@justflows/sdk` and `@justflows/admin-bridge` are published to GitHub
-Packages (`https://npm.pkg.github.com`, listed at
-<https://github.com/orgs/JustFlows/packages>). The source stays in this repo,
+`@justflows/sdk` and `@justflows/admin-bridge` are public packages on
+npmjs.org, so `npm install @justflows/sdk` works without a token. Each release
+carries an npm provenance statement that links it to the commit and workflow
+run that built it. The source stays in this repo,
 in `packages/sdk` and `packages/admin-bridge`, because most SDK additions ship
 together with the host code that implements them. Each package has its own
 version, separate from the Justflows version. See
-[Plugins](PLUGINS.md#install-the-sdk) for the `.npmrc` and token setup.
+[Plugins](PLUGINS.md#install-the-sdk) for the dependency setup.
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
 | 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
 | 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
 | 1.0.0 | 0.1.0        | 1.0.0                                                              |
@@ -42,8 +44,26 @@ host change and the SDK change it needs land in one commit.
 3. Once the change is on `develop`, tag that commit `sdk-v<version>` or
    `admin-bridge-v<version>` and push the tag. The **Publish packages**
    workflow checks that the tag matches the package version, builds and tests
-   the package, and publishes it with the workflow's own `GITHUB_TOKEN`.
+   the package, and publishes it with npm trusted publishing: no npm token is
+   stored in GitHub.
 4. A published version cannot be replaced. Publish a fix as the next patch.
+
+Trusted publishing ([npm docs](https://docs.npmjs.com/trusted-publishers)) is
+set per package on npmjs.com, under package **Settings** → **Trusted
+publishing** → GitHub Actions: organization `JustFlows`, repository
+`justflows-ce-development`, workflow filename `publish-packages.yml`, no
+environment, and **npm publish** ticked under allowed actions (otherwise only
+`npm stage publish` is allowed). It needs a GitHub-hosted runner, npm 11.5.1 or
+later and `id-token: write`, which the workflow has. A new trusted publisher
+expires unless a publish succeeds through it within two days, so push the
+release tag soon after adding it.
+
+The settings page belongs to a package that already exists, so the very first
+version of a new package is published once by hand from its folder after
+`pnpm --filter <name> build`, by an owner of the `justflows` npm organization:
+`npm publish --provenance=false` (provenance needs CI). After the first
+workflow publish succeeds, set **Publishing access** to require two-factor
+authentication and disallow tokens, so only the workflow can publish.
 
 Only `justflows-ce-development` publishes; the workflow does nothing on the
 public `justflows-ce` mirror.

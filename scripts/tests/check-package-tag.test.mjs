@@ -3,11 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import {
-  GITHUB_PACKAGES_REGISTRY,
-  PUBLISHED_PACKAGES,
-  resolvePackageTag,
-} from "../check-package-tag.mjs";
+import { NPM_REGISTRY, PUBLISHED_PACKAGES, resolvePackageTag } from "../check-package-tag.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const readManifest = (dir) =>
@@ -19,7 +15,7 @@ const valid =
   () => ({
     name: "@justflows/sdk",
     version: "1.2.0",
-    publishConfig: { registry: GITHUB_PACKAGES_REGISTRY },
+    publishConfig: { registry: NPM_REGISTRY, access: "public", provenance: true },
     ...overrides,
   });
 
@@ -50,6 +46,17 @@ test("published packages ship only their build and link back to this repo", () =
   }
 });
 
+test("published packages have a README that works on npmjs.com", () => {
+  for (const dir of Object.values(PUBLISHED_PACKAGES)) {
+    const file = path.join(root, dir, "README.md");
+    assert.ok(fs.existsSync(file), `${dir}/README.md`);
+    const readme = fs.readFileSync(file, "utf8");
+    /** npm shows the README outside the repo, so a relative link leads nowhere. */
+    const relative = [...readme.matchAll(/\]\((?!https?:|#)([^)]+)\)/g)].map((m) => m[1]);
+    assert.deepEqual(relative, [], `${dir}/README.md relative links`);
+  }
+});
+
 test("SDK_VERSION matches the SDK package version", () => {
   const source = fs.readFileSync(path.join(root, "packages/sdk/src/version.ts"), "utf8");
   const declared = /SDK_VERSION = "([^"]+)"/.exec(source)?.[1];
@@ -73,7 +80,7 @@ test("malformed tags and unknown packages are refused", () => {
   assert.throws(() => resolvePackageTag("core-v1.2.0", valid()), /not a published package/);
 });
 
-test("private, unscoped or npmjs-bound manifests are refused", () => {
+test("private, unscoped, non-public or wrong-registry manifests are refused", () => {
   assert.throws(() => resolvePackageTag("sdk-v1.2.0", valid({ private: true })), /is private/);
   assert.throws(() => resolvePackageTag("sdk-v1.2.0", valid({ name: "sdk" })), /@justflows scope/);
   assert.throws(
@@ -84,9 +91,27 @@ test("private, unscoped or npmjs-bound manifests are refused", () => {
     () =>
       resolvePackageTag(
         "sdk-v1.2.0",
-        valid({ publishConfig: { registry: "https://registry.npmjs.org" } }),
+        valid({ publishConfig: { registry: "https://npm.pkg.github.com" } }),
       ),
     /publishConfig\.registry/,
+  );
+  assert.throws(
+    () =>
+      resolvePackageTag(
+        "sdk-v1.2.0",
+        valid({
+          publishConfig: { registry: NPM_REGISTRY, access: "restricted", provenance: true },
+        }),
+      ),
+    /access "public" and provenance/,
+  );
+  assert.throws(
+    () =>
+      resolvePackageTag(
+        "sdk-v1.2.0",
+        valid({ publishConfig: { registry: NPM_REGISTRY, access: "public" } }),
+      ),
+    /access "public" and provenance/,
   );
 });
 
