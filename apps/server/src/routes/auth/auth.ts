@@ -31,7 +31,7 @@ import {
   resolveResetToken,
 } from "../../lib/auth/password-reset.js";
 import { clearUserResets, hashResetToken } from "../../lib/auth/password-reset-db.js";
-import { finishSignIn } from "../../lib/auth/sign-in.js";
+import { emitAuthEvent, finishSignIn } from "../../lib/auth/sign-in.js";
 import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
 import passkeyRoutes from "./passkeys.js";
 import oidcRoutes, { identityRoutes } from "./oidc.js";
@@ -406,6 +406,7 @@ router.post("/logout", async (req, res) => {
       actorRole: session.role,
       ...auditContext(req),
     });
+    void emitAuthEvent("auth.logout", { userId: session.userId, email: session.email, siteId: session.siteId });
   }
   clearSessionCookie(res);
   res.json({ ok: true });
