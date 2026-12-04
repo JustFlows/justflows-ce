@@ -78,6 +78,7 @@ provenance.
 
 | SDK   | Justflows               |
 | ----- | ----------------------- |
+| 1.3.x | the release after 1.1.0 |
 | 1.2.x | the release after 1.1.0 |
 | 1.0.x | 1.0.0 and 1.1.0         |
 

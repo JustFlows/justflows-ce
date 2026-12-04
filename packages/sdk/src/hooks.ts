@@ -1091,6 +1091,12 @@ export interface FilterValueMap {
    */
   "content.editor": ["blocks" | "fields", { siteId: string; type: string }];
   /**
+   * A sentence that stops this entry being deleted. Seeded with `""`.
+   * Return a reason to disable delete in the editor. Cancel `content.beforeDelete`
+   * with the same sentence so the API refuses it as well.
+   */
+  "content.deleteReason": [string, ContentRef];
+  /**
    * Title, excerpt, fields, and blocks copied when a translation is created.
    * Plugins return a replacement seed.
    */
