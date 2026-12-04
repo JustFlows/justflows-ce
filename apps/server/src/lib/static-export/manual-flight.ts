@@ -25,6 +25,8 @@ export interface ManualExportJob {
   state: "running" | "completed" | "failed";
   log: string[];
   error?: string;
+  /** Present once the run has finished. The status poll reads it. */
+  summary?: unknown;
 }
 
 const jobs = new Map<string, ManualExportJob>();

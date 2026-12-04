@@ -133,7 +133,7 @@ router.get("/status", async (_req, res) => {
     }
     const status = await getStaticExportStatus();
     if (
-      status.configured.enabled &&
+      status.configured?.enabled &&
       status.configured.auto &&
       status.configured.mode !== "on-demand" &&
       !status.lastRun
@@ -231,6 +231,7 @@ router.post("/run", runLimit, async (req, res) => {
         reason: "admin",
         log: (line) => pushExportLog(job, line),
       });
+      job.summary = summary;
       job.state = summary.ok ? "completed" : "failed";
       if (!summary.ok) job.error = "Export finished with errors.";
     } catch (err) {
