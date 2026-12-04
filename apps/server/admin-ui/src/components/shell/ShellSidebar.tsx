@@ -76,7 +76,7 @@ function NavRow({
 
 /**
  * The admin sidebar: the site at the top, then only where people work —
- * Home; Content (each content type, media, comments); Site (Design);
+ * Home; Content (each content type, media, comments); Site (Design, Users);
  * Plugins (each plugin, managing and getting plugins) — and Settings,
  * Developer mode and the signed-in user at the bottom. Settings, security
  * and system pages are not listed here; they live on the Settings page.
@@ -112,6 +112,9 @@ export function ShellSidebar({
   const extensions = domain("extensions");
   const settings = domains.filter((entry) => entry.group === "settings");
   const platform = domain("platform");
+  /** Users is a site-level page people reach for directly, so Site lists it as well as Settings → People & roles. */
+  const usersItem = domain("users")?.items.find((item) => item.to === "/admin/users");
+  const usersActive = Boolean(usersItem && isCurrent(usersItem));
   /** Types a plugin lists on its own page (products, say) appear under that plugin, not here. */
   /**
    * Every content type is listed under Content. A type a plugin lists on its
@@ -208,17 +211,27 @@ export function ShellSidebar({
           </div>
         )}
 
-        {design && (
+        {(design || usersItem) && (
           <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-site">
             <span className="jf-nav__heading" id="jf-nav-site">
               {t("shell.groups.site")}
             </span>
-            <NavRow
-              to={design.items[0]!.to}
-              icon={design.icon}
-              label={navLabel(t, design, locale)}
-              active={isDomainActive(design, pathname)}
-            />
+            {design && (
+              <NavRow
+                to={design.items[0]!.to}
+                icon={design.icon}
+                label={navLabel(t, design, locale)}
+                active={isDomainActive(design, pathname)}
+              />
+            )}
+            {usersItem && (
+              <NavRow
+                to={usersItem.to}
+                icon={usersItem.icon}
+                label={navLabel(t, usersItem, locale)}
+                active={usersActive}
+              />
+            )}
           </div>
         )}
 
@@ -264,7 +277,7 @@ export function ShellSidebar({
             to={settings[0]!.items[0]!.to}
             icon="settings"
             label={t("nav.groups.settings")}
-            active={settings.some((section) => isDomainActive(section, pathname))}
+            active={!usersActive && settings.some((section) => isDomainActive(section, pathname))}
           />
         )}
         {platform && (

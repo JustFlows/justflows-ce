@@ -74,6 +74,7 @@ describe("ShellSidebar", () => {
     /** A type a plugin lists itself is still under Content, linked to the plugin's list. */
     expect(within(content).getByRole("link", { name: "Product" })).toHaveAttribute("href", "/admin/plugins/justflows.shop/products");
     expect(within(screen.getByRole("group", { name: "Site" })).getByRole("link", { name: "Design" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Site" })).getByRole("link", { name: "Users" })).toHaveAttribute("href", "/admin/users");
     const plugins = screen.getByRole("group", { name: "Plugins" });
     expect(within(plugins).getByRole("link", { name: "Shop" })).toBeInTheDocument();
     expect(within(plugins).getByRole("link", { name: "Get plugins" })).toBeInTheDocument();
@@ -82,6 +83,34 @@ describe("ShellSidebar", () => {
     expect(screen.queryByRole("link", { name: /Security|Webhooks|Redirects|Diagnostics/ })).toBeNull();
     expect(await screen.findByText("Northside Bakery")).toBeInTheDocument();
     await expectNoCriticalAxe(container);
+  });
+
+  it("marks Users under Site, not Settings too, on the users list, and leaves it out without access", () => {
+    const users = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "users")!;
+    const general = ADMIN_NAV_DOMAINS.find((domain) => domain.group === "settings" && domain.slug !== "users")!;
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/admin/users"]}>
+        <ShellSidebar domains={[general, users]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(within(screen.getByRole("group", { name: "Site" })).getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
+    unmount();
+    /** Your own account is not the users list: Settings stays the place you are. */
+    const { unmount: unmountMe } = render(
+      <MemoryRouter initialEntries={["/admin/users/me"]}>
+        <ShellSidebar domains={[general, users]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Users" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+    unmountMe();
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={[general]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
   });
 
   it("marks a plugin's content type under Content, not the plugin too, on its list", () => {
