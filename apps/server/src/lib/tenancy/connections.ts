@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+import { createHash } from "node:crypto";
+
 import { isMissingTableError } from "../database/schema-errors.js";
 import {
   createDbClient,
@@ -31,11 +33,24 @@ interface PoolEntry {
   client: Promise<DbClient>;
   /** Last call through this pool, so a long job that keeps using it is never closed under it. */
   lastUsed: number;
-  /** Set once a newer pool for the same database opened; closed as soon as it falls idle. */
+  /** Set once no row uses this pool any more; closed as soon as it falls idle. */
   replaced: boolean;
 }
 
+/**
+ * Open pools by connection target, so every row that names the same database
+ * with the same credentials shares one pool. One pool per row let a platform
+ * whose sites all live in one customer database hold five connections per
+ * visited site, until PostgreSQL ran out of slots and a core update could not
+ * migrate.
+ */
 const pools = new Map<string, PoolEntry>();
+
+/**
+ * Which pool each row version (`<row id>:<updated_at>`) uses, so the password
+ * is decrypted once per version and not on every request.
+ */
+const rowPools = new Map<string, string>();
 
 /** A replaced pool closes after this long without a call; in-flight requests finish first. */
 const REPLACED_IDLE_MS = 60_000;
@@ -48,12 +63,25 @@ function closeEntry(entry: PoolEntry): void {
   void entry.client.then((client) => client.close()).catch(() => undefined);
 }
 
+/** Forget a closed pool and every row version that pointed at it. */
+function forgetPool(poolKey: string): void {
+  pools.delete(poolKey);
+  for (const [rowKey, target] of [...rowPools.entries()]) {
+    if (target === poolKey) rowPools.delete(rowKey);
+  }
+}
+
+function poolInUse(poolKey: string): boolean {
+  for (const target of rowPools.values()) if (target === poolKey) return true;
+  return false;
+}
+
 /** Close pools that were replaced or have sat unused. Exported for tests. */
 export function sweepSeparateDatabasePools(now = Date.now()): void {
   for (const [key, entry] of [...pools.entries()]) {
     const idle = now - entry.lastUsed;
     if ((entry.replaced && idle >= REPLACED_IDLE_MS) || idle >= IDLE_MS) {
-      pools.delete(key);
+      forgetPool(key);
       closeEntry(entry);
     }
   }
@@ -104,40 +132,82 @@ export function databaseConfigFromRow(row: SeparateDatabaseRow): DbConnectionCon
   };
 }
 
-/** Drop a cached connection so the next use opens one with the saved credentials. */
+/**
+ * The pool key for a connection target. The password is hashed so a changed
+ * password opens a new pool without the plaintext sitting in a map key.
+ */
+function poolKeyFor(config: DbConnectionConfig): string {
+  const password = createHash("sha256").update(config.password).digest("hex");
+  return JSON.stringify([config.driver, config.host.toLowerCase(), config.port, config.database, config.username, password]);
+}
+
+/**
+ * Drop a row's cached connection so the next use opens one with the saved
+ * credentials. A pool that other rows still use stays open for them.
+ */
 export async function dropSeparateDatabasePool(databaseId: string): Promise<void> {
   const prefix = `${databaseId}:`;
-  for (const [key, entry] of [...pools.entries()]) {
-    if (!key.startsWith(prefix)) continue;
-    pools.delete(key);
+  const targets = new Set<string>();
+  for (const [rowKey, target] of [...rowPools.entries()]) {
+    if (!rowKey.startsWith(prefix)) continue;
+    rowPools.delete(rowKey);
+    targets.add(target);
+  }
+  for (const target of targets) {
+    if (poolInUse(target)) continue;
+    const entry = pools.get(target);
+    if (!entry) continue;
+    pools.delete(target);
     await entry.client.then((client) => client.close()).catch(() => undefined);
   }
 }
 
 /**
  * Runs on every request to such a site; the password is decrypted only when a
- * pool is opened. Concurrent first requests share one pool. A row whose
- * `updated_at` moved gets a new pool, and the old one is closed once idle.
+ * row version is first seen. Concurrent first requests share one pool, and so
+ * do rows that name the same database with the same credentials. A row whose
+ * `updated_at` moved is looked up again; a pool no row uses any more is closed
+ * once idle.
  */
 export async function borrowSeparateDatabase(row: SeparateDatabaseRow): Promise<DbClient | null> {
   if (!usableDriver(row)) return null;
-  const key = `${row.id}:${row.updated_at}`;
-  const cached = pools.get(key);
+  const rowKey = `${row.id}:${row.updated_at}`;
+  const known = rowPools.get(rowKey);
+  const cached = known ? pools.get(known) : undefined;
   if (cached) {
     cached.lastUsed = Date.now();
     return cached.client;
   }
   const config = databaseConfigFromRow(row);
   if (!config) return null;
-  const entry = { lastUsed: Date.now(), replaced: false } as PoolEntry;
-  entry.client = createDbClient(config).then((client) => tracked(client, entry));
-  pools.set(key, entry);
-  entry.client.catch(() => {
-    if (pools.get(key) === entry) pools.delete(key);
-  });
+  const poolKey = poolKeyFor(config);
+
   const prefix = `${row.id}:`;
-  for (const [other, older] of pools) {
-    if (other !== key && other.startsWith(prefix)) older.replaced = true;
+  const previous = new Set<string>();
+  for (const [other, target] of [...rowPools.entries()]) {
+    if (other !== rowKey && other.startsWith(prefix)) {
+      rowPools.delete(other);
+      previous.add(target);
+    }
+  }
+  rowPools.set(rowKey, poolKey);
+  for (const target of previous) {
+    const older = pools.get(target);
+    if (older && target !== poolKey && !poolInUse(target)) older.replaced = true;
+  }
+
+  let entry = pools.get(poolKey);
+  if (entry) {
+    entry.replaced = false;
+    entry.lastUsed = Date.now();
+  } else {
+    const opened = { lastUsed: Date.now(), replaced: false } as PoolEntry;
+    opened.client = createDbClient(config).then((client) => tracked(client, opened));
+    pools.set(poolKey, opened);
+    opened.client.catch(() => {
+      if (pools.get(poolKey) === opened) forgetPool(poolKey);
+    });
+    entry = opened;
   }
   startSweeper();
   return entry.client;
