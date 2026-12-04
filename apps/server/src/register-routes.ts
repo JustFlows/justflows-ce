@@ -115,7 +115,13 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   }
 
   const { ensurePluginRuntime } = await import("./lib/plugins/plugin-runtime.js");
-  await ensurePluginRuntime();
+  const { beginCoreUpdateSubsiteKeep, finishCoreUpdateSubsiteKeep } = await import("./lib/plugins/subsite-activation.js");
+  const subsiteKeep = isInstalled() ? await beginCoreUpdateSubsiteKeep().catch(() => null) : null;
+  try {
+    await ensurePluginRuntime();
+  } finally {
+    if (subsiteKeep) await finishCoreUpdateSubsiteKeep(subsiteKeep).catch(() => undefined);
+  }
   if (isInstalled()) {
     const { getSiteId: getSearchSiteId } = await import("./lib/settings/site-settings.js");
     const searchSiteId = await getSearchSiteId();

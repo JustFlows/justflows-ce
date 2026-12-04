@@ -280,7 +280,7 @@ async function activateActivePlugins(): Promise<void> {
  * while its row still says active. Only plugins the main site has installed
  * and still offers to other sites are loaded, with the main site's manifest.
  */
-async function activateOtherSitePlugins(): Promise<void> {
+async function activateOtherSitePlugins(onlyPluginId?: string): Promise<void> {
   if (!loader) return;
   const { installationRootSiteId } = await import("../tenancy/registry.js");
   const rootId = await installationRootSiteId().catch(() => null);
@@ -291,6 +291,7 @@ async function activateOtherSitePlugins(): Promise<void> {
   const sites = await activePluginsOnOtherSites(rootId);
   for (const [siteId, pluginIds] of sites) {
     for (const pluginId of pluginIds) {
+      if (onlyPluginId && pluginId !== onlyPluginId) continue;
       if (loader.getPlugin(pluginId)?.state === "active") continue;
       const manifest = roots.get(pluginId);
       if (!manifest || !(await isPluginOfferedToOtherSites(pluginId, rootId))) continue;
@@ -310,6 +311,16 @@ async function activateOtherSitePlugins(): Promise<void> {
       }
     }
   }
+}
+
+/**
+ * Load a plugin the main site has offered when another site still has it on.
+ * A plugin update unloads the shared module; this puts it back for those sites
+ * without turning it on at the main site.
+ */
+export async function activatePluginsKeptOnOtherSites(pluginId?: string): Promise<void> {
+  await ensurePluginRuntime();
+  await activateOtherSitePlugins(pluginId);
 }
 
 /** Bootstrap App + PluginLoader and activate plugins that are marked active in the DB. */
