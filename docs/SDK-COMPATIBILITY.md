@@ -47,15 +47,22 @@ host change and the SDK change it needs land in one commit.
    stored in GitHub.
 4. A published version cannot be replaced. Publish a fix as the next patch.
 
-Trusted publishing is set per package on npmjs.com (package **Settings** →
-**Trusted publisher** → GitHub Actions, repository
-`JustFlows/justflows-ce-development`, workflow `publish-packages.yml`). npm
-only offers it for a package that already exists, so the very first version
-of a new package is published once by hand from its folder after
+Trusted publishing ([npm docs](https://docs.npmjs.com/trusted-publishers)) is
+set per package on npmjs.com, under package **Settings** → **Trusted
+publishing** → GitHub Actions: organization `JustFlows`, repository
+`justflows-ce-development`, workflow filename `publish-packages.yml`, no
+environment, and **npm publish** ticked under allowed actions (otherwise only
+`npm stage publish` is allowed). It needs a GitHub-hosted runner, npm 11.5.1 or
+later and `id-token: write`, which the workflow has. A new trusted publisher
+expires unless a publish succeeds through it within two days, so push the
+release tag soon after adding it.
+
+The settings page belongs to a package that already exists, so the very first
+version of a new package is published once by hand from its folder after
 `pnpm --filter <name> build`, by an owner of the `justflows` npm organization:
-`npm publish --provenance=false` (provenance needs CI). After that, also set
-**Publishing access** to require two-factor authentication and disallow
-tokens, so only the workflow can publish.
+`npm publish --provenance=false` (provenance needs CI). After the first
+workflow publish succeeds, set **Publishing access** to require two-factor
+authentication and disallow tokens, so only the workflow can publish.
 
 Only `justflows-ce-development` publishes; the workflow does nothing on the
 public `justflows-ce` mirror.
