@@ -109,6 +109,7 @@ export function EntryPanel({
   }
 
   async function deleteEntry() {
+    if (item.deleteReason) return;
     if (!window.confirm(t("content.deleteConfirm"))) return;
     const res = await fetch(`/api/content/${encodeURIComponent(item.id)}`, { method: "DELETE" });
     if (!res.ok) {
@@ -287,10 +288,10 @@ export function EntryPanel({
             </div>
           </dl>
           {developerMode && jsonPanel ? <div className="jf-entry__json">{jsonPanel}</div> : null}
-          <button type="button" className="jf-btn jf-btn--danger jf-btn--sm" onClick={() => void deleteEntry()}>
+          <button type="button" className="jf-btn jf-btn--danger jf-btn--sm" disabled={Boolean(item.deleteReason)} onClick={() => void deleteEntry()}>
             {t("common.delete")}
           </button>
-          <p className="jf-field__hint">{t("content.deleteCannotBeUndone")}</p>
+          <p className="jf-field__hint">{item.deleteReason || t("content.deleteCannotBeUndone")}</p>
         </div>
       </Disclosure>
       </div>

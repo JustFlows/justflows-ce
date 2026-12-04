@@ -34,6 +34,7 @@ import { CreateUserSchema } from "../../lib/auth/users-admin.js";
 import { STORED_ROLE_ID } from "../../lib/auth/rbac.js";
 import { PasswordSchema } from "../../lib/auth/password-policy.js";
 import { sendServerError } from "../../lib/http/send-error.js";
+import { readSiteStaticExport, runSiteStaticExport } from "../../lib/static-export/site-actions.js";
 import { decryptSecret } from "../../lib/security/secret-box.js";
 
 const router = Router();
@@ -166,6 +167,43 @@ router.put("/sites/:id", async (req, res) => {
   }
   const result = await updatePlatformSite(String(req.params.id), body.data as SiteEditInput, req.session!.userId);
   res.status(result.ok ? 200 : result.status).json(result.ok ? result.site : { error: result.error });
+});
+
+const exportAction = z.object({
+  action: z.enum(["full", "incremental", "refresh", "clear", "enabled"]),
+  enabled: z.boolean().optional(),
+});
+
+router.get("/sites/:id/static-export", rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false }), async (req, res) => {
+  try {
+    const outcome = await readSiteStaticExport(String(req.params.id));
+    res.status(outcome.status).json(outcome.body);
+  } catch (error) {
+    sendServerError(res, "platform site static export", error);
+  }
+});
+
+router.post("/sites/:id/static-export", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false }), async (req, res) => {
+  const body = exportAction.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Invalid static export action." });
+    return;
+  }
+  if (body.data.action === "enabled" && typeof body.data.enabled !== "boolean") {
+    res.status(400).json({ error: "enabled must be true or false." });
+    return;
+  }
+  try {
+    const outcome = await runSiteStaticExport(String(req.params.id), body.data.action, {
+      enabled: body.data.enabled,
+      localPort: req.socket.localPort,
+      actorId: req.session?.userId ?? null,
+    });
+    if (outcome.retryAfterSeconds) res.setHeader("Retry-After", String(outcome.retryAfterSeconds));
+    res.status(outcome.status).json(outcome.body);
+  } catch (error) {
+    sendServerError(res, "platform site static export", error);
+  }
 });
 
 router.post("/sites/:id/flush-caches", rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false }), async (req, res) => {

@@ -66,6 +66,7 @@ credential). Cookie auth on these routes still requires it.
 | Content | `GET/POST /content`, `GET/PATCH/DELETE /content/{id}`, `POST /content/{id}/publish` · `/unpublish`, `PUT /content/{id}/schedule`, `GET /content/{id}/revisions[/{revisionId}]` | `content:read` / `create` / `update` / `publish` / `delete` / `revisions:read` |
 | Media | `GET /media`, `GET /media/{id}`, `POST /media` (multipart, field `file`), `DELETE /media/{id}` | `media:read` / `upload` / `delete` |
 | Comments | `GET /comments`, `PATCH /comments` (bulk), `PATCH /comments/{id}`, `POST /comments/{id}/reply`, `DELETE /comments` | `comments:moderate` |
+| Comment spam policy | `GET/POST /comment-rules`, `DELETE /comment-rules/{id}`, `GET/POST /comment-spam-terms`, `DELETE /comment-spam-terms/{id}`, `GET/PATCH /comment-spam-policy` | `comments:rules:manage` |
 | Menus | `GET/POST /menus`, `GET/PUT/DELETE /menus/{slug}` | `design:read` / `design:manage` |
 | Content types | `GET/POST /content-types`, `GET/PATCH/DELETE /content-types/{slug}` | `content:read` / `settings:manage` |
 | Taxonomies | `GET/POST /taxonomies`, `PATCH/DELETE /taxonomies/{slug}` | `content:read` / `settings:manage` |

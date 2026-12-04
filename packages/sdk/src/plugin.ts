@@ -707,9 +707,10 @@ export const PluginManifestSchema = z
      */
     setupPath: RelativeAdminPathSchema.optional(),
     /**
-     * Plugin registry / Marketplace listing. Internal commercial flag, publisher
-     * visibility, coming-soon, and free vs paid price. Runtime does not use these;
-     * the registry and Admin → Marketplace do.
+     * Plugin registry / Marketplace listing. Commercial flag, publisher
+     * visibility, coming-soon, beta, category, tags, screenshots, and free vs
+     * paid price. The package file must name every field (`justflows check`,
+     * JF-M012). Runtime does not use these; the registry and Admin → Marketplace do.
      */
     registry: RegistryListingSchema.optional(),
     /**

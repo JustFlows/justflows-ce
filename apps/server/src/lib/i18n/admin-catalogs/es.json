@@ -500,7 +500,41 @@
     "noLanguages": "Aún no hay idiomas configurados.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Cualquier etiqueta BCP 47, por ejemplo nl-NL o en-US. Las URL públicas usan este código como prefijo de ruta.",
-    "deleteConfirm": "¿Quitar {code}? Las páginas y entradas en este idioma se conservan, pero los visitantes ya no lo verán en el selector de idioma."
+    "deleteConfirm": "¿Quitar {code}? Las páginas y entradas en este idioma se conservan, pero los visitantes ya no lo verán en el selector de idioma.",
+    "move": {
+      "title": "Mover contenido a otro idioma",
+      "intro": "Mueve las entradas con sus revisiones, las plantillas de correo, las traducciones de la cabecera y de los widgets, las reglas de idioma de los menús y los accesos limitados a un idioma de un idioma a otro. Se avisa a los plugins para que muevan sus propios datos. Nunca se sobrescribe lo que ya tiene el idioma de destino.",
+      "from": "De",
+      "to": "A",
+      "removeSource": "Eliminar el idioma de origen cuando todo se haya movido",
+      "removeSourceHint": "Si era el idioma predeterminado, el de destino pasa a serlo.",
+      "check": "Comprobar",
+      "run": "Mover contenido",
+      "confirmTitle": "¿Mover el contenido de {from} a {to}?",
+      "confirmBody": "Los elementos movidos salen de {from}. Los que {to} ya tiene se quedan donde están. Haz antes una copia de seguridad si no estás seguro.",
+      "previewTitle": "Lo que pasa de {from} a {to}",
+      "resultTitle": "Movido de {from} a {to}",
+      "nothing": "No hay nada que mover.",
+      "counts": {
+        "content": "Entradas",
+        "revisions": "Revisiones",
+        "emailTemplates": "Plantillas de correo",
+        "headerOverrides": "Traducciones de la cabecera",
+        "widgetOverrides": "Traducciones de áreas de widgets",
+        "menus": "Menús con reglas de idioma",
+        "accessScopes": "Usuarios y claves API limitados a este idioma"
+      },
+      "conflictsTitle": "Se queda en {from}: {count}",
+      "conflictsHint": "{to} ya tiene su propia versión de estos elementos. Muévelos o elimínalos a mano y vuelve a ejecutar el traslado.",
+      "reason": {
+        "slug": "misma dirección",
+        "translation": "ya traducido",
+        "exists": "ya existe"
+      },
+      "sourceRemoved": "Se eliminó {from}.",
+      "sourceKept": "Se conservó {from} porque quedaron elementos.",
+      "failed": "No se pudo mover el contenido"
+    }
   },
   "menus": {
     "title": "Menús",
@@ -4112,6 +4146,29 @@
         "mfaHint": "Si el token de ID del proveedor demuestra uno de estos valores, el inicio de sesión cuenta como de dos factores. Si no, a quienes tengan aquí su propio segundo factor también se les pedirá.",
         "remove": "Eliminar proveedor",
         "add": "Añadir proveedor"
+      },
+      "saml": {
+        "title": "Inicio de sesión único (SAML 2.0)",
+        "hint": "El personal puede iniciar sesión con un proveedor de identidad SAML. Solo se inicia sesión en cuentas que ya existen: por el NameID una vez vinculado, o la primera vez por el correo de la aserción firmada. No se crea nadie, y el inicio con contraseña sigue disponible.",
+        "none": "Todavía no hay proveedores SAML.",
+        "newProvider": "Nuevo proveedor",
+        "enabled": "Mostrar en la página de inicio del personal",
+        "name": "Texto del botón",
+        "id": "ID",
+        "metadata": "Dirección de metadatos para el proveedor:",
+        "idpMetadata": "Metadatos del proveedor de identidad",
+        "idpMetadataHint": "Pega el XML de metadatos o elige el archivo. O indica abajo su dirección https. De ahí se leen el identificador de entidad, la dirección de inicio y el certificado.",
+        "metadataUrl": "Dirección de metadatos",
+        "entityId": "Identificador de entidad del proveedor",
+        "ssoUrl": "Dirección de inicio de sesión",
+        "certificate": "Certificado",
+        "certificateHint": "El certificado de firma del proveedor, en PEM. Déjalo vacío para conservar el guardado. Un documento de metadatos lo sustituye.",
+        "allowedDomains": "Dominios de correo permitidos",
+        "allowedDomainsHint": "Uno por línea. Vacío permite cualquier dirección de la aserción que coincida con una cuenta existente.",
+        "mfaContexts": "Valores AuthnContext que cuentan como MFA",
+        "mfaHint": "Si AuthnContextClassRef es uno de estos, el inicio cuenta como segundo factor. Si no, a quien ya tenga aquí su propio segundo factor también se le pide.",
+        "remove": "Quitar proveedor",
+        "add": "Añadir proveedor"
       }
     },
     "summary": {
@@ -4515,6 +4572,7 @@
       "ai": "asistente, inteligencia artificial, modelo de ia, ayuda para escribir",
       "twoStep": "dos pasos, doble factor, 2fa, mfa, autenticador, código",
       "sso": "inicio de sesión único, sso, openid, acceso con google, acceso con microsoft",
+      "saml": "saml, inicio de sesión único, proveedor de identidad, adfs, shibboleth",
       "passkeys": "llave de acceso, huella, face id, llave de seguridad, sin contraseña",
       "adminAddress": "ocultar admin, dirección de acceso, url de admin, bots",
       "auditLog": "actividad, historial, quién cambió qué, registro",
@@ -4712,7 +4770,16 @@
       "disabled": "Desactivada",
       "cacheActivity": "Actividad de caché",
       "cacheActivityBase": "{hits} aciertos · {misses} fallos",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "No detectado",
+      "liteSpeedCacheOn": "LiteSpeed Cache activada",
+      "liteSpeedCacheOff": "LiteSpeed Cache desactivada",
+      "liteSpeedSource": {
+        "env": "Declarado (JF_LITESPEED)",
+        "lsnode": "Runtime de Node de LiteSpeed",
+        "request": "LiteSpeed delante"
+      }
     },
     "pluginChecks": {
       "title": "Comprobaciones de estado de los plugins",
@@ -5087,7 +5154,14 @@
       "description": "Caché de objetos, compresión GZIP y cabeceras de caché del navegador para que las páginas públicas sean más rápidas. Las respuestas incluyen",
       "hitsMisses": "{hits} aciertos / {misses} fallos",
       "hitRateSuffix": " ({rate}%)",
-      "refreshStats": "Actualizar estadísticas"
+      "refreshStats": "Actualizar estadísticas",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed está delante de este sitio. Puede guardar las páginas públicas en su caché de páginas. Las páginas se purgan por etiqueta cuando cambian el contenido, los menús, el tema, los ajustes o un proveedor de CSS. Los visitantes con sesión iniciada, las vistas previas, la administración y la API nunca se almacenan en caché. Para comprobar una página, mira la cabecera de respuesta",
+      "enableLiteSpeed": "Guardar las páginas públicas en la caché de LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache activada",
+      "liteSpeedOff": "LiteSpeed Cache desactivada",
+      "liteSpeedTtlLabel": "Duración de una página (segundos)",
+      "liteSpeedTtlHint": "Cuánto tiempo guarda LiteSpeed una página si nada cambia. Un tipo de contenido con su propio tiempo de caché más corto conserva ese tiempo."
     },
     "staticExport": {
       "saveFailed": "No se pudieron guardar los ajustes",
@@ -5194,7 +5268,10 @@
       "refreshPages": "Actualizar todas las páginas",
       "refreshPagesHint": "marca todas las páginas de este sitio como obsoletas. No se genera nada ahora: cada página se regenera en su próxima visita y se purga la CDN.",
       "refreshPagesDone": "Todas las páginas están marcadas como obsoletas. Se actualizarán en su próxima visita.",
-      "refreshPagesFailed": "No se pudieron actualizar las páginas."
+      "refreshPagesFailed": "No se pudieron actualizar las páginas.",
+      "managedOnMainSite": "El sitio principal controla la exportación estática de este sitio. Publicar sigue actualizando las páginas que cambiaron.",
+      "managedOnMainSiteFull": "El sitio principal controla la exportación estática de este sitio. Si la reconstrucción automática está activa y este sitio nunca se ha exportado, esa primera exportación empieza sola. Las publicaciones posteriores reconstruyen las páginas modificadas.",
+      "cooldown": "Espere {seconds} segundos antes de volver a hacerlo en este sitio."
     },
     "title": "Herramientas",
     "subtitle": "Importación, exportación y utilidades del sitio",
@@ -5206,6 +5283,7 @@
     "manualRestartBody": "Reinicia Justflows en el servidor y luego actualiza esta página.",
     "manualRestartBodyContainer": "Reinicia el contenedor de Justflows y luego actualiza esta página.",
     "manualRestartBodyPassenger": "Ve a Plesk → Node.js → Restart App y luego actualiza esta página.",
+    "manualRestartBodyLiteSpeed": "Reinicia la aplicación en tu panel de hosting (por ejemplo cPanel → Setup Node.js App → Restart) o modifica tmp/restart.txt y luego actualiza esta página.",
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "wordpress": {
       "title": "Importar desde WordPress",
@@ -5260,6 +5338,7 @@
     "manualRestartNeededLog": "No se pudo reiniciar automáticamente: reinicia Justflows en el servidor",
     "manualRestartNeededLogContainer": "No se pudo reiniciar automáticamente: reinicia el contenedor de Justflows",
     "manualRestartNeededLogPassenger": "No se pudo reiniciar automáticamente: reinicia manualmente en Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "No se pudo reiniciar automáticamente — reinicia la aplicación en tu panel de hosting o modifica tmp/restart.txt",
     "manualRestartNeededLogSystemd": "No se pudo reiniciar automáticamente: reinicia el servicio {unit}"
   },
   "updates": {
@@ -5277,6 +5356,7 @@
       "manualRestartNeeded": "No se pudo reiniciar automáticamente: reinicia Justflows en el servidor",
       "manualRestartNeededContainer": "No se pudo reiniciar automáticamente: reinicia el contenedor de Justflows",
       "manualRestartNeededPassenger": "No se pudo reiniciar automáticamente: reinicia manualmente en Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "No se pudo reiniciar automáticamente — reinicia la aplicación en tu panel de hosting o modifica tmp/restart.txt",
       "manualRestartNeededSystemd": "No se pudo reiniciar automáticamente: reinicia el servicio {unit}",
       "lostContact": "Se perdió el contacto con el servidor: actualiza esta página para ver el resultado",
       "appRestarting": "La app se está reiniciando; esperando a que el sitio vuelva…",
@@ -5319,6 +5399,7 @@
     "manualRestartBody": "Reinicia Justflows en el servidor y luego actualiza esta página.",
     "manualRestartBodyContainer": "Reinicia el contenedor de Justflows y luego actualiza esta página.",
     "manualRestartBodyPassenger": "Ve a Plesk → Node.js → Restart App y luego actualiza esta página.",
+    "manualRestartBodyLiteSpeed": "Reinicia la aplicación en tu panel de hosting (por ejemplo cPanel → Setup Node.js App → Restart) o modifica tmp/restart.txt y luego actualiza esta página.",
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "empty": {
       "title": "No hay actualizaciones remotas disponibles",
@@ -6001,6 +6082,11 @@
     "flushCachesDone": "Cachés vaciadas. No había exportación estática que eliminar.",
     "flushCachesPartial": "Cachés vaciadas, pero parte de la exportación estática no se eliminó: {reasons}",
     "flushCachesFailed": "No se pudieron vaciar las cachés.",
+    "staticExport": "Exportación estática",
+    "staticExportIntro": "Ejecute, actualice o elimine la exportación de este sitio. El modo, el almacenamiento y los límites se configuran en el sitio principal.",
+    "staticExportRootHint": "Este es el sitio principal. Su interruptor está en Ajustes → Herramientas.",
+    "staticExportLoadFailed": "No se pudo cargar la exportación estática de este sitio.",
+    "staticExportFailed": "No se pudo cambiar la exportación estática.",
     "siteUsersSaveFailed": "No se pudo guardar este usuario.",
     "siteUserPasswordReset": "Contraseña cambiada. Se cerró la sesión del usuario en todas partes.",
     "siteUserCreated": "Usuario añadido.",
@@ -6195,7 +6281,8 @@
       "site": "La conexión de almacenamiento propia de este sitio.",
       "platform": "La conexión de almacenamiento de la plataforma, configurada en el sitio principal.",
       "environment": "El bucket S3 de la instalación (STORAGE_DRIVER=s3), en una carpeta privada.",
-      "local": "El disco del servidor, en una carpeta privada fuera de los archivos públicos."
+      "local": "El disco del servidor, en una carpeta privada fuera de los archivos públicos.",
+      "shared": "El almacenamiento de la plataforma."
     },
     "publicBucket": "El bucket S3 de la instalación es público (STORAGE_S3_PUBLIC_URL está definido), así que los archivos privados se guardan en el disco del servidor. Añade un bucket privado abajo para usar S3.",
     "copying": {

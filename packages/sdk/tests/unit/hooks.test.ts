@@ -4,6 +4,7 @@ import { SYNC_FILTERS } from "../../src/hooks.js";
 describe("SYNC_FILTERS", () => {
   it("marks analytics.head as a synchronous render-path filter", () => {
     expect(SYNC_FILTERS).toContain("analytics.head");
+    expect(SYNC_FILTERS).toContain("analytics.consentGate");
   });
 
   it("keeps the existing sync filters", () => {

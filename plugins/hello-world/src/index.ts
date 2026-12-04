@@ -20,6 +20,10 @@ const helloWorld: PluginModule = {
       listed: true,
       free: true,
       comingSoon: false,
+      beta: false,
+      category: "Developer tools",
+      tags: ["example"],
+      screenshots: [],
     },
     // Client script shipped in the package. The host serves `public/**` at
     // `/ext/justflows.hello-world/**` and adds `<script src=".../hello-world.js">`

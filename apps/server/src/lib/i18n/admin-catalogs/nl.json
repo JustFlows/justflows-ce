@@ -500,7 +500,41 @@
     "noLanguages": "Nog geen talen geconfigureerd.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Elke BCP 47-tag, bijvoorbeeld nl-NL of en-US. Openbare URL's gebruiken deze code als padprefix.",
-    "deleteConfirm": "{code} verwijderen? Pagina's en berichten in deze taal blijven bestaan, maar bezoekers zien deze taal niet meer in de taalkiezer."
+    "deleteConfirm": "{code} verwijderen? Pagina's en berichten in deze taal blijven bestaan, maar bezoekers zien deze taal niet meer in de taalkiezer.",
+    "move": {
+      "title": "Inhoud naar een andere taal verplaatsen",
+      "intro": "Verplaatst items met hun revisies, e-mailsjablonen, header- en widgetvertalingen, taalregels in menu's en taalgebonden toegang van de ene taal naar de andere. Plugins krijgen een melding zodat ze hun eigen gegevens kunnen verplaatsen. Wat de doeltaal al heeft, wordt nooit overschreven.",
+      "from": "Van",
+      "to": "Naar",
+      "removeSource": "Brontaal verwijderen als alles is verplaatst",
+      "removeSourceHint": "Was dit de standaardtaal, dan wordt de doeltaal de standaard.",
+      "check": "Controleren",
+      "run": "Inhoud verplaatsen",
+      "confirmTitle": "Inhoud van {from} naar {to} verplaatsen?",
+      "confirmBody": "Verplaatste items verdwijnen uit {from}. Items die {to} al heeft, blijven staan. Maak eerst een back-up als je twijfelt.",
+      "previewTitle": "Wat er van {from} naar {to} gaat",
+      "resultTitle": "Verplaatst van {from} naar {to}",
+      "nothing": "Er is niets te verplaatsen.",
+      "counts": {
+        "content": "Items",
+        "revisions": "Revisies",
+        "emailTemplates": "E-mailsjablonen",
+        "headerOverrides": "Headervertalingen",
+        "widgetOverrides": "Vertalingen van widgetgebieden",
+        "menus": "Menu's met taalregels",
+        "accessScopes": "Gebruikers en API-sleutels beperkt tot deze taal"
+      },
+      "conflictsTitle": "Blijft in {from}: {count}",
+      "conflictsHint": "{to} heeft hier al een eigen versie van. Verplaats of verwijder ze handmatig en start de verplaatsing opnieuw.",
+      "reason": {
+        "slug": "zelfde adres",
+        "translation": "al vertaald",
+        "exists": "bestaat al"
+      },
+      "sourceRemoved": "{from} is verwijderd.",
+      "sourceKept": "{from} is behouden omdat er items zijn achtergebleven.",
+      "failed": "Inhoud kon niet worden verplaatst"
+    }
   },
   "menus": {
     "title": "Menu's",
@@ -4109,6 +4143,29 @@
         "mfaHint": "Bewijst het ID-token van de provider een van deze waarden, dan telt de login als tweestapsverificatie. Anders wordt mensen die hier een eigen tweede factor hebben daar ook om gevraagd.",
         "remove": "Provider verwijderen",
         "add": "Provider toevoegen"
+      },
+      "saml": {
+        "title": "Single sign-on (SAML 2.0)",
+        "hint": "Medewerkers kunnen inloggen via een SAML-identityprovider. Alleen bestaande accounts worden ingelogd: op het NameID zodra dat gekoppeld is, of de eerste keer op het e-mailadres in de ondertekende assertion. Er wordt niemand aangemaakt, en inloggen met een wachtwoord blijft werken.",
+        "none": "Nog geen SAML-providers.",
+        "newProvider": "Nieuwe provider",
+        "enabled": "Tonen op de inlogpagina voor medewerkers",
+        "name": "Tekst op de knop",
+        "id": "ID",
+        "metadata": "Metadata-adres voor de provider:",
+        "idpMetadata": "Metadata van de identityprovider",
+        "idpMetadataHint": "Plak de metadata-XML, of kies het bestand. Of geef hieronder het https-adres. Het entity-id, het inlogadres en het certificaat worden daaruit gelezen.",
+        "metadataUrl": "Metadata-adres",
+        "entityId": "Entity-id van de identityprovider",
+        "ssoUrl": "Inlogadres",
+        "certificate": "Certificaat",
+        "certificateHint": "Het ondertekencertificaat van de identityprovider, als PEM. Laat leeg om het opgeslagen certificaat te houden. Een metadatadocument vervangt het.",
+        "allowedDomains": "Toegestane e-maildomeinen",
+        "allowedDomainsHint": "Eén per regel. Leeg staat elk adres in de assertion toe dat bij een bestaand account hoort.",
+        "mfaContexts": "AuthnContext-waarden die als MFA gelden",
+        "mfaHint": "Als AuthnContextClassRef hier een van is, telt de aanmelding als tweestaps. Anders wordt mensen die hier zelf een tweede factor hebben, die ook gevraagd.",
+        "remove": "Provider verwijderen",
+        "add": "Provider toevoegen"
       }
     },
     "summary": {
@@ -4512,6 +4569,7 @@
       "ai": "assistent, kunstmatige intelligentie, ai-model, schrijfhulp",
       "twoStep": "tweestaps, twee-factor, 2fa, mfa, authenticator, code",
       "sso": "single sign-on, sso, openid, inloggen met google, inloggen met microsoft",
+      "saml": "saml, single sign-on, identityprovider, adfs, shibboleth",
       "passkeys": "passkey, vingerafdruk, face id, beveiligingssleutel, zonder wachtwoord",
       "adminAddress": "beheer verbergen, inlogadres, beheer-url, bots",
       "auditLog": "activiteit, geschiedenis, wie wijzigde wat, logboek",
@@ -4709,7 +4767,16 @@
       "disabled": "Uitgeschakeld",
       "cacheActivity": "Cache-activiteit",
       "cacheActivityBase": "{hits} treffers · {misses} missers",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Niet gevonden",
+      "liteSpeedCacheOn": "LiteSpeed Cache aan",
+      "liteSpeedCacheOff": "LiteSpeed Cache uit",
+      "liteSpeedSource": {
+        "env": "Ingesteld (JF_LITESPEED)",
+        "lsnode": "LiteSpeed Node-runtime",
+        "request": "LiteSpeed ervoor"
+      }
     },
     "pluginChecks": {
       "title": "Statuscontroles van plugins",
@@ -5084,7 +5151,14 @@
       "description": "Objectcache, GZIP-compressie en browsercacheheaders voor snellere openbare pagina's. Antwoorden bevatten",
       "hitsMisses": "{hits} treffers / {misses} missers",
       "hitRateSuffix": " ({rate}%)",
-      "refreshStats": "Statistieken vernieuwen"
+      "refreshStats": "Statistieken vernieuwen",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed staat voor deze site. Het kan openbare pagina's in zijn paginacache bewaren. Pagina's worden per tag gewist zodra content, menu's, het thema, instellingen of een CSS-provider veranderen. Ingelogde bezoekers, voorbeelden, de beheeromgeving en de API worden nooit gecachet. Controleer een pagina met de response-header",
+      "enableLiteSpeed": "Openbare pagina's in de LiteSpeed-cache bewaren",
+      "liteSpeedOn": "LiteSpeed Cache aan",
+      "liteSpeedOff": "LiteSpeed Cache uit",
+      "liteSpeedTtlLabel": "Levensduur van een pagina (seconden)",
+      "liteSpeedTtlHint": "Hoe lang LiteSpeed een pagina bewaart als er niets verandert. Een contenttype met een eigen, kortere cachetijd houdt die tijd."
     },
     "staticExport": {
       "saveFailed": "Instellingen konden niet worden opgeslagen",
@@ -5191,7 +5265,10 @@
       "refreshPages": "Alle pagina’s vernieuwen",
       "refreshPagesHint": "markeert alle pagina’s van deze website als verouderd. Er wordt nu niets gebouwd: elke pagina wordt bij het volgende bezoek opnieuw gebouwd, en de CDN wordt geleegd.",
       "refreshPagesDone": "Alle pagina’s zijn als verouderd gemarkeerd. Ze worden bij het volgende bezoek vernieuwd.",
-      "refreshPagesFailed": "De pagina’s konden niet worden vernieuwd."
+      "refreshPagesFailed": "De pagina’s konden niet worden vernieuwd.",
+      "managedOnMainSite": "De hoofdsite regelt de statische export van deze website. Publiceren ververst nog steeds de pagina’s die zijn gewijzigd.",
+      "managedOnMainSiteFull": "De hoofdsite regelt de statische export van deze website. Staat automatisch opnieuw opbouwen aan en is deze website nog nooit geëxporteerd, dan start die eerste export vanzelf. Latere publicaties bouwen de gewijzigde pagina’s opnieuw.",
+      "cooldown": "Wacht {seconds} seconden voordat u dit opnieuw doet voor deze website."
     },
     "title": "Gereedschap",
     "subtitle": "Importeren, exporteren en hulpmiddelen voor de site",
@@ -5203,6 +5280,7 @@
     "manualRestartBody": "Herstart Justflows op de server en vernieuw daarna deze pagina.",
     "manualRestartBodyContainer": "Herstart de Justflows-container en vernieuw daarna deze pagina.",
     "manualRestartBodyPassenger": "Ga naar Plesk → Node.js → Restart App en vernieuw daarna deze pagina.",
+    "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "wordpress": {
       "title": "Importeren uit WordPress",
@@ -5257,6 +5335,7 @@
     "manualRestartNeededLog": "Automatisch herstarten is niet gelukt — herstart Justflows op de server",
     "manualRestartNeededLogContainer": "Automatisch herstarten is niet gelukt — herstart de Justflows-container",
     "manualRestartNeededLogPassenger": "Automatisch herstarten is niet gelukt — herstart handmatig in Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Automatisch herstarten lukte niet — herstart de app in je hostingpaneel of wijzig tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Automatisch herstarten is niet gelukt — herstart de service {unit}"
   },
   "updates": {
@@ -5274,6 +5353,7 @@
       "manualRestartNeeded": "Automatisch herstarten is niet gelukt — herstart Justflows op de server",
       "manualRestartNeededContainer": "Automatisch herstarten is niet gelukt — herstart de Justflows-container",
       "manualRestartNeededPassenger": "Automatisch herstarten is niet gelukt — herstart handmatig in Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Automatisch herstarten lukte niet — herstart de app in je hostingpaneel of wijzig tmp/restart.txt",
       "manualRestartNeededSystemd": "Automatisch herstarten is niet gelukt — herstart de service {unit}",
       "lostContact": "Contact met de server verloren — vernieuw deze pagina om het resultaat te bekijken",
       "appRestarting": "De app wordt herstart — wachten tot de site terug is…",
@@ -5316,6 +5396,7 @@
     "manualRestartBody": "Herstart Justflows op de server en vernieuw daarna deze pagina.",
     "manualRestartBodyContainer": "Herstart de Justflows-container en vernieuw daarna deze pagina.",
     "manualRestartBodyPassenger": "Ga naar Plesk → Node.js → Restart App en vernieuw daarna deze pagina.",
+    "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "empty": {
       "title": "Geen externe updates beschikbaar",
@@ -5998,6 +6079,11 @@
     "flushCachesDone": "Caches geleegd. Er was geen statische export om te verwijderen.",
     "flushCachesPartial": "Caches geleegd, maar een deel van de statische export is niet verwijderd: {reasons}",
     "flushCachesFailed": "De caches konden niet worden geleegd.",
+    "staticExport": "Statische export",
+    "staticExportIntro": "Voer de export van deze website uit, vernieuw hem of verwijder hem. Modus, opslag en limieten staan bij Hulpmiddelen van de hoofdsite.",
+    "staticExportRootHint": "Dit is de hoofdsite. De aan/uit-schakelaar staat bij Instellingen → Hulpmiddelen.",
+    "staticExportLoadFailed": "De statische export van deze website kon niet worden geladen.",
+    "staticExportFailed": "De statische export kon niet worden gewijzigd.",
     "siteUsersSaveFailed": "Deze gebruiker kon niet worden opgeslagen.",
     "siteUserPasswordReset": "Wachtwoord gewijzigd. De gebruiker is overal afgemeld.",
     "siteUserCreated": "Gebruiker toegevoegd.",
@@ -6192,7 +6278,8 @@
       "site": "De eigen opslagverbinding van deze site.",
       "platform": "De opslagverbinding van het platform, ingesteld op de hoofdsite.",
       "environment": "De S3-bucket van de installatie (STORAGE_DRIVER=s3), in een privémap.",
-      "local": "De schijf van de server, in een privémap buiten de openbare uploads."
+      "local": "De schijf van de server, in een privémap buiten de openbare uploads.",
+      "shared": "De opslag van het platform."
     },
     "publicBucket": "De S3-bucket van de installatie is openbaar (STORAGE_S3_PUBLIC_URL is ingesteld), dus privébestanden staan op de schijf van de server. Voeg hieronder een privébucket toe om S3 te gebruiken.",
     "copying": {

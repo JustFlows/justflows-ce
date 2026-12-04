@@ -170,6 +170,7 @@ async function withPluginSite<T>(siteId: string, fn: () => Promise<T>): Promise<
   const { runWithTenant } = await import("../tenancy/context.js");
   const { getControlDb, getDb } = await import("../database/db.js");
   const { installationRootSiteId } = await import("../tenancy/registry.js");
+  const { pluginsTurnedOff } = await import("../tenancy/site-features.js");
   return runWithSiteDatabase(siteId, async () => {
     const control = await getControlDb();
     const rows = await control.query<{ tenant_id: string; user_mode: string; database_mode: string; hostname: string | null }>(
@@ -193,6 +194,7 @@ async function withPluginSite<T>(siteId: string, fn: () => Promise<T>): Promise<
       databaseMode: row?.database_mode === "separate" ? "separate" : "current",
       rootSite: root === null || root === siteId,
       activePluginIds: plugins ? new Set(plugins.map((plugin) => String(plugin.plugin_id))) : null,
+      disabledPluginIds: plugins ? await pluginsTurnedOff(siteId).catch(() => new Set<string>()) : undefined,
     }, fn);
   });
 }

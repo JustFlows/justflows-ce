@@ -7,7 +7,7 @@ import { DEFAULT_RULES } from "./rules/index.js";
 import type { BaselineEntry, CheckTarget, Finding, Report, Rule, Severity } from "./types.js";
 
 /** Version of the rule set; reported with every result so a CI gate can pin it. */
-export const RULESET_VERSION = "1.0.0";
+export const RULESET_VERSION = "1.1.0";
 export const BASELINE_FILE = ".justflows-check.json";
 const HELP_BASE = "https://github.com/JustFlows/justflows-ce/blob/main/docs/EXTENSION-CHECKER.md";
 

@@ -7,6 +7,7 @@ import { eachActiveSite } from "../tenancy/connections.js";
 import { DurableJobQueue } from "../jobs/job-queue.js";
 import { getTenantContext, runWithTenant, type TenantRequestContext } from "../tenancy/context.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
+import { pluginsTurnedOff } from "../tenancy/site-features.js";
 
 let scheduler: JobScheduler | null = null;
 let queue: DurableJobQueue | null = null;
@@ -52,6 +53,8 @@ async function pluginSiteContext(pluginId: string, siteId: string): Promise<Tena
   if (!active) return null;
   const activePluginIds = new Set(active.map((row) => String(row.plugin_id)));
   if (!activePluginIds.has(pluginId)) return null;
+  const disabledPluginIds = await pluginsTurnedOff(siteId).catch(() => new Set<string>());
+  if (disabledPluginIds.has(pluginId)) return null;
   const control = await getControlDb();
   const site = (
     await control
@@ -72,6 +75,7 @@ async function pluginSiteContext(pluginId: string, siteId: string): Promise<Tena
     databaseMode: site?.database_mode === "separate" ? "separate" : "current",
     rootSite: root === null || root === siteId,
     activePluginIds,
+    disabledPluginIds,
   };
 }
 

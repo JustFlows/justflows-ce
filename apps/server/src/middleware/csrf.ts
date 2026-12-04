@@ -20,6 +20,14 @@ const CSRF_HEADER = "x-csrf-token";
 const SKIP_PREFIXES = ["/auth/register", "/install", "/mcp", "/signup"];
 
 /**
+ * The identity provider posts the SAML response from its own site, so it cannot
+ * send the admin CSRF header. The response is bound to a single-use request
+ * this site stored, and the assertion signature is checked before any session
+ * opens. Start, step-up, and settings stay on the normal CSRF check.
+ */
+const SAML_ACS = /^\/auth\/saml\/[a-z0-9][a-z0-9-]{0,57}\/acs$/;
+
+/**
  * A bearer-token request (the federated management API, `/api/manage/v1`)
  * carries no ambient credential a hostile page could ride, so CSRF does not
  * apply. A request that also presents a session cookie is a cookie request and
@@ -47,7 +55,7 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
   }
 
   const path = req.path;
-  if (SKIP_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
+  if (SKIP_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || SAML_ACS.test(path)) {
     next();
     return;
   }

@@ -11,7 +11,8 @@ import { logSafe } from "./lib/security/log-safe.js";
 import { SITEMAP_FILE_ROUTE } from "./lib/rendering/sitemap-route.js";
 import { requestBodyError, requestBodyErrorMessage } from "./lib/http/request-body-error.js";
 import { detectStaticErrorLocale, renderStaticErrorPage } from "./lib/rendering/static-error-page.js";
-import { adminClientDir, adminClientIndex, renderAdminPage } from "./lib/admin/admin-ssr.js";
+import { adminClientDir, adminClientIndex, redirectToSettingsPath, renderAdminPage } from "./lib/admin/admin-ssr.js";
+import { currentSettingsPath } from "./lib/admin/settings-paths.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
 import { adminAccessGate } from "./middleware/admin-access.js";
 import { getAdminPathConfig, toInternalAdminPath } from "./lib/admin/admin-path.js";
@@ -114,7 +115,13 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   }
 
   const { ensurePluginRuntime } = await import("./lib/plugins/plugin-runtime.js");
-  await ensurePluginRuntime();
+  const { beginCoreUpdateSubsiteKeep, finishCoreUpdateSubsiteKeep } = await import("./lib/plugins/subsite-activation.js");
+  const subsiteKeep = isInstalled() ? await beginCoreUpdateSubsiteKeep().catch(() => null) : null;
+  try {
+    await ensurePluginRuntime();
+  } finally {
+    if (subsiteKeep) await finishCoreUpdateSubsiteKeep(subsiteKeep).catch(() => undefined);
+  }
   if (isInstalled()) {
     const { getSiteId: getSearchSiteId } = await import("./lib/settings/site-settings.js");
     const searchSiteId = await getSearchSiteId();
@@ -493,6 +500,12 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   app.get(ADMIN_PAGE_PATH_RE, requireInstalled, (req, res, next) => {
     if (!isAdminSpaDocument(req.path)) {
       next();
+      return;
+    }
+    /** A Settings page's old address (`/admin/languages`) moves to its place under `/admin/settings`. */
+    const settingsPath = currentSettingsPath(req.path);
+    if (settingsPath) {
+      void redirectToSettingsPath(req, res, settingsPath);
       return;
     }
     void renderAdminPage(req, res);

@@ -109,10 +109,10 @@ export default function SecurityOverviewPage() {
           {t("security.overview.recommended.body")}
         </p>
         <div className="jf-row">
-          <Link className="jf-btn jf-btn--ghost" to="/admin/security/headers">
+          <Link className="jf-btn jf-btn--ghost" to="/admin/settings/security/headers">
             {t("security.overview.recommended.editHeaders")}
           </Link>
-          <Link className="jf-btn jf-btn--ghost" to="/admin/security/advanced">
+          <Link className="jf-btn jf-btn--ghost" to="/admin/settings/security/advanced">
             {t("security.overview.recommended.customHeaders")}
           </Link>
         </div>
@@ -131,7 +131,7 @@ export default function SecurityOverviewPage() {
               {finding.headerId && (
                 <Link
                   className="jf-btn jf-btn--quiet"
-                  to={`/admin/security/headers#${finding.headerId}`}
+                  to={`/admin/settings/security/headers#${finding.headerId}`}
                 >
                   {finding.level === "pass"
                     ? t("security.overview.findings.review")

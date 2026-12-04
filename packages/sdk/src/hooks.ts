@@ -861,6 +861,21 @@ export interface QuotaUpdatedEvent {
   limits: Record<string, number | null>;
 }
 
+/**
+ * Everything stored under one language was moved to another language of the
+ * same site (Settings → Languages → Move content). Plugins that keep their own
+ * per-language data move it from `from` to `to` here.
+ */
+export interface LanguageContentMovedEvent {
+  siteId: string;
+  /** The source locale code, e.g. `en`. */
+  from: string;
+  /** The target locale code, e.g. `en-US`. */
+  to: string;
+  /** The source language was deleted after the move. */
+  sourceRemoved: boolean;
+}
+
 /** A custom domain a website connected. */
 export interface DomainEvent {
   siteId: string;
@@ -962,6 +977,9 @@ export interface ActionEventMap {
   "page.viewed": PageViewedEvent;
 
   "site.underConstruction.viewed": UnderConstructionViewedEvent;
+
+  /** Core content of one language was moved to another language. */
+  "language.contentMoved": LanguageContentMovedEvent;
 
   /** Fired after selective cache revalidation completes. */
   "cache.revalidated": CacheRevalidatedEvent;
@@ -1072,6 +1090,12 @@ export interface FilterValueMap {
    * use the page builder.
    */
   "content.editor": ["blocks" | "fields", { siteId: string; type: string }];
+  /**
+   * A sentence that stops this entry being deleted. Seeded with `""`.
+   * Return a reason to disable delete in the editor. Cancel `content.beforeDelete`
+   * with the same sentence so the API refuses it as well.
+   */
+  "content.deleteReason": [string, ContentRef];
   /**
    * Title, excerpt, fields, and blocks copied when a translation is created.
    * Plugins return a replacement seed.
@@ -1226,7 +1250,15 @@ export interface FilterValueMap {
    * same-origin script for any inline setup: the host adds no CSP hashes.
    * Runs on the sync render path, so handlers must be synchronous.
    */
-  "analytics.head": [string, { siteId: string; path: string }];
+  "analytics.head": [string, { siteId: string; path: string; gated?: boolean }];
+  /**
+   * Whether this site gates `analytics.head`, seeded with `false`. A consent
+   * plugin returns `true` when it will rewrite that markup on this site, and
+   * the incoming value otherwise, so another plugin's `true` is kept.
+   * The host passes the result as `gated` on `analytics.head`. A tag plugin
+   * must not look up a consent plugin by id. Synchronous.
+   */
+  "analytics.consentGate": [boolean, { siteId: string }];
   /**
    * Extra CSS appended to the site stylesheet served at `/theme.css`, after the
    * theme's own styles and the Customizer tokens but before the site owner's
@@ -1371,6 +1403,7 @@ export const SYNC_FILTERS = [
   "http.responseHeaders",
   "html.head",
   "analytics.head",
+  "analytics.consentGate",
   "site.underConstruction.render",
   "media.placeholder",
 ] as const;

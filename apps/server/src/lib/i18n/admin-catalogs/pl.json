@@ -512,7 +512,41 @@
     "noLanguages": "Nie skonfigurowano jeszcze żadnych języków.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Dowolny tag BCP 47, na przykład nl-NL lub en-US. Publiczny URLs używa tego kodu jako przedrostka ścieżki.",
-    "deleteConfirm": "Usunąć {code}? Strony i posty w tym języku zostaną zachowane, ale odwiedzający nie będą go już widzieć w przełączniku języka."
+    "deleteConfirm": "Usunąć {code}? Strony i posty w tym języku zostaną zachowane, ale odwiedzający nie będą go już widzieć w przełączniku języka.",
+    "move": {
+      "title": "Przenieś treści do innego języka",
+      "intro": "Przenosi wpisy wraz z ich wersjami, szablony e-maili, tłumaczenia nagłówka i widżetów, reguły językowe w menu oraz dostęp ograniczony do języka z jednego języka do drugiego. Wtyczki dostają powiadomienie, aby mogły przenieść własne dane. Nic, co język docelowy już ma, nie zostanie nadpisane.",
+      "from": "Z",
+      "to": "Do",
+      "removeSource": "Usuń język źródłowy, gdy wszystko zostanie przeniesione",
+      "removeSourceHint": "Jeśli był językiem domyślnym, domyślnym stanie się język docelowy.",
+      "check": "Sprawdź",
+      "run": "Przenieś treści",
+      "confirmTitle": "Przenieść treści z {from} do {to}?",
+      "confirmBody": "Przeniesione elementy znikną z {from}. Elementy, które {to} już ma, zostaną na miejscu. W razie wątpliwości najpierw zrób kopię zapasową.",
+      "previewTitle": "Co przejdzie z {from} do {to}",
+      "resultTitle": "Przeniesiono z {from} do {to}",
+      "nothing": "Nie ma nic do przeniesienia.",
+      "counts": {
+        "content": "Wpisy",
+        "revisions": "Wersje",
+        "emailTemplates": "Szablony e-maili",
+        "headerOverrides": "Tłumaczenia nagłówka",
+        "widgetOverrides": "Tłumaczenia obszarów widżetów",
+        "menus": "Menu z regułami językowymi",
+        "accessScopes": "Użytkownicy i klucze API ograniczeni do tego języka"
+      },
+      "conflictsTitle": "Zostaje w {from}: {count}",
+      "conflictsHint": "{to} ma już własną wersję tych elementów. Przenieś je lub usuń ręcznie, a potem uruchom przenoszenie ponownie.",
+      "reason": {
+        "slug": "ten sam adres",
+        "translation": "już przetłumaczone",
+        "exists": "już istnieje"
+      },
+      "sourceRemoved": "Usunięto {from}.",
+      "sourceKept": "Zachowano {from}, bo część elementów została.",
+      "failed": "Nie udało się przenieść treści"
+    }
   },
   "menus": {
     "title": "Menu",
@@ -3564,7 +3598,16 @@
       "disabled": "Wyłączone",
       "cacheActivity": "Aktywność pamięci podręcznej",
       "cacheActivityBase": "{hits} trafia · {misses} chybia",
-      "cacheHitRateSuffix": "· {hitRate}%"
+      "cacheHitRateSuffix": "· {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Nie wykryto",
+      "liteSpeedCacheOn": "LiteSpeed Cache włączony",
+      "liteSpeedCacheOff": "LiteSpeed Cache wyłączony",
+      "liteSpeedSource": {
+        "env": "Zadeklarowany (JF_LITESPEED)",
+        "lsnode": "Środowisko Node LiteSpeed",
+        "request": "LiteSpeed przed aplikacją"
+      }
     },
     "pluginChecks": {
       "title": "Kontrola stanu wtyczki",
@@ -4777,6 +4820,29 @@
         "mfaHint": "Jeśli token ID dostawcy potwierdza jedną z tych wartości, logowanie liczy się jako dwuskładnikowe. W przeciwnym razie osoby, które mają tutaj własny drugi składnik, również zostaną o niego poproszone.",
         "remove": "Usuń dostawcę",
         "add": "Dodaj dostawcę"
+      },
+      "saml": {
+        "title": "Logowanie jednokrotne (SAML 2.0)",
+        "hint": "Pracownicy mogą logować się przez dostawcę tożsamości SAML. Logowane są tylko istniejące konta: po NameID po powiązaniu albo za pierwszym razem po adresie e-mail w podpisanej asercji. Nikt nie jest tworzony, a logowanie hasłem nadal działa.",
+        "none": "Nie ma jeszcze dostawców SAML.",
+        "newProvider": "Nowy dostawca",
+        "enabled": "Pokaż na stronie logowania pracowników",
+        "name": "Napis na przycisku",
+        "id": "ID",
+        "metadata": "Adres metadanych dla dostawcy:",
+        "idpMetadata": "Metadane dostawcy tożsamości",
+        "idpMetadataHint": "Wklej XML metadanych albo wybierz plik. Albo podaj poniżej adres https. Z niego odczytywane są identyfikator encji, adres logowania i certyfikat.",
+        "metadataUrl": "Adres metadanych",
+        "entityId": "Identyfikator encji dostawcy",
+        "ssoUrl": "Adres logowania",
+        "certificate": "Certyfikat",
+        "certificateHint": "Certyfikat podpisu dostawcy w formacie PEM. Zostaw puste, aby zachować zapisany. Dokument metadanych go zastępuje.",
+        "allowedDomains": "Dozwolone domeny e-mail",
+        "allowedDomainsHint": "Jedna w wierszu. Puste pozwala na każdy adres z asercji, który pasuje do istniejącego konta.",
+        "mfaContexts": "Wartości AuthnContext liczone jako MFA",
+        "mfaHint": "Gdy AuthnContextClassRef jest jedną z tych wartości, logowanie liczy się jako drugi składnik. W przeciwnym razie osoby, które mają tu własny drugi składnik, też są o niego proszone.",
+        "remove": "Usuń dostawcę",
+        "add": "Dodaj dostawcę"
       }
     },
     "summary": {
@@ -5100,6 +5166,7 @@
       "ai": "asystent, sztuczna inteligencja, model ai, pomoc w pisaniu",
       "twoStep": "dwuetapowe, dwuskładnikowe, 2fa, mfa, aplikacja uwierzytelniająca, kod",
       "sso": "jednokrotne logowanie, sso, openid, logowanie google, logowanie microsoft",
+      "saml": "saml, logowanie jednokrotne, dostawca tożsamości, adfs, shibboleth",
       "passkeys": "klucz dostępu, odcisk palca, face id, klucz bezpieczeństwa, bez hasła",
       "adminAddress": "ukryj panel, adres logowania, url panelu, boty",
       "auditLog": "aktywność, historia, kto co zmienił, dziennik",
@@ -5331,10 +5398,12 @@
     "manualRestartBody": "Uruchom ponownie Justflows na serwerze, a następnie odśwież tę stronę.",
     "manualRestartBodyContainer": "Uruchom ponownie kontener Justflows, a następnie odśwież tę stronę.",
     "manualRestartBodyPassenger": "Przejdź do Plesk → Node.js → Uruchom ponownie aplikację, a następnie odśwież tę stronę.",
+    "manualRestartBodyLiteSpeed": "Uruchom ponownie aplikację w panelu hostingu (na przykład cPanel → Setup Node.js App → Restart) lub zmień tmp/restart.txt, a potem odśwież tę stronę.",
     "manualRestartBodySystemd": "Uruchom ponownie usługę {unit}, a następnie odśwież tę stronę.",
     "manualRestartNeededLog": "Nie można automatycznie uruchomić ponownie — uruchom ponownie Justflows na serwerze",
     "manualRestartNeededLogContainer": "Nie można automatycznie uruchomić ponownie — uruchom ponownie kontener Justflows",
     "manualRestartNeededLogPassenger": "Nie można automatycznie uruchomić ponownie — uruchom ponownie ręcznie w Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Nie udało się automatycznie uruchomić ponownie — uruchom aplikację ponownie w panelu hostingu lub zmień tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Nie można automatycznie uruchomić ponownie — uruchom ponownie usługę {unit}",
     "manualRestartTitle": "Konieczne ręczne ponowne uruchomienie",
     "performance": {
@@ -5412,7 +5481,14 @@
       "staticMaxAgeLabel": "Statyczny maksymalny wiek (y)",
       "swrLabel": "Nieaktualne podczas ponownej weryfikacji",
       "title": "Pakiet wydajności",
-      "ttlLabel": "TTL (sekundy)"
+      "ttlLabel": "TTL (sekundy)",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "Przed tą witryną działa LiteSpeed. Może przechowywać strony publiczne w swojej pamięci podręcznej stron. Strony są czyszczone według tagów, gdy zmienia się treść, menu, motyw, ustawienia lub dostawca CSS. Zalogowani użytkownicy, podglądy, panel administracyjny i API nigdy nie trafiają do pamięci podręcznej. Aby sprawdzić stronę, zobacz nagłówek odpowiedzi",
+      "enableLiteSpeed": "Przechowuj strony publiczne w pamięci podręcznej LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache włączony",
+      "liteSpeedOff": "LiteSpeed Cache wyłączony",
+      "liteSpeedTtlLabel": "Czas życia strony (sekundy)",
+      "liteSpeedTtlHint": "Jak długo LiteSpeed przechowuje stronę, gdy nic się nie zmienia. Typ treści z własnym, krótszym czasem pamięci podręcznej zachowuje ten czas."
     },
     "responsiveImages": {
       "adminOnlyRegenerate": "Tylko administratorzy mogą ponownie wygenerować bibliotekę",
@@ -5554,7 +5630,10 @@
       "refreshPages": "Odśwież wszystkie strony",
       "refreshPagesHint": "oznacza wszystkie strony tej witryny jako nieaktualne. Nic nie jest teraz generowane: każda strona zostanie wygenerowana przy następnej wizycie, a CDN zostanie wyczyszczony.",
       "refreshPagesDone": "Wszystkie strony oznaczono jako nieaktualne. Odświeżą się przy następnej wizycie.",
-      "refreshPagesFailed": "Nie udało się odświeżyć stron."
+      "refreshPagesFailed": "Nie udało się odświeżyć stron.",
+      "managedOnMainSite": "Witryna główna steruje eksportem statycznym tej witryny. Publikacja nadal odświeża zmienione strony.",
+      "managedOnMainSiteFull": "Witryna główna steruje eksportem statycznym tej witryny. Gdy automatyczna przebudowa jest włączona, a ta witryna nie była jeszcze eksportowana, pierwszy eksport uruchamia się sam. Kolejne publikacje przebudowują zmienione strony.",
+      "cooldown": "Odczekaj {seconds} sekund, zanim zrobisz to ponownie dla tej witryny."
     },
     "status": {
       "disabled": "Wyłączone",
@@ -5617,6 +5696,7 @@
       "manualRestartNeeded": "Nie można automatycznie uruchomić ponownie — uruchom ponownie Justflows na serwerze",
       "manualRestartNeededContainer": "Nie można automatycznie uruchomić ponownie — uruchom ponownie kontener Justflows",
       "manualRestartNeededPassenger": "Nie można automatycznie uruchomić ponownie — uruchom ponownie ręcznie w Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Nie udało się automatycznie uruchomić ponownie — uruchom aplikację ponownie w panelu hostingu lub zmień tmp/restart.txt",
       "manualRestartNeededSystemd": "Nie można automatycznie uruchomić ponownie — uruchom ponownie usługę {unit}",
       "restartInProgress": "Ponowne uruchomienie może nadal trwać — w razie potrzeby odśwież stronę ręcznie",
       "runningInBackground": "Aktualizacja działająca w tle…",
@@ -5632,6 +5712,7 @@
     "manualRestartBody": "Uruchom ponownie Justflows na serwerze, a następnie odśwież tę stronę.",
     "manualRestartBodyContainer": "Uruchom ponownie kontener Justflows, a następnie odśwież tę stronę.",
     "manualRestartBodyPassenger": "Przejdź do Plesk → Node.js → Uruchom ponownie aplikację, a następnie odśwież tę stronę.",
+    "manualRestartBodyLiteSpeed": "Uruchom ponownie aplikację w panelu hostingu (na przykład cPanel → Setup Node.js App → Restart) lub zmień tmp/restart.txt, a potem odśwież tę stronę.",
     "manualRestartBodySystemd": "Uruchom ponownie usługę {unit}, a następnie odśwież tę stronę.",
     "manualRestartTitle": "Konieczne ręczne ponowne uruchomienie",
     "releaseNotes": "Informacje o wydaniu",
@@ -6174,6 +6255,11 @@
     "flushCachesDone": "Pamięć podręczna wyczyszczona. Nie było eksportu statycznego do usunięcia.",
     "flushCachesPartial": "Pamięć podręczna wyczyszczona, ale części eksportu statycznego nie usunięto: {reasons}",
     "flushCachesFailed": "Nie udało się wyczyścić pamięci podręcznej.",
+    "staticExport": "Eksport statyczny",
+    "staticExportIntro": "Uruchom, odśwież lub usuń eksport tej witryny. Tryb, magazyn i limity ustawia się na witrynie głównej.",
+    "staticExportRootHint": "To jest witryna główna. Jej przełącznik jest w Ustawienia → Narzędzia.",
+    "staticExportLoadFailed": "Nie udało się wczytać eksportu statycznego tej witryny.",
+    "staticExportFailed": "Nie udało się zmienić eksportu statycznego.",
     "siteUsersSaveFailed": "Nie udało się zapisać tego użytkownika.",
     "siteUserPasswordReset": "Hasło zmienione. Użytkownik został wylogowany wszędzie.",
     "siteUserCreated": "Użytkownik dodany.",
@@ -6368,7 +6454,8 @@
       "site": "Własne połączenie magazynu tej witryny.",
       "platform": "Połączenie magazynu platformy, ustawione w witrynie głównej.",
       "environment": "Bucket S3 instalacji (STORAGE_DRIVER=s3), w prywatnym folderze.",
-      "local": "Dysk serwera, w prywatnym folderze poza publicznymi plikami."
+      "local": "Dysk serwera, w prywatnym folderze poza publicznymi plikami.",
+      "shared": "Magazyn platformy."
     },
     "publicBucket": "Bucket S3 instalacji jest publiczny (ustawiono STORAGE_S3_PUBLIC_URL), więc pliki prywatne są przechowywane na dysku serwera. Dodaj poniżej prywatny bucket, aby używać S3.",
     "copying": {

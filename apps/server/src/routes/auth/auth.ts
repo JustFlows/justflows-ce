@@ -31,10 +31,11 @@ import {
   resolveResetToken,
 } from "../../lib/auth/password-reset.js";
 import { clearUserResets, hashResetToken } from "../../lib/auth/password-reset-db.js";
-import { finishSignIn } from "../../lib/auth/sign-in.js";
+import { emitAuthEvent, finishSignIn } from "../../lib/auth/sign-in.js";
 import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
 import passkeyRoutes from "./passkeys.js";
 import oidcRoutes, { identityRoutes } from "./oidc.js";
+import samlRoutes from "./saml.js";
 import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
 
 const router = Router();
@@ -59,6 +60,7 @@ const passwordRequestLimit = accountSecurityRateLimit();
 const passwordForgotRequestLimit = accountSecurityRateLimit();
 const passwordResetRequestLimit = accountSecurityRateLimit();
 const totpSetupRequestLimit = accountSecurityRateLimit();
+const logoutRequestLimit = accountSecurityRateLimit();
 const totpEnableRequestLimit = accountSecurityRateLimit();
 const totpDisableRequestLimit = accountSecurityRateLimit();
 
@@ -161,7 +163,7 @@ const LoginSchema = z.object({
 
 /** Where an account that must enrol a passkey is sent after signing in. */
 async function passkeyEnrolmentPath(staff: boolean, adminPath: string, siteId: string): Promise<string> {
-  if (staff) return `${adminPath}/users/me?enrol=passkey`;
+  if (staff) return `${adminPath}/settings/account?enrol=passkey`;
   const { accountHomeUrl } = await import("../../lib/account/pages.js");
   return `${await accountHomeUrl(siteId).catch(() => "/account")}?enrol=passkey`;
 }
@@ -390,12 +392,13 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
   }
 });
 
-router.post("/logout", async (req, res) => {
+router.post("/logout", logoutRequestLimit, async (req, res) => {
   // Revoke this device only. Account-wide revocation remains available after
   // password changes and through the explicit sessions control.
   const session = getSession(req);
   if (session) {
-    if (session.sid) await revokeDeviceSession(session.sid, session.userId, session.siteId);
+    let revoked = false;
+    if (session.sid) revoked = await revokeDeviceSession(session.sid, session.userId, session.siteId);
     else await revokeUserSessions(session.userId, session.siteId);
     void auditLog({
       siteId: session.siteId,
@@ -405,6 +408,11 @@ router.post("/logout", async (req, res) => {
       actorRole: session.role,
       ...auditContext(req),
     });
+    /**
+     * Plugins and webhooks hear of a sign-out only when a live device session
+     * really ended, so a replayed or already revoked cookie announces nothing.
+     */
+    if (revoked) void emitAuthEvent("auth.logout", { userId: session.userId, email: session.email, siteId: session.siteId });
   }
   clearSessionCookie(res);
   res.json({ ok: true });
@@ -1113,6 +1121,7 @@ router.post("/2fa/disable", totpDisableRequestLimit, requireSession, async (req,
 
 router.use(passkeyRoutes);
 router.use("/oidc", oidcRoutes);
+router.use("/saml", samlRoutes);
 router.use("/identities", identityRoutes);
 
 router.get("/sessions", requireSession, async (req, res) => {

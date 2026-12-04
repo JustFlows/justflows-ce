@@ -43,6 +43,16 @@ const manifest = (extra: Record<string, unknown> = {}) =>
     license: "GPL-2.0-or-later",
     engines: { justflows: ">=0.4.0 <1.0.0" },
     permissions: [],
+    registry: {
+      commercialMarketplace: false,
+      listed: true,
+      free: true,
+      comingSoon: false,
+      beta: false,
+      category: "Developer tools",
+      tags: ["example"],
+      screenshots: [],
+    },
     ...extra,
   });
 
@@ -62,6 +72,29 @@ describe("justflows check", () => {
     expect(report.findings).toEqual([]);
     expect(exitCode(report)).toBe(0);
     expect(report.target).toMatchObject({ type: "plugin", id: "justflows.acme", version: "1.0.0", mode: "source" });
+  });
+
+  it("refuses a plugin that leaves a registry field out", async () => {
+    const report = await checkPackage(
+      pkg({
+        ...clean,
+        "justflows.json": manifest({
+          registry: {
+            commercialMarketplace: false,
+            listed: true,
+            free: true,
+            comingSoon: false,
+            category: "Developer tools",
+            tags: ["example"],
+          },
+        }),
+      }),
+      { coreVersion: "0.4.4" },
+    );
+    const finding = report.findings.find((item) => item.rule === "JF-M012");
+    expect(finding?.message).toContain("beta");
+    expect(finding?.message).toContain("screenshots");
+    expect(exitCode(report)).toBe(1);
   });
 
   it("reports manifest problems with the installer's own schema", async () => {

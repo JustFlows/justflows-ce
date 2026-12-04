@@ -18,8 +18,9 @@ export function serviceUnitName(target?: string): string {
   return name;
 }
 
-function variant(method?: string): "" | "Passenger" | "Systemd" | "Container" {
+function variant(method?: string): "" | "Passenger" | "LiteSpeed" | "Systemd" | "Container" {
   if (method === "passenger") return "Passenger";
+  if (method === "litespeed") return "LiteSpeed";
   if (method === "systemd") return "Systemd";
   if (method && CONTAINER_METHODS.has(method)) return "Container";
   return "";

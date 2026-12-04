@@ -14,7 +14,7 @@ store provided by a plugin (see [Plugin cache stores](#plugin-cache-stores)).
 
 ## Turn it on or off
 
-**Admin UI:** **Settings → Tools → Performance suite** — configure object cache, GZIP, and browser cache;
+**Admin UI:** **Settings → Tools → Performance suite** — configure object cache, GZIP, browser cache, and (behind LiteSpeed) LiteSpeed Cache;
 save once and the app restarts automatically (Passenger, systemd, Docker, and the other ways Justflows is hosted).
 
 Or add these to `.env` manually (see also `.env.example`):
@@ -98,7 +98,10 @@ With `LOG_LEVEL=debug`, each cache operation logs to the server console:
 
 ### Site Health
 
-**Admin → Health** includes an **Object cache** check (enabled state, key count, hit rate).
+**Settings → Developer → Diagnostics** lists the **Object cache** (enabled state, hit rate) and,
+when the app runs behind LiteSpeed, **LiteSpeed** (how it was detected and whether LiteSpeed
+Cache is on). The `/api/health` JSON carries the same as an `Object cache` and a `LiteSpeed`
+check.
 
 ---
 
@@ -470,6 +473,105 @@ to `CDN_PROVIDER_IDS`, register it in `providers/index.ts`, and add
 The static-site exporter's optional auto-rebuild (`STATIC_EXPORT_AUTO=1`) listens
 on this same `cache.revalidated` action, so it needs `CACHE_REVALIDATE_ENABLED=1`
 to fire. See [Static / edge export](STATIC-EXPORT.md).
+
+### LiteSpeed / OpenLiteSpeed (LSCache)
+
+On LiteSpeed Web Server or OpenLiteSpeed, LiteSpeed's own page cache can serve public pages
+without reaching Node. Justflows steers it with response headers only, so nothing is
+installed on the server beyond the vhost config.
+
+**Set up the vhost.**
+
+- **OpenLiteSpeed:** [`docker/openlitespeed.conf`](../docker/openlitespeed.conf) is a complete
+  virtual host next to `docker/nginx.conf`: a proxy to the Node process on `127.0.0.1:3000`
+  (WebSocket context for plugins that need one), `/uploads/` through the app (never a
+  static context: the app adds `Content-Disposition`, `X-Content-Type-Options: nosniff` and
+  the sandbox CSP to user files and keeps `.trash`, `.private` and other sites' files
+  private), security headers, the cache module in "look up, store only when told" mode,
+  rewrite rules that keep `jf_session`, the admin, the API and account pages out of the
+  cache, a TLS listener, and `maxReqBodySize 110M`. LiteSpeed appends to
+  `X-Forwarded-For` and sends `X-Forwarded-Proto`, so the default `TRUST_PROXY=loopback`
+  keeps per-IP rate limits working.
+- **LiteSpeed Web Server (Enterprise) with Apache configuration:** define an external app of
+  type *Web Server* named `justflows` at `127.0.0.1:3000`, then proxy to it and turn on cache
+  lookup in the vhost or `.htaccess`:
+
+  ```apache
+  <IfModule LiteSpeed>
+    CacheLookup public on
+  </IfModule>
+  RewriteEngine On
+  RewriteCond %{HTTP_COOKIE} jf_session= [OR]
+  RewriteCond %{REQUEST_URI} ^/(admin|api|ext|install|login|logout|register|account|platform-account|uploads)(/|$) [NC]
+  RewriteRule .* - [E=Cache-Control:no-cache]
+  RewriteRule ^(.*)$ http://justflows/$1 [P,L]
+  ```
+
+  Keep server-level *Enable Public Cache* off and *Check Public Cache* on; Justflows marks
+  each response.
+
+Then set `JF_LITESPEED=1` in `.env`. A proxied process cannot see what is in front of it.
+
+**LiteSpeed's Node runtime.** LiteSpeed can also start Justflows itself (`lsnode.js`, as used
+by cPanel's *Setup Node.js App* on LiteSpeed hosts and OpenLiteSpeed's App Server context):
+set the startup file to `server.js` and the app root to the Justflows folder. `server.js`
+listens on the socket LiteSpeed hands it, and the app detects the runtime on its own (process
+title `lsnode:…`, `LSNODE_*` variables), so `JF_LITESPEED` is not needed. Saving settings
+that need a restart writes `tmp/restart.txt`, which LiteSpeed watches like Passenger does,
+and the app reloads on the next request. If that file cannot be written, the admin asks you
+to restart the app in the hosting panel (or change `tmp/restart.txt` yourself).
+
+**Turn it on** in **Settings → Tools → Performance suite → LiteSpeed Cache**. The card only
+appears when LiteSpeed is detected; off by default.
+
+| Variable             | Default | Purpose                                                                                  |
+| -------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `JF_LSCACHE_ENABLED` | `0`     | Send LiteSpeed Cache headers. Inert unless LiteSpeed is detected.                        |
+| `JF_LSCACHE_TTL`     | `600`   | Seconds LiteSpeed keeps a page (1 to 604800). A content type's own shorter time wins.   |
+| `JF_LITESPEED`       | unset   | `1`: LiteSpeed proxies this app. `0`: hide the feature even when LiteSpeed is detected. |
+
+**What the app sends** (only while LSCache is on and LiteSpeed is detected):
+
+- An anonymous `200` HTML page that the app itself marks shareable gets
+  `X-LiteSpeed-Cache-Control: public, max-age=<ttl>`, `X-LiteSpeed-Vary: cookie=jf_session,
+  cookie=jf_locale`, and `X-LiteSpeed-Tag` with the site, every object layer, the content
+  type and the entry. A page drawn from a menu, the theme or settings is dropped when any of
+  them changes.
+- Everything else gets `X-LiteSpeed-Cache-Control: no-cache`: the admin and the API (next to
+  their `Cache-Control: no-store`), `/ext/`, `/uploads/`, account pages, sign-in, previews,
+  signed-in visitors (`jf_session`), API keys, private content (`private`/`no-store`),
+  responses that set a cookie, redirects and errors.
+
+Tags follow the object cache key prefixes, starting with the site so several sites can share
+one vhost (`<site>` is the site id without dashes):
+
+| Tag                          | Purged when                                          |
+| ---------------------------- | ---------------------------------------------------- |
+| `jf_<site>`                  | any CDN purge of the site (every content save, trash, visibility, site cache flush) |
+| `jf_<site>_page_html`        | anything that clears `pages`, comments, discussion    |
+| `jf_<site>_content`          | content changes                                       |
+| `jf_<site>_menus`            | menu changes                                          |
+| `jf_<site>_theme_mods`       | theme changes                                         |
+| `jf_<site>_css_provider`     | CSS provider changes                                  |
+| `jf_<site>_site_ctx`         | settings and theme changes                            |
+| `jf_<site>_type_<type>`      | (label only, for manual purges)                       |
+| `jf_<site>_entry_<id>`       | (label only, for manual purges)                       |
+
+**Purges.** Every change that runs revalidation (`revalidateOnUpdate`) purges the tags of the
+layers its trigger touches, limited to `CACHE_REVALIDATE_OBJECTS`, and does so even while
+`CACHE_REVALIDATE_ENABLED` is off (LiteSpeed keeps whole pages, so it must hear about every
+change). Each CDN purge of a site purges `jf_<site>`. **Clear cache** in the Performance
+suite and an installation-wide clear send `X-LiteSpeed-Purge: *`.
+
+LiteSpeed only reads `X-LiteSpeed-Purge` on a response, so purges are queued per site and
+sent on that site's next response from the same process, normally the admin save that caused
+them. A change made in the background (a scheduled publish, a job) is purged on the next
+uncached request to that site; until then the page lives at most `JF_LSCACHE_TTL`.
+
+**Check it.** Request a public page twice while signed out and look at the response header
+`X-LiteSpeed-Cache`: `miss` the first time, `hit` the second. Save the page in the admin and
+look at that save's response: it carries `X-LiteSpeed-Purge: tag=…`. The next public request
+is a `miss` again. A request with `jf_session` never shows `hit`.
 
 Admin and API routes always receive `Cache-Control: no-store`. GZIP adds
 `Content-Encoding: gzip` and `Vary: Accept-Encoding` on compressed responses.

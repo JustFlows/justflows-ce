@@ -177,6 +177,13 @@ export default function StorageSettingsPage() {
   };
 
   const canEdit = Boolean(state && (state.root || state.ownStorageAllowed));
+  /**
+   * The installation root needs the real backend (its bucket, the server disk).
+   * Another website only hears that it uses the platform, or its own connection.
+   */
+  const sourceText = state
+    ? t(state.root || state.source === "site" ? `storage.source.${state.source}` : "storage.source.shared")
+    : "";
 
   return (
     <div className="jf-page">
@@ -207,8 +214,8 @@ export default function StorageSettingsPage() {
               <h2 className="jf-card__title">{t("storage.inUseTitle")}</h2>
             </div>
             <div className="jf-card__body jf-grid">
-              <p>{t(`storage.source.${state.source}`)}</p>
-              {state.source === "local" && state.publicEnvironmentBucket && (
+              <p>{sourceText}</p>
+              {state.root && state.source === "local" && state.publicEnvironmentBucket && (
                 <div className="jf-alert jf-alert--info" role="note">
                   {t("storage.publicBucket")}
                 </div>

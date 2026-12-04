@@ -896,7 +896,7 @@ async function sendPublicHtml(
         hookErrors: hookState.reduce((sum, hook) => sum + hook.errors, 0) - hookErrorsBefore,
         theme: theme?.theme_id ?? "justflows.default",
         template: pageKey,
-        diagnosticsUrl: `${toPublicAdminPath("/admin/health", adminPath)}?requestId=${encodeURIComponent(req.requestId ?? "")}`,
+        diagnosticsUrl: `${toPublicAdminPath("/admin/settings/diagnostics", adminPath)}?requestId=${encodeURIComponent(req.requestId ?? "")}`,
       };
       recordCompletedRequestTrace({
         requestId: toolbarData.requestId,
@@ -1316,10 +1316,17 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
    * private account page. Sync — this is a render path.
    */
   if (!data.preview && !data.privateAccount && siteId && hooks.has("analytics.head")) {
+    /**
+     * A consent plugin reports whether this site will rewrite the tag.
+     * The host passes that on; a tag plugin does not look up a consent plugin by id.
+     */
+    const gated = hooks.has("analytics.consentGate")
+      ? hooks.applyFilterSync<boolean>("analytics.consentGate", false, { siteId }, { siteId, source: "http" }) === true
+      : false;
     analyticsHead = hooks.applyFilterSync(
       "analytics.head",
       analyticsHead,
-      { siteId, path: String(data.restPath ?? "/") },
+      { siteId, path: String(data.restPath ?? "/"), gated },
       { siteId, source: "http" },
     );
   }
@@ -2267,6 +2274,8 @@ export async function renderSinglePageHtml(
   }
   /** Tell the on-demand exporter which entry this page shows, so an edit can mark it stale. */
   if (isOnDemandRenderRequest(req)) res.setHeader(EXPORT_DEPS_HEADER, exportDepsFor(pageContent));
+  /** LiteSpeed Cache tags the page with its entry and type (see middleware/litespeed-cache.ts). */
+  res.locals.jfLiteSpeedEntry = { id: String(pageContent.id), type: String(pageContent.type) };
   // Rows saved without a body (seeds, imports, older installs) render the
   // type's starting pattern — the same canvas the editor seeds on open —
   // instead of an empty page. Translations stay empty, matching the editor.

@@ -50,6 +50,8 @@ export interface AgentTool {
   group: ToolGroup;
   /** Every capability needed to see the tool in `tools/list`. */
   capabilities: string[];
+  /** Listed and callable only on the installation's main site. */
+  installationRoot?: boolean;
   /** The management API operation the tool is generated from, when it has one. */
   operation?: { method: HttpMethod; path: string };
   /** A tool that names a single resource: the argument holding its id, for audit. */

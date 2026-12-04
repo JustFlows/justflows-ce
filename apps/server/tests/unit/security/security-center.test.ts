@@ -9,12 +9,12 @@ import {
 
 const HREFS = new Set([
   null,
-  "/admin/updates",
-  "/admin/users/me",
+  "/admin/settings/updates",
+  "/admin/settings/account",
   "/admin/settings/api",
-  "/admin/security/headers",
-  "/admin/security/integrity",
-  "/admin/backups",
+  "/admin/settings/security/headers",
+  "/admin/settings/security/integrity",
+  "/admin/settings/backups",
   "/admin/plugins",
 ]);
 
@@ -211,7 +211,7 @@ describe("security center checks", () => {
     expect(byId(pass, "extensions.integrity")).toMatchObject({
       status: "pass",
       summary: "clear",
-      href: "/admin/security/integrity",
+      href: "/admin/settings/security/integrity",
     });
 
     const local = evaluateSecurityCenter(facts({

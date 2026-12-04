@@ -122,8 +122,9 @@ export const PackageManifestSchema = z
       .regex(RELATIVE_ADMIN_PATH_RE, "Setup path must be relative to /admin/plugins/<id>")
       .optional(),
     /**
-     * Plugin registry / Marketplace listing. The publisher fills this in;
-     * the registry uses it for commercial vs community, visibility, coming-soon, and price.
+     * Plugin registry / Marketplace listing. A plugin `justflows.json` must
+     * name every field (JF-M012). Install still accepts a package that omitted
+     * a key published before that key existed.
      */
     registry: RegistryListingSchema.optional(),
     /**
