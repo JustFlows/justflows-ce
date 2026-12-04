@@ -110,7 +110,7 @@ describe("members' own data requests", () => {
     const request = (first as { request: { requestedAt: string; dueAt: string } }).request;
     expect(Date.parse(request.dueAt) - Date.parse(request.requestedAt)).toBe(30 * 24 * 60 * 60 * 1000);
     expect(mail).toHaveBeenCalledWith(expect.objectContaining({ to: member.email, key: "core.data-request-received" }));
-    expect(mail).toHaveBeenCalledWith(expect.objectContaining({ to: "owner@example.com", key: "core.data-request-admin", values: { member_name: "Ada", due_date: request.dueAt.slice(0, 10), note: "Please hurry", action_url: "https://site.example/admin-x/data-requests" } }));
+    expect(mail).toHaveBeenCalledWith(expect.objectContaining({ to: "owner@example.com", key: "core.data-request-admin", values: { member_name: "Ada", due_date: request.dueAt.slice(0, 10), note: "Please hurry", action_url: "https://site.example/admin-x/settings/data-requests" } }));
     /** Asking again returns the same request. */
     expect(await requests.createErasureRequest("site-1", member, null)).toMatchObject({ ok: true, created: false });
     expect(table).toHaveLength(1);

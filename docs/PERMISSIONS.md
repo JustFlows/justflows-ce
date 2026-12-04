@@ -49,6 +49,8 @@ user through **Admin → Settings → People & roles → Users → Individual ac
 also exposing the mail log. These are user capabilities, not plugin manifest
 permissions.
 
+`comments:rules:manage` allows reading and changing comment block and allow rules, spam-signal terms, and the spam-policy thresholds (`spamHoldThreshold`, `spamRejectThreshold`, `minRenderAgeSeconds`, `linkThreshold`, `firstCommentHold`, `autoApprovePreviouslyApproved`, `spamRetentionDays`). Administrators hold it. `comments:moderate` still covers the comment queue, and `settings:manage` does not grant this surface. The management API returns those seven fields only, never the captcha secret. See [Federated API](FEDERATED-API.md).
+
 `design:read` allows opening site design: templates, the header and footer,
 widget areas, menus, patterns, reusable blocks, style presets and global
 styles, including their unpublished drafts. `design:manage` allows changing,
@@ -173,6 +175,10 @@ async activate(ctx) {
 The id is 2–32 lowercase letters, digits, and hyphens. A plugin cannot replace
 a core role (`subscriber`, `contributor`, `author`, `editor`, `administrator`)
 or another plugin's registration.
+
+Every `ctx.users` call works on the site of the request it runs in, also when
+one plugin module serves several sites. Boot code and background jobs use the
+site the plugin was activated for.
 
 `ctx.users.create` needs the `users:manage` manifest permission. It can only
 assign a role that same plugin registered, so the plugin above can create a

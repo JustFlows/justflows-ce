@@ -29,6 +29,11 @@ export interface EntryItem {
   unpublishOn?: string | null;
   blocks?: BlockDocument;
   fields?: Record<string, unknown>;
+  /**
+   * When set, the editor disables delete and shows this sentence.
+   * A save response that omits it keeps the reason from the load.
+   */
+  deleteReason?: string;
 }
 
 /** A 409 from the server: someone else changed the entry or its draft. */
@@ -276,7 +281,7 @@ export function useEntryDraft(id: string) {
           data = (await published.json()) as EntryItem;
         }
         if (editSeq.current === seq) {
-          setCurrent(data);
+          setCurrent(data.deleteReason ? data : { ...data, deleteReason: current.deleteReason });
           editSeq.current = 0;
           setDirty(false);
           clearRecovery(storageKey);
@@ -331,7 +336,7 @@ export function useEntryDraft(id: string) {
         setCurrent({ ...current, version: next.version, status: next.status, hasWorkingRevision: next.hasWorkingRevision, workingRevision: next.workingRevision, publishOn: next.publishOn, unpublishOn: next.unpublishOn });
         return;
       }
-      setCurrent(next);
+      setCurrent(next.deleteReason ? next : { ...next, deleteReason: current?.deleteReason });
       setDirty(false);
     },
     [setCurrent],
@@ -428,7 +433,7 @@ export function useEntryDraft(id: string) {
         throw failed;
       }
       const data = (await res.json()) as EntryItem;
-      setCurrent(data);
+      setCurrent(data.deleteReason ? data : { ...data, deleteReason: current.deleteReason });
       editSeq.current = 0;
       setDirty(false);
       const kept = readRecovery(storageKey);

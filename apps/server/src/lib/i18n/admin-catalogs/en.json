@@ -500,7 +500,41 @@
     "noLanguages": "No languages configured yet.",
     "codePlaceholder": "nl-NL",
     "codeHint": "Any BCP 47 tag, for example nl-NL or en-US. Public URLs use this code as the path prefix.",
-    "deleteConfirm": "Remove {code}? Pages and posts in this language are kept, but visitors will no longer see it in the language switcher."
+    "deleteConfirm": "Remove {code}? Pages and posts in this language are kept, but visitors will no longer see it in the language switcher.",
+    "move": {
+      "title": "Move content to another language",
+      "intro": "Moves entries with their revisions, email templates, header and widget translations, menu language rules and language-limited access from one language to another. Plugins are told so they can move their own data. Nothing the target language already has is overwritten.",
+      "from": "From",
+      "to": "To",
+      "removeSource": "Remove the source language when everything has moved",
+      "removeSourceHint": "If it was the default language, the target becomes the default.",
+      "check": "Check",
+      "run": "Move content",
+      "confirmTitle": "Move content from {from} to {to}?",
+      "confirmBody": "Moved items leave {from}. Items {to} already has stay where they are. Make a backup first if you are not sure.",
+      "previewTitle": "What moves from {from} to {to}",
+      "resultTitle": "Moved from {from} to {to}",
+      "nothing": "Nothing to move.",
+      "counts": {
+        "content": "Entries",
+        "revisions": "Revisions",
+        "emailTemplates": "Email templates",
+        "headerOverrides": "Header translations",
+        "widgetOverrides": "Widget area translations",
+        "menus": "Menus with language rules",
+        "accessScopes": "Users and API keys limited to this language"
+      },
+      "conflictsTitle": "Stays in {from}: {count}",
+      "conflictsHint": "{to} already has its own version of these. Move or delete them by hand, then run the move again.",
+      "reason": {
+        "slug": "same address",
+        "translation": "already translated",
+        "exists": "already exists"
+      },
+      "sourceRemoved": "{from} was removed.",
+      "sourceKept": "{from} was kept because some items stayed behind.",
+      "failed": "Could not move content"
+    }
   },
   "menus": {
     "title": "Menus",
@@ -3458,7 +3492,16 @@
       "disabled": "Disabled",
       "cacheActivity": "Cache activity",
       "cacheActivityBase": "{hits} hits · {misses} misses",
-      "cacheHitRateSuffix": " · {hitRate}%"
+      "cacheHitRateSuffix": " · {hitRate}%",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Not detected",
+      "liteSpeedCacheOn": "LiteSpeed Cache on",
+      "liteSpeedCacheOff": "LiteSpeed Cache off",
+      "liteSpeedSource": {
+        "env": "Declared (JF_LITESPEED)",
+        "lsnode": "LiteSpeed Node runtime",
+        "request": "LiteSpeed in front"
+      }
     },
     "pluginChecks": {
       "title": "Plugin health checks",
@@ -4631,6 +4674,29 @@
         "mfaHint": "When the provider's ID token proves one of these, its sign-in counts as two-factor. Otherwise, people who have their own second factor here are also asked for it.",
         "remove": "Remove provider",
         "add": "Add provider"
+      },
+      "saml": {
+        "title": "Single sign-on (SAML 2.0)",
+        "hint": "Staff can sign in through a SAML identity provider. Only existing accounts are signed in: by the provider's NameID once linked, or the first time by the email address in the signed assertion. Nobody is created, and password sign-in keeps working.",
+        "none": "No SAML providers yet.",
+        "newProvider": "New provider",
+        "enabled": "Show on the staff sign-in page",
+        "name": "Button label",
+        "id": "ID",
+        "metadata": "Metadata URL to give the provider:",
+        "idpMetadata": "Identity provider metadata",
+        "idpMetadataHint": "Paste the metadata XML, or choose the file. Or give its https address below. The entity id, sign-in URL and certificate are read from it.",
+        "metadataUrl": "Metadata address",
+        "entityId": "Identity provider entity ID",
+        "ssoUrl": "Sign-in URL",
+        "certificate": "Certificate",
+        "certificateHint": "The identity provider's signing certificate, as PEM. Leave empty to keep the stored one. A metadata document replaces it.",
+        "allowedDomains": "Allowed email domains",
+        "allowedDomainsHint": "One per line. Empty allows any address in the assertion that matches an existing account.",
+        "mfaContexts": "AuthnContext values that count as MFA",
+        "mfaHint": "When the assertion's AuthnContextClassRef is one of these, the sign-in counts as two-factor. Otherwise, people who have their own second factor here are also asked for it.",
+        "remove": "Remove provider",
+        "add": "Add provider"
       }
     },
     "summary": {
@@ -4950,6 +5016,7 @@
       "ai": "assistant, artificial intelligence, ai model, writing help",
       "twoStep": "two-step, two-factor, 2fa, mfa, authenticator, code",
       "sso": "single sign-on, sso, openid, google login, microsoft login",
+      "saml": "saml, single sign-on, identity provider, adfs, shibboleth",
       "passkeys": "passkey, fingerprint, face id, security key, passwordless",
       "adminAddress": "hide admin, login address, admin url, bots",
       "auditLog": "activity, history, who changed what, log",
@@ -5167,10 +5234,12 @@
     "manualRestartBody": "Restart Justflows on the server, then refresh this page.",
     "manualRestartBodyContainer": "Restart the Justflows container, then refresh this page.",
     "manualRestartBodyPassenger": "Go to Plesk → Node.js → Restart App, then refresh this page.",
+    "manualRestartBodyLiteSpeed": "Restart the app in your hosting panel (for example cPanel → Setup Node.js App → Restart) or change tmp/restart.txt, then refresh this page.",
     "manualRestartBodySystemd": "Restart the {unit} service, then refresh this page.",
     "manualRestartNeededLog": "Could not auto-restart — restart Justflows on the server",
     "manualRestartNeededLogContainer": "Could not auto-restart — restart the Justflows container",
     "manualRestartNeededLogPassenger": "Could not auto-restart — restart manually in Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Could not auto-restart — restart the app in your hosting panel or change tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Could not auto-restart — restart the {unit} service",
     "manualRestartTitle": "Manual restart needed",
     "performance": {
@@ -5246,7 +5315,14 @@
       "staticMaxAgeLabel": "Static max-age (s)",
       "swrLabel": "Stale-while-revalidate (s)",
       "title": "Performance suite",
-      "ttlLabel": "TTL (seconds)"
+      "ttlLabel": "TTL (seconds)",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed is in front of this site. It can keep public pages in its page cache. Pages are purged by tag when content, menus, the theme, settings or a CSS provider change. Signed-in visitors, previews, the admin and the API are never cached. To check a page, look at the response header",
+      "enableLiteSpeed": "Keep public pages in the LiteSpeed cache",
+      "liteSpeedOn": "LiteSpeed Cache on",
+      "liteSpeedOff": "LiteSpeed Cache off",
+      "liteSpeedTtlLabel": "Page lifetime (seconds)",
+      "liteSpeedTtlHint": "How long LiteSpeed keeps a page when nothing changes. A content type with its own shorter cache time keeps that time."
     },
     "responsiveImages": {
       "adminOnlyRegenerate": "Only administrators can regenerate the library",
@@ -5388,7 +5464,10 @@
       "refreshPages": "Refresh all pages",
       "refreshPagesHint": "marks every page of this website as stale. Nothing renders now: each page is rebuilt on its next visit, and the CDN is purged.",
       "refreshPagesDone": "All pages are marked stale. They refresh on their next visit.",
-      "refreshPagesFailed": "Could not refresh the pages."
+      "refreshPagesFailed": "Could not refresh the pages.",
+      "managedOnMainSite": "The main site controls static export for this website. Publishing still refreshes the pages that changed.",
+      "managedOnMainSiteFull": "The main site controls static export for this website. When auto-rebuild is on and this website has never been exported, that first export starts on its own. Later publishes rebuild the pages that changed.",
+      "cooldown": "Wait {seconds} seconds before doing this again for this website."
     },
     "status": {
       "disabled": "Disabled",
@@ -5447,6 +5526,7 @@
       "manualRestartNeeded": "Could not auto-restart — restart Justflows on the server",
       "manualRestartNeededContainer": "Could not auto-restart — restart the Justflows container",
       "manualRestartNeededPassenger": "Could not auto-restart — restart manually in Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Could not auto-restart — restart the app in your hosting panel or change tmp/restart.txt",
       "manualRestartNeededSystemd": "Could not auto-restart — restart the {unit} service",
       "restartInProgress": "Restart may still be in progress — refresh the page manually if needed",
       "runningInBackground": "Update running in the background…",
@@ -5462,6 +5542,7 @@
     "manualRestartBody": "Restart Justflows on the server, then refresh this page.",
     "manualRestartBodyContainer": "Restart the Justflows container, then refresh this page.",
     "manualRestartBodyPassenger": "Go to Plesk → Node.js → Restart App, then refresh this page.",
+    "manualRestartBodyLiteSpeed": "Restart the app in your hosting panel (for example cPanel → Setup Node.js App → Restart) or change tmp/restart.txt, then refresh this page.",
     "manualRestartBodySystemd": "Restart the {unit} service, then refresh this page.",
     "manualRestartTitle": "Manual restart needed",
     "releaseNotes": "Release notes",
@@ -5996,6 +6077,11 @@
     "flushCachesDone": "Caches flushed. There was no static export to remove.",
     "flushCachesPartial": "Caches flushed, but part of the static export was not removed: {reasons}",
     "flushCachesFailed": "The caches could not be flushed.",
+    "staticExport": "Static export",
+    "staticExportIntro": "Run, refresh, or remove this website's export. Mode, storage, and limits are set on the main site.",
+    "staticExportRootHint": "This is the main site. Its on/off switch is on Settings → Tools.",
+    "staticExportLoadFailed": "Could not load this website's static export.",
+    "staticExportFailed": "The static export could not be changed.",
     "siteUsersSaveFailed": "Could not save this user.",
     "siteUserPasswordReset": "Password changed. The user was signed out everywhere.",
     "siteUserCreated": "User added.",
@@ -6190,7 +6276,8 @@
       "site": "This site's own storage connection.",
       "platform": "The platform's storage connection, set on the root site.",
       "environment": "The installation's S3 bucket (STORAGE_DRIVER=s3), in a private folder.",
-      "local": "The server's disk, in a private folder outside the public uploads."
+      "local": "The server's disk, in a private folder outside the public uploads.",
+      "shared": "The platform's storage."
     },
     "publicBucket": "The installation's S3 bucket is public (STORAGE_S3_PUBLIC_URL is set), so private files are kept on the server's disk instead. Add a private bucket below to use S3.",
     "copying": {

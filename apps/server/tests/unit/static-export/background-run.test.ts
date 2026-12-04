@@ -3,6 +3,7 @@ import express from "express";
 import type { Server } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runWithTenant } from "../../../src/lib/tenancy/context.js";
+import { resetManualExportState } from "../../../src/lib/static-export/manual-flight.js";
 import router from "../../../src/routes/system/static-export.js";
 const mocks = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock("../../../src/middleware/auth.js", () => ({
@@ -19,8 +20,13 @@ vi.mock("../../../src/lib/static-export/config.js", () => ({
   assertExportOrigin: (value: string) => {
     if (!value.startsWith("http://localhost")) throw Error("bad origin");
   },
+  getStaticExportConfig: () => ({ enabled: true, auto: false, mode: "full" }),
   noteListenerPort: vi.fn(),
   siteLoopbackOrigin: () => "http://localhost:3000",
+}));
+vi.mock("../../../src/lib/static-export/action-cooldown.js", () => ({
+  reserveStaticExportAction: async () => ({ ok: true }),
+  staticExportCooldownMessage: (seconds: number) => `Wait ${seconds} seconds.`,
 }));
 let server: Server;
 let origin: string;
@@ -57,6 +63,7 @@ beforeEach(async () => {
 afterEach(async () => {
   complete?.(summary);
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  resetManualExportState();
   vi.clearAllMocks();
 });
 async function start() {

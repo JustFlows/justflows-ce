@@ -34,6 +34,11 @@ export async function publicCacheTtl(): Promise<number> {
  */
 export async function invalidatePublicPages(): Promise<void> {
   try {
+    const [{ queueLiteSpeedObjectPurge }, { getTenantContext }] = await Promise.all([
+      import("./litespeed.js"),
+      import("../tenancy/context.js"),
+    ]);
+    queueLiteSpeedObjectPurge(getTenantContext()?.siteId, ["pages"]);
     await getJfCache().invalidate(PAGE_CACHE_PREFIX);
   } catch {
     // A cache backend hiccup must not fail the write that triggered this.

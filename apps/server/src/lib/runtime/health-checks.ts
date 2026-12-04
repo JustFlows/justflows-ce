@@ -4,6 +4,7 @@ import os from "node:os";
 import { getDb } from "../database/db.js";
 import { getJfCache } from "../cache/jf-cache.js";
 import { inspectCacheStorage } from "../cache/public-cache.js";
+import { detectLiteSpeed, getLiteSpeedSettings } from "../cache/litespeed.js";
 
 /**
  * Shared platform health checks behind the admin `/api/health` route and the
@@ -110,13 +111,43 @@ async function checkCache(): Promise<CheckResult> {
   }
 }
 
+/**
+ * Whether the app runs behind LiteSpeed, so an administrator knows if the
+ * LSCache switch in the Performance suite can work. Not running behind
+ * LiteSpeed is normal and reported as ok.
+ */
+export function checkLiteSpeed(env: NodeJS.ProcessEnv = process.env, title: string = process.title): CheckResult {
+  const detection = detectLiteSpeed(env, title);
+  const settings = getLiteSpeedSettings(env);
+  if (!detection.detected) {
+    return {
+      name: "LiteSpeed",
+      status: settings.enabled ? "warn" : "ok",
+      message: settings.enabled
+        ? "LSCache is switched on, but LiteSpeed was not detected, so no LiteSpeed headers are sent. Set JF_LITESPEED=1 if LiteSpeed proxies this app."
+        : "Not detected",
+    };
+  }
+  const how =
+    detection.source === "lsnode"
+      ? "LiteSpeed Node runtime"
+      : detection.source === "request"
+        ? "LiteSpeed cache module seen on requests"
+        : "JF_LITESPEED=1";
+  return {
+    name: "LiteSpeed",
+    status: "ok",
+    message: `Detected (${how}). LSCache ${settings.enabled ? `on, ${String(settings.ttlSeconds)}s` : "off"}`,
+  };
+}
+
 export async function runHealthChecks(): Promise<HealthReport> {
   const [dbCheck, fsCheck, cacheCheck] = await Promise.all([
     checkDatabase(),
     checkFilesystem(),
     checkCache(),
   ]);
-  const checks = [dbCheck, fsCheck, cacheCheck, checkMemory(), checkNodeVersion(), checkEnv()];
+  const checks = [dbCheck, fsCheck, cacheCheck, checkLiteSpeed(), checkMemory(), checkNodeVersion(), checkEnv()];
   const status = checks.some((c) => c.status === "error")
     ? "error"
     : checks.some((c) => c.status === "warn")

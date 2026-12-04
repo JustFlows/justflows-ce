@@ -12,6 +12,8 @@ describe("manual restart notice", () => {
 
     expect(manualRestartKey("tools", "body", "systemd")).toBe("tools.manualRestartBodySystemd");
     expect(manualRestartKey("tools", "log", "passenger")).toBe("tools.manualRestartNeededLogPassenger");
+    expect(manualRestartKey("tools", "body", "litespeed")).toBe("tools.manualRestartBodyLiteSpeed");
+    expect(manualRestartKey("updates", "log", "litespeed")).toBe("updates.log.manualRestartNeededLiteSpeed");
     expect(manualRestartKey("updates", "body", "kubernetes")).toBe("updates.manualRestartBodyContainer");
     expect(manualRestartKey("updates", "log")).toBe("updates.log.manualRestartNeeded");
   });

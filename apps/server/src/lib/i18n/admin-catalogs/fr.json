@@ -500,7 +500,41 @@
     "noLanguages": "Aucune langue configurée.",
     "codePlaceholder": "nl-NL",
     "codeHint": "N'importe quelle balise BCP 47, par exemple nl-NL ou en-US. Les URL publiques l'utilisent comme préfixe de chemin.",
-    "deleteConfirm": "Supprimer {code} ? Les pages et articles dans cette langue sont conservés, mais les visiteurs ne la verront plus dans le sélecteur de langue."
+    "deleteConfirm": "Supprimer {code} ? Les pages et articles dans cette langue sont conservés, mais les visiteurs ne la verront plus dans le sélecteur de langue.",
+    "move": {
+      "title": "Déplacer le contenu vers une autre langue",
+      "intro": "Déplace les entrées avec leurs révisions, les modèles d’e-mail, les traductions de l’en-tête et des widgets, les règles de langue des menus et les accès limités à une langue d’une langue vers une autre. Les plugins sont prévenus pour pouvoir déplacer leurs propres données. Rien de ce que la langue cible possède déjà n’est écrasé.",
+      "from": "De",
+      "to": "Vers",
+      "removeSource": "Supprimer la langue source une fois tout déplacé",
+      "removeSourceHint": "Si c’était la langue par défaut, la langue cible devient la langue par défaut.",
+      "check": "Vérifier",
+      "run": "Déplacer le contenu",
+      "confirmTitle": "Déplacer le contenu de {from} vers {to} ?",
+      "confirmBody": "Les éléments déplacés quittent {from}. Ceux que {to} possède déjà restent en place. Faites d’abord une sauvegarde en cas de doute.",
+      "previewTitle": "Ce qui passe de {from} à {to}",
+      "resultTitle": "Déplacé de {from} vers {to}",
+      "nothing": "Rien à déplacer.",
+      "counts": {
+        "content": "Entrées",
+        "revisions": "Révisions",
+        "emailTemplates": "Modèles d’e-mail",
+        "headerOverrides": "Traductions de l’en-tête",
+        "widgetOverrides": "Traductions des zones de widgets",
+        "menus": "Menus avec règles de langue",
+        "accessScopes": "Utilisateurs et clés API limités à cette langue"
+      },
+      "conflictsTitle": "Reste en {from} : {count}",
+      "conflictsHint": "{to} a déjà sa propre version de ces éléments. Déplacez-les ou supprimez-les à la main, puis relancez le déplacement.",
+      "reason": {
+        "slug": "même adresse",
+        "translation": "déjà traduit",
+        "exists": "existe déjà"
+      },
+      "sourceRemoved": "{from} a été supprimée.",
+      "sourceKept": "{from} a été conservée car des éléments sont restés.",
+      "failed": "Impossible de déplacer le contenu"
+    }
   },
   "menus": {
     "title": "Menus",
@@ -4112,6 +4146,29 @@
         "mfaHint": "Si le jeton d’identité du fournisseur prouve l’une de ces valeurs, la connexion compte comme une double authentification. Sinon, les personnes qui ont leur propre second facteur ici devront aussi le fournir.",
         "remove": "Retirer le fournisseur",
         "add": "Ajouter un fournisseur"
+      },
+      "saml": {
+        "title": "Authentification unique (SAML 2.0)",
+        "hint": "Le personnel peut se connecter via un fournisseur d'identité SAML. Seuls les comptes existants sont connectés : par le NameID une fois lié, ou la première fois par l'adresse e-mail de l'assertion signée. Personne n'est créé, et la connexion par mot de passe reste possible.",
+        "none": "Aucun fournisseur SAML pour le moment.",
+        "newProvider": "Nouveau fournisseur",
+        "enabled": "Afficher sur la page de connexion du personnel",
+        "name": "Libellé du bouton",
+        "id": "ID",
+        "metadata": "Adresse des métadonnées à donner au fournisseur :",
+        "idpMetadata": "Métadonnées du fournisseur d'identité",
+        "idpMetadataHint": "Collez le XML des métadonnées, ou choisissez le fichier. Ou indiquez son adresse https ci-dessous. L'identifiant d'entité, l'adresse de connexion et le certificat en sont lus.",
+        "metadataUrl": "Adresse des métadonnées",
+        "entityId": "Identifiant d'entité du fournisseur",
+        "ssoUrl": "Adresse de connexion",
+        "certificate": "Certificat",
+        "certificateHint": "Le certificat de signature du fournisseur, au format PEM. Laissez vide pour garder celui qui est enregistré. Un document de métadonnées le remplace.",
+        "allowedDomains": "Domaines e-mail autorisés",
+        "allowedDomainsHint": "Un par ligne. Vide autorise toute adresse de l'assertion qui correspond à un compte existant.",
+        "mfaContexts": "Valeurs AuthnContext qui comptent comme MFA",
+        "mfaHint": "Quand AuthnContextClassRef est l'une de ces valeurs, la connexion compte comme un second facteur. Sinon, les personnes qui ont déjà leur propre second facteur ici doivent aussi le donner.",
+        "remove": "Retirer le fournisseur",
+        "add": "Ajouter un fournisseur"
       }
     },
     "summary": {
@@ -4515,6 +4572,7 @@
       "ai": "assistant, intelligence artificielle, modèle d’ia, aide à l’écriture",
       "twoStep": "deux étapes, double authentification, 2fa, mfa, authentificateur, code",
       "sso": "authentification unique, sso, openid, connexion google, connexion microsoft",
+      "saml": "saml, authentification unique, fournisseur d'identité, adfs, shibboleth",
       "passkeys": "clé d’accès, empreinte, face id, clé de sécurité, sans mot de passe",
       "adminAddress": "masquer l’admin, adresse de connexion, url d’admin, robots",
       "auditLog": "activité, historique, qui a modifié quoi, journal",
@@ -4712,7 +4770,16 @@
       "disabled": "Désactivé",
       "cacheActivity": "Activité du cache",
       "cacheActivityBase": "{hits} réussites · {misses} échecs",
-      "cacheHitRateSuffix": " · {hitRate} %"
+      "cacheHitRateSuffix": " · {hitRate} %",
+      "liteSpeed": "LiteSpeed",
+      "liteSpeedNotDetected": "Non détecté",
+      "liteSpeedCacheOn": "LiteSpeed Cache activé",
+      "liteSpeedCacheOff": "LiteSpeed Cache désactivé",
+      "liteSpeedSource": {
+        "env": "Déclaré (JF_LITESPEED)",
+        "lsnode": "Runtime Node de LiteSpeed",
+        "request": "LiteSpeed en façade"
+      }
     },
     "pluginChecks": {
       "title": "Vérifications d’état des extensions",
@@ -5087,7 +5154,14 @@
       "description": "Cache d’objets, compression GZIP et en-têtes de cache navigateur pour des pages publiques plus rapides. Les réponses incluent",
       "hitsMisses": "{hits} réussites / {misses} échecs",
       "hitRateSuffix": " ({rate} %)",
-      "refreshStats": "Actualiser les statistiques"
+      "refreshStats": "Actualiser les statistiques",
+      "liteSpeedHeading": "LiteSpeed Cache",
+      "liteSpeedHint": "LiteSpeed est placé devant ce site. Il peut garder les pages publiques dans son cache de pages. Les pages sont purgées par tag dès que le contenu, les menus, le thème, les réglages ou un fournisseur CSS changent. Les visiteurs connectés, les aperçus, l'administration et l'API ne sont jamais mis en cache. Pour vérifier une page, regardez l'en-tête de réponse",
+      "enableLiteSpeed": "Garder les pages publiques dans le cache LiteSpeed",
+      "liteSpeedOn": "LiteSpeed Cache activé",
+      "liteSpeedOff": "LiteSpeed Cache désactivé",
+      "liteSpeedTtlLabel": "Durée de vie d'une page (secondes)",
+      "liteSpeedTtlHint": "Durée pendant laquelle LiteSpeed garde une page si rien ne change. Un type de contenu avec sa propre durée de cache plus courte garde cette durée."
     },
     "staticExport": {
       "saveFailed": "Impossible d'enregistrer les paramètres",
@@ -5194,7 +5268,10 @@
       "refreshPages": "Actualiser toutes les pages",
       "refreshPagesHint": "marque toutes les pages de ce site comme périmées. Rien n’est généré maintenant : chaque page est régénérée à sa prochaine visite, et le CDN est purgé.",
       "refreshPagesDone": "Toutes les pages sont marquées comme périmées. Elles seront actualisées à leur prochaine visite.",
-      "refreshPagesFailed": "Impossible d’actualiser les pages."
+      "refreshPagesFailed": "Impossible d’actualiser les pages.",
+      "managedOnMainSite": "Le site principal contrôle l’export statique de ce site. Publier actualise toujours les pages modifiées.",
+      "managedOnMainSiteFull": "Le site principal contrôle l’export statique de ce site. Quand la reconstruction automatique est activée et que ce site n’a jamais été exporté, ce premier export démarre tout seul. Les publications suivantes reconstruisent les pages modifiées.",
+      "cooldown": "Attendez {seconds} secondes avant de recommencer pour ce site."
     },
     "title": "Outils",
     "subtitle": "Import, export et utilitaires du site",
@@ -5206,6 +5283,7 @@
     "manualRestartBody": "Redémarrez Justflows sur le serveur, puis actualisez cette page.",
     "manualRestartBodyContainer": "Redémarrez le conteneur Justflows, puis actualisez cette page.",
     "manualRestartBodyPassenger": "Allez dans Plesk → Node.js → Restart App, puis actualisez cette page.",
+    "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "wordpress": {
       "title": "Importer depuis WordPress",
@@ -5260,6 +5338,7 @@
     "manualRestartNeededLog": "Redémarrage automatique impossible — redémarrez Justflows sur le serveur",
     "manualRestartNeededLogContainer": "Redémarrage automatique impossible — redémarrez le conteneur Justflows",
     "manualRestartNeededLogPassenger": "Redémarrage automatique impossible — redémarrez manuellement dans Plesk → Node.js",
+    "manualRestartNeededLogLiteSpeed": "Redémarrage automatique impossible — redémarrez l'application dans votre panneau d'hébergement ou modifiez tmp/restart.txt",
     "manualRestartNeededLogSystemd": "Redémarrage automatique impossible — redémarrez le service {unit}"
   },
   "updates": {
@@ -5277,6 +5356,7 @@
       "manualRestartNeeded": "Redémarrage automatique impossible — redémarrez Justflows sur le serveur",
       "manualRestartNeededContainer": "Redémarrage automatique impossible — redémarrez le conteneur Justflows",
       "manualRestartNeededPassenger": "Redémarrage automatique impossible — redémarrez manuellement dans Plesk → Node.js",
+      "manualRestartNeededLiteSpeed": "Redémarrage automatique impossible — redémarrez l'application dans votre panneau d'hébergement ou modifiez tmp/restart.txt",
       "manualRestartNeededSystemd": "Redémarrage automatique impossible — redémarrez le service {unit}",
       "lostContact": "Contact perdu avec le serveur — actualisez cette page pour vérifier le résultat",
       "appRestarting": "L’application redémarre — en attente du retour du site…",
@@ -5319,6 +5399,7 @@
     "manualRestartBody": "Redémarrez Justflows sur le serveur, puis actualisez cette page.",
     "manualRestartBodyContainer": "Redémarrez le conteneur Justflows, puis actualisez cette page.",
     "manualRestartBodyPassenger": "Allez dans Plesk → Node.js → Restart App, puis actualisez cette page.",
+    "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "empty": {
       "title": "Aucune mise à jour à distance disponible",
@@ -6001,6 +6082,11 @@
     "flushCachesDone": "Caches vidés. Il n'y avait pas d'export statique à supprimer.",
     "flushCachesPartial": "Caches vidés, mais une partie de l'export statique n'a pas été supprimée : {reasons}",
     "flushCachesFailed": "Impossible de vider les caches.",
+    "staticExport": "Export statique",
+    "staticExportIntro": "Lancez, actualisez ou supprimez l’export de ce site. Le mode, le stockage et les limites se règlent sur le site principal.",
+    "staticExportRootHint": "Ceci est le site principal. Son interrupteur est dans Réglages → Outils.",
+    "staticExportLoadFailed": "Impossible de charger l’export statique de ce site.",
+    "staticExportFailed": "L’export statique n’a pas pu être modifié.",
     "siteUsersSaveFailed": "Impossible d'enregistrer cet utilisateur.",
     "siteUserPasswordReset": "Mot de passe modifié. L'utilisateur a été déconnecté partout.",
     "siteUserCreated": "Utilisateur ajouté.",
@@ -6195,7 +6281,8 @@
       "site": "La connexion de stockage propre à ce site.",
       "platform": "La connexion de stockage de la plateforme, définie sur le site principal.",
       "environment": "Le bucket S3 de l’installation (STORAGE_DRIVER=s3), dans un dossier privé.",
-      "local": "Le disque du serveur, dans un dossier privé hors des fichiers publics."
+      "local": "Le disque du serveur, dans un dossier privé hors des fichiers publics.",
+      "shared": "Le stockage de la plateforme."
     },
     "publicBucket": "Le bucket S3 de l’installation est public (STORAGE_S3_PUBLIC_URL est défini) : les fichiers privés sont donc gardés sur le disque du serveur. Ajoutez un bucket privé ci-dessous pour utiliser S3.",
     "copying": {

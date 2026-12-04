@@ -199,6 +199,9 @@ export async function setPluginOfferedToOtherSites(
 ): Promise<void> {
   await setPluginHostItem(pluginId, rootSiteId, PLUGIN_HOST_MULTISITE_ITEM, { enabled });
   if (enabled) return;
+  const { subsiteActivationsLocked } = await import("./subsite-activation-lock.js");
+  /** A core or plugin update must not turn the plugin off on other sites. */
+  if (subsiteActivationsLocked()) return;
   try {
     const db = await getDb();
     await db.run(
@@ -216,6 +219,8 @@ export async function setPluginOfferedToOtherSites(
  * The process-wide module is left loaded: the main site may still be using it.
  */
 async function concealUnofferedPlugins(siteId: string, offeredIds: ReadonlySet<string>): Promise<void> {
+  const { subsiteActivationsLocked } = await import("./subsite-activation-lock.js");
+  if (subsiteActivationsLocked()) return;
   try {
     const db = await getDb();
     const localRows = await db.query<PluginRow>("SELECT * FROM plugins WHERE site_id = ?", [siteId]);

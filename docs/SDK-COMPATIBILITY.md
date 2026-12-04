@@ -5,6 +5,70 @@ themes, and CSS providers. Public exports, manifest fields, hook names and
 payloads, permission names, and runtime context shapes follow Semantic
 Versioning.
 
+## Installing the SDK
+
+`@justflows/sdk` and `@justflows/admin-bridge` are public packages on
+npmjs.org, so `npm install @justflows/sdk` works without a token. Each release
+carries an npm provenance statement that links it to the commit and workflow
+run that built it. The source stays in this repo,
+in `packages/sdk` and `packages/admin-bridge`, because most SDK additions ship
+together with the host code that implements them. Each package has its own
+version, separate from the Justflows version. See
+[Plugins](PLUGINS.md#install-the-sdk) for the dependency setup.
+
+| SDK   | Admin bridge | First Justflows release                                            |
+| ----- | ------------ | ------------------------------------------------------------------ |
+| 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
+| 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
+| 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
+| 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
+| 1.0.0 | 0.1.0        | 1.0.0                                                              |
+
+1.2.0 is the first published version. It covers every SDK addition up to and
+including the next Justflows release, such as `ctx.mail.sendTemplate` and
+`adminActions` (1.1.0) and `language.contentMoved` (after 1.1.0). Justflows
+1.0.0 and 1.1.0 report `1.0.0` in `ctx.runtime.sdk` because the version was not
+bumped then; use `ctx.runtime.justflows` to tell them apart.
+
+Inside this repo the packages stay linked with `workspace:*` or `file:`, so a
+host change and the SDK change it needs land in one commit.
+
+## Releasing the SDK
+
+1. In the change that adds to the SDK, bump `packages/sdk/package.json` and
+   `SDK_VERSION` in `packages/sdk/src/version.ts` (a minor version for
+   additions, a patch for fixes, a major version, with `SDK_API_VERSION`, only
+   after the deprecation cycle below). `pnpm test:scripts` fails when the two
+   disagree. Bump `packages/admin-bridge/package.json` the same way for bridge
+   changes.
+2. Add the row to the table above and the **SDK** bullet to `CHANGELOG.md`.
+3. Once the change is on `develop`, tag that commit `sdk-v<version>` or
+   `admin-bridge-v<version>` and push the tag. The **Publish packages**
+   workflow checks that the tag matches the package version, builds and tests
+   the package, and publishes it with npm trusted publishing: no npm token is
+   stored in GitHub.
+4. A published version cannot be replaced. Publish a fix as the next patch.
+
+Trusted publishing ([npm docs](https://docs.npmjs.com/trusted-publishers)) is
+set per package on npmjs.com, under package **Settings** → **Trusted
+publishing** → GitHub Actions: organization `JustFlows`, repository
+`justflows-ce-development`, workflow filename `publish-packages.yml`, no
+environment, and **npm publish** ticked under allowed actions (otherwise only
+`npm stage publish` is allowed). It needs a GitHub-hosted runner, npm 11.5.1 or
+later and `id-token: write`, which the workflow has. A new trusted publisher
+expires unless a publish succeeds through it within two days, so push the
+release tag soon after adding it.
+
+The settings page belongs to a package that already exists, so the very first
+version of a new package is published once by hand from its folder after
+`pnpm --filter <name> build`, by an owner of the `justflows` npm organization:
+`npm publish --provenance=false` (provenance needs CI). After the first
+workflow publish succeeds, set **Publishing access** to require two-factor
+authentication and disallow tokens, so only the workflow can publish.
+
+Only `justflows-ce-development` publishes; the workflow does nothing on the
+public `justflows-ce` mirror.
+
 ## Compatibility guarantees
 
 SDK 1.0.0 ships with Justflows 1.0.0 and makes these rules a promise: nothing
@@ -75,6 +139,23 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.3.0 — refuse a content delete
+
+`content.deleteReason` is additive. The host seeds it with `""` when the editor
+loads an entry. A plugin returns a sentence to disable Delete and show that
+sentence. Cancel `content.beforeDelete` with the same sentence so the API
+refuses the delete. Hosts before this version do not call the filter. See
+[Hooks](HOOKS.md).
+
+### Unreleased — plugin registry listing fields
+
+`registry.category`, `registry.tags`, and `registry.screenshots` are additive
+and optional on the install schema, so a package published before they were
+written still installs. `beta` stays optional on that schema for the same
+reason. A plugin author must still write every key: `justflows check` (JF-M012)
+fails when one is missing. `REQUIRED_REGISTRY_FIELDS` lists those keys.
+See [Plugins](PLUGINS.md#two-install-paths).
 
 ### Unreleased — send a registered email template
 

@@ -3,8 +3,10 @@
 import type { CacheRevalidatedEvent, CacheRevalidateTrigger, ContentRef } from "@justflows/sdk";
 import { getRuntimeHooks } from "../plugins/plugin-runtime.js";
 import { getTenantContext } from "../tenancy/context.js";
+import { stat } from "node:fs/promises";
 import { getStaticExportConfig } from "./config.js";
 import { runStaticExport } from "./index.js";
+import { manifestPath, readManifest } from "./manifest.js";
 import { isCurrentSiteStaticExportEnabled } from "./site-enabled.js";
 
 type Unsubscribe = () => void;
@@ -27,6 +29,15 @@ interface SiteQueue {
 }
 
 const queues = new Map<string, SiteQueue>();
+
+/**
+ * Sites whose first export is already known. `done` has a manifest. `running`
+ * has one scheduled. A number is the earliest time a failed attempt may retry.
+ * One entry per site that was actually requested, never a scan of every site.
+ */
+const initialExport = new Map<string, "done" | "running" | number>();
+/** A failed first export waits this long before the next visit may try again. */
+const INITIAL_EXPORT_BACKOFF_MS = 10 * 60 * 1000;
 
 function currentQueue(): SiteQueue {
   const key = getTenantContext()?.siteId ?? "";
@@ -87,6 +98,11 @@ async function flush(queue: SiteQueue): Promise<void> {
     logLine(`rebuild failed: ${err instanceof Error ? err.message : String(err)}`);
   } finally {
     queue.running = false;
+    const siteId = getTenantContext()?.siteId ?? "";
+    if (initialExport.get(siteId) === "running") {
+      const manifest = await readManifest(getStaticExportConfig().outDir).catch(() => null);
+      initialExport.set(siteId, manifest ? "done" : Date.now() + INITIAL_EXPORT_BACKOFF_MS);
+    }
     if (queue.triggers.size > 0) schedule(queue, getStaticExportConfig().debounceMs);
   }
 }
@@ -112,6 +128,73 @@ function teardown(): void {
     queue.timer = null;
   }
   armed = false;
+  for (const [siteId, mark] of initialExport) {
+    if (mark !== "done") initialExport.delete(siteId);
+  }
+}
+
+/**
+ * Full mode with auto-rebuild on: a website that has never been exported gets
+ * its first build when it is visited or its export status is read. Later
+ * publishes stay incremental. No-op unless the listener is armed.
+ */
+export function noteUnexportedSite(): void {
+  if (!armed) return;
+  const siteId = getTenantContext()?.siteId;
+  if (!siteId) return;
+  const mark = initialExport.get(siteId);
+  if (mark === "done" || mark === "running") return;
+  if (typeof mark === "number" && mark > Date.now()) return;
+  initialExport.set(siteId, "running");
+  void beginInitialExport(siteId);
+}
+
+/** `absent` may start a first export. `unreadable` must not, or a full run would prune the folder. */
+async function exportManifestState(outDir: string): Promise<"present" | "absent" | "unreadable"> {
+  if (await readManifest(outDir)) return "present";
+  try {
+    await stat(manifestPath(outDir));
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return code === "ENOENT" ? "absent" : "unreadable";
+  }
+  return "unreadable";
+}
+
+async function beginInitialExport(siteId: string): Promise<void> {
+  try {
+    if (getTenantContext()?.siteId !== siteId) {
+      initialExport.delete(siteId);
+      return;
+    }
+    const cfg = getStaticExportConfig();
+    if (!cfg.enabled || !cfg.auto || cfg.mode !== "full") {
+      initialExport.delete(siteId);
+      return;
+    }
+    if (!(await isCurrentSiteStaticExportEnabled())) {
+      initialExport.set(siteId, Date.now() + INITIAL_EXPORT_BACKOFF_MS);
+      return;
+    }
+    const existing = await exportManifestState(cfg.outDir);
+    if (existing === "present") {
+      initialExport.set(siteId, "done");
+      return;
+    }
+    if (existing === "unreadable") {
+      initialExport.set(siteId, Date.now() + INITIAL_EXPORT_BACKOFF_MS);
+      logLine("initial export skipped (export record is unreadable)");
+      return;
+    }
+    const queue = currentQueue();
+    /** `manual` is site-wide, so the first run builds every page and its assets. */
+    queue.triggers.add("manual");
+    schedule(queue, cfg.debounceMs);
+    logLine("initial export scheduled (no previous run)");
+  } catch (err) {
+    initialExport.set(siteId, Date.now() + INITIAL_EXPORT_BACKOFF_MS);
+    logLine(`initial export skipped: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /**
@@ -221,4 +304,10 @@ export function installStaticExportAutoRebuild(): void {
 
 export function isStaticExportAutoArmed(): boolean {
   return armed;
+}
+
+/** Test hook. Drops queued work and the per-site first-export memory. */
+export function resetStaticExportAutoState(): void {
+  teardown();
+  initialExport.clear();
 }

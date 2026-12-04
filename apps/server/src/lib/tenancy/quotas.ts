@@ -569,19 +569,38 @@ function validateAssignment(
   return { ok: true, limits: Object.fromEntries(normalized) };
 }
 
+/**
+ * A core or plugin update must not turn a plugin's `<id>.enabled` flag off on
+ * a site other than the installation root. The root site can still change it.
+ */
+async function limitsSafeForSubsite(
+  scope: QuotaScope,
+  scopeId: string,
+  limits: Record<string, number | null>,
+  mode: "replace" | "merge",
+): Promise<Record<string, number | null>> {
+  const { subsiteActivationsLocked } = await import("../plugins/subsite-activation-lock.js");
+  if (!subsiteActivationsLocked() || scope !== "site") return limits;
+  const { isInstallationRootSite } = await import("./registry.js");
+  if (await isInstallationRootSite(scopeId).catch(() => true)) return limits;
+  const { limitsKeepingSubsiteFlags } = await import("../plugins/subsite-activation-flags.js");
+  return limitsKeepingSubsiteFlags(await storedLimits(scope, scopeId), limits, mode);
+}
+
 async function writeLimits(
   scope: QuotaScope,
   scopeId: string,
   limits: Record<string, number | null>,
   mode: "replace" | "merge",
 ): Promise<void> {
+  const safe = await limitsSafeForSubsite(scope, scopeId, limits, mode);
   const db = await getControlDb();
   const stamp = new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
   await db.transaction(async (tx) => {
     if (mode === "replace") {
       await tx.run("DELETE FROM quota_limits WHERE scope = ? AND scope_id = ?", [scope, scopeId]);
     }
-    for (const [key, limit] of Object.entries(limits)) {
+    for (const [key, limit] of Object.entries(safe)) {
       if (limit === null) {
         await tx.run("DELETE FROM quota_limits WHERE scope = ? AND scope_id = ? AND meter_key = ?", [scope, scopeId, key]);
         continue;

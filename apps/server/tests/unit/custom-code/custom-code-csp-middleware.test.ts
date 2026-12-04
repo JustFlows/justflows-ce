@@ -72,7 +72,7 @@ describe("custom code in the response CSP", () => {
     expect(publicCsp).toMatch(new RegExp(`script-src 'self'[^;]*https://cdn\\.example\\.com[^;]*${hash.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}`));
     expect(publicCsp).not.toContain("unsafe-inline' 'sha256");
     expect(publicCsp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
-    const adminCsp = await cspFor("/admin/security");
+    const adminCsp = await cspFor("/admin/settings/security");
     expect(adminCsp).not.toContain(hash);
   });
 

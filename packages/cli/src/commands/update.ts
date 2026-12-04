@@ -8,6 +8,6 @@ export async function updateCommand(_args: string[]): Promise<void> {
     console.log(`✓ Justflows v${result.currentVersion} is up to date`);
   } else {
     console.log(`Update available: v${result.currentVersion} → v${result.available}`);
-    console.log("Run the update from the admin dashboard: /admin/updates");
+    console.log("Run the update from the admin dashboard: /admin/settings/updates");
   }
 }

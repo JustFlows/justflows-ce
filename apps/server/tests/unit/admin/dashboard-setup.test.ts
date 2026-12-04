@@ -53,7 +53,7 @@ describe("loadSetupSteps", () => {
       { id: "identity", done: false, href: "/admin/themes/customize" },
       { id: "theme", done: false, href: "/admin/themes" },
       { id: "page", done: false, href: "/admin/content/new?type=page" },
-      { id: "mfa", done: false, href: "/admin/users/me" },
+      { id: "mfa", done: false, href: "/admin/settings/account" },
     ]);
   });
 

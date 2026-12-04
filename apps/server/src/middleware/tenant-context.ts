@@ -3,6 +3,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { runWithDatabase, type DbClient } from "../lib/database/db.js";
 import { activeSitePluginIds } from "../lib/plugins/site-plugin-ids.js";
+import { pluginsTurnedOff } from "../lib/tenancy/site-features.js";
 import { isInstalled } from "./install-guard.js";
 import { getTenantContext, loopbackPort, runWithTenant, type TenantRequestContext } from "../lib/tenancy/context.js";
 import { borrowSeparateDatabase, separateDatabaseForSite } from "../lib/tenancy/connections.js";
@@ -198,6 +199,7 @@ async function redirectToPrimary(req: Request, res: Response, record: HostRecord
 async function loadPluginAllowlist(context: TenantRequestContext): Promise<boolean> {
   try {
     context.activePluginIds = await activeSitePluginIds(context.siteId);
+    context.disabledPluginIds = await pluginsTurnedOff(context.siteId).catch(() => new Set<string>());
     if (context.rootSite) {
       context.networkPluginIds = context.activePluginIds;
     } else {

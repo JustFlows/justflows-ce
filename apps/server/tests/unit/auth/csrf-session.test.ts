@@ -133,6 +133,12 @@ describe("csrfProtection exemptions", () => {
     expect(run({ path: "/signup" }).passed).toBe(true);
   });
 
+  it("accepts the SAML reply posted by the identity provider and still checks the other SAML routes", () => {
+    expect(run({ path: "/auth/saml/corp/acs" }).passed).toBe(true);
+    expect(run({ path: "/auth/saml/corp/start" }).passed).toBe(false);
+    expect(run({ path: "/auth/saml/pending" }).passed).toBe(false);
+  });
+
   it("accepts login after the session cookie is gone when the anonymous token is present", () => {
     const token = generateCsrfToken();
     expect(

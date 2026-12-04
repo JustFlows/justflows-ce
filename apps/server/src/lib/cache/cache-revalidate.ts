@@ -13,6 +13,7 @@ import {
 import { getRuntimeHooks } from "../plugins/plugin-runtime.js";
 import { purgeCdnCache } from "../cdn/cdn-purge.js";
 import { notifyOnDemand } from "../static-export/on-demand-notify.js";
+import { queueLiteSpeedObjectPurge, queueLiteSpeedSitePurge } from "./litespeed.js";
 
 export const CACHE_OBJECT_TYPES: readonly CacheObjectType[] = [
   "pages",
@@ -117,12 +118,16 @@ export async function revalidateOnUpdate(
       : onDemand.noteOnDemandSiteChange(opts?.siteId),
   );
   const settings = getRevalidateSettings();
+  const candidates = opts?.forceObjects ?? TRIGGER_OBJECTS[trigger];
+  const objects = candidates.filter((obj) => settings.objects[obj]);
+  /**
+   * LiteSpeed keeps whole pages, so its tags are purged on every change, even
+   * while the object cache only expires by TTL. Same layers as below.
+   */
+  queueLiteSpeedObjectPurge(opts?.siteId ?? getTenantContext()?.siteId, objects);
   if (!settings.enabled) {
     return { revalidated: [], skipped: true };
   }
-
-  const candidates = opts?.forceObjects ?? TRIGGER_OBJECTS[trigger];
-  const objects = candidates.filter((obj) => settings.objects[obj]);
 
   if (objects.length === 0) {
     return { revalidated: [], skipped: true };
@@ -168,6 +173,10 @@ export async function revalidateSelected(objects?: CacheObjectType[]): Promise<C
   for (const obj of list) {
     await cache.invalidate(PREFIX_BY_OBJECT[obj]);
   }
+  /** Not tied to one site here: inside a site's request purge that site, otherwise every site. */
+  const tenantSite = getTenantContext()?.siteId;
+  if (tenantSite) queueLiteSpeedObjectPurge(tenantSite, list);
+  else queueLiteSpeedSitePurge(undefined, { all: true });
 
   try {
     await getRuntimeHooks().dispatchAction(

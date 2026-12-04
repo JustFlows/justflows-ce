@@ -76,7 +76,7 @@ function NavRow({
 
 /**
  * The admin sidebar: the site at the top, then only where people work —
- * Home; Content (each content type, media, comments); Site (Design);
+ * Home; Content (each content type, media, comments); Site (Design, Users);
  * Plugins (each plugin, managing and getting plugins) — and Settings,
  * Developer mode and the signed-in user at the bottom. Settings, security
  * and system pages are not listed here; they live on the Settings page.
@@ -112,6 +112,8 @@ export function ShellSidebar({
   const extensions = domain("extensions");
   const settings = domains.filter((entry) => entry.group === "settings");
   const platform = domain("platform");
+  /** The users list is a site-level page of its own, listed under Site. */
+  const usersItem = domain("people")?.items[0];
   /** Types a plugin lists on its own page (products, say) appear under that plugin, not here. */
   /**
    * Every content type is listed under Content. A type a plugin lists on its
@@ -208,17 +210,27 @@ export function ShellSidebar({
           </div>
         )}
 
-        {design && (
+        {(design || usersItem) && (
           <div className="jf-nav__group" role="group" aria-labelledby="jf-nav-site">
             <span className="jf-nav__heading" id="jf-nav-site">
               {t("shell.groups.site")}
             </span>
-            <NavRow
-              to={design.items[0]!.to}
-              icon={design.icon}
-              label={navLabel(t, design, locale)}
-              active={isDomainActive(design, pathname)}
-            />
+            {design && (
+              <NavRow
+                to={design.items[0]!.to}
+                icon={design.icon}
+                label={navLabel(t, design, locale)}
+                active={isDomainActive(design, pathname)}
+              />
+            )}
+            {usersItem && (
+              <NavRow
+                to={usersItem.to}
+                icon={usersItem.icon}
+                label={navLabel(t, usersItem, locale)}
+                active={isCurrent(usersItem)}
+              />
+            )}
           </div>
         )}
 

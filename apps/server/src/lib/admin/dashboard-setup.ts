@@ -36,7 +36,7 @@ export async function loadSetupSteps(siteId: string, userId: string): Promise<Se
     { id: "page", done: page, href: "/admin/content/new?type=page" },
   ];
   if (domains.offered) steps.push({ id: "domain", done: domains.connected, href: "/admin/settings/domains" });
-  steps.push({ id: "mfa", done: factors.totp || factors.passkeys > 0, href: "/admin/users/me" });
+  steps.push({ id: "mfa", done: factors.totp || factors.passkeys > 0, href: "/admin/settings/account" });
   return steps;
 }
 

@@ -50,6 +50,7 @@ function tenantFor(siteId: string, captured: TenantRequestContext | undefined): 
     databaseMode: captured?.databaseMode ?? "current",
     rootSite: captured?.rootSite,
     activePluginIds: captured?.activePluginIds ?? null,
+    disabledPluginIds: captured?.siteId === siteId ? captured.disabledPluginIds : undefined,
   };
 }
 

@@ -43,7 +43,7 @@ export function UserMenu({ onLogout, version }: { onLogout: () => void; version:
         </>
       }
     >
-      <Link to="/admin/users/me" className="jf-usermenu__row">
+      <Link to="/admin/settings/account" className="jf-usermenu__row">
         <NavGlyph icon="user" className="jf-usermenu__icon" />
         {t("shell.account")}
       </Link>

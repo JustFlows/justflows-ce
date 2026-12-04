@@ -895,7 +895,7 @@ export default function SettingsPage() {
             </select>
             <p className="jf-field__hint">
               {t("settings.locale.siteLanguageHintBefore")}{" "}
-              <a href={publicAdminPath("/admin/languages")}>{t("settings.locale.languagesLinkText")}</a>.
+              <a href={publicAdminPath("/admin/settings/languages")}>{t("settings.locale.languagesLinkText")}</a>.
             </p>
           </div>
         </Section>

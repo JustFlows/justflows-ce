@@ -7,6 +7,7 @@ import {
   readPerformanceSettings,
 } from "../../lib/cache/performance-settings.js";
 import { inspectCacheStorage } from "../../lib/cache/public-cache.js";
+import { queueLiteSpeedSitePurge } from "../../lib/cache/litespeed.js";
 import { requireInstallationRoot, requireRole } from "../../middleware/auth.js";
 import { sendServerError } from "../../lib/http/send-error.js";
 
@@ -62,6 +63,8 @@ router.post("/clear", requireRole("administrator"), async (_req, res) => {
   const cache = getJfCache();
   await cache.clear();
   await wipeCacheStorage();
+  /** Clearing every cache includes LiteSpeed's pages; the purge rides on this response. */
+  queueLiteSpeedSitePurge(undefined, { all: true });
   res.json({
     ok: true,
     enabled: cache.enabled,

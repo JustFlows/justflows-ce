@@ -599,7 +599,25 @@ router.get("/:id", requireSession, async (req, res) => {
   const working = (await userCan(session, "content:revisions:read", contentResource(row)))
     ? await getWorkingRevision(id, session.siteId)
     : null;
-  res.json(serializeEditorContent(row, working));
+  const body = serializeEditorContent(row, working);
+  let deleteReason = "";
+  try {
+    const reason = await getRuntimeHooks().applyFilter(
+      "content.deleteReason",
+      "",
+      {
+        contentId: id,
+        siteId: session.siteId,
+        type: String(row.type ?? ""),
+        translationGroupId: String(row.translation_group_id ?? id),
+      },
+      { siteId: session.siteId, source: "http" },
+    );
+    if (typeof reason === "string") deleteReason = reason.trim().slice(0, 300);
+  } catch {
+    deleteReason = "";
+  }
+  res.json(deleteReason ? { ...body, deleteReason } : body);
 });
 
 // The middleware only authenticates here — it deliberately does not gate on

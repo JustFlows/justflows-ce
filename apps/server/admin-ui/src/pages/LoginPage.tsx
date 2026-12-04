@@ -59,10 +59,11 @@ export default function LoginPage({ adminPath }: { adminPath?: string } = {}) {
   /** False when only a recovery code can stand in for the passkey (a role that requires passkeys). */
   const [totpAccepted, setTotpAccepted] = useState(true);
   const conditional = useRef<ReturnType<typeof conditionalRequest> | null>(null);
-  /** Single sign-on providers offered on the staff sign-in page (justflows-ce#54). */
+  /** Single sign-on providers offered on the staff sign-in page (justflows-ce#54, justflows-ce#338). */
   const [providers, setProviders] = useState<Array<{ id: string; name: string }>>([]);
+  const [samlProviders, setSamlProviders] = useState<Array<{ id: string; name: string }>>([]);
   /** Set after a provider signed the person in but the account still has to confirm its own second factor. */
-  const [federated, setFederated] = useState(false);
+  const [federated, setFederated] = useState<"oidc" | "saml" | null>(null);
 
   useEffect(() => {
     fetch("/api/auth/registration")
@@ -78,24 +79,29 @@ export default function LoginPage({ adminPath }: { adminPath?: string } = {}) {
         .then((r) => r.json())
         .then((data: { providers?: Array<{ id: string; name: string }> }) => setProviders(Array.isArray(data.providers) ? data.providers : []))
         .catch(() => {});
+      fetch("/api/auth/saml/providers")
+        .then((r) => r.json())
+        .then((data: { providers?: Array<{ id: string; name: string }> }) => setSamlProviders(Array.isArray(data.providers) ? data.providers : []))
+        .catch(() => {});
     }
     const outcome = new URLSearchParams(window.location.search).get("federated");
     if (outcome === "error") setError(t("auth.login.federatedFailed"));
-    if (outcome === "1") void loadFederatedStep();
+    if (outcome === "1") void loadFederatedStep("oidc");
+    if (outcome === "saml") void loadFederatedStep("saml");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** A provider signed the person in; ask which of the account's own factors can finish it. */
-  async function loadFederatedStep() {
+  async function loadFederatedStep(kind: "oidc" | "saml") {
     try {
       await ensureCsrfCookie();
-      const res = await fetch("/api/auth/oidc/pending", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const res = await fetch(`/api/auth/${kind}/pending`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = (await res.json()) as LoginAnswer;
       if (!res.ok) {
         setError(data.error ?? t("auth.login.federatedFailed"));
         return;
       }
-      setFederated(true);
+      setFederated(kind);
       setTotpRequired(true);
       setTotpAccepted(data.totpAccepted !== false);
       setPasskeyOptions(data.passkeyOptions ?? null);
@@ -105,6 +111,25 @@ export default function LoginPage({ adminPath }: { adminPath?: string } = {}) {
   }
 
   /** Leave for the provider. The server checks the admin path and sets the flow cookie first. */
+  async function signInWithSaml(id: string) {
+    setLoading(true);
+    setError("");
+    try {
+      await ensureCsrfCookie();
+      const res = await fetch(`/api/auth/saml/${encodeURIComponent(id)}/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(adminPath ? { adminPath } : {}),
+      });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error ?? t("auth.login.federatedFailed"));
+      window.location.href = data.url;
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t("auth.login.federatedFailed"));
+      setLoading(false);
+    }
+  }
+
   async function signInWithProvider(id: string) {
     setLoading(true);
     setError("");
@@ -244,7 +269,7 @@ export default function LoginPage({ adminPath }: { adminPath?: string } = {}) {
     try {
       await ensureCsrfCookie();
       const res = federated
-        ? await fetch("/api/auth/oidc/complete", {
+        ? await fetch(`/api/auth/${federated}/complete`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(passkey ? { passkey } : { totp }),
@@ -386,7 +411,7 @@ export default function LoginPage({ adminPath }: { adminPath?: string } = {}) {
               <small id="jf-passkey-hint" className="jf-auth__hint">{t("auth.login.passkeyHint")}</small>
             </>
           ) : null}
-          {providers.length > 0 && !totpRequired ? (
+          {(providers.length > 0 || samlProviders.length > 0) && !totpRequired ? (
             <>
               {canUsePasskeys ? null : (
                 <div className="jf-auth__or" role="separator">
@@ -399,6 +424,17 @@ export default function LoginPage({ adminPath }: { adminPath?: string } = {}) {
                   className="jf-btn jf-btn--ghost jf-btn--block"
                   type="button"
                   onClick={() => void signInWithProvider(provider.id)}
+                  disabled={loading}
+                >
+                  {t("auth.login.continueWith", { name: provider.name })}
+                </button>
+              ))}
+              {samlProviders.map((provider) => (
+                <button
+                  key={`saml:${provider.id}`}
+                  className="jf-btn jf-btn--ghost jf-btn--block"
+                  type="button"
+                  onClick={() => void signInWithSaml(provider.id)}
                   disabled={loading}
                 >
                   {t("auth.login.continueWith", { name: provider.name })}

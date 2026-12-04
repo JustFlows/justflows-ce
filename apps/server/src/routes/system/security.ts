@@ -128,7 +128,7 @@ router.get("/admin-path", adminOnly, async (_req, res) => {
 router.post("/admin-path/preview", adminOnly, (req, res) => {
   try {
     const path = req.body?.path === "/admin" ? "/admin" : validateAdminPath(req.body?.path);
-    res.json({ ok: true, path, loginUrl: `${path}/security/admin-path` });
+    res.json({ ok: true, path, loginUrl: `${path}/settings/security/admin-path` });
   } catch (e) {
     res.status(400).json({ error: e instanceof Error ? e.message : "Invalid admin path." });
   }
@@ -330,14 +330,18 @@ router.get("/sign-in", adminOnly, passkeyPolicyRateLimit, async (req, res) => {
     if (!siteId) { res.status(404).json({ error: "Site is not installed." }); return; }
     const { getMfaPolicy } = await import("../../lib/auth/mfa-policy.js");
     const { getOidcProviders, providerView } = await import("../../lib/auth/oidc.js");
+    const { getSamlProviders, providerView: samlView } = await import("../../lib/auth/saml.js");
     const { listAssignableRoles } = await import("../../lib/auth/assignable-roles.js");
     const { publicOrigin } = await import("../../lib/ai/ai-settings.js");
+    const origin = publicOrigin(req);
     res.setHeader("Cache-Control", "private, no-store");
     res.json({
       mfa: await getMfaPolicy(siteId),
       providers: (await getOidcProviders(siteId)).map(providerView),
+      samlProviders: (await getSamlProviders(siteId)).map(samlView),
       roles: (await listAssignableRoles()).map((role) => ({ id: role.id, name: role.label })),
-      callbackBase: `${publicOrigin(req)}/api/auth/oidc/`,
+      callbackBase: `${origin}/api/auth/oidc/`,
+      samlMetadataBase: `${origin}/api/auth/saml/`,
     });
   } catch (err) {
     sendServerError(res, "security", err);
@@ -348,9 +352,10 @@ router.put("/sign-in", adminOnly, passkeyPolicyRateLimit, async (req, res) => {
   try {
     const siteId = await getSiteId();
     if (!siteId) { res.status(404).json({ error: "Site is not installed." }); return; }
-    const body = (req.body ?? {}) as { mfa?: unknown; providers?: unknown };
+    const body = (req.body ?? {}) as { mfa?: unknown; providers?: unknown; samlProviders?: unknown };
     const { getMfaPolicy, saveMfaPolicy } = await import("../../lib/auth/mfa-policy.js");
     const { getOidcProviders, providerView, saveOidcProviders } = await import("../../lib/auth/oidc.js");
+    const { getSamlProviders, providerView: samlView, saveSamlProviders } = await import("../../lib/auth/saml.js");
     if (body.mfa !== undefined) {
       const before = await getMfaPolicy(siteId);
       const after = await saveMfaPolicy(siteId, body.mfa);
@@ -363,7 +368,16 @@ router.put("/sign-in", adminOnly, passkeyPolicyRateLimit, async (req, res) => {
       const after = await saveOidcProviders(siteId, body.providers);
       auditFromRequest(req, "security.oidc_providers_changed", { detail: `before: ${before || "none"}; after: ${after.map((provider) => `${provider.id}${provider.enabled ? "" : " (off)"}`).join(", ") || "none"}` });
     }
-    res.json({ mfa: await getMfaPolicy(siteId), providers: (await getOidcProviders(siteId)).map(providerView) });
+    if (body.samlProviders !== undefined) {
+      const before = (await getSamlProviders(siteId)).map((provider) => provider.id).join(", ");
+      const after = await saveSamlProviders(siteId, body.samlProviders);
+      auditFromRequest(req, "security.saml_providers_changed", { detail: `before: ${before || "none"}; after: ${after.map((provider) => `${provider.id}${provider.enabled ? "" : " (off)"}`).join(", ") || "none"}` });
+    }
+    res.json({
+      mfa: await getMfaPolicy(siteId),
+      providers: (await getOidcProviders(siteId)).map(providerView),
+      samlProviders: (await getSamlProviders(siteId)).map(samlView),
+    });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid sign-in settings" });
   }

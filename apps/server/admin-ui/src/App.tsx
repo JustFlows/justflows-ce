@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import NoticeFocus from "./components/NoticeFocus";
-import { Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Outlet, Route, Routes } from "react-router-dom";
 import { Navigate } from "./admin-router";
 import AdminShell from "@components/AdminShell";
 import { I18nProvider } from "./i18n/I18nProvider";
@@ -12,6 +12,8 @@ import { SiteHead } from "@components/SiteIdentity";
 import { DocumentMeta } from "@components/DocumentMeta";
 import { canAccessPath } from "./config/admin-nav";
 import { adminAuthPage, adminBasePath, currentPathname, isPreAuthPath, publicAdminPath } from "./admin-path";
+import { LEGACY_SETTINGS_PATHS } from "../../src/lib/admin/settings-paths";
+import { LegacySettingsRedirect } from "./components/LegacySettingsRedirect";
 import { lazyPage } from "./lazy-page";
 import { RouteFallback } from "@components/RouteFallback";
 
@@ -88,12 +90,6 @@ const SignInPolicyPage = lazyPage(() => import("./pages/admin/security/SignInPol
  * Guards the couple of full-bleed editors that render outside AdminShell (and
  * so miss its own role gate). Same rule table, same "bounce, don't 403".
  */
-/** Security → Your account moved to Users → Your account; old links keep working. */
-function AccountMoved() {
-  const { search } = useLocation();
-  return <Navigate to={{ pathname: "/admin/users/me", search }} replace />;
-}
-
 function RequireNavAccess({ path, children }: { path: string; children: React.ReactNode }) {
   const { session } = useSession();
   const role = session?.role ?? null;
@@ -158,23 +154,23 @@ export default function App() {
               <Route path="widgets" element={<WidgetsPage />} />
               <Route path="menus" element={<MenusPage />} />
               <Route path="users" element={<UsersPage />} />
-              <Route path="data-requests" element={<DataRequestsPage />} />
-              <Route path="users/me" element={<AccountSecurityPage />} />
+              <Route path="settings/data-requests" element={<DataRequestsPage />} />
+              <Route path="settings/account" element={<AccountSecurityPage />} />
               <Route path="users/:id" element={<EditUserPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="settings/permalinks" element={<PermalinksPage />} />
               <Route path="settings/pwa" element={<PwaSettingsPage />} />
               <Route path="settings/placeholders" element={<PlaceholdersPage />} />
-              <Route path="redirects" element={<RedirectsPage />} />
-              <Route path="emails" element={<EmailsPage />} />
+              <Route path="settings/redirects" element={<RedirectsPage />} />
+              <Route path="settings/emails" element={<EmailsPage />} />
               <Route path="comments" element={<CommentsPage />} />
               <Route path="trash" element={<TrashPage />} />
               <Route path="marketplace" element={<MarketplacePage />} />
-              <Route path="tools" element={<ToolsPage />} />
-              <Route path="backups" element={<BackupsPage />} />
-              <Route path="health" element={<HealthPage />} />
-              <Route path="updates" element={<UpdatesPage />} />
-              <Route path="webhooks" element={<WebhooksPage />} />
+              <Route path="settings/tools" element={<ToolsPage />} />
+              <Route path="settings/backups" element={<BackupsPage />} />
+              <Route path="settings/diagnostics" element={<HealthPage />} />
+              <Route path="settings/updates" element={<UpdatesPage />} />
+              <Route path="settings/webhooks" element={<WebhooksPage />} />
               <Route path="settings/api" element={<ApiKeysPage />} />
               <Route path="settings/ai" element={<AiSettingsPage />} />
               <Route path="settings/cdn" element={<CdnSettingsPage />} />
@@ -188,20 +184,22 @@ export default function App() {
               <Route path="platform/defaults" element={<PlatformDefaultsPage />} />
               <Route path="platform/domains" element={<PlatformDomainsPage />} />
               <Route path="platform" element={<Navigate to="/admin/platform/workspaces" replace />} />
-              <Route path="languages" element={<LanguagesPage />} />
-              <Route path="security" element={<SecurityCenterPage />} />
-              <Route path="security/web-server" element={<WebServerPage />} />
-              <Route path="security/integrity" element={<IntegrityPage />} />
-              <Route path="security/header-grade" element={<SecurityOverviewPage />} />
-              <Route path="security/headers" element={<SecurityHeadersPage />} />
-              <Route path="security/advanced" element={<SecurityAdvancedPage />} />
-              <Route path="security/admin-path" element={<AdminPathPage />} />
-              <Route path="security/passkeys" element={<PasskeyPolicyPage />} />
-              <Route path="security/custom-code" element={<CustomCodePage />} />
-              <Route path="security/sign-in" element={<SignInPolicyPage />} />
-              <Route path="security/account" element={<AccountMoved />} />
-              <Route path="security/audit" element={<AuditLogPage />} />
-              <Route path="security/audit/settings" element={<AuditSettingsPage />} />
+              <Route path="settings/languages" element={<LanguagesPage />} />
+              <Route path="settings/security" element={<SecurityCenterPage />} />
+              <Route path="settings/security/web-server" element={<WebServerPage />} />
+              <Route path="settings/security/integrity" element={<IntegrityPage />} />
+              <Route path="settings/security/header-grade" element={<SecurityOverviewPage />} />
+              <Route path="settings/security/headers" element={<SecurityHeadersPage />} />
+              <Route path="settings/security/advanced" element={<SecurityAdvancedPage />} />
+              <Route path="settings/security/admin-path" element={<AdminPathPage />} />
+              <Route path="settings/security/passkeys" element={<PasskeyPolicyPage />} />
+              <Route path="settings/security/custom-code" element={<CustomCodePage />} />
+              <Route path="settings/security/sign-in" element={<SignInPolicyPage />} />
+              <Route path="settings/security/audit" element={<AuditLogPage />} />
+              <Route path="settings/security/audit/settings" element={<AuditSettingsPage />} />
+              {LEGACY_SETTINGS_PATHS.map(([from]) => (
+                <Route key={from} path={`${from.slice("/admin/".length)}/*`} element={<LegacySettingsRedirect />} />
+              ))}
               <Route path="*" element={<PluginHostPage />} />
             </Route>
             <Route path="*" element={<Navigate to={publicAdminPath("/admin")} replace />} />

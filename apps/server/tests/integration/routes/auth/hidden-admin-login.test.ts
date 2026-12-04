@@ -130,8 +130,16 @@ vi.mock("../../../../src/lib/settings/site-visibility.js", async (importOriginal
   ...(await importOriginal<typeof import("../../../../src/lib/settings/site-visibility.js")>()),
   isSiteClosed: async () => siteState.closed,
 }));
+/** Actions the routes send to plugins, so a test can see `auth.login` / `auth.logout`. */
+const dispatched: Array<{ event: string; payload: unknown }> = [];
 vi.mock("../../../../src/lib/plugins/plugin-runtime.js", () => ({
-  getRuntimeHooks: () => ({ dispatchAction: async () => {}, has: () => false }),
+  getRuntimeHooks: () => ({
+    dispatchAction: async (event: string, payload: unknown) => {
+      dispatched.push({ event, payload });
+    },
+    applyFilter: async (_name: string, value: unknown) => value,
+    has: () => false,
+  }),
   ensurePluginRuntime: async () => {},
   getPluginLoader: () => null,
 }));
@@ -330,6 +338,24 @@ describe("one session for the admin and the site", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ signedIn: false });
     expect(res.headers.getSetCookie().some((cookie) => cookie.startsWith("jf_signed_in=;"))).toBe(true);
+  });
+
+  it("tells plugins about a sign-out once, and not when an ended session's cookie is replayed", async () => {
+    const jar = new Jar();
+    await signIn(jar, { adminPath: "/admin" });
+    const replay = { cookie: jar.header(), csrf: decodeURIComponent(jar.get("jf_csrf") ?? "") };
+    dispatched.length = 0;
+    await post("/api/auth/logout", {}, jar);
+    expect(dispatched).toEqual([{ event: "auth.logout", payload: { userId: user.id, email: user.email } }]);
+
+    dispatched.length = 0;
+    const res = await fetch(`${base}/api/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", cookie: replay.cookie, "x-csrf-token": replay.csrf },
+      body: "{}",
+    });
+    expect(res.status).toBe(200);
+    expect(dispatched).toEqual([]);
   });
 
   it("signing out anywhere clears the hint with the session", async () => {

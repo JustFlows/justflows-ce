@@ -1204,26 +1204,26 @@ export const CORE_TOOLS: AgentTool[] = [
     annotations: READ,
     group: "site",
   }),
-  manageTool({
+  Object.assign(manageTool({
     name: "static_export_run",
     title: "Run a static export",
-    description: "Build the static export (full, or incremental for changed pages only).",
+    description: "Build the main site's static export (full, or incremental for changed pages only). Other websites are exported by a platform operator.",
     method: "POST",
     path: "/static-export/run",
     input: object({ mode: str("full or incremental.", { enum: ["full", "incremental"] }) }),
     annotations: publicFacing(OVERWRITE),
     group: "site",
-  }),
-  manageTool({
+  }), { installationRoot: true }),
+  Object.assign(manageTool({
     name: "static_export_clear",
     title: "Delete the static export",
-    description: "Delete the generated static export from disk.",
+    description: "Delete the main site's generated static export. Other websites are cleared by a platform operator.",
     method: "POST",
     path: "/static-export/clear",
     input: object({ force: bool("Delete even when an export is still marked in progress.") }),
     annotations: publicFacing(DESTRUCTIVE),
     group: "site",
-  }),
+  }), { installationRoot: true }),
 
   // Design — header, footer, templates, theme appearance.
   manageTool({
@@ -1957,6 +1957,33 @@ export const CORE_TOOLS: AgentTool[] = [
     annotations: DESTRUCTIVE,
     group: "site",
     targetArg: "id",
+  }),
+  manageTool({
+    name: "comment_spam_policy_get",
+    title: "Read the comment spam policy",
+    description: "Hold and reject thresholds, link limit, first-comment hold, and how long spam is kept.",
+    method: "GET",
+    path: "/comment-spam-policy",
+    annotations: READ,
+    group: "site",
+  }),
+  manageTool({
+    name: "comment_spam_policy_update",
+    title: "Change the comment spam policy",
+    description: "Change spam thresholds. The hold threshold is kept at or below the reject threshold. Captcha secrets are not part of this policy.",
+    method: "PATCH",
+    path: "/comment-spam-policy",
+    input: object({
+      spamHoldThreshold: int("Score from 0 to 100 at which a comment is held.", { minimum: 0, maximum: 100 }),
+      spamRejectThreshold: int("Score from 0 to 100 at which a comment is rejected.", { minimum: 0, maximum: 100 }),
+      minRenderAgeSeconds: int("Seconds a comment must wait before it can render.", { minimum: 0, maximum: 60 }),
+      linkThreshold: int("Links allowed before the score rises.", { minimum: 1, maximum: 20 }),
+      firstCommentHold: bool("Hold a person's first comment."),
+      autoApprovePreviouslyApproved: bool("Approve later comments from someone already approved."),
+      spamRetentionDays: int("Days to keep rejected spam.", { minimum: 1, maximum: 3650 }),
+    }),
+    annotations: WRITE,
+    group: "site",
   }),
   manageTool({
     name: "cookies_get",

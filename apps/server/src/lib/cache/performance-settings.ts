@@ -18,6 +18,14 @@ import {
 } from "./cache-revalidate.js";
 import fs from "node:fs/promises";
 import { isCacheStoreDriver } from "./cache-stores.js";
+import {
+  detectLiteSpeed,
+  getLiteSpeedSettings,
+  LSCACHE_DEFAULT_TTL,
+  LSCACHE_MAX_TTL,
+  type LiteSpeedCacheSettings,
+  type LiteSpeedDetection,
+} from "./litespeed.js";
 
 export const GzipSettingsSchema = z.object({
   enabled: z.boolean(),
@@ -44,11 +52,18 @@ export const RevalidateSettingsSchema = z.object({
   }),
 });
 
+export const LiteSpeedSettingsSchema = z.object({
+  enabled: z.boolean(),
+  ttlSeconds: z.coerce.number().int().min(1).max(LSCACHE_MAX_TTL),
+});
+
 export const PerformanceSettingsBodySchema = z.object({
   cache: CacheSettingsBodySchema,
   gzip: GzipSettingsSchema,
   browserCache: BrowserCacheSettingsSchema,
   revalidate: RevalidateSettingsSchema,
+  /** Optional so older clients and the cache-only route keep the stored LiteSpeed settings. */
+  liteSpeed: LiteSpeedSettingsSchema.optional(),
 });
 
 export type GzipSettings = z.infer<typeof GzipSettingsSchema>;
@@ -60,6 +75,7 @@ export interface PerformanceRuntimeConfig {
   gzip: GzipSettings;
   browserCache: BrowserCacheSettings;
   revalidate: RevalidateSettings;
+  liteSpeed: LiteSpeedCacheSettings;
 }
 
 function envGet(map: Map<string, string>, key: string): string | undefined {
@@ -97,6 +113,7 @@ export function getPerformanceConfig(): PerformanceRuntimeConfig {
       staleWhileRevalidate: intEnv(process.env.JF_BROWSER_CACHE_SWR, 300),
     },
     revalidate: getRevalidateSettings(),
+    liteSpeed: getLiteSpeedSettings(),
   };
 }
 
@@ -106,6 +123,8 @@ export async function readPerformanceSettings(): Promise<{
     gzip: boolean;
     browserCache: boolean;
     revalidate: boolean;
+    /** Whether LiteSpeed is in front, and how that is known. The LSCache switch only works when it is. */
+    liteSpeed: LiteSpeedDetection & { active: boolean };
   };
   /** Cache stores active plugins offer, selectable as the driver. */
   stores: Awaited<ReturnType<typeof readCacheSettings>>["stores"];
@@ -149,7 +168,12 @@ export async function readPerformanceSettings(): Promise<{
         return objects;
       })(),
     },
+    liteSpeed: getLiteSpeedSettings({
+      JF_LSCACHE_ENABLED: envGet(map, "JF_LSCACHE_ENABLED"),
+      JF_LSCACHE_TTL: envGet(map, "JF_LSCACHE_TTL") ?? String(LSCACHE_DEFAULT_TTL),
+    }),
   };
+  const liteSpeed = detectLiteSpeed();
 
   return {
     settings,
@@ -158,13 +182,15 @@ export async function readPerformanceSettings(): Promise<{
       gzip: getPerformanceConfig().gzip.enabled,
       browserCache: getPerformanceConfig().browserCache.enabled,
       revalidate: revalidate.enabled,
+      liteSpeed: { ...liteSpeed, active: liteSpeed.detected && getLiteSpeedSettings().enabled },
     },
     stores: cacheSnapshot.stores,
     envPath: path.join(getJfRoot(), ".env"),
   };
 }
 
-function performanceToEnvUpdates(body: PerformanceSettings): Record<string, string | null> {
+/** Exported for tests: the .env keys a save writes. */
+export function performanceToEnvUpdates(body: PerformanceSettings): Record<string, string | null> {
   const cacheUpdates = {
     CACHE_ENABLED: body.cache.enabled ? "1" : "0",
     CACHE_DRIVER: body.cache.driver,
@@ -186,6 +212,12 @@ function performanceToEnvUpdates(body: PerformanceSettings): Record<string, stri
     JF_BROWSER_CACHE_SWR: String(body.browserCache.staleWhileRevalidate),
     CACHE_REVALIDATE_ENABLED: body.revalidate.enabled ? "1" : "0",
     CACHE_REVALIDATE_OBJECTS: revalidateObjectsToEnv(body.revalidate.objects),
+    ...(body.liteSpeed
+      ? {
+          JF_LSCACHE_ENABLED: body.liteSpeed.enabled ? "1" : "0",
+          JF_LSCACHE_TTL: String(body.liteSpeed.ttlSeconds),
+        }
+      : {}),
   };
 }
 

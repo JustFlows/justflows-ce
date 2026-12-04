@@ -648,10 +648,22 @@ function beginBoot() {
   }
 }
 
+/**
+ * LiteSpeed's Node runtime (`lsnode.js`: OpenLiteSpeed, LiteSpeed Web Server,
+ * cPanel "Setup Node.js App" on LiteSpeed) loads this file with require(), so
+ * it is not `require.main`. It titles the process `lsnode:<app root>`, passes
+ * `LSNODE_*` variables, and points listen() at its own socket, so the port
+ * below is ignored there.
+ */
+function startedByLiteSpeed() {
+  if (String(process.title).toLowerCase().startsWith("lsnode")) return true;
+  return Object.keys(process.env).some((key) => key.startsWith("LSNODE_") && Boolean(process.env[key]));
+}
+
 // Phusion Passenger (Plesk/cPanel) — must call listen() before routing requests.
 if (typeof PhusionPassenger !== "undefined") {
   server.listen("passenger", beginBoot);
-} else if (require.main === module) {
+} else if (require.main === module || startedByLiteSpeed()) {
   const port = parseInt(process.env.PORT ?? "3000", 10);
   const host = process.env.HOSTNAME ?? "0.0.0.0";
   // 0.0.0.0 / :: mean "bind every interface"; they are not browsable and are not

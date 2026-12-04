@@ -127,12 +127,17 @@ want it:
 1. **Stop auto-rebuilds** — untick _Rebuild automatically_ (or `STATIC_EXPORT_AUTO=0`).
    Existing files stay; nothing regenerates.
 2. **Disable the feature** — untick _Static export enabled_ (or
-   `STATIC_EXPORT_ENABLED=0`). The Run actions and auto-rebuild are refused; the
-   folder is untouched. On a customer site, untick _Static export for this
-   website_ instead. That stops exports of that site only.
-3. **Delete the files** — **Clear export** in the Tools card, or
-   `pnpm export:static -- --clear` (`--force` to skip the "is this really an
-   export folder?" check). This `rm -rf`s `STATIC_EXPORT_DIR`.
+   `STATIC_EXPORT_ENABLED=0`) on the main site. The Run actions and auto-rebuild
+   are refused; the folder is untouched. For one other website, a platform
+   operator turns off _Static export for this website_ on Platform → Website.
+   That stops exports of that site only. The website's own Tools page cannot
+   change it.
+3. **Delete the files** — **Clear export** on the main site's Tools card, or on
+   Platform → Website for another website, or `pnpm export:static -- --clear`
+   against the main site (`--force` to skip the "is this really an export
+   folder?" check). This removes that website's export. A full export, an
+   incremental export, a refresh, and a clear each wait ten minutes before the
+   same website can do one of those again.
 4. **Stop serving it** — point your web server / CDN away from the folder. That
    is entirely outside JustFlows.
 
@@ -164,6 +169,7 @@ then runs an **incremental** export:
 | delete / unpublish so a URL now 404s                      | that page's files are **removed** and `sitemap.xml` + feeds are rewritten                                                                                             |
 | menu, theme, Customizer, CSS provider, or settings change | **every** route, plus `theme.css` and other assets                                                                                                                    |
 | newly published page                                      | picked up by the incremental run that publish triggers — discovery re-reads the live sitemap and published list and seeds any path not in the manifest                |
+| website has never been exported                           | the whole website, once, the first time that website is visited or its export status is opened. A failed attempt waits ten minutes before the next visit tries again |
 
 A **full** export always prunes: any file under `STATIC_EXPORT_DIR` not produced
 by the run is deleted (and emptied directories are cleaned up), so a full export
