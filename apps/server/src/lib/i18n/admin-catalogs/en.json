@@ -5464,7 +5464,10 @@
       "refreshPages": "Refresh all pages",
       "refreshPagesHint": "marks every page of this website as stale. Nothing renders now: each page is rebuilt on its next visit, and the CDN is purged.",
       "refreshPagesDone": "All pages are marked stale. They refresh on their next visit.",
-      "refreshPagesFailed": "Could not refresh the pages."
+      "refreshPagesFailed": "Could not refresh the pages.",
+      "managedOnMainSite": "The main site controls static export for this website. Publishing still refreshes the pages that changed.",
+      "managedOnMainSiteFull": "The main site controls static export for this website. When auto-rebuild is on and this website has never been exported, that first export starts on its own. Later publishes rebuild the pages that changed.",
+      "cooldown": "Wait {seconds} seconds before doing this again for this website."
     },
     "status": {
       "disabled": "Disabled",
@@ -6074,6 +6077,11 @@
     "flushCachesDone": "Caches flushed. There was no static export to remove.",
     "flushCachesPartial": "Caches flushed, but part of the static export was not removed: {reasons}",
     "flushCachesFailed": "The caches could not be flushed.",
+    "staticExport": "Static export",
+    "staticExportIntro": "Run, refresh, or remove this website's export. Mode, storage, and limits are set on the main site.",
+    "staticExportRootHint": "This is the main site. Its on/off switch is on Settings → Tools.",
+    "staticExportLoadFailed": "Could not load this website's static export.",
+    "staticExportFailed": "The static export could not be changed.",
     "siteUsersSaveFailed": "Could not save this user.",
     "siteUserPasswordReset": "Password changed. The user was signed out everywhere.",
     "siteUserCreated": "User added.",

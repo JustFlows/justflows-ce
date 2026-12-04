@@ -428,6 +428,32 @@ describe("agent site boundary", () => {
     const p = principal(["content:read"]); p.key.siteId = "s2";
     expect(await toolsForPrincipal(p)).toEqual([]);
   });
+  it("hides static export run and clear on a website other than the main site", async () => {
+    const { runWithTenant } = await import("../../../src/lib/tenancy/context.js");
+    access.capabilities = ["settings:manage", "settings:read"];
+    const capabilities = ["settings:manage", "settings:read"];
+    const tenant = {
+      siteId: "s1",
+      tenantId: "t1",
+      hostname: "partner.example",
+      userMode: "isolated" as const,
+      databaseMode: "current" as const,
+      activePluginIds: null,
+    };
+    await runWithTenant({ ...tenant, rootSite: false }, async () => {
+      const names = (await toolsForPrincipal(principal(capabilities))).map((tool) => tool.name);
+      expect(names).toContain("static_export_status");
+      expect(names).not.toContain("static_export_run");
+      expect(names).not.toContain("static_export_clear");
+      expect((await callTool(principal(capabilities), "static_export_run", { mode: "full" })).outcome).toMatchObject({ ok: false, status: 403 });
+    });
+    await runWithTenant({ ...tenant, rootSite: true }, async () => {
+      const names = (await toolsForPrincipal(principal(capabilities))).map((tool) => tool.name);
+      expect(names).toContain("static_export_run");
+      expect(names).toContain("static_export_clear");
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
   it("never exposes global health, diagnostics, cache or code tools to full admins", async () => {
     access.capabilities = ["site:admin", "settings:read", "settings:manage"];
     const p = principal(access.capabilities);

@@ -5268,7 +5268,10 @@
       "refreshPages": "Alle Seiten aktualisieren",
       "refreshPagesHint": "markiert alle Seiten dieser Website als veraltet. Jetzt wird nichts erstellt: Jede Seite wird beim nächsten Aufruf neu erstellt, und der CDN-Cache wird geleert.",
       "refreshPagesDone": "Alle Seiten sind als veraltet markiert. Sie werden beim nächsten Aufruf aktualisiert.",
-      "refreshPagesFailed": "Die Seiten konnten nicht aktualisiert werden."
+      "refreshPagesFailed": "Die Seiten konnten nicht aktualisiert werden.",
+      "managedOnMainSite": "Die Hauptwebsite steuert den statischen Export dieser Website. Veröffentlichen aktualisiert weiterhin die geänderten Seiten.",
+      "managedOnMainSiteFull": "Die Hauptwebsite steuert den statischen Export dieser Website. Ist der automatische Neuaufbau an und diese Website wurde noch nie exportiert, startet dieser erste Export von selbst. Spätere Veröffentlichungen bauen die geänderten Seiten neu.",
+      "cooldown": "Warten Sie {seconds} Sekunden, bevor Sie das für diese Website erneut tun."
     },
     "title": "Tools",
     "subtitle": "Import, Export und Werkzeuge für die Website",
@@ -6079,6 +6082,11 @@
     "flushCachesDone": "Caches geleert. Es gab keinen statischen Export zum Entfernen.",
     "flushCachesPartial": "Caches geleert, aber ein Teil des statischen Exports wurde nicht entfernt: {reasons}",
     "flushCachesFailed": "Die Caches konnten nicht geleert werden.",
+    "staticExport": "Statischer Export",
+    "staticExportIntro": "Export dieser Website ausführen, aktualisieren oder entfernen. Modus, Speicher und Grenzen stehen auf der Hauptwebsite unter Werkzeuge.",
+    "staticExportRootHint": "Das ist die Hauptwebsite. Der Schalter liegt unter Einstellungen → Werkzeuge.",
+    "staticExportLoadFailed": "Der statische Export dieser Website konnte nicht geladen werden.",
+    "staticExportFailed": "Der statische Export konnte nicht geändert werden.",
     "siteUsersSaveFailed": "Dieser Benutzer konnte nicht gespeichert werden.",
     "siteUserPasswordReset": "Passwort geändert. Der Benutzer wurde überall abgemeldet.",
     "siteUserCreated": "Benutzer hinzugefügt.",

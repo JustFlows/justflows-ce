@@ -136,12 +136,16 @@ request reaches the application. A public filesystem alias for `/uploads/`
 would serve another site's files. The file to paste is on **Admin → Security →
 Web server**. See [Media](MEDIA.md#storage-and-cdn).
 
-A static export run from a site crawls that site's hostname and publishes under it; the
-`STATIC_EXPORT_*` settings in `.env` describe the main site and can only be
-changed there. A customer site can turn static export off for itself under
-Tools. That does not change the installation, and it leaves files already
-exported until that site clears them. Auto-rebuild queues each site separately
-and skips a site that turned export off.
+A static export crawls that site's hostname and publishes under it. The
+`STATIC_EXPORT_*` settings in `.env` describe the installation and can only be
+changed on the main site, under Settings → Tools. A platform operator turns a
+website's export on or off, and runs, refreshes, or clears it, from Platform →
+Website. The website's own Tools page shows status only, and hides that card when static export is off for the installation. The same actions are
+refused for that website's admin API, API key, and MCP tools. A full export, an
+incremental export, a refresh, and a clear each wait ten minutes before that
+website can do one of those again. Publishing still marks the changed pages
+stale. Auto-rebuild queues each site separately and skips a site whose export
+is off.
 
 Shared by every site: bundled themes and plugins, marketplace packages under
 `packages-installed/themes/` and `packages-installed/plugins/`, the cache

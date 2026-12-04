@@ -30,6 +30,7 @@ import { onDemandFiles, type OnDemandFiles } from "./on-demand-files.js";
 import { dbOnDemandStore, type OnDemandPage, type OnDemandStats } from "./on-demand-store.js";
 import { normalizeUrlPath } from "./paths.js";
 import { EXPORT_DEPS_HEADER, onDemandRenderHeaderValue, parseExportDeps } from "./render-request.js";
+import { noteUnexportedSite } from "./auto.js";
 import { isCurrentSiteStaticExportEnabled } from "./site-enabled.js";
 
 /**
@@ -212,6 +213,18 @@ export async function serveOnDemandStaticExport(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
+  /**
+   * Full mode: the first request for a website that has never been exported
+   * starts that export. The crawler carries the export header and must not
+   * schedule another one.
+   */
+  if (
+    (req.method === "GET" || req.method === "HEAD") &&
+    !req.get(STATIC_EXPORT_HEADER) &&
+    !isAccountPath(req.path)
+  ) {
+    noteUnexportedSite();
+  }
   if (
     !["GET", "HEAD"].includes(req.method) ||
     isAccountPath(req.path) ||
@@ -393,8 +406,8 @@ export async function onDemandStatus(): Promise<(OnDemandStats & { rendering: nu
 
 /**
  * Refresh every page of the current site: bump its export version and purge
- * its CDN. Nothing renders now; each page is rebuilt on its next visit. Any
- * site's administrator may ask for this; it never touches another site.
+ * its CDN. Nothing renders now; each page is rebuilt on its next visit.
+ * A platform operator asks for this for one website. It never touches another.
  */
 export async function refreshOnDemandExport(): Promise<boolean> {
   if (!isOnDemandMode()) return false;

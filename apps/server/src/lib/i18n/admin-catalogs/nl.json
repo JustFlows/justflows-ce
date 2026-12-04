@@ -5265,7 +5265,10 @@
       "refreshPages": "Alle pagina’s vernieuwen",
       "refreshPagesHint": "markeert alle pagina’s van deze website als verouderd. Er wordt nu niets gebouwd: elke pagina wordt bij het volgende bezoek opnieuw gebouwd, en de CDN wordt geleegd.",
       "refreshPagesDone": "Alle pagina’s zijn als verouderd gemarkeerd. Ze worden bij het volgende bezoek vernieuwd.",
-      "refreshPagesFailed": "De pagina’s konden niet worden vernieuwd."
+      "refreshPagesFailed": "De pagina’s konden niet worden vernieuwd.",
+      "managedOnMainSite": "De hoofdsite regelt de statische export van deze website. Publiceren ververst nog steeds de pagina’s die zijn gewijzigd.",
+      "managedOnMainSiteFull": "De hoofdsite regelt de statische export van deze website. Staat automatisch opnieuw opbouwen aan en is deze website nog nooit geëxporteerd, dan start die eerste export vanzelf. Latere publicaties bouwen de gewijzigde pagina’s opnieuw.",
+      "cooldown": "Wacht {seconds} seconden voordat u dit opnieuw doet voor deze website."
     },
     "title": "Gereedschap",
     "subtitle": "Importeren, exporteren en hulpmiddelen voor de site",
@@ -6076,6 +6079,11 @@
     "flushCachesDone": "Caches geleegd. Er was geen statische export om te verwijderen.",
     "flushCachesPartial": "Caches geleegd, maar een deel van de statische export is niet verwijderd: {reasons}",
     "flushCachesFailed": "De caches konden niet worden geleegd.",
+    "staticExport": "Statische export",
+    "staticExportIntro": "Voer de export van deze website uit, vernieuw hem of verwijder hem. Modus, opslag en limieten staan bij Hulpmiddelen van de hoofdsite.",
+    "staticExportRootHint": "Dit is de hoofdsite. De aan/uit-schakelaar staat bij Instellingen → Hulpmiddelen.",
+    "staticExportLoadFailed": "De statische export van deze website kon niet worden geladen.",
+    "staticExportFailed": "De statische export kon niet worden gewijzigd.",
     "siteUsersSaveFailed": "Deze gebruiker kon niet worden opgeslagen.",
     "siteUserPasswordReset": "Wachtwoord gewijzigd. De gebruiker is overal afgemeld.",
     "siteUserCreated": "Gebruiker toegevoegd.",

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 import { QuotaRefusalError } from "../../lib/tenancy/quotas.js";
-import { randomUUID } from "node:crypto";
 import { getTenantContext } from "../../lib/tenancy/context.js";
 import type { StaticExportSummary } from "../../lib/static-export/index.js";
 import { Router } from "express";
@@ -22,10 +21,19 @@ import {
 } from "../../lib/static-export/settings.js";
 import {
   assertExportOrigin,
+  getStaticExportConfig,
   noteListenerPort,
   siteLoopbackOrigin,
 } from "../../lib/static-export/config.js";
-import { setCurrentSiteStaticExportEnabled } from "../../lib/static-export/site-enabled.js";
+import { isStaticExportAutoArmed, noteUnexportedSite } from "../../lib/static-export/auto.js";
+import { isCurrentSiteStaticExportEnabled } from "../../lib/static-export/site-enabled.js";
+import {
+  claimManualExport,
+  manualExportJob,
+  pushExportLog,
+  watchManualExport,
+} from "../../lib/static-export/manual-flight.js";
+import { reserveStaticExportAction, staticExportCooldownMessage } from "../../lib/static-export/action-cooldown.js";
 
 const router = Router();
 
@@ -83,38 +91,89 @@ router.use(requireRole("administrator"), (_req, res, next) => {
   next();
 });
 
-/** One export runs at a time per process — the crawl is I/O heavy. */
-let inProgress: Promise<unknown> | null = null;
-interface ExportJob {
-  id: string;
-  state: "running" | "completed" | "failed";
-  log: string[];
-  summary?: StaticExportSummary;
-  error?: string;
-}
-const jobs = new Map<string, ExportJob>();
 const currentJobSite = () => getTenantContext()?.siteId ?? "root";
+
+/** A customer website reads status. It cannot start, refresh, or delete an export. */
+function refuseOtherSite(res: { status(code: number): { json(body: unknown): void } }): boolean {
+  if (isInstallationRootRequest()) return false;
+  res.status(403).json({ error: "This is managed on the main site." });
+  return true;
+}
+
+function cooldown(res: { status(code: number): { json(body: unknown): void }; setHeader(name: string, value: string): void }, retryAfterSeconds: number): void {
+  res.setHeader("Retry-After", String(retryAfterSeconds));
+  res.status(429).json({
+    ok: false,
+    error: staticExportCooldownMessage(retryAfterSeconds),
+    retryAfterSeconds,
+  });
+}
 
 router.get("/status", async (_req, res) => {
   try {
+    /**
+     * Installation switch off: a subsite hides the card, so skip the manifest,
+     * on-demand counts, and the per-site setting read.
+     */
+    const configured = getStaticExportConfig();
+    if (!isInstallationRootRequest() && !configured.enabled) {
+      res.json({
+        hasExport: false,
+        onDemand: null,
+        lastRun: null,
+        running: false,
+        siteEnabled: false,
+        installationEnabled: false,
+        mode: configured.mode,
+        auto: configured.auto,
+        autoArmed: false,
+        storageDriver: process.env.STATIC_EXPORT_STORAGE_DRIVER === "s3" ? "s3" : "local",
+      });
+      return;
+    }
     const status = await getStaticExportStatus();
-    res.json(
-      hideInstallPaths({
-        ...status,
-        running: inProgress != null,
-        job: jobs.get(currentJobSite()) ?? null,
-      }),
-    );
+    if (
+      status.configured.enabled &&
+      status.configured.auto &&
+      status.configured.mode !== "on-demand" &&
+      !status.lastRun
+    ) {
+      noteUnexportedSite();
+    }
+    const siteId = currentJobSite();
+    const job = manualExportJob(siteId);
+    const siteEnabled = await isCurrentSiteStaticExportEnabled();
+    if (!isInstallationRootRequest()) {
+      res.json({
+        hasExport: status.hasExport,
+        onDemand: status.onDemand,
+        lastRun: status.lastRun
+          ? {
+              generatedAt: status.lastRun.generatedAt,
+              mode: status.lastRun.mode,
+              pages: status.lastRun.pages,
+              assets: status.lastRun.assets,
+              publicUrl: "",
+            }
+          : null,
+        running: job?.state === "running",
+        siteEnabled,
+        installationEnabled: status.configured.enabled,
+        mode: status.configured.mode,
+        auto: status.configured.auto,
+        autoArmed: isStaticExportAutoArmed(),
+        storageDriver: process.env.STATIC_EXPORT_STORAGE_DRIVER === "s3" ? "s3" : "local",
+      });
+      return;
+    }
+    res.json(hideInstallPaths({ ...status, running: job?.state === "running", job, siteEnabled }));
   } catch (err) {
     sendServerError(res, "static-export", err);
   }
 });
 
 router.post("/run", runLimit, async (req, res) => {
-  if (inProgress) {
-    res.status(409).json({ ok: false, error: "An export is already running." });
-    return;
-  }
+  if (refuseOtherSite(res)) return;
 
   const body = (req.body ?? {}) as {
     mode?: unknown;
@@ -126,12 +185,6 @@ router.post("/run", runLimit, async (req, res) => {
   const baseUrlRaw =
     typeof body.baseUrl === "string" && body.baseUrl.trim() ? body.baseUrl.trim() : "";
   noteListenerPort(req.socket.localPort);
-  // Only the installation's operator chooses where the crawler connects; a
-  // customer site always crawls itself.
-  if (baseUrlRaw && !isInstallationRootRequest()) {
-    res.status(400).json({ ok: false, error: "baseUrl can only be set on the main site." });
-    return;
-  }
   if (baseUrlRaw && !isAllowedCrawlBase(baseUrlRaw)) {
     res.status(400).json({
       ok: false,
@@ -152,28 +205,34 @@ router.post("/run", runLimit, async (req, res) => {
   // a raw 127.0.0.1:PORT is not this app behind a proxy (Passenger, Plesk).
   const isProd = process.env.NODE_ENV === "production";
   const localPort = req.socket.localPort;
-  // With more than one site, a bare 127.0.0.1 matches no site, so address this
-  // site by its own hostname on that port.
   const resolvedBase =
     baseUrl ?? (!isProd && localPort ? siteLoopbackOrigin(localPort) : undefined);
 
-  const job: ExportJob = { id: randomUUID(), state: "running", log: [] };
-  const site = currentJobSite();
-  // Keep the latest result per site without allowing unbounded process memory.
-  if (!jobs.has(site) && jobs.size >= 100) jobs.delete(jobs.keys().next().value!);
-  jobs.set(site, job);
+  let claimed: Awaited<ReturnType<typeof claimManualExport>>;
+  try {
+    claimed = await claimManualExport(currentJobSite());
+  } catch (err) {
+    sendServerError(res, "static-export", err);
+    return;
+  }
+  if (!claimed.ok) {
+    if (claimed.retryAfterSeconds) cooldown(res, claimed.retryAfterSeconds);
+    else res.status(claimed.status).json({ ok: false, error: claimed.error });
+    return;
+  }
+  const job = claimed.job;
+  let summary: StaticExportSummary | undefined;
   const run = (async () => {
     try {
-      job.summary = await runStaticExport({
+      summary = await runStaticExport({
         mode,
         baseUrl: resolvedBase,
         publicUrl,
         reason: "admin",
-        log: (line) => {
-          if (job.log.length < 1000) job.log.push(line);
-        },
+        log: (line) => pushExportLog(job, line),
       });
-      job.state = job.summary.ok ? "completed" : "failed";
+      job.state = summary.ok ? "completed" : "failed";
+      if (!summary.ok) job.error = "Export finished with errors.";
     } catch (err) {
       console.error(
         "[static-export] run failed:",
@@ -181,13 +240,10 @@ router.post("/run", runLimit, async (req, res) => {
       );
       job.state = "failed";
       job.error = err instanceof QuotaRefusalError ? err.message : "Static export failed. Check the server logs and storage connection, then retry.";
-      job.log.push("✗ Static export failed.");
+      pushExportLog(job, "✗ Static export failed.");
     }
   })();
-  inProgress = run;
-  void run.finally(() => {
-    if (inProgress === run) inProgress = null;
-  });
+  watchManualExport(job, run);
   if (body.async === true) {
     res.status(202).json({ ok: true, jobId: job.id });
     return;
@@ -197,7 +253,7 @@ router.post("/run", runLimit, async (req, res) => {
   res.status(job.error ? 500 : 200).json(
     hideInstallPaths({
       ok: job.state === "completed",
-      summary: job.summary,
+      summary,
       error: job.error,
       log: job.log,
     }),
@@ -206,13 +262,35 @@ router.post("/run", runLimit, async (req, res) => {
 
 /** Delete the whole export directory. */
 router.post("/clear", runLimit, async (req, res) => {
-  if (inProgress) {
-    res.status(409).json({ ok: false, error: "An export is running — try again shortly." });
+  if (refuseOtherSite(res)) return;
+  let claimed: Awaited<ReturnType<typeof claimManualExport>>;
+  try {
+    claimed = await claimManualExport(currentJobSite());
+  } catch (err) {
+    sendServerError(res, "static-export", err);
     return;
   }
+  if (!claimed.ok) {
+    if (claimed.retryAfterSeconds) cooldown(res, claimed.retryAfterSeconds);
+    else res.status(claimed.status).json({ ok: false, error: claimed.error });
+    return;
+  }
+  const job = claimed.job;
+  const run = (async () => {
+    try {
+      const result = await clearStaticExport({ force: (req.body as { force?: unknown })?.force === true });
+      job.state = result.ok ? "completed" : "failed";
+      if (!result.ok) job.error = "Could not clear the export.";
+      return result;
+    } catch (err) {
+      job.state = "failed";
+      job.error = "Could not clear the export.";
+      throw err;
+    }
+  })();
+  watchManualExport(job, run);
   try {
-    const force = (req.body as { force?: unknown })?.force === true;
-    const result = await clearStaticExport({ force });
+    const result = await run;
     res.status(result.ok ? 200 : 400).json(hideInstallPaths(result));
   } catch (err) {
     sendServerError(res, "static-export", err);
@@ -221,12 +299,22 @@ router.post("/clear", runLimit, async (req, res) => {
 
 /**
  * On-demand mode: mark every page of this website stale and purge its CDN.
- * Open to each website's administrators; the mode, expiry and caps stay with
- * the main site.
+ * The main site only. Mode, expiry and caps stay in the installation settings.
  */
 router.post("/refresh", runLimit, async (_req, res) => {
+  if (refuseOtherSite(res)) return;
   try {
     const { refreshOnDemandExport } = await import("../../lib/static-export/serve-on-demand.js");
+    const { getStaticExportConfig } = await import("../../lib/static-export/config.js");
+    if (getStaticExportConfig().mode !== "on-demand") {
+      res.status(409).json({ ok: false, error: "Refreshing pages needs the on-demand export mode." });
+      return;
+    }
+    const reserved = await reserveStaticExportAction(currentJobSite());
+    if (!reserved.ok) {
+      cooldown(res, reserved.retryAfterSeconds);
+      return;
+    }
     if (!(await refreshOnDemandExport())) {
       res.status(409).json({ ok: false, error: "Refreshing pages needs the on-demand export mode." });
       return;
@@ -239,6 +327,7 @@ router.post("/refresh", runLimit, async (_req, res) => {
 
 /** Read the editable STATIC_EXPORT_* settings (from .env, with live fallbacks). */
 router.get("/settings", async (_req, res) => {
+  if (refuseOtherSite(res)) return;
   try {
     res.json(hideInstallPaths(await readStaticExportSettings()));
   } catch (err) {
@@ -246,28 +335,9 @@ router.get("/settings", async (_req, res) => {
   }
 });
 
-/** Turn static export off for this website. Does not change the installation `.env`. */
-router.post("/site", async (req, res) => {
-  if (isInstallationRootRequest()) {
-    res.status(403).json({ error: "This is managed on the main site." });
-    return;
-  }
-  const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled;
-  if (typeof enabled !== "boolean") {
-    res.status(400).json({ error: "enabled must be true or false." });
-    return;
-  }
-  try {
-    await setCurrentSiteStaticExportEnabled(enabled);
-    /** Switched off: on-demand files are no longer served, so stop counting them against storage. */
-    if (!enabled) {
-      const { clearOnDemandExport } = await import("../../lib/static-export/serve-on-demand.js");
-      await clearOnDemandExport().catch(() => false);
-    }
-    res.json(hideInstallPaths({ ok: true, ...(await readStaticExportSettings()) }));
-  } catch (err) {
-    sendServerError(res, "static-export", err);
-  }
+/** Per-website export is changed from Platform → Website, not from this site. */
+router.post("/site", (_req, res) => {
+  res.status(403).json({ error: "This is managed on the main site." });
 });
 
 /** Persist the settings to .env and apply them without a restart. */
