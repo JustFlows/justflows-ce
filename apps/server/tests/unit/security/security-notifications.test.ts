@@ -100,7 +100,7 @@ describe("security notifications", () => {
       type: "security-event",
     });
     expect(String(state.sent[0]?.text)).toContain("integrity.failed");
-    expect(String(state.sent[0]?.text)).toContain("https://site.example.test/admin/security/audit?view=security");
+    expect(String(state.sent[0]?.text)).toContain("https://site.example.test/admin/settings/security/audit?view=security");
     expect(String(state.sent[0]?.text)).not.toContain("token");
     expect(state.metadata).toContain('"status":"sent"');
   });

@@ -29,7 +29,7 @@ plain-text companion. Previews use clearly marked synthetic values and support
 desktop, mobile, and plain-text views. Test delivery only goes to the explicitly
 entered address and is rate limited.
 
-The page can be opened on one layout: `/admin/emails?template=<key>` selects
+The page can be opened on one layout: `/admin/settings/emails?template=<key>` selects
 that template (for example `?template=shop.order-confirmation`), and
 `?panel=design` opens the global design. A plugin can link an administrator
 straight to the layout of the email it sends. An unknown or malformed key opens

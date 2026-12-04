@@ -98,7 +98,7 @@ describe("ShellSidebar", () => {
     unmount();
     /** Your own account is not the users list: Settings stays the place you are. */
     const { unmount: unmountMe } = render(
-      <MemoryRouter initialEntries={["/admin/users/me"]}>
+      <MemoryRouter initialEntries={["/admin/settings/account"]}>
         <ShellSidebar domains={[users, people]} open={false} onLogout={vi.fn()} version="1.0.1" />
       </MemoryRouter>,
     );
@@ -246,7 +246,7 @@ describe("SettingsFrame", () => {
   }
 
   it("lists the groups, opens the current one, and keeps Developer apart", async () => {
-    const { container } = renderFrame("/admin/security/sign-in");
+    const { container } = renderFrame("/admin/settings/security/sign-in");
     const nav = screen.getByRole("navigation", { name: "Settings" });
     const groups = within(nav).getAllByRole("link").map((link) => link.textContent);
     expect(groups.slice(0, 6)).toEqual(["General", "Domains & addresses", "Languages", "Emails", "People & roles", "Security"]);
@@ -267,7 +267,7 @@ describe("SettingsFrame", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(menu).toHaveAttribute("data-open", "true");
     fireEvent.click(within(menu).getByRole("link", { name: "Languages" }));
-    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/languages"));
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/settings/languages"));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -277,11 +277,11 @@ describe("SettingsFrame", () => {
   });
 
   it("finds a setting by what it does and opens it at its field", async () => {
-    renderFrame("/admin/security");
+    renderFrame("/admin/settings/security");
     const search = screen.getByRole("searchbox", { name: "Search settings…" });
     fireEvent.change(search, { target: { value: "two-step" } });
     expect(screen.getByText("1 result for “two-step”")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Security › Sign-in\s*Required second factor/ })).toHaveAttribute("href", "/admin/security/sign-in");
+    expect(screen.getByRole("link", { name: /Security › Sign-in\s*Required second factor/ })).toHaveAttribute("href", "/admin/settings/security/sign-in");
     fireEvent.change(search, { target: { value: "favicon" } });
     fireEvent.keyDown(search, { key: "Enter" });
     await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/settings"));
@@ -319,7 +319,7 @@ describe("collapsing menus", () => {
   it("collapses the Settings menu on its own, remembered apart from the main sidebar", async () => {
     const sections = ADMIN_NAV_DOMAINS.filter((domain) => domain.group === "settings");
     render(
-      <MemoryRouter initialEntries={["/admin/security"]}>
+      <MemoryRouter initialEntries={["/admin/settings/security"]}>
         <SettingsFrame sections={sections}>
           <p>Page</p>
         </SettingsFrame>

@@ -25,8 +25,8 @@ describe("navRuleFor", () => {
   it("matches a nested route to its owning nav rule", () => {
     expect(navRuleFor("/admin/users")).toBe("/admin/users");
     expect(navRuleFor("/admin/users/some-id")).toBe("/admin/users");
-    expect(navRuleFor("/admin/security/headers")).toBe("/admin/security/headers");
-    expect(navRuleFor("/admin/security")).toBe("/admin/security");
+    expect(navRuleFor("/admin/settings/security/headers")).toBe("/admin/settings/security/headers");
+    expect(navRuleFor("/admin/settings/security")).toBe("/admin/settings/security");
   });
 
   it("returns null for a page with no core rule", () => {
@@ -88,7 +88,7 @@ describe("canAccessPath", () => {
   });
 
   it("gates the admin-only sections to administrator alone", () => {
-    for (const path of ["/admin/marketplace", "/admin/tools", "/admin/health", "/admin/updates", "/admin/security", "/admin/security/audit"]) {
+    for (const path of ["/admin/marketplace", "/admin/settings/tools", "/admin/settings/diagnostics", "/admin/settings/updates", "/admin/settings/security", "/admin/settings/security/audit"]) {
       expect(canAccessPath("administrator", path)).toBe(true);
       expect(canAccessPath("editor", path)).toBe(false);
     }
@@ -96,14 +96,14 @@ describe("canAccessPath", () => {
 
   it("hides an admin path when the website turned that feature off", () => {
     expect(canAccessPath("administrator", "/admin/comments", { disabledPaths: ["/admin/comments"] })).toBe(false);
-    expect(canAccessPath("administrator", "/admin/users/me", { disabledPaths: ["/admin/security/headers"] })).toBe(true);
-    expect(canAccessPath("administrator", "/admin/security/headers", { disabledPaths: ["/admin/security/headers"] })).toBe(false);
+    expect(canAccessPath("administrator", "/admin/settings/account", { disabledPaths: ["/admin/settings/security/headers"] })).toBe(true);
+    expect(canAccessPath("administrator", "/admin/settings/security/headers", { disabledPaths: ["/admin/settings/security/headers"] })).toBe(false);
   });
 
   it("leaves Users > Your account open to every admin-eligible role, and the old address too", () => {
     for (const role of ["administrator", "editor", "author", "contributor"]) {
-      expect(canAccessPath(role, "/admin/users/me")).toBe(true);
-      expect(canAccessPath(role, "/admin/security/account")).toBe(true);
+      expect(canAccessPath(role, "/admin/settings/account")).toBe(true);
+      expect(canAccessPath(role, "/admin/settings/account")).toBe(true);
     }
     expect(canAccessPath("author", "/admin/users")).toBe(false);
     expect(canAccessPath("author", "/admin/users/some-other-user")).toBe(false);
@@ -111,8 +111,8 @@ describe("canAccessPath", () => {
 
   it("puts Your account in the Users menu, alone for roles that cannot list users", () => {
     const users = (role: string) => filterDomainsByRole(ADMIN_NAV_DOMAINS, role).find((domain) => domain.slug === "users");
-    expect(users("administrator")?.items.map((item) => item.to)).toEqual(["/admin/users/me", "/admin/data-requests"]);
-    expect(users("author")?.items.map((item) => item.to)).toEqual(["/admin/users/me"]);
+    expect(users("administrator")?.items.map((item) => item.to)).toEqual(["/admin/settings/account", "/admin/settings/data-requests"]);
+    expect(users("author")?.items.map((item) => item.to)).toEqual(["/admin/settings/account"]);
   });
 
   it("opens the users list as its own page, outside Settings, and Your account inside it", () => {
@@ -122,32 +122,32 @@ describe("canAccessPath", () => {
     expect(people("author")).toBeUndefined();
     expect(findDomainForPath("/admin/users")?.slug).toBe("people");
     expect(findDomainForPath("/admin/users/some-user")?.slug).toBe("people");
-    expect(findDomainForPath("/admin/users/me")?.slug).toBe("users");
+    expect(findDomainForPath("/admin/settings/account")?.slug).toBe("users");
   });
 
   it("hides installation pages from a site that is not the main site", () => {
     const site = { installationRoot: false, platformOperator: false };
-    expect(canAccessPath("administrator", "/admin/updates", site)).toBe(false);
-    expect(canAccessPath("administrator", "/admin/health", site)).toBe(false);
+    expect(canAccessPath("administrator", "/admin/settings/updates", site)).toBe(false);
+    expect(canAccessPath("administrator", "/admin/settings/diagnostics", site)).toBe(false);
     expect(canAccessPath("administrator", "/admin/marketplace", site)).toBe(false);
     expect(canAccessPath("administrator", "/admin/marketplace", { installationRoot: true })).toBe(true);
     expect(canAccessPath("administrator", "/admin/platform", site)).toBe(false);
     expect(canAccessPath("administrator", "/admin/platform/sites/site-a", site)).toBe(false);
     expect(canAccessPath("administrator", "/admin/platform/sites/site-a", { installationRoot: true, platformOperator: true })).toBe(true);
     expect(canAccessPath("administrator", "/admin/settings", site)).toBe(true);
-    expect(canAccessPath("administrator", "/admin/tools", site)).toBe(true);
-    expect(canAccessPath("administrator", "/admin/users/me", site)).toBe(true);
+    expect(canAccessPath("administrator", "/admin/settings/tools", site)).toBe(true);
+    expect(canAccessPath("administrator", "/admin/settings/account", site)).toBe(true);
     const filtered = filterDomainsByRole(ADMIN_NAV_DOMAINS, "administrator", site);
     const paths = filtered.flatMap((domain) => domain.items.map((item) => item.to));
-    expect(paths).not.toContain("/admin/updates");
-    expect(paths).not.toContain("/admin/health");
-    expect(paths).not.toContain("/admin/security/web-server");
-    expect(paths).not.toContain("/admin/security/integrity");
+    expect(paths).not.toContain("/admin/settings/updates");
+    expect(paths).not.toContain("/admin/settings/diagnostics");
+    expect(paths).not.toContain("/admin/settings/security/web-server");
+    expect(paths).not.toContain("/admin/settings/security/integrity");
     expect(paths).not.toContain("/admin/marketplace");
     expect(paths).not.toContain("/admin/platform/workspaces");
     expect(paths).not.toContain("/admin/platform/sites");
     expect(paths).not.toContain("/admin/platform/defaults");
-    expect(paths).toContain("/admin/tools");
+    expect(paths).toContain("/admin/settings/tools");
     expect(paths).toContain("/admin/settings");
   });
 });
@@ -394,21 +394,21 @@ describe("buildNavDomains", () => {
 describe("security feature navigation", () => {
   it("hides header pages while keeping the Security Center and account security", () => {
     const audience = { installationRoot: false, disabledPaths: [
-      "/admin/security/headers", "/admin/security/header-grade", "/admin/security/advanced",
-      "/admin/security/admin-path", "/admin/security/audit",
+      "/admin/settings/security/headers", "/admin/settings/security/header-grade", "/admin/settings/security/advanced",
+      "/admin/settings/security/admin-path", "/admin/settings/security/audit",
     ] };
-    expect(canAccessPath("administrator", "/admin/security", audience)).toBe(true);
-    expect(canAccessPath("administrator", "/admin/security/header-grade", audience)).toBe(false);
-    expect(canAccessPath("administrator", "/admin/users/me", audience)).toBe(true);
+    expect(canAccessPath("administrator", "/admin/settings/security", audience)).toBe(true);
+    expect(canAccessPath("administrator", "/admin/settings/security/header-grade", audience)).toBe(false);
+    expect(canAccessPath("administrator", "/admin/settings/account", audience)).toBe(true);
     const security = filterDomainsByRole(ADMIN_NAV_DOMAINS, "administrator", audience)
       .find((domain) => domain.slug === "security");
-    expect(security?.items.map((item) => item.to)).toEqual(["/admin/security", "/admin/security/passkeys", "/admin/security/custom-code", "/admin/security/sign-in"]);
+    expect(security?.items.map((item) => item.to)).toEqual(["/admin/settings/security", "/admin/settings/security/passkeys", "/admin/settings/security/custom-code", "/admin/settings/security/sign-in"]);
   });
 
   it("keeps overview when headers are allowed", () => {
-    expect(canAccessPath("administrator", "/admin/security", { disabledPaths: [] })).toBe(true);
+    expect(canAccessPath("administrator", "/admin/settings/security", { disabledPaths: [] })).toBe(true);
     expect(filterDomainsByRole(ADMIN_NAV_DOMAINS, "administrator", { disabledPaths: [] })
-      .find((domain) => domain.slug === "security")?.items[0]?.to).toBe("/admin/security");
+      .find((domain) => domain.slug === "security")?.items[0]?.to).toBe("/admin/settings/security");
   });
 });
 
@@ -446,10 +446,10 @@ describe("admin redesign navigation", () => {
   it("hides technical screens outside Developer mode, but keeps the page the user is on", () => {
     const simple = paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, false, "/admin"));
     expect(simple).toContain("/admin/content");
-    expect(simple).toContain("/admin/security");
+    expect(simple).toContain("/admin/settings/security");
     expect(simple).not.toContain("/admin/content-types");
     expect(simple).not.toContain("/admin/settings/api");
-    expect(simple).not.toContain("/admin/security/headers");
+    expect(simple).not.toContain("/admin/settings/security/headers");
 
     expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, false, "/admin/settings/api"))).toContain("/admin/settings/api");
     expect(paths(filterDomainsForMode(ADMIN_NAV_DOMAINS, true, "/admin"))).toEqual(paths(ADMIN_NAV_DOMAINS));

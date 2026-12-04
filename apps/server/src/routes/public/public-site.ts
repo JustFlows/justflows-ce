@@ -896,7 +896,7 @@ async function sendPublicHtml(
         hookErrors: hookState.reduce((sum, hook) => sum + hook.errors, 0) - hookErrorsBefore,
         theme: theme?.theme_id ?? "justflows.default",
         template: pageKey,
-        diagnosticsUrl: `${toPublicAdminPath("/admin/health", adminPath)}?requestId=${encodeURIComponent(req.requestId ?? "")}`,
+        diagnosticsUrl: `${toPublicAdminPath("/admin/settings/diagnostics", adminPath)}?requestId=${encodeURIComponent(req.requestId ?? "")}`,
       };
       recordCompletedRequestTrace({
         requestId: toolbarData.requestId,

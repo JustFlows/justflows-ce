@@ -230,7 +230,7 @@ describe("Home", () => {
       setup: [
         { id: "identity", done: true, href: "/admin/themes/customize" },
         { id: "page", done: false, href: "/admin/content/new?type=page" },
-        { id: "mfa", done: false, href: "/admin/users/me" },
+        { id: "mfa", done: false, href: "/admin/settings/account" },
       ],
     });
     renderDashboard();

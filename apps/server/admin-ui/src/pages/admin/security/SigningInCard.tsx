@@ -42,12 +42,12 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
 }
 
 const ADVANCED: ReadonlyArray<{ to: string; labelKey: string }> = [
-  { to: "/admin/security/headers", labelKey: "nav.securityHeaders" },
-  { to: "/admin/security/header-grade", labelKey: "nav.securityOverview" },
-  { to: "/admin/security/integrity", labelKey: "nav.securityIntegrity" },
-  { to: "/admin/security/audit", labelKey: "nav.securityAudit" },
-  { to: "/admin/security/web-server", labelKey: "nav.securityWebServer" },
-  { to: "/admin/security/advanced", labelKey: "security.quick.otherSettings" },
+  { to: "/admin/settings/security/headers", labelKey: "nav.securityHeaders" },
+  { to: "/admin/settings/security/header-grade", labelKey: "nav.securityOverview" },
+  { to: "/admin/settings/security/integrity", labelKey: "nav.securityIntegrity" },
+  { to: "/admin/settings/security/audit", labelKey: "nav.securityAudit" },
+  { to: "/admin/settings/security/web-server", labelKey: "nav.securityWebServer" },
+  { to: "/admin/settings/security/advanced", labelKey: "security.quick.otherSettings" },
 ];
 
 /**
@@ -133,7 +133,7 @@ export function SigningInCard() {
           <Row label={t("security.quick.hideAdmin")} hint={t("security.quick.hideAdminHint")}>
             <span className="jf-signin__state">
               {hidden ? <Badge tone="ok">{adminPath}</Badge> : null}
-              <Link className="jf-btn jf-btn--ghost jf-btn--sm" to="/admin/security/admin-path">
+              <Link className="jf-btn jf-btn--ghost jf-btn--sm" to="/admin/settings/security/admin-path">
                 {hidden ? t("security.quick.change") : t("security.quick.setUp")}
               </Link>
             </span>
@@ -143,7 +143,7 @@ export function SigningInCard() {
           <Badge tone="ok">{t("security.quick.alwaysOn")}</Badge>
         </Row>
         <p className="jf-signin__more">
-          <Link to="/admin/security/sign-in">{t("security.quick.allSignIn")}</Link>
+          <Link to="/admin/settings/security/sign-in">{t("security.quick.allSignIn")}</Link>
         </p>
         {advanced.length > 0 ? (
           <Disclosure title={t("security.quick.advanced")} summary={t("security.quick.advancedSummary")}>
@@ -170,7 +170,7 @@ export function SigningInCard() {
       >
         <p className="jf-dialog__lead">{t("security.signIn.mfa.warn")}</p>
         <p className="jf-dialog__note">
-          <Link to="/admin/users/me">{t("security.quick.ownAccount")}</Link>
+          <Link to="/admin/settings/account">{t("security.quick.ownAccount")}</Link>
         </p>
       </ConfirmDialog>
     </Card>

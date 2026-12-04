@@ -1,6 +1,6 @@
 # Redirect manager
 
-Administrators manage redirects at **Settings → Domains & addresses → Redirects** (`/admin/redirects`,
+Administrators manage redirects at **Settings → Domains & addresses → Redirects** (`/admin/settings/redirects`,
 or the equivalent configured admin URL). Create or edit a rule, choose its
 status and destination, and save. Disable a managed rule to stop applying it.
 Changes and CSV imports are recorded in the administrative audit log.

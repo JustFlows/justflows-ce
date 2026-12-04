@@ -128,7 +128,7 @@ router.get("/admin-path", adminOnly, async (_req, res) => {
 router.post("/admin-path/preview", adminOnly, (req, res) => {
   try {
     const path = req.body?.path === "/admin" ? "/admin" : validateAdminPath(req.body?.path);
-    res.json({ ok: true, path, loginUrl: `${path}/security/admin-path` });
+    res.json({ ok: true, path, loginUrl: `${path}/settings/security/admin-path` });
   } catch (e) {
     res.status(400).json({ error: e instanceof Error ? e.message : "Invalid admin path." });
   }
