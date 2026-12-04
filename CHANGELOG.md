@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Plugin screens are dark when the admin follows a dark system.** With the admin on System and the computer in dark mode, plugin pages and Home cards (Bookings, Shop and others) showed a white background behind light text and light checkboxes. `syncHostDesign` in `@justflows/admin-bridge` now copies the admin's colour scheme into the plugin frame, and the bridge's own styles follow the system's dark mode when a plugin page opens outside the admin. A plugin picks this up once it is rebuilt with the updated bridge. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
+
 ## [1.2.0]
 
 ### Added
