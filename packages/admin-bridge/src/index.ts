@@ -33,7 +33,10 @@ export interface AdminContext {
   adminBase: string;
   /** The admin path the frame should show right now, e.g. `"/admin/forms/submissions"`. */
   routePath: string;
-  /** `"dark"`, `"light"`, or `""` when the viewer follows the system setting. */
+  /**
+   * `"dark"` or `"light"`. The admin resolves its System choice before sending
+   * it; older hosts sent `""` for System.
+   */
   theme: string;
   /**
    * Locale code → catalog URL from the plugin manifest `adminApp.locales`.

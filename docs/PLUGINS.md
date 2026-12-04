@@ -491,7 +491,7 @@ On activation the host:
 | plugin → host | `ready`                                           | frame mounted; host replies with `context`                                      |
 | plugin → host | `resize { height }`                               | host sizes the iframe to fit                                                    |
 | plugin → host | `navigate { path }`                               | host routes to another `/admin/…` page (or opens an `http(s)` URL in a new tab) |
-| host → plugin | `context { locale, adminBase, routePath, theme, catalogs }` | sent on `ready` and on load. `catalogs` maps each `adminApp.locales` code to its `/ext/…/admin/…json` URL |
+| host → plugin | `context { locale, adminBase, routePath, theme, catalogs }` | sent on `ready`, on load and when the light/dark scheme changes. `theme` is `"light"` or `"dark"`. `catalogs` maps each `adminApp.locales` code to its `/ext/…/admin/…json` URL |
 | host → plugin | `route { routePath }`                             | host URL changed under the plugin's path — follow it in the frame's own router  |
 
 The frame is same-origin, so the plugin reads the CSRF cookie itself and calls
@@ -536,7 +536,7 @@ bridge.ready();
 
 | Export | What it gives you |
 | --- | --- |
-| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice, including the scheme the admin resolved from the system when it is set to System (an empty `theme`). Keep your page's `body` background transparent so the admin's surface shows through. Call it again when the context changes so you follow the admin's switch. |
+| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. `theme` is always `"light"` or `"dark"`: with System the admin sends the scheme the OS resolves to, and sends the context again when that changes. Keep your page's `body` background transparent so the admin's surface shows through. Call it again when the context changes so you follow the admin's switch. |
 | `applyAdminStyles()` | The admin's classes (`jf-btn`, `jf-field`, `jf-input`, `jf-badge`, `jf-card`, `jf-table`) and token defaults for use outside the admin. Opt in: an app that styles these class names itself is left alone. |
 | `button`, `field`, `pill`, `card`, `table`, `toast` | The same primitives as DOM elements: one main action per screen (`variant: "primary"`), labelled fields with hints, status pills (`ok`, `warn`, `error`, `info`), and toasts screen readers hear. |
 | `table({ …, cards: true })`, `asCards(table)` | A list table that becomes one card per row on phones (below 720px), like the admin's own lists. `asCards` does the same for a table your app builds itself: it labels each cell with its column header (the first column is the card's title). |

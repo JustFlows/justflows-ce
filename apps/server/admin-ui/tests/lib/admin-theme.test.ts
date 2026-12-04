@@ -31,7 +31,43 @@ describe("admin theme", () => {
     applyAdminTheme("system");
     expect(document.documentElement.dataset.jfTheme).toBeUndefined();
     expect(readAdminTheme()).toBe("system");
-    expect(currentAdminTheme()).toBe("");
+  });
+
+  /**
+   * "System" tells plugin frames the scheme the OS resolves to, never `""`:
+   * a frame left to follow the system stayed light and got a white canvas.
+   */
+  it("tells plugin frames the scheme System resolves to", () => {
+    const matchMedia = vi.fn((query: string) => ({ matches: query === "(prefers-color-scheme: dark)", addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    try {
+      applyAdminTheme("system");
+      expect(currentAdminTheme()).toBe("dark");
+      applyAdminTheme("light");
+      expect(currentAdminTheme()).toBe("light");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("notifies listeners when the OS switches between light and dark", () => {
+    let onChange: (() => void) | undefined;
+    const media = {
+      matches: false,
+      addEventListener: vi.fn((_type: string, fn: () => void) => { onChange = fn; }),
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal("matchMedia", vi.fn(() => media));
+    try {
+      const listener = vi.fn();
+      const stop = onAdminThemeChange(listener);
+      onChange?.();
+      expect(listener).toHaveBeenCalledTimes(1);
+      stop();
+      expect(media.removeEventListener).toHaveBeenCalledWith("change", onChange);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("notifies listeners so plugin frames can follow the switch", () => {

@@ -25,19 +25,34 @@ export function readAdminTheme(): AdminTheme {
 
 const CHANGE_EVENT = "jf-admin-theme-change";
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
 /**
- * The scheme plugin admin frames are told about: `"light"`, `"dark"`, or `""`
- * when the viewer follows the system setting (see `AdminContext.theme`).
+ * The scheme plugin admin frames are told about: always `"light"` or
+ * `"dark"`. With "System" it is the scheme the OS resolves to, because a
+ * frame told only "follow the system" stays light in the bridge's styles and
+ * the browser then paints a white canvas behind it inside a dark admin.
  */
 export function currentAdminTheme(): string {
   if (typeof document === "undefined") return "";
-  return document.documentElement.dataset.jfTheme ?? "";
+  const chosen = document.documentElement.dataset.jfTheme;
+  if (chosen === "light" || chosen === "dark") return chosen;
+  return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
-/** Run `listener` whenever the user switches the admin theme. Returns the unsubscribe. */
+/**
+ * Run `listener` whenever the user switches the admin theme, or the OS
+ * switches between light and dark (what "System" follows). Returns the
+ * unsubscribe.
+ */
 export function onAdminThemeChange(listener: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, listener);
-  return () => window.removeEventListener(CHANGE_EVENT, listener);
+  const media = typeof window.matchMedia === "function" ? window.matchMedia(DARK_QUERY) : null;
+  media?.addEventListener("change", listener);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, listener);
+    media?.removeEventListener("change", listener);
+  };
 }
 
 /** Apply the choice to this page and remember it for a year. */
