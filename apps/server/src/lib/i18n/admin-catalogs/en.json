@@ -6268,7 +6268,8 @@
       "site": "This site's own storage connection.",
       "platform": "The platform's storage connection, set on the root site.",
       "environment": "The installation's S3 bucket (STORAGE_DRIVER=s3), in a private folder.",
-      "local": "The server's disk, in a private folder outside the public uploads."
+      "local": "The server's disk, in a private folder outside the public uploads.",
+      "shared": "The platform's storage."
     },
     "publicBucket": "The installation's S3 bucket is public (STORAGE_S3_PUBLIC_URL is set), so private files are kept on the server's disk instead. Add a private bucket below to use S3.",
     "copying": {

@@ -6446,7 +6446,8 @@
       "site": "Własne połączenie magazynu tej witryny.",
       "platform": "Połączenie magazynu platformy, ustawione w witrynie głównej.",
       "environment": "Bucket S3 instalacji (STORAGE_DRIVER=s3), w prywatnym folderze.",
-      "local": "Dysk serwera, w prywatnym folderze poza publicznymi plikami."
+      "local": "Dysk serwera, w prywatnym folderze poza publicznymi plikami.",
+      "shared": "Magazyn platformy."
     },
     "publicBucket": "Bucket S3 instalacji jest publiczny (ustawiono STORAGE_S3_PUBLIC_URL), więc pliki prywatne są przechowywane na dysku serwera. Dodaj poniżej prywatny bucket, aby używać S3.",
     "copying": {
