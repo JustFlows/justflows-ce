@@ -87,10 +87,10 @@ describe("ShellSidebar", () => {
 
   it("marks Users under Site, not Settings too, on the users list, and leaves it out without access", () => {
     const users = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "users")!;
-    const general = ADMIN_NAV_DOMAINS.find((domain) => domain.group === "settings" && domain.slug !== "users")!;
+    const people = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "people")!;
     const { unmount } = render(
       <MemoryRouter initialEntries={["/admin/users"]}>
-        <ShellSidebar domains={[general, users]} open={false} onLogout={vi.fn()} version="1.0.1" />
+        <ShellSidebar domains={[users, people]} open={false} onLogout={vi.fn()} version="1.0.1" />
       </MemoryRouter>,
     );
     expect(within(screen.getByRole("group", { name: "Site" })).getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
@@ -99,7 +99,7 @@ describe("ShellSidebar", () => {
     /** Your own account is not the users list: Settings stays the place you are. */
     const { unmount: unmountMe } = render(
       <MemoryRouter initialEntries={["/admin/users/me"]}>
-        <ShellSidebar domains={[general, users]} open={false} onLogout={vi.fn()} version="1.0.1" />
+        <ShellSidebar domains={[users, people]} open={false} onLogout={vi.fn()} version="1.0.1" />
       </MemoryRouter>,
     );
     expect(screen.getByRole("link", { name: "Users" })).not.toHaveAttribute("aria-current");
@@ -107,7 +107,7 @@ describe("ShellSidebar", () => {
     unmountMe();
     render(
       <MemoryRouter initialEntries={["/admin"]}>
-        <ShellSidebar domains={[general]} open={false} onLogout={vi.fn()} version="1.0.1" />
+        <ShellSidebar domains={[users]} open={false} onLogout={vi.fn()} version="1.0.1" />
       </MemoryRouter>,
     );
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();

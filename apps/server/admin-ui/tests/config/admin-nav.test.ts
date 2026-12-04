@@ -7,6 +7,7 @@ import {
   contentEditorsFor,
   filterDomainsByRole,
   filterDomainsForMode,
+  findDomainForPath,
   isDomainActive,
   localizedLabel,
   navLabel,
@@ -110,8 +111,18 @@ describe("canAccessPath", () => {
 
   it("puts Your account in the Users menu, alone for roles that cannot list users", () => {
     const users = (role: string) => filterDomainsByRole(ADMIN_NAV_DOMAINS, role).find((domain) => domain.slug === "users");
-    expect(users("administrator")?.items.map((item) => item.to)).toEqual(["/admin/users", "/admin/users/me", "/admin/data-requests"]);
+    expect(users("administrator")?.items.map((item) => item.to)).toEqual(["/admin/users/me", "/admin/data-requests"]);
     expect(users("author")?.items.map((item) => item.to)).toEqual(["/admin/users/me"]);
+  });
+
+  it("opens the users list as its own page, outside Settings, and Your account inside it", () => {
+    const people = (role: string) => filterDomainsByRole(ADMIN_NAV_DOMAINS, role).find((domain) => domain.slug === "people");
+    expect(people("administrator")?.group).toBeUndefined();
+    expect(people("administrator")?.items.map((item) => item.to)).toEqual(["/admin/users"]);
+    expect(people("author")).toBeUndefined();
+    expect(findDomainForPath("/admin/users")?.slug).toBe("people");
+    expect(findDomainForPath("/admin/users/some-user")?.slug).toBe("people");
+    expect(findDomainForPath("/admin/users/me")?.slug).toBe("users");
   });
 
   it("hides installation pages from a site that is not the main site", () => {

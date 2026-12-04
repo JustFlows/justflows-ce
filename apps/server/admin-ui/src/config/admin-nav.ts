@@ -294,10 +294,20 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     group: "settings",
     icon: "users",
     items: [
-      { key: "nav.users", to: "/admin/users", icon: "users" },
       { key: "nav.usersAccount", to: "/admin/users/me", icon: "user" },
       { key: "nav.dataRequests", to: "/admin/data-requests", icon: "lock" },
     ],
+  },
+  /**
+   * The users list is a page of its own, listed under Site in the sidebar and
+   * opened without the Settings column. It comes after the settings Users
+   * section so /admin/users/me still opens inside Settings.
+   */
+  {
+    key: "nav.users",
+    slug: "people",
+    icon: "users",
+    items: [{ key: "nav.users", to: "/admin/users", icon: "users" }],
   },
   {
     key: "nav.domains.security",
