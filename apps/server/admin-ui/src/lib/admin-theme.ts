@@ -27,6 +27,11 @@ const CHANGE_EVENT = "jf-admin-theme-change";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
+/** The scheme the OS resolves to, which "System" follows. */
+function systemTheme(): "light" | "dark" {
+  return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
 /**
  * The scheme plugin admin frames are told about: always `"light"` or
  * `"dark"`. With "System" it is the scheme the OS resolves to, because a
@@ -35,32 +40,44 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
  */
 export function currentAdminTheme(): string {
   if (typeof document === "undefined") return "";
-  const chosen = document.documentElement.dataset.jfTheme;
-  if (chosen === "light" || chosen === "dark") return chosen;
-  return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+  const shown = document.documentElement.dataset.jfTheme;
+  if (shown === "light" || shown === "dark") return shown;
+  return systemTheme();
+}
+
+/** Run `listener` whenever the admin's light/dark scheme changes. Returns the unsubscribe. */
+export function onAdminThemeChange(listener: () => void): () => void {
+  window.addEventListener(CHANGE_EVENT, listener);
+  return () => window.removeEventListener(CHANGE_EVENT, listener);
 }
 
 /**
- * Run `listener` whenever the user switches the admin theme, or the OS
- * switches between light and dark (what "System" follows). Returns the
+ * With "System", keep `data-jf-theme` on <html> at the scheme the OS resolves
+ * to, and follow the OS when it switches. Plugin frames built with an older
+ * `@justflows/admin-bridge` read this attribute from the admin to pick light
+ * or dark; left unset, they stay light inside a dark admin. The cookie, not
+ * the attribute, keeps the user's choice. Call once at start-up; returns the
  * unsubscribe.
  */
-export function onAdminThemeChange(listener: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, listener);
-  const media = typeof window.matchMedia === "function" ? window.matchMedia(DARK_QUERY) : null;
-  media?.addEventListener("change", listener);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, listener);
-    media?.removeEventListener("change", listener);
+export function followSystemTheme(): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  const media = window.matchMedia(DARK_QUERY);
+  const sync = (notify: boolean) => {
+    if (readAdminTheme() !== "system") return;
+    document.documentElement.dataset.jfTheme = systemTheme();
+    if (notify) window.dispatchEvent(new Event(CHANGE_EVENT));
   };
+  sync(false);
+  const onChange = () => sync(true);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
 }
 
 /** Apply the choice to this page and remember it for a year. */
 export function applyAdminTheme(theme: AdminTheme): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  if (theme === "system") delete root.dataset.jfTheme;
-  else root.dataset.jfTheme = theme;
+  root.dataset.jfTheme = theme === "system" ? systemTheme() : theme;
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie =
     theme === "system"

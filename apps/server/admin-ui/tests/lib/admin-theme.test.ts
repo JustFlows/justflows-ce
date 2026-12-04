@@ -4,6 +4,7 @@ import {
   ADMIN_THEME_COOKIE,
   applyAdminTheme,
   currentAdminTheme,
+  followSystemTheme,
   onAdminThemeChange,
   parseAdminTheme,
   readAdminTheme,
@@ -29,7 +30,7 @@ describe("admin theme", () => {
     expect(currentAdminTheme()).toBe("dark");
 
     applyAdminTheme("system");
-    expect(document.documentElement.dataset.jfTheme).toBeUndefined();
+    expect(document.documentElement.dataset.jfTheme).toBe("light");
     expect(readAdminTheme()).toBe("system");
   });
 
@@ -50,19 +51,38 @@ describe("admin theme", () => {
     }
   });
 
-  it("notifies listeners when the OS switches between light and dark", () => {
+  /**
+   * Plugin frames built with an older admin bridge copy `data-jf-theme` from
+   * the admin, so with "System" it must hold the resolved scheme and follow
+   * the OS, and tell open frames when it changes.
+   */
+  it("keeps data-jf-theme at the OS scheme while following the system", () => {
     let onChange: (() => void) | undefined;
     const media = {
-      matches: false,
+      matches: true,
       addEventListener: vi.fn((_type: string, fn: () => void) => { onChange = fn; }),
       removeEventListener: vi.fn(),
     };
     vi.stubGlobal("matchMedia", vi.fn(() => media));
     try {
+      applyAdminTheme("system");
+      const stop = followSystemTheme();
+      expect(document.documentElement.dataset.jfTheme).toBe("dark");
       const listener = vi.fn();
-      const stop = onAdminThemeChange(listener);
+      const unlisten = onAdminThemeChange(listener);
+      media.matches = false;
       onChange?.();
+      expect(document.documentElement.dataset.jfTheme).toBe("light");
       expect(listener).toHaveBeenCalledTimes(1);
+
+      /** An explicit choice is left alone when the OS switches. */
+      applyAdminTheme("dark");
+      listener.mockClear();
+      media.matches = false;
+      onChange?.();
+      expect(document.documentElement.dataset.jfTheme).toBe("dark");
+      expect(listener).not.toHaveBeenCalled();
+      unlisten();
       stop();
       expect(media.removeEventListener).toHaveBeenCalledWith("change", onChange);
     } finally {
