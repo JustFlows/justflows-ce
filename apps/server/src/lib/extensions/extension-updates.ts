@@ -261,6 +261,7 @@ export interface ExtensionUpdateResult {
  * touched, so a failed download leaves the site exactly as it was. An active
  * plugin is deactivated, swapped, and re-activated on the new build; if that
  * activation throws, the plugin is marked `error` like any failed activation.
+ * Sites other than the main site keep the plugin on when they had it on.
  */
 export async function updateExtension(
   siteId: string,
@@ -294,6 +295,8 @@ export async function updateExtension(
 
     const { runtimeActivatePlugin, runtimeDeactivatePlugin, runtimeUnloadPlugin } =
       await import("../plugins/plugin-runtime.js");
+    const { retainSubsiteActivations } = await import("../plugins/subsite-activation.js");
+    return retainSubsiteActivations(id, async () => {
     const wasActive = existing.status === "active";
     if (wasActive) await runtimeDeactivatePlugin(siteId, id).catch(() => null);
     await insertPlugin(siteId, {
@@ -362,6 +365,7 @@ export async function updateExtension(
       version: result.manifest.version,
       ...(activationError ? { activationError } : {}),
     };
+    });
   }
 
   const { getTheme, updateThemePackage } = await import("../themes/themes-db.js");

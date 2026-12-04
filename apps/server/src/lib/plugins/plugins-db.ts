@@ -433,6 +433,11 @@ export async function activatePlugin(siteId: string, pluginId: string): Promise<
 }
 
 export async function deactivatePlugin(siteId: string, pluginId: string): Promise<void> {
+  const { subsiteActivationsLocked } = await import("./subsite-activation-lock.js");
+  if (subsiteActivationsLocked()) {
+    const { isInstallationRootSite } = await import("../tenancy/registry.js");
+    if (!(await isInstallationRootSite(siteId).catch(() => false))) return;
+  }
   const db = await getDb();
   await db.run(
     "UPDATE plugins SET status = 'inactive', updated_at = ? WHERE site_id = ? AND plugin_id = ?",
