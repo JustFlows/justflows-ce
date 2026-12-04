@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Websites that share one database share its connections.** Each website with its own database row opened its own pool of five connections, even when many rows pointed at the same database with the same credentials. A platform with 21 such websites in one customer database held 80 idle PostgreSQL connections, the server ran out of slots, and a core update could not run its migrations and rolled back. Rows that name the same driver, host, port, database, user and password now use one pool. A changed password still opens a new pool, and the old one closes once no website uses it and it has been idle for a minute. No matching Public Roadmap issue currently exists.
+
 ## [1.2.0]
 
 ### Added
