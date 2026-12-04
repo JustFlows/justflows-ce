@@ -7,7 +7,12 @@ interface DiagnosticsReport {
   generatedAt: string;
   runtime: { justflowsVersion: string; nodeVersion: string; mode: string; uptimeSeconds: number; memory: { rssBytes: number; heapUsedBytes: number; heapTotalBytes: number; systemUsedBytes: number; systemTotalBytes: number }; debug: { enabled: boolean; expiresAt?: string | null }; warnings: string[] };
   database: { driver: string; connected: boolean; latencyMs: number; migrations: { applied: number; current: boolean; pending: string[] } };
-  cache: { enabled: boolean; stats: { hits: number; misses: number; hitRate: number | null } };
+  cache: {
+    enabled: boolean;
+    stats: { hits: number; misses: number; hitRate: number | null };
+    /** Absent on servers before LiteSpeed support. */
+    liteSpeed?: { detected: boolean; source: "env" | "lsnode" | "request" | null; enabled: boolean; ttlSeconds: number };
+  };
   extensions: {
     plugins: Array<{ id: string; name: string; version: string; source: "development" | "marketplace" | "database"; status: string; registered: boolean; onDisk: boolean; permissions: string[]; path: string | null }>;
     themes: Array<{ id: string; name: string; version: string; source: "development" | "marketplace" | "database"; status: string; registered: boolean; onDisk: boolean; permissions: string[]; path: string | null }>;
@@ -257,6 +262,10 @@ export default function HealthPage() {
               <div><dt>{t("health.services.migrations")}</dt><dd><span className={`jf-badge jf-badge--${report.database.migrations.current ? "ok" : "warn"}`}>{report.database.migrations.current ? t("health.services.current") : t("health.services.pendingCount", { count: report.database.migrations.pending.length })}</span></dd></div>
               <div><dt>{t("health.services.objectCache")}</dt><dd><span className={`jf-badge jf-badge--${report.cache.enabled ? "ok" : "warn"}`}>{report.cache.enabled ? t("health.services.enabled") : t("health.services.disabled")}</span></dd></div>
               <div><dt>{t("health.services.cacheActivity")}</dt><dd>{t("health.services.cacheActivityBase", { hits: report.cache.stats.hits, misses: report.cache.stats.misses })}{report.cache.stats.hitRate === null ? "" : t("health.services.cacheHitRateSuffix", { hitRate: report.cache.stats.hitRate })}</dd></div>
+              {report.cache.liteSpeed && <div><dt>{t("health.services.liteSpeed")}</dt><dd>{report.cache.liteSpeed.detected ? <>
+                <span className="jf-badge jf-badge--ok">{t(`health.services.liteSpeedSource.${report.cache.liteSpeed.source ?? "env"}`)}</span>{" "}
+                <span className={`jf-badge jf-badge--${report.cache.liteSpeed.enabled ? "ok" : "info"}`}>{report.cache.liteSpeed.enabled ? t("health.services.liteSpeedCacheOn") : t("health.services.liteSpeedCacheOff")}</span>
+              </> : <span className="jf-badge jf-badge--info">{t("health.services.liteSpeedNotDetected")}</span>}</dd></div>}
             </dl></div>
           </section>
         </div>

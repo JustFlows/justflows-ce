@@ -8,6 +8,7 @@ let rootId: string | null = "root-site";
 vi.mock("../../../src/lib/tenancy/quotas.js", () => ({
   quotaLimitMap: async () => limits,
   enforceQuota: async () => null,
+  listMeterDefinitions: () => [],
 }));
 vi.mock("../../../src/lib/tenancy/registry.js", () => ({
   installationRootSiteId: async () => rootId,
@@ -16,7 +17,7 @@ vi.mock("../../../src/lib/domains/domain-settings.js", () => ({
   cachedDomainSettings: async () => ({ enabled: true }),
 }));
 
-import { disabledAdminPaths } from "../../../src/lib/tenancy/site-features.js";
+import { allowPluginHook, disabledAdminPaths, pluginIdsTurnedOff } from "../../../src/lib/tenancy/site-features.js";
 
 describe("Settings → Storage and the own-storage switch", () => {
   beforeEach(() => {
@@ -52,5 +53,77 @@ describe("Settings → Storage and the own-storage switch", () => {
     limits.set("../evil.enabled", 0);
     limits.set("feature.enabled", 0);
     expect((await disabledAdminPaths("customer-site")).some((path) => path.startsWith("/admin/plugins/"))).toBe(false);
+  });
+});
+
+describe("a plugin switch stored off", () => {
+  const meters = [
+    { key: "justflows.bookings.enabled", unit: "flag" as const },
+    { key: "justflows.partners.enabled", unit: "flag" as const, whenUnset: "off" as const },
+    { key: "justflows.bookings.services", unit: "count" as const },
+  ];
+
+  it("names only plugins whose flag is stored off", () => {
+    const stored = new Map<string, number>([
+      ["justflows.bookings.enabled", 0],
+      ["justflows.partners.enabled", 1],
+      ["justflows.bookings.services", 0],
+      ["../evil.enabled", 0],
+    ]);
+    expect(pluginIdsTurnedOff(stored, meters)).toEqual(new Set(["justflows.bookings"]));
+  });
+
+  it("leaves a missing flag on, including one declared off until set", () => {
+    expect(pluginIdsTurnedOff(new Map(), meters).size).toBe(0);
+    expect(pluginIdsTurnedOff(new Map([["justflows.partners.enabled", 0]]), meters)).toEqual(new Set(["justflows.partners"]));
+  });
+
+  it("skips that plugin's site hooks and still allows a network handler", () => {
+    const current = {
+      siteId: "customer-site",
+      activePluginIds: new Set(["justflows.bookings", "justflows.shop"]),
+      networkPluginIds: new Set(["justflows.shop"]),
+      disabledPluginIds: new Set(["justflows.bookings"]),
+    };
+    expect(allowPluginHook("justflows.bookings", "customer-site", "site", current)).toBe(false);
+    expect(allowPluginHook("justflows.shop", "customer-site", "site", current)).toBe(true);
+    expect(allowPluginHook("justflows.shop", "customer-site", "network", current)).toBe(true);
+    expect(allowPluginHook("justflows.bookings", "other-site", "site", current)).toBe(true);
+  });
+});
+
+describe("a plugin switch stored off", () => {
+  const meters = [
+    { key: "justflows.bookings.enabled", unit: "flag" as const },
+    { key: "justflows.partners.enabled", unit: "flag" as const, whenUnset: "off" as const },
+    { key: "justflows.bookings.services", unit: "count" as const },
+  ];
+
+  it("names only plugins whose flag is stored off", () => {
+    const stored = new Map<string, number>([
+      ["justflows.bookings.enabled", 0],
+      ["justflows.partners.enabled", 1],
+      ["justflows.bookings.services", 0],
+      ["../evil.enabled", 0],
+    ]);
+    expect(pluginIdsTurnedOff(stored, meters)).toEqual(new Set(["justflows.bookings"]));
+  });
+
+  it("leaves a missing flag on, including one declared off until set", () => {
+    expect(pluginIdsTurnedOff(new Map(), meters).size).toBe(0);
+    expect(pluginIdsTurnedOff(new Map([["justflows.partners.enabled", 0]]), meters)).toEqual(new Set(["justflows.partners"]));
+  });
+
+  it("skips that plugin's site hooks and still allows a network handler", () => {
+    const current = {
+      siteId: "customer-site",
+      activePluginIds: new Set(["justflows.bookings", "justflows.shop"]),
+      networkPluginIds: new Set(["justflows.shop"]),
+      disabledPluginIds: new Set(["justflows.bookings"]),
+    };
+    expect(allowPluginHook("justflows.bookings", "customer-site", "site", current)).toBe(false);
+    expect(allowPluginHook("justflows.shop", "customer-site", "site", current)).toBe(true);
+    expect(allowPluginHook("justflows.shop", "customer-site", "network", current)).toBe(true);
+    expect(allowPluginHook("justflows.bookings", "other-site", "site", current)).toBe(true);
   });
 });

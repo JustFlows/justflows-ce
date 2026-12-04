@@ -10,9 +10,9 @@ const ROUTES = [
   "/admin/content-types", "/admin/media", "/admin/plugins", "/admin/plugins/demo/settings",
   "/admin/plugins/acme.example", "/admin/themes", "/admin/themes/customize",
   "/admin/design", "/admin/menus", "/admin/users", "/admin/settings", "/admin/settings/api", "/admin/comments",
-  "/admin/marketplace", "/admin/tools", "/admin/health", "/admin/updates", "/admin/languages",
-  "/admin/security", "/admin/security/web-server", "/admin/security/integrity", "/admin/security/header-grade", "/admin/security/headers", "/admin/security/advanced",
-  "/admin/users/me", "/admin/security/audit", "/admin/security/audit/settings", "/admin/reports",
+  "/admin/marketplace", "/admin/settings/tools", "/admin/settings/diagnostics", "/admin/settings/updates", "/admin/settings/languages",
+  "/admin/settings/security", "/admin/settings/security/web-server", "/admin/settings/security/integrity", "/admin/settings/security/header-grade", "/admin/settings/security/headers", "/admin/settings/security/advanced",
+  "/admin/settings/account", "/admin/settings/security/audit", "/admin/settings/security/audit/settings", "/admin/reports",
   "/admin/plugins/justflows.store", "/admin/plugins/justflows.store/products",
 ];
 
@@ -86,8 +86,8 @@ describe("admin SSR routes", () => {
   });
 
   it("renders the Security Center from prefetched checks without a site grade", () => {
-    const html = render("/admin/security", {
-      url: "/admin/security",
+    const html = render("/admin/settings/security", {
+      url: "/admin/settings/security",
       locale: "en",
       responses: {
         "/api/security/center": {
@@ -142,15 +142,15 @@ describe("admin SSR routes", () => {
     expect(html).toContain("File integrity");
     expect(html).toContain("No backup has been verified");
     expect(html).toContain("Review security events");
-    expect(html).toContain('href="/admin/security/audit?view=security"');
+    expect(html).toContain('href="/admin/settings/security/audit?view=security"');
     expect(html).not.toContain("Grade");
     expect(html).not.toContain("out of 100");
     expect(html).toContain("Web server setup");
   });
 
   it("renders the focused security event category from the Security Center link", () => {
-    const html = render("/admin/security/audit?view=security", {
-      url: "/admin/security/audit?view=security",
+    const html = render("/admin/settings/security/audit?view=security", {
+      url: "/admin/settings/security/audit?view=security",
       locale: "en",
       responses: {},
     });
@@ -161,8 +161,8 @@ describe("admin SSR routes", () => {
   });
 
   it("renders audit controls on the dedicated settings page", () => {
-    const html = render("/admin/security/audit/settings", {
-      url: "/admin/security/audit/settings",
+    const html = render("/admin/settings/security/audit/settings", {
+      url: "/admin/settings/security/audit/settings",
       locale: "en",
       responses: {},
     });
@@ -172,8 +172,8 @@ describe("admin SSR routes", () => {
   });
 
   it("hides installation setup from a subsite Security Center", () => {
-    const html = render("/admin/security", {
-      url: "/admin/security",
+    const html = render("/admin/settings/security", {
+      url: "/admin/settings/security",
       locale: "en",
       responses: {
         "/api/security/center": {
@@ -195,8 +195,8 @@ describe("admin SSR routes", () => {
   });
 
   it("renders the web server file for the host the administrator copies", () => {
-    const html = render("/admin/security/web-server", {
-      url: "/admin/security/web-server",
+    const html = render("/admin/settings/security/web-server", {
+      url: "/admin/settings/security/web-server",
       locale: "en",
       responses: {
         "/api/security/web-server": {
@@ -223,8 +223,8 @@ describe("admin SSR routes", () => {
   });
 
   it("renders the integrity scan and the rescan action", () => {
-    const html = render("/admin/security/integrity", {
-      url: "/admin/security/integrity",
+    const html = render("/admin/settings/security/integrity", {
+      url: "/admin/settings/security/integrity",
       locale: "en",
       responses: {
         "/api/security/integrity": {

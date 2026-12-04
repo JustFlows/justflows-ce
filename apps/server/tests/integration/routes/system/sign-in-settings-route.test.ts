@@ -11,6 +11,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
  */
 process.env.APP_SECRET ||= "sign-in-settings-test-secret-32-characters";
 delete process.env.JF_OIDC_ALLOW_HTTP;
+delete process.env.JF_SAML_ALLOW_HTTP;
 
 const state = vi.hoisted(() => ({ settings: new Map<string, unknown>(), audits: [] as string[] }));
 
@@ -72,6 +73,8 @@ describe("sign-in settings route", () => {
     expect(ok.status).toBe(200);
     expect(ok.body.roles).toEqual([{ id: "administrator", name: "Administrator" }, { id: "editor", name: "Editor" }]);
     expect(ok.body.callbackBase).toBe("https://site.example/api/auth/oidc/");
+    expect(ok.body.samlMetadataBase).toBe("https://site.example/api/auth/saml/");
+    expect(ok.body.samlProviders).toEqual([]);
   });
 
   it("saves the MFA policy and providers, never returns the secret, and keeps it when left blank", async () => {
@@ -95,5 +98,25 @@ describe("sign-in settings route", () => {
     expect((await call("PUT", "administrator", { providers: [provider, provider] })).status).toBe(400);
     expect((await call("PUT", "administrator", { mfa: { requiredRoles: ["Bad Role"] } })).status).toBe(400);
     expect(state.settings.size).toBe(0);
+  });
+
+  it("saves a SAML provider from metadata, never returns its key, and keeps the certificate when left blank", async () => {
+    const { generate } = await import("selfsigned");
+    const generated = await generate([{ name: "commonName", value: "Test IdP" }], { algorithm: "sha256", keySize: 2048 });
+    const certificate = generated.cert.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+    const metadataXml = `<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://idp.example/metadata"><IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol"><KeyDescriptor use="signing"><KeyInfo xmlns="http://www.w3.org/2000/09/xmldsig#"><X509Data><ds:X509Certificate>${certificate}</ds:X509Certificate></X509Data></KeyInfo></KeyDescriptor><SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="https://idp.example/sso"/></IDPSSODescriptor></EntityDescriptor>`;
+    const saved = await call("PUT", "administrator", { samlProviders: [{ id: "corp", name: "Corp SAML", metadataXml, allowedDomains: ["Corp.Example"] }] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.samlProviders[0]).toMatchObject({ id: "corp", idpEntityId: "https://idp.example/metadata", ssoUrl: "https://idp.example/sso", certificateSet: true, allowedDomains: ["corp.example"] });
+    expect(JSON.stringify(saved.body)).not.toContain("PRIVATE KEY");
+    expect(JSON.stringify(saved.body)).not.toContain(certificate);
+    const stored = state.settings.get("security.saml") as { providers: Array<{ spKeyCipher: string; certificates: string[] }> };
+    expect(stored.providers[0]!.spKeyCipher).not.toContain("PRIVATE KEY");
+    expect(state.audits).toEqual(["security.saml_providers_changed"]);
+
+    const kept = await call("PUT", "administrator", { samlProviders: [{ id: "corp", name: "Corp", idpEntityId: "https://idp.example/metadata", ssoUrl: "https://idp.example/sso", certificate: "" }] });
+    expect(kept.body.samlProviders[0]).toMatchObject({ name: "Corp", certificateSet: true });
+    expect((state.settings.get("security.saml") as { providers: Array<{ spKeyCipher: string }> }).providers[0]!.spKeyCipher).toBe(stored.providers[0]!.spKeyCipher);
+    expect((await call("PUT", "administrator", { samlProviders: [{ id: "corp", name: "Corp", idpEntityId: "https://idp.example/metadata", ssoUrl: "http://idp.example/sso", certificate: generated.cert }] })).status).toBe(400);
   });
 });

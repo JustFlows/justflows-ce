@@ -2,7 +2,10 @@
 
 Admin → Settings → Developer → Diagnostics is restricted to administrators and is never
 publicly cacheable. It reports sanitized runtime, database, cache, extension,
-hook, job, request-trace, and recent-error information. Support bundles contain
+hook, job, request-trace, and recent-error information. Under **Services** it
+also shows whether the app runs behind LiteSpeed (and how that was detected) and
+whether LiteSpeed Cache is on; see [Cache](CACHE.md#litespeed--openlitespeed-lscache).
+Support bundles contain
 the same previewed data and never include environment values, request bodies,
 uploads, credentials, or database contents.
 

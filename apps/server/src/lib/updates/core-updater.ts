@@ -613,6 +613,8 @@ export async function applyCoreUpdate(
   /** Top-level entries this update may replace; null on a pre-manifest install. */
   let owned: Set<string> | null = null;
   let liveFilesChanged = false;
+  /** Set once restart is requested, so the next process applies the subsite snapshot. */
+  let keepForNextBoot = false;
   let retainBackup = false;
   let restoreFailed = false;
 
@@ -799,6 +801,11 @@ export async function applyCoreUpdate(
           : ""),
     });
 
+    const { saveSubsiteActivationKeep } = await import("../plugins/subsite-activation.js");
+    await saveSubsiteActivationKeep().catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : "failed";
+      console.error("[justflows] could not record subsite plugin state:", JSON.stringify(message.replace(/[\r\n]/g, " ")));
+    });
     const migrate = runCopiedMigrations(root);
     record({
       step: "migrate",
@@ -818,6 +825,7 @@ export async function applyCoreUpdate(
     });
 
     if (!restart.ok) throw new Error(restart.error ?? "Could not trigger restart; update aborted");
+    keepForNextBoot = true;
     record({ step: "complete", ok: true, detail: `Updated from v${currentVersion} to v${newVersion}` });
 
     await emitCoreUpdated(options?.siteId, source, currentVersion, newVersion);
@@ -834,6 +842,10 @@ export async function applyCoreUpdate(
     });
   } catch (err) {
     record({ step: "error", ok: false, detail: err instanceof Error ? err.message : String(err) });
+    if (!keepForNextBoot) {
+      const { restoreSubsiteActivationKeepFile } = await import("../plugins/subsite-activation.js");
+      await restoreSubsiteActivationKeepFile().catch(() => undefined);
+    }
     if (liveFilesChanged && backup) {
       try {
         await restoreUpdateFiles(root, backup, owned);

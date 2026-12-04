@@ -118,9 +118,10 @@ router.post("/install", requireRole("administrator"), async (req, res) => {
         });
       }
       // Forget any previously imported module so the next activate runs this
-      // build without a process restart.
+      // build without a process restart. Other sites that had it on keep it on.
       const { runtimeUnloadPlugin } = await import("../../lib/plugins/plugin-runtime.js");
-      await runtimeUnloadPlugin(result.manifest.id).catch(() => null);
+      const { retainSubsiteActivations } = await import("../../lib/plugins/subsite-activation.js");
+      await retainSubsiteActivations(result.manifest.id, () => runtimeUnloadPlugin(result.manifest.id).catch(() => null));
       res.json({ plugin });
       return;
     }

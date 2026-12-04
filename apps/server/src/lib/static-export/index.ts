@@ -469,10 +469,15 @@ export async function runStaticExport(options: RunStaticExportOptions = {}): Pro
   const { getSiteId } = await import("../themes/themes-db.js");
   const siteId = await getSiteId();
   if (!siteId) throw new Error("Static export needs an installed site");
-  return (await import("../storage/storage-quota.js")).withSiteStorageLock(siteId, () => runStaticExportLocked(options));
+  /**
+   * The crawl fetches this same server. Holding the storage row lock across
+   * that fetch makes every rendered page wait on the lock the crawl owns, and
+   * the site stops answering until the database gives up (about 50s).
+   */
+  return runStaticExportWork(options);
 }
 
-async function runStaticExportLocked(
+async function runStaticExportWork(
   options: RunStaticExportOptions = {},
 ): Promise<StaticExportSummary> {
   const startedAt = new Date();
@@ -836,18 +841,26 @@ async function runStaticExportLocked(
 
   const keep = manifestFiles(manifest);
   files.push({ rel: HOST_HEADERS_FILE, body: Buffer.from(renderHostHeaders(manifest), "utf8") });
-  await (await import("../storage/storage-quota.js")).enforceLocalStorageWrites(siteId, cfg.outDir, [
+  const quotaFiles = [
     ...files,
     { rel: "_static-export.json", body: Buffer.from(JSON.stringify(manifest, null, 2) + "\n") },
     { rel: HTACCESS_FILE, body: Buffer.from(renderHtaccess({ adminPath, exclusions })) },
     { rel: NGINX_FILE, body: Buffer.from(renderNginxConf({ adminPath, rootDir: cfg.outDir, exclusions })) },
-  ]);
-  const writeReport = await writeExport(
-    cfg.outDir,
-    files.filter((f) => f.rel),
-    keep,
-    prune,
-  );
+  ];
+  /**
+   * Quota is checked under the storage lock, then the files are written.
+   * The lock covers that write only, not the crawl that produced the bytes.
+   */
+  const { withSiteStorageLock, enforceLocalStorageWrites } = await import("../storage/storage-quota.js");
+  const writeReport = await withSiteStorageLock(siteId, async () => {
+    await enforceLocalStorageWrites(siteId, cfg.outDir, quotaFiles);
+    return writeExport(
+      cfg.outDir,
+      files.filter((f) => f.rel),
+      keep,
+      prune,
+    );
+  });
   for (const skipped of writeReport.skipped) errors.push(`unsafe output path skipped: ${skipped}`);
 
   await writeManifest(cfg.outDir, manifest);

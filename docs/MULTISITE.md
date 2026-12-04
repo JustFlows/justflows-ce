@@ -136,12 +136,16 @@ request reaches the application. A public filesystem alias for `/uploads/`
 would serve another site's files. The file to paste is on **Admin → Security →
 Web server**. See [Media](MEDIA.md#storage-and-cdn).
 
-A static export run from a site crawls that site's hostname and publishes under it; the
-`STATIC_EXPORT_*` settings in `.env` describe the main site and can only be
-changed there. A customer site can turn static export off for itself under
-Tools. That does not change the installation, and it leaves files already
-exported until that site clears them. Auto-rebuild queues each site separately
-and skips a site that turned export off.
+A static export crawls that site's hostname and publishes under it. The
+`STATIC_EXPORT_*` settings in `.env` describe the installation and can only be
+changed on the main site, under Settings → Tools. A platform operator turns a
+website's export on or off, and runs, refreshes, or clears it, from Platform →
+Website. The website's own Tools page shows status only, and hides that card when static export is off for the installation. The same actions are
+refused for that website's admin API, API key, and MCP tools. A full export, an
+incremental export, a refresh, and a clear each wait ten minutes before that
+website can do one of those again. Publishing still marks the changed pages
+stale. Auto-rebuild queues each site separately and skips a site whose export
+is off.
 
 Shared by every site: bundled themes and plugins, marketplace packages under
 `packages-installed/themes/` and `packages-installed/plugins/`, the cache
@@ -154,7 +158,7 @@ Migration `0037_tenancy` creates a Primary workspace on the current database, at
 
 ## Plugins
 
-A plugin is installed on the main site. On Plugins, that site turns on **Allow on other sites** for each plugin it wants to share. Another site can then activate or deactivate it. Turning it off there removes its admin pages from that site's menu. The plugin can stay on for the main site. It is not turned on there by itself. It shows the version the main site installed, including after an update. Activating the plugin on the main site creates its tables in every site database. Starting the server with that plugin already active on the main site does the same. Another site uses those tables and cannot create or delete them. That site cannot install a plugin, open the Marketplace, or remove a plugin. Only the main site removes one.
+A plugin is installed on the main site. On Plugins, that site turns on **Allow on other sites** for each plugin it wants to share. Another site can then activate or deactivate it. Turning it off there removes its admin pages from that site's menu. The plugin can stay on for the main site. It is not turned on there by itself. It shows the version the main site installed, including after an update. Updating Justflows, or updating or reinstalling a plugin on the main site, does not turn that plugin off on another site: a site that had it on still has it on, and a site flag `<plugin id>.enabled` that was on (or never stored) stays on. Activating the plugin on the main site creates its tables in every site database. Starting the server with that plugin already active on the main site does the same. Another site uses those tables and cannot create or delete them. That site cannot install a plugin, open the Marketplace, or remove a plugin. Only the main site removes one.
 
 Another site cannot uninstall a plugin. When it turns a plugin off, the host honours that site's `deleteDataOnUninstall` and `deleteContentOnUninstall` settings the same way a full remove would for that site alone: the plugin's `deleteData` hook runs, owned CMS types and entries can be deleted, and that site's rows are cleared. Tables stay so other sites keep their data. Turn those settings off before deactivating if this site's catalog and pages should remain.
 
@@ -167,6 +171,8 @@ A plugin with `platform:tenancy` can list the active sites of that same workspac
 ### Network-wide plugin behaviour
 
 A plugin with the `platform:network` permission can let the main site apply something to every site, for example a tracking tag. Its hooks registered with `{ network: true }` run on every site while the plugin is active on the main site, also on sites that never activated it. All its other hooks, routes, and jobs stay on the sites that activated it. Files those network hooks load from `/ext/<plugin id>/` are served on every site.
+
+Before `analytics.head`, the host asks `analytics.consentGate` whether this site will gate that markup and passes the answer as `gated`. A network front-end tag can withhold itself when `gated` is not true. It does not look up a consent plugin by id.
 
 `ctx.network.mainSiteSettings.get(key)` reads the plugin's settings on the main site from any site, including one with its own database. `ctx.network.sites()` lists every live site, main site first, and works only on the main site. `ctx.network.site(siteId?)` returns one live site with its public origin (`url`) from any site, the main site when `siteId` is omitted, so a network handler can link to it. Writing stays on the main site, through its own `ctx.settings`, so another site's admins cannot change it. See [Hooks](HOOKS.md#network-handlers).
 
@@ -195,7 +201,7 @@ A platform operator sets ceilings on the workspace page and on each website page
 
 Plugins register their own meters with `ctx.quotas.register` and call `ctx.quotas.check` before they insert a row. The host does not count plugin tables, so the plugin passes `used`. `ctx.quotas.set` writes the same limits the operator edits and requires `platform:tenancy`. A subscription plugin uses that to apply a plan. Without a target it writes the plugin's own workspace or site; `ctx.quotas.set(key, limit, { siteId })` or `{ tenantId }` (and `ctx.quotas.get(key, target)`) reach another one, but only from the installation's root site, so a plugin on a hosted site cannot raise its own workspace's limits. `{ tenantId }` works for workspace meters; `{ siteId }` reaches a site meter on that site and a workspace meter through the site's workspace. `ctx.quotas.meters()` lists every meter with its owner. A subscription plugin can use these to give a workspace its limits while the subscription runs. The filter `quota.effectiveLimit` may lower a stored limit. It cannot raise one. The action `quota.updated` runs after a save. Both require `platform:tenancy` to listen. The same reads and writes are on `/api/manage/v1/tenants/:id/quotas` and `/api/manage/v1/sites/:id/quotas`.
 
-A plugin that registers a website flag named `<plugin id>.enabled`, such as `justflows.acme.enabled`, gets a Features switch for itself. Stored as off, it hides every admin page under `/admin/plugins/<plugin id>` on that website. The plugin still refuses its own routes with `ctx.quotas.check`. A flag registered with `whenUnset: "off"` stays off until a plan or an operator turns it on.
+A plugin that registers a website flag named `<plugin id>.enabled`, such as `justflows.acme.enabled`, gets a Features switch and can be added to a subscription plan. On, or never set, the website sees the plugin and can use it. Stored as off, that website's plugin list and admin pages for it disappear, activation is refused, its routes answer that it is turned off, and its hooks and per-site jobs do not run there. A handler registered for the whole installation (`{ network: true }`) still runs from the main site. A flag registered with `whenUnset: "off"` stays off until a plan or an operator turns it on.
 
 ## What Justflows does not operate
 

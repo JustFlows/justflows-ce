@@ -192,12 +192,12 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
     paths.add("/api/marketplace");
     paths.add("/api/plugins");
     paths.add("/api/themes");
-  } else if (pathname === "/admin/tools") {
+  } else if (pathname === "/admin/settings/tools") {
     paths.add("/api/performance/settings");
     paths.add("/api/cache/settings");
     paths.add("/api/performance/stats");
     paths.add("/api/cache/stats");
-  } else if (pathname === "/admin/health") {
+  } else if (pathname === "/admin/settings/diagnostics") {
     paths.add("/api/diagnostics");
   } else if (pathname === "/admin/platform/workspaces" || pathname === "/admin/platform/sites") {
     paths.add("/api/platform/overview");
@@ -212,30 +212,30 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
   } else if (/^\/admin\/platform\/sites\/[^/]+$/.test(pathname)) {
     const id = pathname.split("/")[4] ?? "";
     paths.add(`/api/platform/sites/${encodeURIComponent(id)}`);
-  } else if (pathname === "/admin/languages") {
+  } else if (pathname === "/admin/settings/languages") {
     paths.add("/api/languages");
-  } else if (pathname === "/admin/security") {
+  } else if (pathname === "/admin/settings/security") {
     paths.add("/api/security/center");
-  } else if (pathname === "/admin/security/web-server") {
+  } else if (pathname === "/admin/settings/security/web-server") {
     paths.add("/api/security/web-server");
-  } else if (pathname === "/admin/security/integrity") {
+  } else if (pathname === "/admin/settings/security/integrity") {
     paths.add("/api/security/integrity");
   } else if (
-    pathname === "/admin/security/header-grade" ||
-    pathname === "/admin/security/headers" ||
-    pathname === "/admin/security/advanced"
+    pathname === "/admin/settings/security/header-grade" ||
+    pathname === "/admin/settings/security/headers" ||
+    pathname === "/admin/settings/security/advanced"
   ) {
     paths.add("/api/security/headers");
-  } else if (pathname === "/admin/security/admin-path") {
+  } else if (pathname === "/admin/settings/security/admin-path") {
     paths.add("/api/security/admin-path");
-  } else if (pathname === "/admin/security/passkeys") {
+  } else if (pathname === "/admin/settings/security/passkeys") {
     paths.add("/api/security/passkeys");
-  } else if (pathname === "/admin/security/sign-in") {
+  } else if (pathname === "/admin/settings/security/sign-in") {
     paths.add("/api/security/sign-in");
-  } else if (pathname === "/admin/users/me" || pathname === "/admin/security/account") {
+  } else if (pathname === "/admin/settings/account" || pathname === "/admin/settings/account") {
     paths.add("/api/auth/2fa");
     paths.add("/api/auth/passkeys");
-  } else if (pathname === "/admin/security/audit") {
+  } else if (pathname === "/admin/settings/security/audit") {
     paths.add("/api/audit");
   }
   return [...paths];
@@ -454,6 +454,20 @@ async function loadRenderer(): Promise<RenderAdmin> {
   /** Route pages are split into chunks; load them all so `render` stays synchronous. */
   if (typeof module.preloadPages === "function") await module.preloadPages();
   return module.render;
+}
+
+/**
+ * Send a full page load of a Settings page's old address to its current one
+ * under `/admin/settings`, on this site's admin path and with the same query.
+ * Permanent, so browsers and bookmarks learn the new address.
+ */
+export async function redirectToSettingsPath(req: Request, res: Response, internalPath: string): Promise<void> {
+  const { getAdminPathConfig, toPublicAdminPath } = await import("./admin-path.js");
+  const adminConfig = await getAdminPathConfig();
+  const queryAt = req.originalUrl.indexOf("?");
+  const query = queryAt === -1 ? "" : req.originalUrl.slice(queryAt);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.redirect(301, `${toPublicAdminPath(internalPath, adminConfig.path)}${query}`);
 }
 
 export async function renderAdminPage(req: Request, res: Response): Promise<void> {

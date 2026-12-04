@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { getControlDb, getDb, runWithDatabase, type DbClient } from "../database/db.js";
+import { pluginsTurnedOff } from "./site-features.js";
 import { hashPassword } from "../auth/password.js";
 import { listAssignableRoles } from "../auth/assignable-roles.js";
 import { revokeUserSessions } from "../auth/auth-session.js";
@@ -130,6 +131,7 @@ export async function withSiteUsers<T>(siteId: string, fn: (scope: SiteUsersScop
     databaseMode,
     rootSite: false,
     activePluginIds: await loadAllowlist(client, siteId),
+    disabledPluginIds: await pluginsTurnedOff(siteId).catch(() => new Set<string>()),
   };
   const value = await runWithDatabase(client, () => runWithTenant(context, () => fn(scope)));
   return { ok: true, scope, value };

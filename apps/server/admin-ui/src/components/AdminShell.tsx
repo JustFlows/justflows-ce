@@ -174,26 +174,26 @@ export default function AdminShell() {
           shortcut={commandKey ? t("palette.shortcutMac") : t("palette.shortcut")}
         />
 
-        {session?.passkeyEnrollmentRequired && !pathname.endsWith("/users/me") ? (
+        {session?.passkeyEnrollmentRequired && !pathname.endsWith("/settings/account") ? (
           <div className="jf-banner jf-banner--warn" role="status">
             <span className="jf-banner__icon" aria-hidden="true">!</span>
             <div>
               <div className="jf-banner__title">{t("security.account.passkeys.requiredTitle")}</div>
               <div className="jf-banner__sub">
                 {t("security.account.passkeys.required")}{" "}
-                <Link to="/admin/users/me?enrol=passkey">{t("security.account.passkeys.add")}</Link>
+                <Link to="/admin/settings/account?enrol=passkey">{t("security.account.passkeys.add")}</Link>
               </div>
             </div>
           </div>
         ) : null}
-        {session?.mfaEnrollmentRequired && !session.passkeyEnrollmentRequired && !pathname.endsWith("/users/me") ? (
+        {session?.mfaEnrollmentRequired && !session.passkeyEnrollmentRequired && !pathname.endsWith("/settings/account") ? (
           <div className="jf-banner jf-banner--warn" role="status">
             <span className="jf-banner__icon" aria-hidden="true">!</span>
             <div>
               <div className="jf-banner__title">{t("security.account.mfaRequired.title")}</div>
               <div className="jf-banner__sub">
                 {t("security.account.mfaRequired.body")}{" "}
-                <Link to="/admin/users/me">{t("security.account.mfaRequired.action")}</Link>
+                <Link to="/admin/settings/account">{t("security.account.mfaRequired.action")}</Link>
               </div>
             </div>
           </div>

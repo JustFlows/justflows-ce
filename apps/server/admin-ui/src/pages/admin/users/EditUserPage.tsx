@@ -297,7 +297,7 @@ export default function EditUserPage() {
     .filter((entry) => (entry.builtIn || entry.pluginId) && entry.id !== "administrator" && entry.id !== role);
 
   /** Without access to the user list, your own page is Users → Your account. */
-  if (ownAccount && !canRead) return <Navigate to="/admin/users/me" replace />;
+  if (ownAccount && !canRead) return <Navigate to="/admin/settings/account" replace />;
 
   if (loading) {
     return (

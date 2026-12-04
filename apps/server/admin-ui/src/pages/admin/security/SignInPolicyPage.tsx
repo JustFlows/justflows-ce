@@ -32,11 +32,38 @@ type ProviderDraft = {
   mfaAcr: string;
 };
 
+type SamlProvider = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  idpEntityId: string;
+  ssoUrl: string;
+  certificateSet: boolean;
+  allowedDomains: string[];
+  mfaContexts: string[];
+};
+
+type SamlDraft = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  metadataXml: string;
+  metadataUrl: string;
+  idpEntityId: string;
+  ssoUrl: string;
+  certificate: string;
+  certificateSet: boolean;
+  allowedDomains: string;
+  mfaContexts: string;
+};
+
 type Payload = {
   mfa: { requiredRoles: string[] };
   providers: Provider[];
+  samlProviders: SamlProvider[];
   roles: Array<{ id: string; name: string }>;
   callbackBase: string;
+  samlMetadataBase: string;
 };
 
 const MAX_PROVIDERS = 5;
@@ -73,6 +100,57 @@ function fromDraft(draft: ProviderDraft) {
   };
 }
 
+const DEFAULT_MFA_CONTEXTS = [
+  "https://refeds.org/profile/mfa",
+  "urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract",
+  "urn:oasis:names:tc:SAML:2.0:ac:classes:TimeSyncToken",
+].join("\n");
+
+function toSamlDraft(provider: SamlProvider): SamlDraft {
+  return {
+    id: provider.id,
+    name: provider.name,
+    enabled: provider.enabled,
+    metadataXml: "",
+    metadataUrl: "",
+    idpEntityId: provider.idpEntityId,
+    ssoUrl: provider.ssoUrl,
+    certificate: "",
+    certificateSet: provider.certificateSet,
+    allowedDomains: provider.allowedDomains.join("\n"),
+    mfaContexts: provider.mfaContexts.join("\n"),
+  };
+}
+
+function fromSamlDraft(draft: SamlDraft) {
+  return {
+    id: draft.id.trim(),
+    name: draft.name.trim(),
+    enabled: draft.enabled,
+    ...(draft.metadataXml.trim() ? { metadataXml: draft.metadataXml } : {}),
+    ...(draft.metadataUrl.trim() ? { metadataUrl: draft.metadataUrl.trim() } : {}),
+    idpEntityId: draft.idpEntityId.trim(),
+    ssoUrl: draft.ssoUrl.trim(),
+    ...(draft.certificate.trim() ? { certificate: draft.certificate } : {}),
+    allowedDomains: words(draft.allowedDomains).map((domain) => domain.toLowerCase()),
+    mfaContexts: draft.mfaContexts.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+  };
+}
+
+const EMPTY_SAML: SamlDraft = {
+  id: "",
+  name: "",
+  enabled: true,
+  metadataXml: "",
+  metadataUrl: "",
+  idpEntityId: "",
+  ssoUrl: "https://",
+  certificate: "",
+  certificateSet: false,
+  allowedDomains: "",
+  mfaContexts: DEFAULT_MFA_CONTEXTS,
+};
+
 const EMPTY: ProviderDraft = {
   id: "",
   name: "",
@@ -96,6 +174,7 @@ export default function SignInPolicyPage() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [required, setRequired] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<ProviderDraft[]>([]);
+  const [samlDrafts, setSamlDrafts] = useState<SamlDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -104,6 +183,7 @@ export default function SignInPolicyPage() {
     setPayload(data);
     setRequired(data.mfa.requiredRoles);
     setDrafts(data.providers.map(toDraft));
+    setSamlDrafts((data.samlProviders ?? []).map(toSamlDraft));
   };
 
   useEffect(() => {
@@ -121,9 +201,11 @@ export default function SignInPolicyPage() {
   if (!payload) return <LoadError error={error ?? t("security.shared.unknownError")} />;
 
   const providers = drafts.map(fromDraft);
+  const samlProviders = samlDrafts.map(fromSamlDraft);
   const dirty =
     JSON.stringify([...required].sort()) !== JSON.stringify([...payload.mfa.requiredRoles].sort()) ||
-    JSON.stringify(providers) !== JSON.stringify(payload.providers.map((provider) => fromDraft(toDraft(provider))));
+    JSON.stringify(providers) !== JSON.stringify(payload.providers.map((provider) => fromDraft(toDraft(provider)))) ||
+    JSON.stringify(samlProviders) !== JSON.stringify((payload.samlProviders ?? []).map((provider) => fromSamlDraft(toSamlDraft(provider))));
 
   async function save() {
     setSaving(true);
@@ -133,11 +215,11 @@ export default function SignInPolicyPage() {
       const response = await fetch("/api/security/sign-in", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mfa: { requiredRoles: required }, providers }),
+        body: JSON.stringify({ mfa: { requiredRoles: required }, providers, samlProviders }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || t("security.signIn.errors.saveFailed"));
-      load({ ...payload!, mfa: body.mfa, providers: body.providers });
+      load({ ...payload!, mfa: body.mfa, providers: body.providers, samlProviders: body.samlProviders ?? [] });
       setSaved(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -148,6 +230,8 @@ export default function SignInPolicyPage() {
 
   const update = (index: number, patch: Partial<ProviderDraft>) =>
     setDrafts(drafts.map((draft, i) => (i === index ? { ...draft, ...patch } : draft)));
+  const updateSaml = (index: number, patch: Partial<SamlDraft>) =>
+    setSamlDrafts(samlDrafts.map((draft, i) => (i === index ? { ...draft, ...patch } : draft)));
 
   return (
     <div className="jf-page">
@@ -281,6 +365,123 @@ export default function SignInPolicyPage() {
           <div className="jf-row">
             <button className="jf-btn" type="button" onClick={() => setDrafts([...drafts, { ...EMPTY }])}>
               {t("security.signIn.providers.add")}
+            </button>
+          </div>
+        ) : null}
+      </Section>
+
+      <Section title={t("security.signIn.saml.title")}>
+        <p className="jf-field__hint">{t("security.signIn.saml.hint")}</p>
+        {samlDrafts.length === 0 ? <p className="jf-field__hint">{t("security.signIn.saml.none")}</p> : null}
+        {samlDrafts.map((draft, index) => (
+          <fieldset className="jf-stack" key={index} style={{ borderTop: "1px solid var(--jf-border)", paddingTop: "1rem" }}>
+            <legend className="jf-field__label">{draft.name || t("security.signIn.saml.newProvider")}</legend>
+            <label className="jf-checkrow">
+              <input type="checkbox" checked={draft.enabled} onChange={(e) => updateSaml(index, { enabled: e.target.checked })} />
+              <span>{t("security.signIn.saml.enabled")}</span>
+            </label>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-name-${index}`}>{t("security.signIn.saml.name")}</label>
+              <input id={`saml-name-${index}`} className="jf-input" maxLength={60} value={draft.name} onChange={(e) => updateSaml(index, { name: e.target.value })} />
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-id-${index}`}>{t("security.signIn.saml.id")}</label>
+              <input
+                id={`saml-id-${index}`}
+                className="jf-input jf-input--mono"
+                maxLength={58}
+                value={draft.id}
+                spellCheck={false}
+                onChange={(e) => updateSaml(index, { id: e.target.value.toLowerCase() })}
+              />
+              <p className="jf-field__hint">
+                {t("security.signIn.saml.metadata")} <code>{`${payload.samlMetadataBase}${draft.id || "…"}/metadata`}</code>
+              </p>
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-meta-${index}`}>{t("security.signIn.saml.idpMetadata")}</label>
+              <textarea
+                id={`saml-meta-${index}`}
+                className="jf-input jf-input--mono"
+                rows={4}
+                spellCheck={false}
+                value={draft.metadataXml}
+                onChange={(e) => updateSaml(index, { metadataXml: e.target.value })}
+              />
+              <p className="jf-field__hint">{t("security.signIn.saml.idpMetadataHint")}</p>
+              <input
+                className="jf-input"
+                type="file"
+                accept=".xml,text/xml,application/xml"
+                aria-label={t("security.signIn.saml.idpMetadata")}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  void file.text().then((text) => updateSaml(index, { metadataXml: text }));
+                }}
+              />
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-url-${index}`}>{t("security.signIn.saml.metadataUrl")}</label>
+              <input id={`saml-url-${index}`} className="jf-input jf-input--mono" value={draft.metadataUrl} spellCheck={false} onChange={(e) => updateSaml(index, { metadataUrl: e.target.value })} />
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-entity-${index}`}>{t("security.signIn.saml.entityId")}</label>
+              <input id={`saml-entity-${index}`} className="jf-input jf-input--mono" value={draft.idpEntityId} spellCheck={false} onChange={(e) => updateSaml(index, { idpEntityId: e.target.value })} />
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-sso-${index}`}>{t("security.signIn.saml.ssoUrl")}</label>
+              <input id={`saml-sso-${index}`} className="jf-input jf-input--mono" value={draft.ssoUrl} spellCheck={false} onChange={(e) => updateSaml(index, { ssoUrl: e.target.value })} />
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-cert-${index}`}>{t("security.signIn.saml.certificate")}</label>
+              <textarea
+                id={`saml-cert-${index}`}
+                className="jf-input jf-input--mono"
+                rows={3}
+                spellCheck={false}
+                value={draft.certificate}
+                placeholder={draft.certificateSet ? t("security.signIn.providers.secretStored") : ""}
+                onChange={(e) => updateSaml(index, { certificate: e.target.value })}
+              />
+              <p className="jf-field__hint">{t("security.signIn.saml.certificateHint")}</p>
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-domains-${index}`}>{t("security.signIn.saml.allowedDomains")}</label>
+              <textarea
+                id={`saml-domains-${index}`}
+                className="jf-input jf-input--mono"
+                rows={2}
+                spellCheck={false}
+                value={draft.allowedDomains}
+                placeholder="example.com"
+                onChange={(e) => updateSaml(index, { allowedDomains: e.target.value })}
+              />
+              <p className="jf-field__hint">{t("security.signIn.saml.allowedDomainsHint")}</p>
+            </div>
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor={`saml-mfa-${index}`}>{t("security.signIn.saml.mfaContexts")}</label>
+              <textarea
+                id={`saml-mfa-${index}`}
+                className="jf-input jf-input--mono"
+                rows={3}
+                spellCheck={false}
+                value={draft.mfaContexts}
+                onChange={(e) => updateSaml(index, { mfaContexts: e.target.value })}
+              />
+              <p className="jf-field__hint">{t("security.signIn.saml.mfaHint")}</p>
+            </div>
+            <div className="jf-row">
+              <button className="jf-btn jf-btn--ghost" type="button" onClick={() => setSamlDrafts(samlDrafts.filter((_, i) => i !== index))}>
+                {t("security.signIn.saml.remove")}
+              </button>
+            </div>
+          </fieldset>
+        ))}
+        {samlDrafts.length < MAX_PROVIDERS ? (
+          <div className="jf-row">
+            <button className="jf-btn" type="button" onClick={() => setSamlDrafts([...samlDrafts, { ...EMPTY_SAML }])}>
+              {t("security.signIn.saml.add")}
             </button>
           </div>
         ) : null}

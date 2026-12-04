@@ -39,6 +39,7 @@ vi.mock("../../../src/lib/static-export/exclusions.js", () => ({ CORE_DYNAMIC_PR
 vi.mock("../../../src/lib/static-export/site-enabled.js", () => ({
   isCurrentSiteStaticExportEnabled: async () => true,
 }));
+vi.mock("../../../src/lib/static-export/auto.js", () => ({ noteUnexportedSite: () => undefined }));
 vi.mock("../../../src/lib/static-export/export-fetch.js", () => ({ exportFetch: mocks.fetch }));
 vi.mock("../../../src/lib/static-export/index.js", () => ({
   resolveCrawlOrigin: async () => "http://127.0.0.1:3000",

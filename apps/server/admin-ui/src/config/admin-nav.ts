@@ -274,10 +274,10 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
       { key: "nav.permalinks", to: "/admin/settings/permalinks", icon: "link", developer: true },
       { key: "nav.pwa", to: "/admin/settings/pwa", icon: "phone", developer: true },
       { key: "nav.placeholders", to: "/admin/settings/placeholders", icon: "image", developer: true },
-      { key: "nav.redirects", to: "/admin/redirects", icon: "redirect" },
-      { key: "nav.emails", to: "/admin/emails", icon: "mail" },
-      { key: "nav.languages", to: "/admin/languages", icon: "globe" },
-      { key: "nav.webhooks", to: "/admin/webhooks", icon: "webhook", developer: true },
+      { key: "nav.redirects", to: "/admin/settings/redirects", icon: "redirect" },
+      { key: "nav.emails", to: "/admin/settings/emails", icon: "mail" },
+      { key: "nav.languages", to: "/admin/settings/languages", icon: "globe" },
+      { key: "nav.webhooks", to: "/admin/settings/webhooks", icon: "webhook", developer: true },
       { key: "nav.apiKeys", to: "/admin/settings/api", icon: "key", developer: true },
       { key: "nav.ai", to: "/admin/settings/ai", icon: "sparkles" },
       { key: "nav.cdn", to: "/admin/settings/cdn", icon: "cloud", developer: true },
@@ -294,10 +294,19 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     group: "settings",
     icon: "users",
     items: [
-      { key: "nav.users", to: "/admin/users", icon: "users" },
-      { key: "nav.usersAccount", to: "/admin/users/me", icon: "user" },
-      { key: "nav.dataRequests", to: "/admin/data-requests", icon: "lock" },
+      { key: "nav.usersAccount", to: "/admin/settings/account", icon: "user" },
+      { key: "nav.dataRequests", to: "/admin/settings/data-requests", icon: "lock" },
     ],
+  },
+  /**
+   * The users list is a page of its own, listed under Site in the sidebar and
+   * opened without the Settings column.
+   */
+  {
+    key: "nav.users",
+    slug: "people",
+    icon: "users",
+    items: [{ key: "nav.users", to: "/admin/users", icon: "users" }],
   },
   {
     key: "nav.domains.security",
@@ -305,17 +314,17 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     group: "settings",
     icon: "shield",
     items: [
-      { key: "nav.securityCenter", to: "/admin/security", icon: "shield", end: true },
-      { key: "nav.securityWebServer", to: "/admin/security/web-server", icon: "server", developer: true },
-      { key: "nav.securityIntegrity", to: "/admin/security/integrity", icon: "search", developer: true },
-      { key: "nav.securityOverview", to: "/admin/security/header-grade", icon: "gauge", developer: true },
-      { key: "nav.securityHeaders", to: "/admin/security/headers", icon: "list", developer: true },
-      { key: "nav.securityAdvanced", to: "/admin/security/advanced", icon: "puzzle", developer: true },
-      { key: "nav.securityAdminPath", to: "/admin/security/admin-path", icon: "route" },
-      { key: "nav.securityPasskeys", to: "/admin/security/passkeys", icon: "fingerprint" },
-      { key: "nav.securityCustomCode", to: "/admin/security/custom-code", icon: "code", developer: true },
-      { key: "nav.securitySignIn", to: "/admin/security/sign-in", icon: "login" },
-      { key: "nav.securityAudit", to: "/admin/security/audit", icon: "history" },
+      { key: "nav.securityCenter", to: "/admin/settings/security", icon: "shield", end: true },
+      { key: "nav.securityWebServer", to: "/admin/settings/security/web-server", icon: "server", developer: true },
+      { key: "nav.securityIntegrity", to: "/admin/settings/security/integrity", icon: "search", developer: true },
+      { key: "nav.securityOverview", to: "/admin/settings/security/header-grade", icon: "gauge", developer: true },
+      { key: "nav.securityHeaders", to: "/admin/settings/security/headers", icon: "list", developer: true },
+      { key: "nav.securityAdvanced", to: "/admin/settings/security/advanced", icon: "puzzle", developer: true },
+      { key: "nav.securityAdminPath", to: "/admin/settings/security/admin-path", icon: "route" },
+      { key: "nav.securityPasskeys", to: "/admin/settings/security/passkeys", icon: "fingerprint" },
+      { key: "nav.securityCustomCode", to: "/admin/settings/security/custom-code", icon: "code", developer: true },
+      { key: "nav.securitySignIn", to: "/admin/settings/security/sign-in", icon: "login" },
+      { key: "nav.securityAudit", to: "/admin/settings/security/audit", icon: "history" },
     ],
   },
   {
@@ -326,10 +335,10 @@ export const ADMIN_NAV_DOMAINS: NavDomain[] = [
     group: "settings",
     icon: "wrench",
     items: [
-      { key: "nav.tools", to: "/admin/tools", icon: "wrench" },
-      { key: "nav.backups", to: "/admin/backups", icon: "download" },
-      { key: "nav.diagnostics", to: "/admin/health", icon: "pulse", developer: true },
-      { key: "nav.updates", to: "/admin/updates", icon: "refresh" },
+      { key: "nav.tools", to: "/admin/settings/tools", icon: "wrench" },
+      { key: "nav.backups", to: "/admin/settings/backups", icon: "download" },
+      { key: "nav.diagnostics", to: "/admin/settings/diagnostics", icon: "pulse", developer: true },
+      { key: "nav.updates", to: "/admin/settings/updates", icon: "refresh" },
     ],
   },
   {
@@ -456,12 +465,20 @@ export function findDomainForPath(
   domains: NavDomain[] = ADMIN_NAV_DOMAINS,
 ): NavDomain | null {
   pathname = internalAdminPath(pathname);
+  /**
+   * The section whose page matches most closely: every Settings page sits
+   * under `/admin/settings`, so the General page's prefix must not claim
+   * `/admin/settings/account` from People & roles.
+   */
+  let best: { domain: NavDomain; length: number } | null = null;
   for (const domain of domains) {
-    if (domain.items.some((item) => matchesNavItem(pathname, item))) {
-      return domain;
+    for (const item of domain.items) {
+      if (matchesNavItem(pathname, item) && (!best || item.to.length > best.length)) {
+        best = { domain, length: item.to.length };
+      }
     }
   }
-  return null;
+  return best?.domain ?? null;
 }
 
 /** The page a URL belongs to: the dashboard, else the longest matching nav item. */
@@ -524,27 +541,23 @@ const NAV_ACCESS: Record<string, string[]> = {
   "/admin/widgets": ["administrator", "editor"],
   "/admin/plugins": ["administrator", "editor"],
   "/admin/marketplace": ["administrator"],
-  "/admin/security": ["administrator"],
-  "/admin/security/headers": ["administrator"],
-  "/admin/security/advanced": ["administrator"],
-  "/admin/security/admin-path": ["administrator"],
-  "/admin/security/passkeys": ["administrator"],
-  "/admin/security/custom-code": ["administrator"],
-  "/admin/security/sign-in": ["administrator"],
-  // Everyone's own 2FA — unlike the rest of Security, this is requireSession
-  // only server-side, not admin-only. Listed explicitly so it doesn't inherit
-  // /admin/security's rule by prefix.
-  "/admin/security/account": ALL_ADMIN_ROLES,
-  "/admin/security/audit": ["administrator"],
+  "/admin/settings/security": ["administrator"],
+  "/admin/settings/security/headers": ["administrator"],
+  "/admin/settings/security/advanced": ["administrator"],
+  "/admin/settings/security/admin-path": ["administrator"],
+  "/admin/settings/security/passkeys": ["administrator"],
+  "/admin/settings/security/custom-code": ["administrator"],
+  "/admin/settings/security/sign-in": ["administrator"],
+  "/admin/settings/security/audit": ["administrator"],
   "/admin/users": ["administrator", "editor"],
-  /** Everyone's own account security, so it does not inherit the /admin/users rule. */
-  "/admin/users/me": ALL_ADMIN_ROLES,
-  "/admin/data-requests": ["administrator"],
-  "/admin/tools": ["administrator"],
-  "/admin/backups": ["administrator"],
-  "/admin/health": ["administrator"],
-  "/admin/updates": ["administrator"],
-  "/admin/webhooks": ["administrator"],
+  /** Everyone's own account and 2FA: requireSession only server-side, not admin-only. */
+  "/admin/settings/account": ALL_ADMIN_ROLES,
+  "/admin/settings/data-requests": ["administrator"],
+  "/admin/settings/tools": ["administrator"],
+  "/admin/settings/backups": ["administrator"],
+  "/admin/settings/diagnostics": ["administrator"],
+  "/admin/settings/updates": ["administrator"],
+  "/admin/settings/webhooks": ["administrator"],
   "/admin/settings/api": ["administrator"],
   "/admin/settings/ai": ["administrator"],
   "/admin/settings/cdn": ["administrator"],
@@ -554,7 +567,7 @@ const NAV_ACCESS: Record<string, string[]> = {
   "/admin/settings/permalinks": ["administrator"],
   "/admin/settings/pwa": ["administrator"],
   "/admin/settings/placeholders": ["administrator"],
-  "/admin/redirects": ["administrator"],
+  "/admin/settings/redirects": ["administrator"],
 };
 
 /** Every rule path, longest first, so a nested route matches its owning page. */
@@ -596,7 +609,7 @@ const NAV_CAPABILITY: Record<string, string> = {
   "/admin/themes": "design:manage",
   "/admin/widgets": "design:manage",
   "/admin/users": "users:read",
-  "/admin/security/custom-code": "code:manage",
+  "/admin/settings/security/custom-code": "code:manage",
 };
 
 /** Roles each plugin page declares, for `NavAudience.pluginPageRoles`. */
@@ -639,7 +652,7 @@ function pluginRolesFor(pathname: string, pages: Readonly<Record<string, readonl
   return best ? pages[best] ?? null : null;
 }
 
-const INSTALLATION_ROOT_PREFIXES = ["/admin/health", "/admin/updates", "/admin/marketplace", "/admin/security/web-server", "/admin/security/integrity"];
+const INSTALLATION_ROOT_PREFIXES = ["/admin/settings/diagnostics", "/admin/settings/updates", "/admin/marketplace", "/admin/settings/security/web-server", "/admin/settings/security/integrity"];
 const OPERATOR_PREFIXES = ["/admin/platform"];
 
 function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {

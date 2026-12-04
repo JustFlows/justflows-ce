@@ -273,7 +273,47 @@ with the provider alone, and the MFA policy above still applies to it.
 Every failure goes back to the sign-in page with a general message and is
 audited as `auth.login_failed` with the reason. Changes to providers are audited
 as `security.oidc_providers_changed`. For local testing only, `JF_OIDC_ALLOW_HTTP=1`
-allows a plain-http issuer outside production. SAML is not supported yet.
+allows a plain-http issuer outside production.
+
+## Single sign-on (SAML 2.0)
+
+Staff can also sign in through a SAML 2.0 identity provider, such as AD FS,
+Shibboleth, or an older Okta or Entra configuration that does not offer OpenID
+Connect. Add up to five under **Settings → Security → Sign-in**. Give the
+provider the metadata URL shown there (`https://<site>/api/auth/saml/<id>/metadata`):
+it carries this site's entity id, the address the provider posts the response
+to, and the certificate this site signs its request with. Paste the provider's
+metadata XML, choose the file, or give its https address. The entity id, sign-in
+URL and signing certificate are taken from that document.
+
+Each enabled provider appears as a "Continue with …" button on the staff sign-in
+page only. The sign-in URL must use https. The response must carry a signature
+on the assertion or on the response itself. The audience, the recipient, and
+the destination have to be this site. `NotBefore` and `NotOnOrAfter` are checked
+with a few seconds of clock skew. `InResponseTo` must be a request this site
+just sent, and each assertion can be used once. A document that declares its
+own entities is refused. The request id and the assertion id are kept until
+they expire (`saml_replay`).
+
+**Only existing accounts are signed in. Nobody is created.** The account is
+found by the provider's NameID once linked. The first time, it is found by the
+email address in the signed assertion and, when **Allowed email domains** is
+set, that address must be in one of them. That links the NameID to the account
+(`auth.identity_linked`). Linked identities are listed under **Settings →
+People & roles → Your account**, where they can be unlinked. Password sign-in
+keeps working, which is the way back in when the provider is down.
+
+**Second factors.** A SAML sign-in counts as two-factor only when
+`AuthnContextClassRef` is one of the values listed for that provider (the
+REFEDS MFA profile and the standard mobile and token classes, unless you change
+the list). Otherwise, an account that has its own authenticator app or passkey
+here is asked for it after returning from the provider, before a session is
+created.
+
+Every failure goes back to the sign-in page with a general message and is
+audited as `auth.login_failed` with the reason. Changes to providers are audited
+as `security.saml_providers_changed`. For local testing only,
+`JF_SAML_ALLOW_HTTP=1` allows a plain-http sign-in URL outside production.
 
 ## Connecting AI apps
 

@@ -64,9 +64,10 @@ the package's signature. A provider with dependencies and no valid lockfile is
 not built. Generate the lockfile with `node scripts/lock-css-providers.mjs
 <provider-dir>`; it installs from the same `package.json` the host writes.
 
-Optional `registry` on `justflows.json` controls plugin-registry listing
-(commercial flag, publisher visibility, coming-soon, free/paid and price). See
-[MANIFEST.md](MANIFEST.md).
+A plugin `justflows.json` must declare `registry` with every listing field
+(commercial flag, publisher visibility, coming-soon, beta, free/paid and price,
+category, tags, and screenshots). `justflows check` refuses a plugin that leaves
+one out. See [MANIFEST.md](MANIFEST.md).
 
 Since 0.1.2 the installer refuses an unsigned `.jfpkg` unless you pin its
 SHA-256 digest in `JUSTFLOWS_TRUSTED_PACKAGE_DIGESTS`, or you set

@@ -46,6 +46,9 @@ vi.mock("../../../../src/lib/plugins/plugin-runtime.js", () => ({
   runtimeDeactivatePlugin,
   runtimeUnloadPlugin: async () => undefined,
 }));
+vi.mock("../../../../src/lib/plugins/subsite-activation.js", () => ({
+  retainSubsiteActivations: async (_pluginId: string, run: () => Promise<unknown>) => run(),
+}));
 vi.mock("../../../../src/lib/cache/cache-revalidate.js", () => ({
   revalidateOnUpdate: async () => undefined,
 }));

@@ -8,6 +8,10 @@ import {
   setDefaultLanguage,
   updateLanguage,
 } from "../../lib/i18n/languages-db.js";
+import { LanguageMoveError, moveLanguageContent } from "../../lib/i18n/language-move.js";
+import { getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
+import { revalidateOnUpdate } from "../../lib/cache/cache-revalidate.js";
+import { auditLog } from "../../lib/security/audit-log.js";
 import { requireRole, requireSession } from "../../middleware/auth.js";
 import { setLocaleCookie, LOCALE_COOKIE } from "../../middleware/locale.js";
 import { param } from "../../lib/http/params.js";
@@ -92,6 +96,60 @@ router.delete("/:id", requireRole("administrator"), async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+const MoveSchema = z.object({
+  from: z.string().min(2).max(20),
+  to: z.string().min(2).max(20),
+  /** Count what would move and list conflicts, without writing anything. */
+  dryRun: z.boolean().default(false),
+  /** Delete the source language afterwards when nothing was left behind. */
+  removeSource: z.boolean().default(false),
+});
+
+/**
+ * Move everything stored under one language to another (for example `en` to
+ * `en-US`). Items the target already has stay put and come back as conflicts.
+ */
+router.post("/move", requireRole("administrator"), async (req, res) => {
+  const session = req.session!;
+  const body = MoveSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.issues[0]?.message });
+    return;
+  }
+
+  try {
+    const result = await moveLanguageContent(session.siteId, body.data);
+    if (!result.dryRun) {
+      await revalidateOnUpdate("manual", { siteId: session.siteId });
+      void auditLog({
+        siteId: session.siteId,
+        action: "content.language_moved",
+        actorId: session.userId,
+        actorRole: session.role,
+        target: `${result.from}->${result.to}`,
+        detail: `content ${String(result.moved.content)}, conflicts ${String(result.conflictCount)}${result.sourceRemoved ? ", source removed" : ""}`,
+      });
+      /** The move has committed; a failing plugin listener must not turn it into an error. */
+      try {
+        await getRuntimeHooks().dispatchAction(
+          "language.contentMoved",
+          { siteId: session.siteId, from: result.from, to: result.to, sourceRemoved: result.sourceRemoved },
+          { siteId: session.siteId, source: "http", actor: { userId: session.userId, role: session.role } },
+        );
+      } catch (err) {
+        console.error("[languages] language.contentMoved listener failed:", err);
+      }
+    }
+    res.json(result);
+  } catch (err) {
+    if (err instanceof LanguageMoveError) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+    sendServerError(res, "languages", err);
   }
 });
 

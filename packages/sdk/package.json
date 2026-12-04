@@ -1,8 +1,19 @@
 {
   "name": "@justflows/sdk",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "private": false,
   "description": "Justflows SDK — stable public API for plugin and theme developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JustFlows/justflows-ce-development.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/JustFlows/justflows-ce-development/tree/develop/packages/sdk#readme",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -12,6 +23,9 @@
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",

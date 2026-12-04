@@ -10,7 +10,16 @@ type Language = { id: string; code: string; name: string; nativeName: string; is
 type Payload = { locale: string; languages: Language[]; templates: Template[]; design: { design: Design; version: number; status: string } };
 type Preview = { subject: string; preheader: string; html: string; text: string; fallback: boolean; errors: string[] };
 
+/** A template key from `?template=`, or empty. Used so a plugin can open its own layout. */
+function requestedTemplate(): string {
+  const key = new URLSearchParams(window.location.search).get("template") ?? "";
+  return /^[a-z0-9]+(?:[.-][a-z0-9]+)+$/.test(key) ? key : "";
+}
 
+/** `?panel=design` opens the shared logo and colours. Anything else stays on templates. */
+function requestedPanel(): "templates" | "design" {
+  return new URLSearchParams(window.location.search).get("panel") === "design" ? "design" : "templates";
+}
 
 export default function EmailsPage() {
   const { t } = useT();
@@ -29,7 +38,7 @@ export default function EmailsPage() {
   const [design, setDesign] = useState<Design | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [view, setView] = useState<"desktop" | "mobile" | "text">("desktop");
-  const [panel, setPanel] = useState<"templates" | "design">("templates");
+  const [panel, setPanel] = useState<"templates" | "design">(requestedPanel);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,7 +48,10 @@ export default function EmailsPage() {
     const data = await json<Payload>(`/api/emails${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`);
     setPayload(data);
     setDesign(data.design.design);
-    const key = selected || data.templates[0]?.key || "";
+    const requested = requestedTemplate();
+    const match = data.templates.find((item) => item.key === requested);
+    const key = selected || match?.key || data.templates[0]?.key || "";
+    if (!selected && match) setQuery(match.label);
     setSelected(key);
     setDraft(data.templates.find((item) => item.key === key)?.current ?? null);
   }

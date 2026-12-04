@@ -17,6 +17,7 @@ import { getCoreJobScheduler } from "../../lib/jobs/core-jobs.js";
 import { countJobs, listOpenJobs, retryFailedJob } from "../../lib/jobs/job-queue-db.js";
 import { automaticBackupHealth } from "../../lib/backup/scheduled-backups.js";
 import { getJustflowsVersion } from "../../lib/runtime/version.js";
+import { detectLiteSpeed, getLiteSpeedSettings } from "../../lib/cache/litespeed.js";
 import { MIGRATION_ORDER } from "../../lib/database/run-migrations.js";
 import { requireInstallationRoot, requireRole } from "../../middleware/auth.js";
 import { sendServerError } from "../../lib/http/send-error.js";
@@ -277,6 +278,8 @@ async function buildReport(siteId: string) {
     cache: {
       enabled: cache.enabled,
       stats: { ...cacheStats, hitRate: total === 0 ? null : Math.round((cacheStats.hits / total) * 10_000) / 100 },
+      /** Whether LiteSpeed is in front. The Performance suite shows its LSCache switch only then. */
+      liteSpeed: { ...detectLiteSpeed(), ...getLiteSpeedSettings() },
     },
     extensions,
     hooks: {

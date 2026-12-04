@@ -31,6 +31,7 @@ import {
 import { sendServerError } from "../../lib/http/send-error.js";
 import { param } from "../../lib/http/params.js";
 import { auditFromRequest } from "../../lib/security/audit-log.js";
+import { getCommentSettings, saveCommentSettings, spamPolicyOf } from "../../lib/comments/comments-settings.js";
 import { getCookieOverrides, getResolvedCookieRegistry, setCookieOverrides } from "../../lib/security/cookie-registry.js";
 import { clientIp } from "../../lib/security/rate-limit.js";
 import { badRequest, ensureKeyCan, sendJson } from "./envelope.js";
@@ -75,6 +76,17 @@ const SpamTermSchema = z.object({
   kind: z.enum(["domain", "phrase"]),
   value: z.string().trim().min(1).max(255),
 });
+
+/** Same bounds as `normalizeCommentSettings`. A strict object refuses captcha secrets and other settings. */
+const SpamPolicySchema = z.object({
+  spamHoldThreshold: z.number().int().min(0).max(100).optional(),
+  spamRejectThreshold: z.number().int().min(0).max(100).optional(),
+  minRenderAgeSeconds: z.number().int().min(0).max(60).optional(),
+  linkThreshold: z.number().int().min(1).max(20).optional(),
+  firstCommentHold: z.boolean().optional(),
+  autoApprovePreviouslyApproved: z.boolean().optional(),
+  spamRetentionDays: z.number().int().min(1).max(3650).optional(),
+}).strict();
 
 const localeSchema = z.string().regex(/^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/).max(20);
 const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -172,7 +184,7 @@ router.delete("/trash", async (req, res) => {
 /* ---------------------------- comment rules ----------------------------- */
 
 router.get("/comment-rules", async (req, res) => {
-  if (!(await ensureKeyCan(req, res, "comments:moderate"))) return;
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
   try {
     sendJson(req, res, { rules: await listRules(siteId(req)) });
   } catch (err) {
@@ -181,7 +193,7 @@ router.get("/comment-rules", async (req, res) => {
 });
 
 router.post("/comment-rules", async (req, res) => {
-  if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
   const body = RuleSchema.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error.issues[0]?.message ?? "Invalid rule");
   try {
@@ -193,7 +205,7 @@ router.post("/comment-rules", async (req, res) => {
 });
 
 router.delete("/comment-rules/:id", async (req, res) => {
-  if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
   try {
     const ok = await removeRule(actorOf(req), param(req.params.id));
     if (!ok) {
@@ -207,7 +219,7 @@ router.delete("/comment-rules/:id", async (req, res) => {
 });
 
 router.get("/comment-spam-terms", async (req, res) => {
-  if (!(await ensureKeyCan(req, res, "comments:moderate"))) return;
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
   try {
     sendJson(req, res, { terms: await listSpamTerms(siteId(req)) });
   } catch (err) {
@@ -216,7 +228,7 @@ router.get("/comment-spam-terms", async (req, res) => {
 });
 
 router.post("/comment-spam-terms", async (req, res) => {
-  if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
   const body = SpamTermSchema.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error.issues[0]?.message ?? "Invalid term");
   try {
@@ -228,7 +240,7 @@ router.post("/comment-spam-terms", async (req, res) => {
 });
 
 router.delete("/comment-spam-terms/:id", async (req, res) => {
-  if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
   try {
     const ok = await removeSpamTerm(actorOf(req), param(req.params.id));
     if (!ok) {
@@ -236,6 +248,27 @@ router.delete("/comment-spam-terms/:id", async (req, res) => {
       return;
     }
     res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, "manage.comment-rules", err);
+  }
+});
+
+router.get("/comment-spam-policy", async (req, res) => {
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
+  try {
+    sendJson(req, res, { policy: spamPolicyOf(await getCommentSettings(siteId(req))) });
+  } catch (err) {
+    sendServerError(res, "manage.comment-rules", err);
+  }
+});
+
+router.patch("/comment-spam-policy", async (req, res) => {
+  if (!(await ensureKeyCan(req, res, "comments:rules:manage"))) return;
+  const body = SpamPolicySchema.safeParse(req.body);
+  if (!body.success) return badRequest(res, body.error.issues[0]?.message ?? "Invalid policy");
+  try {
+    const saved = await saveCommentSettings(siteId(req), body.data);
+    sendJson(req, res, { policy: spamPolicyOf(saved) });
   } catch (err) {
     sendServerError(res, "manage.comment-rules", err);
   }

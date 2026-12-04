@@ -15,7 +15,11 @@
     "commercialMarketplace": false,
     "listed": true,
     "free": true,
-    "comingSoon": false
+    "comingSoon": false,
+    "beta": false,
+    "category": "Developer tools",
+    "tags": ["example"],
+    "screenshots": []
   },
   "permissions": [],
   "assets": {

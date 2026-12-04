@@ -108,7 +108,7 @@ describe("tool generation from the management API", () => {
   it("calls a write non-destructive only when it adds something", () => {
     const additive = CORE_TOOLS.filter((tool) => !tool.annotations.readOnlyHint && !tool.annotations.destructiveHint).map((tool) => tool.name);
     expect(additive.sort()).toEqual([
-      "comment_rules_create", "content_create", "content_types_create", "languages_create", "media_upload", "plugins_activate",
+      "comment_rules_create", "comment_spam_policy_update", "content_create", "content_types_create", "languages_create", "media_upload", "plugins_activate",
       "redirects_create", "roles_create", "spam_terms_create", "taxonomies_create", "terms_create", "trash_restore", "widget_areas_create",
     ]);
   });
@@ -116,7 +116,7 @@ describe("tool generation from the management API", () => {
   it("marks every write visitors can see, or that emails someone, as open world, and nothing else", () => {
     const closed = CORE_TOOLS.filter((tool) => !tool.annotations.readOnlyHint && !tool.annotations.openWorldHint).map((tool) => tool.name);
     expect(closed.sort()).toEqual([
-      "comment_rules_create", "comment_rules_delete", "content_update", "email_design_restore", "email_design_update",
+      "comment_rules_create", "comment_rules_delete", "comment_spam_policy_update", "content_update", "email_design_restore", "email_design_update",
       "email_templates_restore", "email_templates_update", "patterns_delete", "patterns_import", "patterns_save",
       "reusable_blocks_discard", "roles_create", "roles_delete", "roles_update", "spam_terms_create", "spam_terms_delete",
       "style_presets_delete", "style_presets_discard", "style_presets_save", "templates_discard_draft", "themes_customize_discard_draft",
@@ -427,6 +427,32 @@ describe("agent site boundary", () => {
     access.capabilities = ["content:read"];
     const p = principal(["content:read"]); p.key.siteId = "s2";
     expect(await toolsForPrincipal(p)).toEqual([]);
+  });
+  it("hides static export run and clear on a website other than the main site", async () => {
+    const { runWithTenant } = await import("../../../src/lib/tenancy/context.js");
+    access.capabilities = ["settings:manage", "settings:read"];
+    const capabilities = ["settings:manage", "settings:read"];
+    const tenant = {
+      siteId: "s1",
+      tenantId: "t1",
+      hostname: "partner.example",
+      userMode: "isolated" as const,
+      databaseMode: "current" as const,
+      activePluginIds: null,
+    };
+    await runWithTenant({ ...tenant, rootSite: false }, async () => {
+      const names = (await toolsForPrincipal(principal(capabilities))).map((tool) => tool.name);
+      expect(names).toContain("static_export_status");
+      expect(names).not.toContain("static_export_run");
+      expect(names).not.toContain("static_export_clear");
+      expect((await callTool(principal(capabilities), "static_export_run", { mode: "full" })).outcome).toMatchObject({ ok: false, status: 403 });
+    });
+    await runWithTenant({ ...tenant, rootSite: true }, async () => {
+      const names = (await toolsForPrincipal(principal(capabilities))).map((tool) => tool.name);
+      expect(names).toContain("static_export_run");
+      expect(names).toContain("static_export_clear");
+    });
+    expect(dispatch).not.toHaveBeenCalled();
   });
   it("never exposes global health, diagnostics, cache or code tools to full admins", async () => {
     access.capabilities = ["site:admin", "settings:read", "settings:manage"];
