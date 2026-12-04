@@ -38,10 +38,12 @@ test("published packages ship only their build and link back to this repo", () =
     const manifest = readManifest(dir);
     assert.deepEqual(manifest.files, ["dist"], `${dir} files`);
     assert.equal(manifest.repository?.directory, dir, `${dir} repository.directory`);
-    assert.match(
-      manifest.repository?.url ?? "",
-      /github\.com\/JustFlows\/justflows-ce-development/,
-    );
+    const repository = new URL(String(manifest.repository?.url ?? ""));
+    const pathname = repository.pathname.endsWith(".git")
+      ? repository.pathname.slice(0, -4)
+      : repository.pathname;
+    assert.equal(repository.hostname, "github.com", `${dir} repository.url`);
+    assert.equal(pathname, "/JustFlows/justflows-ce-development", `${dir} repository.url`);
     for (const [dep, range] of Object.entries(manifest.dependencies ?? {})) {
       assert.doesNotMatch(String(range), /^(workspace|file|link):/, `${dir} dependency ${dep}`);
     }
