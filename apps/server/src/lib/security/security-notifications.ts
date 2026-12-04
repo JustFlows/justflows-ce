@@ -96,7 +96,7 @@ async function safeAdminUrl(siteId: string): Promise<string | null> {
     );
     const base = new URL(rows[0]?.url ?? "");
     if (base.protocol !== "https:" && base.protocol !== "http:") return null;
-    return new URL("/admin/security/audit?view=security", base).toString();
+    return new URL("/admin/settings/security/audit?view=security", base).toString();
   } catch {
     return null;
   }

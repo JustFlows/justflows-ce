@@ -46,8 +46,8 @@ export function useAttentionItems(): { items: AttentionItem[]; loading: boolean;
   const { t } = useT();
   const { canOpen } = useNavAccess();
   const mayModerate = canOpen("/admin/comments");
-  const mayUpdate = canOpen("/admin/updates");
-  const maySecure = canOpen("/admin/security");
+  const mayUpdate = canOpen("/admin/settings/updates");
+  const maySecure = canOpen("/admin/settings/security");
   const [pending, setPending] = useState<number | null>(null);
   const [update, setUpdate] = useState<{ updateAvailable?: boolean; updates?: Array<{ availableVersion?: string }> } | null>(
     () => initialJson("/api/updates") ?? null,
@@ -96,7 +96,7 @@ export function useAttentionItems(): { items: AttentionItem[]; loading: boolean;
       title: t("home.attention.update", { version: update.updates?.[0]?.availableVersion ?? "" }),
       tone: "info",
       badge: t("home.attention.new"),
-      href: "/admin/updates",
+      href: "/admin/settings/updates",
       action: t("home.attention.open"),
     });
   }
@@ -107,7 +107,7 @@ export function useAttentionItems(): { items: AttentionItem[]; loading: boolean;
       title: t(checkTitle(check.id)),
       tone: check.status === "fail" ? "error" : "warn",
       badge: t(`security.center.status.${check.status}`),
-      href: adminHref(check.href) ?? "/admin/security",
+      href: adminHref(check.href) ?? "/admin/settings/security",
       action: t("home.attention.open"),
     });
   }
