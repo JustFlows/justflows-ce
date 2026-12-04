@@ -1204,26 +1204,26 @@ export const CORE_TOOLS: AgentTool[] = [
     annotations: READ,
     group: "site",
   }),
-  manageTool({
+  Object.assign(manageTool({
     name: "static_export_run",
     title: "Run a static export",
-    description: "Build the static export (full, or incremental for changed pages only).",
+    description: "Build the main site's static export (full, or incremental for changed pages only). Other websites are exported by a platform operator.",
     method: "POST",
     path: "/static-export/run",
     input: object({ mode: str("full or incremental.", { enum: ["full", "incremental"] }) }),
     annotations: publicFacing(OVERWRITE),
     group: "site",
-  }),
-  manageTool({
+  }), { installationRoot: true }),
+  Object.assign(manageTool({
     name: "static_export_clear",
     title: "Delete the static export",
-    description: "Delete the generated static export from disk.",
+    description: "Delete the main site's generated static export. Other websites are cleared by a platform operator.",
     method: "POST",
     path: "/static-export/clear",
     input: object({ force: bool("Delete even when an export is still marked in progress.") }),
     annotations: publicFacing(DESTRUCTIVE),
     group: "site",
-  }),
+  }), { installationRoot: true }),
 
   // Design — header, footer, templates, theme appearance.
   manageTool({

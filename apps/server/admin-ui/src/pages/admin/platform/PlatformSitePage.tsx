@@ -5,6 +5,7 @@ import { Link, useNavigate } from "../../../admin-router";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
 import QuotaLimitsCard, { type QuotaMeter } from "./QuotaLimitsCard";
+import SiteStaticExportCard from "./SiteStaticExportCard";
 
 interface PlatformSite {
   storage?: StorageUsage;
@@ -487,6 +488,8 @@ export default function PlatformSitePage() {
                 </button>
               </div>
             </section>
+
+            <SiteStaticExportCard siteId={record.site.id} disabled={locked} />
 
             <section className="jf-card">
               <div className="jf-card__head">

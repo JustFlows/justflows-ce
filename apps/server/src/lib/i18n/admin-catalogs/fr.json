@@ -5268,7 +5268,10 @@
       "refreshPages": "Actualiser toutes les pages",
       "refreshPagesHint": "marque toutes les pages de ce site comme périmées. Rien n’est généré maintenant : chaque page est régénérée à sa prochaine visite, et le CDN est purgé.",
       "refreshPagesDone": "Toutes les pages sont marquées comme périmées. Elles seront actualisées à leur prochaine visite.",
-      "refreshPagesFailed": "Impossible d’actualiser les pages."
+      "refreshPagesFailed": "Impossible d’actualiser les pages.",
+      "managedOnMainSite": "Le site principal contrôle l’export statique de ce site. Publier actualise toujours les pages modifiées.",
+      "managedOnMainSiteFull": "Le site principal contrôle l’export statique de ce site. Quand la reconstruction automatique est activée et que ce site n’a jamais été exporté, ce premier export démarre tout seul. Les publications suivantes reconstruisent les pages modifiées.",
+      "cooldown": "Attendez {seconds} secondes avant de recommencer pour ce site."
     },
     "title": "Outils",
     "subtitle": "Import, export et utilitaires du site",
@@ -6079,6 +6082,11 @@
     "flushCachesDone": "Caches vidés. Il n'y avait pas d'export statique à supprimer.",
     "flushCachesPartial": "Caches vidés, mais une partie de l'export statique n'a pas été supprimée : {reasons}",
     "flushCachesFailed": "Impossible de vider les caches.",
+    "staticExport": "Export statique",
+    "staticExportIntro": "Lancez, actualisez ou supprimez l’export de ce site. Le mode, le stockage et les limites se règlent sur le site principal.",
+    "staticExportRootHint": "Ceci est le site principal. Son interrupteur est dans Réglages → Outils.",
+    "staticExportLoadFailed": "Impossible de charger l’export statique de ce site.",
+    "staticExportFailed": "L’export statique n’a pas pu être modifié.",
     "siteUsersSaveFailed": "Impossible d'enregistrer cet utilisateur.",
     "siteUserPasswordReset": "Mot de passe modifié. L'utilisateur a été déconnecté partout.",
     "siteUserCreated": "Utilisateur ajouté.",

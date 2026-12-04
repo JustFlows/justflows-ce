@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { sessionMatchesRequestSite } from "../../tenancy/access.js";
+import { isInstallationRootRequest, sessionMatchesRequestSite } from "../../tenancy/access.js";
 import { getTenantContext } from "../../tenancy/context.js";
 import { auditLog } from "../../security/audit-log.js";
 import { runAsDelegate } from "../../security/delegated-call.js";
@@ -71,6 +71,7 @@ export async function toolsForPrincipal(principal: AgentPrincipal): Promise<Agen
     principalCapabilities(principal),
   ]);
   return tools.filter((tool) => {
+    if (tool.installationRoot && !isInstallationRootRequest()) return false;
     if (tool.group === "users" && !principal.userTools) {
       if (principal.kind === "assistant" || !tool.annotations.readOnlyHint) return false;
     }

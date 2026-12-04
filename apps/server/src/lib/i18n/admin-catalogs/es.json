@@ -5268,7 +5268,10 @@
       "refreshPages": "Actualizar todas las páginas",
       "refreshPagesHint": "marca todas las páginas de este sitio como obsoletas. No se genera nada ahora: cada página se regenera en su próxima visita y se purga la CDN.",
       "refreshPagesDone": "Todas las páginas están marcadas como obsoletas. Se actualizarán en su próxima visita.",
-      "refreshPagesFailed": "No se pudieron actualizar las páginas."
+      "refreshPagesFailed": "No se pudieron actualizar las páginas.",
+      "managedOnMainSite": "El sitio principal controla la exportación estática de este sitio. Publicar sigue actualizando las páginas que cambiaron.",
+      "managedOnMainSiteFull": "El sitio principal controla la exportación estática de este sitio. Si la reconstrucción automática está activa y este sitio nunca se ha exportado, esa primera exportación empieza sola. Las publicaciones posteriores reconstruyen las páginas modificadas.",
+      "cooldown": "Espere {seconds} segundos antes de volver a hacerlo en este sitio."
     },
     "title": "Herramientas",
     "subtitle": "Importación, exportación y utilidades del sitio",
@@ -6079,6 +6082,11 @@
     "flushCachesDone": "Cachés vaciadas. No había exportación estática que eliminar.",
     "flushCachesPartial": "Cachés vaciadas, pero parte de la exportación estática no se eliminó: {reasons}",
     "flushCachesFailed": "No se pudieron vaciar las cachés.",
+    "staticExport": "Exportación estática",
+    "staticExportIntro": "Ejecute, actualice o elimine la exportación de este sitio. El modo, el almacenamiento y los límites se configuran en el sitio principal.",
+    "staticExportRootHint": "Este es el sitio principal. Su interruptor está en Ajustes → Herramientas.",
+    "staticExportLoadFailed": "No se pudo cargar la exportación estática de este sitio.",
+    "staticExportFailed": "No se pudo cambiar la exportación estática.",
     "siteUsersSaveFailed": "No se pudo guardar este usuario.",
     "siteUserPasswordReset": "Contraseña cambiada. Se cerró la sesión del usuario en todas partes.",
     "siteUserCreated": "Usuario añadido.",

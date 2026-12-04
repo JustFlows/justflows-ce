@@ -97,6 +97,15 @@ interface StaticExportStatus {
   } | null;
   /** On-demand mode only: pages built on visits so far. Absent on older servers. */
   onDemand?: { pages: number; stale: number; bytes: number; rendering: number } | null;
+  /** Present on a website other than the installation root, which only receives status. */
+  siteEnabled?: boolean;
+  installationEnabled?: boolean;
+  mode?: "full" | "on-demand";
+  /** Installation auto-rebuild switch. Present on a website other than the root. */
+  auto?: boolean;
+  /** True while the full-mode listener is armed. Present on a website other than the root. */
+  autoArmed?: boolean;
+  storageDriver?: "local" | "s3";
 }
 
 interface StaticExportSettings {
@@ -134,6 +143,7 @@ interface StaticExportRunResponse {
   jobId?: string;
   ok: boolean;
   error?: string;
+  retryAfterSeconds?: number;
   log?: string[];
   summary?: {
     pages: number;
@@ -287,13 +297,39 @@ export default function ToolsPage() {
     setPerfError(t("tools.performance.loadFailed"));
   }
 
+  function statusSettings(status: StaticExportStatus): StaticExportSettings {
+    return {
+      storageDriver: status.storageDriver === "s3" ? "s3" : "local",
+      enabled: status.installationEnabled !== false,
+      mode: status.mode === "on-demand" ? "on-demand" : "full",
+      dir: "",
+      baseUrl: "",
+      crawlUrl: "",
+      originUrl: "",
+      allowedOrigins: "",
+      maxPages: 1,
+      concurrency: 1,
+      auto: status.auto === true,
+      debounceMs: 5000,
+      ttlSeconds: 3600,
+      renderCap: 2,
+      siteRenderCap: 1,
+    };
+  }
+
   async function loadSxStatus() {
     try {
-      const [statusRes, settingsRes] = await Promise.all([
-        fetch("/api/static-export/status"),
-        fetch("/api/static-export/settings"),
-      ]);
-      if (statusRes.ok) setSxStatus((await statusRes.json()) as StaticExportStatus);
+      const statusRes = await fetch("/api/static-export/status");
+      if (statusRes.ok) {
+        const status = (await statusRes.json()) as StaticExportStatus;
+        setSxStatus(status);
+        if (!installationRoot) {
+          setSxSettings(statusSettings(status));
+          setSxSiteEnabled(status.siteEnabled !== false);
+        }
+      }
+      if (!installationRoot) return;
+      const settingsRes = await fetch("/api/static-export/settings");
       if (settingsRes.ok) {
         const data = (await settingsRes.json()) as StaticExportSettingsResponse;
         setSxSettings(data.settings);
@@ -341,43 +377,19 @@ export default function ToolsPage() {
     setSxError(null);
     try {
       const res = await fetch("/api/static-export/refresh", { method: "POST" });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; retryAfterSeconds?: number };
       if (!res.ok || !data.ok) {
-        setSxError(data.error ?? t("tools.staticExport.refreshPagesFailed"));
+        setSxError(
+          typeof data.retryAfterSeconds === "number"
+            ? t("tools.staticExport.cooldown", { seconds: data.retryAfterSeconds })
+            : data.error ?? t("tools.staticExport.refreshPagesFailed"),
+        );
         return;
       }
       setSxLog([`✓ ${t("tools.staticExport.refreshPagesDone")}`]);
       await loadSxStatus();
     } catch (e) {
       setSxError(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  async function saveSiteExport() {
-    setSxError(null);
-    setSxSaved(false);
-    setSxSaving(true);
-    try {
-      const res = await fetch("/api/static-export/site", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: sxSiteEnabled }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        siteEnabled?: boolean;
-      };
-      if (!res.ok || !data.ok) {
-        setSxError(data.error ?? t("tools.staticExport.saveFailed"));
-        return;
-      }
-      if (typeof data.siteEnabled === "boolean") setSxSiteEnabled(data.siteEnabled);
-      setSxSaved(true);
-    } catch (e) {
-      setSxError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSxSaving(false);
     }
   }
 
@@ -393,6 +405,10 @@ export default function ToolsPage() {
       });
       const responseError = t("tools.staticExport.responseUnavailable", { status: res.status });
       let data = await readStaticExportJson<StaticExportRunResponse>(res, responseError);
+      if (res.status === 429 && typeof data.retryAfterSeconds === "number") {
+        setSxError(t("tools.staticExport.cooldown", { seconds: data.retryAfterSeconds }));
+        return;
+      }
       if (res.status === 202 && data.jobId) {
         const job = await pollStaticExportJob(
           data.jobId,
@@ -443,9 +459,11 @@ export default function ToolsPage() {
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
-      const data = (await res.json()) as { ok?: boolean; removed?: boolean; reason?: string };
-      if (!res.ok || !data.ok) {
-        setSxError(data.reason ?? t("tools.staticExport.clearFailed"));
+      const data = (await res.json()) as { ok?: boolean; removed?: boolean; reason?: string; error?: string; retryAfterSeconds?: number };
+      if (typeof data.retryAfterSeconds === "number") {
+        setSxError(t("tools.staticExport.cooldown", { seconds: data.retryAfterSeconds }));
+      } else if (!res.ok || !data.ok) {
+        setSxError(data.reason ?? data.error ?? t("tools.staticExport.clearFailed"));
       } else {
         setSxLog([
           data.removed
@@ -1205,24 +1223,33 @@ export default function ToolsPage() {
         </div>
       </div>
 
+      {(installationRoot || sxSettings?.enabled) && (
       <div className="jf-card">
         <div className="jf-card__head">
           <h2 className="jf-card__title">{t("tools.staticExport.title")}</h2>
         </div>
         <div className="jf-card__body jf-stack">
-          <p className="jf-prose">
-            {sxSettings?.storageDriver === "s3" ? (
-              t("tools.staticExport.descriptionHtmlOnly")
-            ) : (
-              <>
-                {t("tools.staticExport.description1")} <code className="jf-code">sitemap.xml</code>,{" "}
-                <code className="jf-code">robots.txt</code> {t("tools.staticExport.description2")}{" "}
-                <code className="jf-code">theme.css</code> {t("tools.staticExport.description3")}{" "}
-                <code className="jf-code">docs/STATIC-EXPORT.md</code>{" "}
-                {t("tools.staticExport.description4")}
-              </>
-            )}
-          </p>
+          {installationRoot ? (
+            <p className="jf-prose">
+              {sxSettings?.storageDriver === "s3" ? (
+                t("tools.staticExport.descriptionHtmlOnly")
+              ) : (
+                <>
+                  {t("tools.staticExport.description1")} <code className="jf-code">sitemap.xml</code>,{" "}
+                  <code className="jf-code">robots.txt</code> {t("tools.staticExport.description2")}{" "}
+                  <code className="jf-code">theme.css</code> {t("tools.staticExport.description3")}{" "}
+                  <code className="jf-code">docs/STATIC-EXPORT.md</code>{" "}
+                  {t("tools.staticExport.description4")}
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="jf-field__hint">
+              {sxSettings?.mode === "on-demand"
+                ? t("tools.staticExport.managedOnMainSite")
+                : t("tools.staticExport.managedOnMainSiteFull")}
+            </p>
+          )}
 
           <div className="jf-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
             {sxSettings?.mode === "on-demand" ? (
@@ -1233,10 +1260,10 @@ export default function ToolsPage() {
                 })}
               </span>
             ) : (
-              <span className={`jf-badge jf-badge--${sxRuntimeInfo?.autoArmed ? "ok" : "warn"}`}>
-                {sxRuntimeInfo?.autoArmed
+              <span className={`jf-badge jf-badge--${(installationRoot ? sxRuntimeInfo?.autoArmed : sxStatus?.autoArmed) ? "ok" : "warn"}`}>
+                {(installationRoot ? sxRuntimeInfo?.autoArmed : sxStatus?.autoArmed)
                   ? t("tools.staticExport.autoRebuildArmed")
-                  : sxSettings?.auto
+                  : (installationRoot ? sxSettings?.auto : sxStatus?.auto)
                     ? t("tools.staticExport.autoRebuildOnIdle")
                     : t("tools.staticExport.autoRebuildOff")}
               </span>
@@ -1261,7 +1288,7 @@ export default function ToolsPage() {
                   })}
                 </span>
               </>
-            ) : (
+            ) : sxSettings?.mode === "on-demand" ? null : (
               <span className="jf-badge jf-badge--warn">{t("tools.staticExport.neverRun")}</span>
             )}
           </div>
@@ -1624,37 +1651,7 @@ export default function ToolsPage() {
             </>
           )}
 
-          {!installationRoot && sxSettings && (
-            <>
-              <label className="jf-checkrow">
-                <input
-                  type="checkbox"
-                  checked={sxSiteEnabled}
-                  onChange={(e) => {
-                    setSxSiteEnabled(e.target.checked);
-                    setSxSaved(false);
-                  }}
-                  disabled={sxSaving || sxRunning}
-                />
-                <span>{t("tools.staticExport.siteEnabled")}</span>
-              </label>
-              <p className="jf-field__hint">{t("tools.staticExport.siteEnabledHint")}</p>
-              <div className="jf-row">
-                <button
-                  className="jf-btn jf-btn--primary"
-                  onClick={() => void saveSiteExport()}
-                  disabled={sxSaving || sxRunning}
-                >
-                  {sxSaving ? t("tools.staticExport.saving") : t("tools.staticExport.saveSettings")}
-                </button>
-                {sxSaved && !sxSaving && (
-                  <span className="jf-status jf-status--saved">✓ {t("common.saved")}</span>
-                )}
-              </div>
-            </>
-          )}
-
-          <hr className="jf-divider" />
+          {installationRoot && <hr className="jf-divider" />}
 
           {/* Setting state, not an action result: don't take focus or scroll on load. */}
           {sxSettings && !sxSettings.enabled && (
@@ -1670,16 +1667,13 @@ export default function ToolsPage() {
             </p>
           )}
 
+          {installationRoot && (
+            <>
           <div className="jf-row">
             <button
               className="jf-btn jf-btn--primary"
               onClick={() => runStaticExport("full")}
-              disabled={
-                sxRunning ||
-                sxSaving ||
-                sxSettings?.enabled === false ||
-                (!installationRoot && !sxSiteEnabled)
-              }
+              disabled={sxRunning || sxSaving || sxSettings?.enabled === false}
             >
               {sxRunning
                 ? t("tools.staticExport.exporting")
@@ -1688,13 +1682,7 @@ export default function ToolsPage() {
             <button
               className="jf-btn jf-btn--ghost"
               onClick={() => runStaticExport("incremental")}
-              disabled={
-                sxRunning ||
-                sxSaving ||
-                !sxStatus?.hasExport ||
-                sxSettings?.enabled === false ||
-                (!installationRoot && !sxSiteEnabled)
-              }
+              disabled={sxRunning || sxSaving || !sxStatus?.hasExport || sxSettings?.enabled === false}
             >
               {t("tools.staticExport.runIncremental")}
             </button>
@@ -1702,12 +1690,7 @@ export default function ToolsPage() {
               <button
                 className="jf-btn jf-btn--ghost"
                 onClick={() => void refreshOnDemandPages()}
-                disabled={
-                  sxRunning ||
-                  sxSaving ||
-                  sxSettings?.enabled === false ||
-                  (!installationRoot && !sxSiteEnabled)
-                }
+                disabled={sxRunning || sxSaving || sxSettings?.enabled === false}
               >
                 {t("tools.staticExport.refreshPages")}
               </button>
@@ -1727,19 +1710,12 @@ export default function ToolsPage() {
               {t("tools.staticExport.refreshPagesHint")}
             </p>
           )}
-          {installationRoot ? (
             <p className="jf-field__hint">
               <strong>{t("tools.staticExport.clearExport")}</strong>{" "}
               {t("tools.staticExport.clearExportHint1")}{" "}
               <code className="jf-code">{sxRuntimeInfo?.outDir ?? "static-export"}</code>{" "}
               {t("tools.staticExport.clearExportHint2")}
             </p>
-          ) : (
-            <p className="jf-field__hint">
-              <strong>{t("tools.staticExport.clearExport")}</strong>{" "}
-              {t("tools.staticExport.clearExportHintSite")}
-            </p>
-          )}
 
           <details>
             <summary className="jf-field__hint" style={{ cursor: "pointer" }}>
@@ -1771,8 +1747,11 @@ export default function ToolsPage() {
               ))}
             </div>
           )}
+            </>
+          )}
         </div>
       </div>
+      )}
 
       <SearchToolsCard />
       <ResponsiveImagesCard />

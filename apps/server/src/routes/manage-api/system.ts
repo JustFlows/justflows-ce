@@ -11,6 +11,7 @@ import { getSiteId } from "../../lib/settings/site-settings.js";
 import { activateThemeAdmin } from "../../lib/themes/themes-admin.js";
 import { getJfCache, wipeCacheStorage } from "../../lib/cache/jf-cache.js";
 import { inspectCacheStorage } from "../../lib/cache/public-cache.js";
+import { QuotaRefusalError } from "../../lib/tenancy/quotas.js";
 import { clearStaticExport, getStaticExportStatus, runStaticExport } from "../../lib/static-export/index.js";
 import { getJustflowsVersion } from "../../lib/runtime/version.js";
 import { MIGRATION_ORDER } from "../../lib/database/run-migrations.js";
@@ -148,21 +149,74 @@ router.get("/static-export", async (req, res) => {
 
 router.post("/static-export/run", expensiveLimit, async (req, res) => {
   if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!isInstallationRootRequest()) {
+    res.status(403).json({ error: "This is managed on the main site." });
+    return;
+  }
   const mode = (req.body as { mode?: unknown })?.mode === "incremental" ? "incremental" : "full";
-  const log: string[] = [];
+  const siteId = await getSiteId();
+  if (!siteId) {
+    res.status(409).json({ ok: false, error: "Static export needs an installed site." });
+    return;
+  }
   try {
-    const summary = await runStaticExport({ mode, reason: "admin", log: (line) => log.push(line) });
+    const { claimManualExport, pushExportLog, watchManualExport } = await import("../../lib/static-export/manual-flight.js");
+    const claimed = await claimManualExport(siteId);
+    if (!claimed.ok) {
+      if (claimed.retryAfterSeconds) res.setHeader("Retry-After", String(claimed.retryAfterSeconds));
+      res.status(claimed.status).json({ ok: false, error: claimed.error, retryAfterSeconds: claimed.retryAfterSeconds });
+      return;
+    }
+    const log: string[] = [];
+    const run = (async () => {
+      try {
+        const summary = await runStaticExport({ mode, reason: "admin", log: (line) => { log.push(line); pushExportLog(claimed.job, line); } });
+        claimed.job.state = summary.ok ? "completed" : "failed";
+        return summary;
+      } catch (err) {
+        claimed.job.state = "failed";
+        claimed.job.error = "Static export failed. Check the server logs and storage connection, then retry.";
+        throw err;
+      }
+    })();
+    watchManualExport(claimed.job, run.then(() => undefined, () => undefined));
+    const summary = await run;
     res.json({ ok: summary.ok, summary, log });
   } catch (err) {
-    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : String(err), log });
+    if (err instanceof QuotaRefusalError) {
+      res.status(500).json({ ok: false, error: err.message });
+      return;
+    }
+    sendServerError(res, "manage.static-export", err);
   }
 });
 
 router.post("/static-export/clear", expensiveLimit, async (req, res) => {
   if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!isInstallationRootRequest()) {
+    res.status(403).json({ error: "This is managed on the main site." });
+    return;
+  }
+  const siteId = await getSiteId();
+  if (!siteId) {
+    res.status(409).json({ ok: false, error: "Static export needs an installed site." });
+    return;
+  }
   try {
-    const force = (req.body as { force?: unknown })?.force === true;
-    const result = await clearStaticExport({ force });
+    const { claimManualExport, watchManualExport } = await import("../../lib/static-export/manual-flight.js");
+    const claimed = await claimManualExport(siteId);
+    if (!claimed.ok) {
+      if (claimed.retryAfterSeconds) res.setHeader("Retry-After", String(claimed.retryAfterSeconds));
+      res.status(claimed.status).json({ ok: false, error: claimed.error, retryAfterSeconds: claimed.retryAfterSeconds });
+      return;
+    }
+    const run = (async () => {
+      const result = await clearStaticExport({ force: (req.body as { force?: unknown })?.force === true });
+      claimed.job.state = result.ok ? "completed" : "failed";
+      return result;
+    })();
+    watchManualExport(claimed.job, run.then(() => undefined, () => undefined));
+    const result = await run;
     res.status(result.ok ? 200 : 400).json(result);
   } catch (err) {
     sendServerError(res, "manage.static-export", err);
