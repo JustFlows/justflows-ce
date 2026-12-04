@@ -50,7 +50,7 @@ Design helpers, exported beside `createAdminBridge`:
 | `button`, `field`, `pill`, `card`, `table`, `toast` | the admin's primitives as DOM elements |
 | `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS`, `lineIconFor` | the admin's line icons, the same set the admin uses; `lineIconFor` maps a name or common emoji to one |
 
-See [Look like the admin](../../docs/PLUGINS.md#look-like-the-admin) for an example and the icon names.
+See [Look like the admin](https://github.com/JustFlows/justflows-ce/blob/main/docs/PLUGINS.md#look-like-the-admin) for an example and the icon names.
 
 ## Notes
 

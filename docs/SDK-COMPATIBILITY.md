@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
 | 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
 | 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
 | 1.0.0 | 0.1.0        | 1.0.0                                                              |

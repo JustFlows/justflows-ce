@@ -46,6 +46,17 @@ test("published packages ship only their build and link back to this repo", () =
   }
 });
 
+test("published packages have a README that works on npmjs.com", () => {
+  for (const dir of Object.values(PUBLISHED_PACKAGES)) {
+    const file = path.join(root, dir, "README.md");
+    assert.ok(fs.existsSync(file), `${dir}/README.md`);
+    const readme = fs.readFileSync(file, "utf8");
+    /** npm shows the README outside the repo, so a relative link leads nowhere. */
+    const relative = [...readme.matchAll(/\]\((?!https?:|#)([^)]+)\)/g)].map((m) => m[1]);
+    assert.deepEqual(relative, [], `${dir}/README.md relative links`);
+  }
+});
+
 test("SDK_VERSION matches the SDK package version", () => {
   const source = fs.readFileSync(path.join(root, "packages/sdk/src/version.ts"), "utf8");
   const declared = /SDK_VERSION = "([^"]+)"/.exec(source)?.[1];
