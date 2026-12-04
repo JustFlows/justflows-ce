@@ -11,7 +11,8 @@ the `/events` catalog).
 ## Events
 
 Core provides content create/update/publish/unpublish/delete, media
-upload/delete, user create/update/delete, login/logout, plugin
+upload/delete, user create/update/delete, login/logout (`{ userId, siteId }`,
+never the email), plugin
 install/activate/deactivate/uninstall, theme install/activate, and core-update
 events. Each endpoint subscribes to one or more events. Delivery is
 asynchronous: the originating action does not wait for the receiver.

@@ -50,5 +50,38 @@ export async function finishSignIn(
     ...auditContext(req),
     ...(method !== "password" ? { detail: method } : {}),
   });
+  void emitAuthEvent("auth.login", { userId: account.id, email: account.email, siteId: account.site_id });
   return true;
+}
+
+/**
+ * Announce a sign-in or sign-out without delaying or failing it. Webhook
+ * endpoints get the documented `{ userId, siteId }` (see event-schemas.ts);
+ * plugins with the `auth:hook` permission then get the SDK's `AuthEvent`
+ * (`{ userId, email }`) as an action. The action is marked `webhookQueued`
+ * so the core webhook listener does not queue it a second time with the email.
+ */
+export function emitAuthEvent(
+  event: "auth.login" | "auth.logout",
+  account: { userId: string; email: string; siteId: string },
+): Promise<void> {
+  const context = { siteId: account.siteId, source: "http" as const };
+  return (async () => {
+    try {
+      const { enqueueWebhookEvent } = await import("../http/webhooks.js");
+      await enqueueWebhookEvent(event, { userId: account.userId, siteId: account.siteId }, context);
+    } catch (err) {
+      console.error(`[justflows] ${event} webhook not queued`, err);
+    }
+    try {
+      const { getRuntimeHooks } = await import("../plugins/plugin-runtime.js");
+      await getRuntimeHooks().dispatchAction(
+        event,
+        { userId: account.userId, email: account.email },
+        { ...context, webhookQueued: true },
+      );
+    } catch (err) {
+      console.error(`[justflows] ${event} not sent to plugins`, err);
+    }
+  })();
 }

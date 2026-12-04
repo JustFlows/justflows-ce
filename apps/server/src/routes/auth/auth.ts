@@ -31,7 +31,7 @@ import {
   resolveResetToken,
 } from "../../lib/auth/password-reset.js";
 import { clearUserResets, hashResetToken } from "../../lib/auth/password-reset-db.js";
-import { finishSignIn } from "../../lib/auth/sign-in.js";
+import { emitAuthEvent, finishSignIn } from "../../lib/auth/sign-in.js";
 import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
 import passkeyRoutes from "./passkeys.js";
 import oidcRoutes, { identityRoutes } from "./oidc.js";
@@ -60,6 +60,7 @@ const passwordRequestLimit = accountSecurityRateLimit();
 const passwordForgotRequestLimit = accountSecurityRateLimit();
 const passwordResetRequestLimit = accountSecurityRateLimit();
 const totpSetupRequestLimit = accountSecurityRateLimit();
+const logoutRequestLimit = accountSecurityRateLimit();
 const totpEnableRequestLimit = accountSecurityRateLimit();
 const totpDisableRequestLimit = accountSecurityRateLimit();
 
@@ -391,12 +392,13 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
   }
 });
 
-router.post("/logout", async (req, res) => {
+router.post("/logout", logoutRequestLimit, async (req, res) => {
   // Revoke this device only. Account-wide revocation remains available after
   // password changes and through the explicit sessions control.
   const session = getSession(req);
   if (session) {
-    if (session.sid) await revokeDeviceSession(session.sid, session.userId, session.siteId);
+    let revoked = false;
+    if (session.sid) revoked = await revokeDeviceSession(session.sid, session.userId, session.siteId);
     else await revokeUserSessions(session.userId, session.siteId);
     void auditLog({
       siteId: session.siteId,
@@ -406,6 +408,11 @@ router.post("/logout", async (req, res) => {
       actorRole: session.role,
       ...auditContext(req),
     });
+    /**
+     * Plugins and webhooks hear of a sign-out only when a live device session
+     * really ended, so a replayed or already revoked cookie announces nothing.
+     */
+    if (revoked) void emitAuthEvent("auth.logout", { userId: session.userId, email: session.email, siteId: session.siteId });
   }
   clearSessionCookie(res);
   res.json({ ok: true });
