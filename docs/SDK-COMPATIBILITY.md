@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
 | 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
 | 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
 | 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
@@ -138,6 +139,14 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.3.0 — refuse a content delete
+
+`content.deleteReason` is additive. The host seeds it with `""` when the editor
+loads an entry. A plugin returns a sentence to disable Delete and show that
+sentence. Cancel `content.beforeDelete` with the same sentence so the API
+refuses the delete. Hosts before this version do not call the filter. See
+[Hooks](HOOKS.md).
 
 ### Unreleased — plugin registry listing fields
 

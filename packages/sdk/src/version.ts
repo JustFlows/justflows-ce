@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 /** Version of the published `@justflows/sdk` package. */
-export const SDK_VERSION = "1.2.1";
+export const SDK_VERSION = "1.3.0";
 
 /** Major revision of the runtime contract exposed through `PluginContext`. */
 export const SDK_API_VERSION = 1;
