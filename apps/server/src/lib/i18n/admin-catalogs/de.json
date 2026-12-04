@@ -6273,7 +6273,8 @@
       "site": "Die eigene Speicherverbindung dieser Website.",
       "platform": "Die Speicherverbindung der Plattform, auf der Hauptwebsite eingerichtet.",
       "environment": "Der S3-Bucket der Installation (STORAGE_DRIVER=s3), in einem privaten Ordner.",
-      "local": "Die Festplatte des Servers, in einem privaten Ordner außerhalb der öffentlichen Uploads."
+      "local": "Die Festplatte des Servers, in einem privaten Ordner außerhalb der öffentlichen Uploads.",
+      "shared": "Der Speicher der Plattform."
     },
     "publicBucket": "Der S3-Bucket der Installation ist öffentlich (STORAGE_S3_PUBLIC_URL ist gesetzt), daher liegen private Dateien auf der Festplatte des Servers. Füge unten einen privaten Bucket hinzu, um S3 zu nutzen.",
     "copying": {

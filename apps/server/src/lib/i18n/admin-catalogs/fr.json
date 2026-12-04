@@ -6273,7 +6273,8 @@
       "site": "La connexion de stockage propre à ce site.",
       "platform": "La connexion de stockage de la plateforme, définie sur le site principal.",
       "environment": "Le bucket S3 de l’installation (STORAGE_DRIVER=s3), dans un dossier privé.",
-      "local": "Le disque du serveur, dans un dossier privé hors des fichiers publics."
+      "local": "Le disque du serveur, dans un dossier privé hors des fichiers publics.",
+      "shared": "Le stockage de la plateforme."
     },
     "publicBucket": "Le bucket S3 de l’installation est public (STORAGE_S3_PUBLIC_URL est défini) : les fichiers privés sont donc gardés sur le disque du serveur. Ajoutez un bucket privé ci-dessous pour utiliser S3.",
     "copying": {

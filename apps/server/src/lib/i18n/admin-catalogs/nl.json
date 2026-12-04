@@ -6270,7 +6270,8 @@
       "site": "De eigen opslagverbinding van deze site.",
       "platform": "De opslagverbinding van het platform, ingesteld op de hoofdsite.",
       "environment": "De S3-bucket van de installatie (STORAGE_DRIVER=s3), in een privémap.",
-      "local": "De schijf van de server, in een privémap buiten de openbare uploads."
+      "local": "De schijf van de server, in een privémap buiten de openbare uploads.",
+      "shared": "De opslag van het platform."
     },
     "publicBucket": "De S3-bucket van de installatie is openbaar (STORAGE_S3_PUBLIC_URL is ingesteld), dus privébestanden staan op de schijf van de server. Voeg hieronder een privébucket toe om S3 te gebruiken.",
     "copying": {

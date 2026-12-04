@@ -6273,7 +6273,8 @@
       "site": "La conexión de almacenamiento propia de este sitio.",
       "platform": "La conexión de almacenamiento de la plataforma, configurada en el sitio principal.",
       "environment": "El bucket S3 de la instalación (STORAGE_DRIVER=s3), en una carpeta privada.",
-      "local": "El disco del servidor, en una carpeta privada fuera de los archivos públicos."
+      "local": "El disco del servidor, en una carpeta privada fuera de los archivos públicos.",
+      "shared": "El almacenamiento de la plataforma."
     },
     "publicBucket": "El bucket S3 de la instalación es público (STORAGE_S3_PUBLIC_URL está definido), así que los archivos privados se guardan en el disco del servidor. Añade un bucket privado abajo para usar S3.",
     "copying": {
