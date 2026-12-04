@@ -1287,16 +1287,28 @@ listing without mixing it into site settings:
     "listed": true,
     "free": true,
     "comingSoon": false,
-    "beta": false
+    "beta": false,
+    "category": "E-commerce",
+    "tags": ["shop", "ecommerce", "stripe", "paypal"],
+    "screenshots": []
   }
 }
 ```
+
+Write every key. `justflows check` fails (JF-M012) when a plugin omits one, so a
+listing cannot ship with a field left out. `tags` and `screenshots` may be empty
+arrays. `screenshots` entries are package-relative image paths (`png`, `jpg`,
+`webp`, or `gif`), never a URL or a path that leaves the package. `price` is not
+one of those keys: add it only when `free` is false.
 
 - `commercialMarketplace` — internal: this plugin is live on the commercial Justflows marketplace.
 - `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Plugins → Get plugins unless this is also true.
 - `comingSoon` — the listing is visible so administrators know it is coming, but Install is disabled and `POST /api/marketplace/install` returns 403.
 - `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator turns on **Settings → Marketplace → Allow installing beta plugins and themes**. With that on, each install asks for confirmation with a warning first.
 - `free` — set `false` and add `price`: `{ "amount": 49, "currency": "EUR", "interval": "year" }` for a paid listing.
+- `category` — the Marketplace group, such as `E-commerce` or `Developer tools`.
+- `tags` — search words for the listing.
+- `screenshots` — images shown on the listing. Use `[]` when there are none yet.
 
 Paid, coming-soon, or unlisted catalogue rows cannot be installed from the in-app Marketplace, and neither can beta rows unless the site allows them; paid listings send the administrator to justflows.com.
 

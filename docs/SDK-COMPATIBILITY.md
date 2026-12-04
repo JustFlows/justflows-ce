@@ -76,6 +76,15 @@ optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
 
+### Unreleased — plugin registry listing fields
+
+`registry.category`, `registry.tags`, and `registry.screenshots` are additive
+and optional on the install schema, so a package published before they were
+written still installs. `beta` stays optional on that schema for the same
+reason. A plugin author must still write every key: `justflows check` (JF-M012)
+fails when one is missing. `REQUIRED_REGISTRY_FIELDS` lists those keys.
+See [Plugins](PLUGINS.md#two-install-paths).
+
 ### Unreleased — send a registered email template
 
 `ctx.mail.sendTemplate` is additive. It sends a template the calling plugin

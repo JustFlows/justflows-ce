@@ -18,6 +18,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A plugin listing has to name every registry field.** `justflows.json` `registry` must include `commercialMarketplace`, `listed`, `free`, `comingSoon`, `beta`, `category`, `tags`, and `screenshots` (`[]` is fine when there are no tags or images yet). `justflows check` reports JF-M012 when one is missing. `price` is still only for a paid listing. A package that was published without one of the newer keys still installs. See [Plugins](docs/PLUGINS.md).
 - **Users is in the admin menu.** The sidebar's **Site** group lists **Users** next to **Design**, for anyone who may manage users, so the people on a site are one click away. It is still under Settings → People & roles too.
 - **Emails opens the layout named in the address.** Settings → Emails reads `?template=` and selects that email layout, and `?panel=design` opens the shared logo and colours. A plugin can send an administrator straight to the layout of the email it sends. ([#112](https://github.com/JustFlows/justflows-ce/issues/112))
 

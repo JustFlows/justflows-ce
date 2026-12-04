@@ -11,6 +11,37 @@ export const RegistryPriceSchema = z.object({
 });
 
 /**
+ * Every key a plugin `justflows.json` must write under `registry`.
+ * `price` is not in this list: it is required only when `free` is false, and
+ * forbidden when the listing is free.
+ *
+ * The install schema still accepts a package that omits a key, so listings
+ * published before the key existed keep installing. `justflows check` (JF-M012)
+ * refuses a plugin that leaves one out.
+ */
+export const REQUIRED_REGISTRY_FIELDS = [
+  "commercialMarketplace",
+  "listed",
+  "free",
+  "comingSoon",
+  "beta",
+  "category",
+  "tags",
+  "screenshots",
+] as const;
+
+export type RequiredRegistryField = (typeof REQUIRED_REGISTRY_FIELDS)[number];
+
+const RegistryTagSchema = z.string().trim().min(1).max(40);
+const RegistryScreenshotSchema = z
+  .string()
+  .max(200)
+  .regex(
+    /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9][A-Za-z0-9._ /-]*\.(?:png|jpe?g|webp|gif)$/i,
+    "Screenshot must be a package-relative png, jpg, webp, or gif path",
+  );
+
+/**
  * Listing controls the plugin registry / Marketplace reads from `justflows.json`.
  *
  * Two gates decide whether a site admin sees the plugin:
@@ -20,6 +51,8 @@ export const RegistryPriceSchema = z.object({
  * `comingSoon` keeps a listed plugin visible but not installable.
  * `beta` marks a pre-release listing: installable only on sites that opted in
  * to beta installs, and always behind a warning.
+ * `category`, `tags`, and `screenshots` are the Marketplace listing copy.
+ * `screenshots` may be an empty array; the key itself still has to be written.
  */
 export const RegistryListingSchema = z
   .object({
@@ -27,9 +60,15 @@ export const RegistryListingSchema = z
     listed: z.boolean().default(true),
     free: z.boolean().default(true),
     comingSoon: z.boolean().default(false),
-    // Optional rather than defaulted: a default makes it required on the
-    // inferred manifest type and breaks plugins that omit it.
+    /**
+     * Optional rather than defaulted: a default makes it required on the
+     * inferred manifest type and breaks plugins that omit it. JF-M012 still
+     * requires the key in a plugin `justflows.json`.
+     */
     beta: z.boolean().optional(),
+    category: z.string().trim().min(1).max(80).optional(),
+    tags: z.array(RegistryTagSchema).max(20).optional(),
+    screenshots: z.array(RegistryScreenshotSchema).max(12).optional(),
     price: RegistryPriceSchema.optional(),
   })
   .superRefine((value, ctx) => {
