@@ -134,11 +134,11 @@ export interface SecurityCenterReport {
   checks: SecurityCheck[];
 }
 
-const UPDATES_HREF = "/admin/updates";
-const ACCOUNT_HREF = "/admin/users/me";
+const UPDATES_HREF = "/admin/settings/updates";
+const ACCOUNT_HREF = "/admin/settings/account";
 const API_KEYS_HREF = "/admin/settings/api";
-const HEADERS_HREF = "/admin/security/headers";
-const BACKUP_HREF = "/admin/backups";
+const HEADERS_HREF = "/admin/settings/security/headers";
+const BACKUP_HREF = "/admin/settings/backups";
 
 /** A schedule this far past its run time has stopped running. */
 const BACKUP_OVERDUE_MS = 24 * 60 * 60 * 1000;
@@ -643,7 +643,7 @@ function headersCheck(facts: SecurityCenterFacts): SecurityCheck {
   });
 }
 
-const INTEGRITY_HREF = "/admin/security/integrity";
+const INTEGRITY_HREF = "/admin/settings/security/integrity";
 
 function integrityCheck(facts: SecurityCenterFacts): SecurityCheck {
   if (!facts.installationRoot) {

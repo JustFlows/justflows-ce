@@ -99,7 +99,7 @@ export default function SecurityCenterPage() {
 
       {report?.auditAvailable && (
         <p>
-          <Link to="/admin/security/audit?view=security">{t("security.center.events")}</Link>
+          <Link to="/admin/settings/security/audit?view=security">{t("security.center.events")}</Link>
           {" · "}
           {t("security.center.eventsHint")}
         </p>
@@ -107,7 +107,7 @@ export default function SecurityCenterPage() {
 
       {report?.installationRoot && (
         <p>
-          <Link to="/admin/security/web-server">{t("security.webServer.centerLink")}</Link>
+          <Link to="/admin/settings/security/web-server">{t("security.webServer.centerLink")}</Link>
           {" · "}
           {t("security.webServer.centerHint")}
         </p>

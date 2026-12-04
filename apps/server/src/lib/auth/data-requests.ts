@@ -196,7 +196,7 @@ async function mailAdministrators(siteId: string, values: { member_name: string;
     ]);
     const to = (await getGeneralSettings(siteId)).adminEmail;
     if (!to) return;
-    const action_url = `${(await emailSiteOrigin(siteId)) ?? ""}${(await getAdminPathConfig()).path}/data-requests`;
+    const action_url = `${(await emailSiteOrigin(siteId)) ?? ""}${(await getAdminPathConfig()).path}/settings/data-requests`;
     await sendTemplateMail({ to, key: "core.data-request-admin", values: { ...values, action_url } });
   } catch (err) {
     console.error("Data request notice failed:", err);

@@ -25,8 +25,8 @@ describe("settings registry", () => {
     const pageSource: Record<string, string> = {
       "/admin/settings": source("settings/SettingsPage.tsx"),
       "/admin/settings/ai": source("settings/AiSettingsPage.tsx"),
-      "/admin/security/passkeys": source("security/PasskeyPolicyPage.tsx"),
-      "/admin/security/admin-path": source("security/AdminPathPage.tsx"),
+      "/admin/settings/security/passkeys": source("security/PasskeyPolicyPage.tsx"),
+      "/admin/settings/security/admin-path": source("security/AdminPathPage.tsx"),
     };
     for (const entry of SETTING_ENTRIES.filter((item) => item.field)) {
       expect(pageSource[entry.path], `${entry.id}: no source for ${entry.path}`).toBeDefined();
@@ -65,15 +65,15 @@ describe("settings registry", () => {
     const grouped = groupSettingsPages(sections);
     expect(grouped.flatMap((group) => group.items).length).toBe(pages.size);
     const developer = grouped.find((group) => group.id === "developer")!.items.map((item) => item.to);
-    expect(developer).toEqual(expect.arrayContaining(["/admin/webhooks", "/admin/settings/api", "/admin/settings/storage"]));
-    expect(developer).not.toContain("/admin/security");
+    expect(developer).toEqual(expect.arrayContaining(["/admin/settings/webhooks", "/admin/settings/api", "/admin/settings/storage"]));
+    expect(developer).not.toContain("/admin/settings/security");
   });
 
   it("keeps Tools as its own group, with backups beside updates", () => {
     const grouped = groupSettingsPages(sections);
     const pagesOf = (id: string) => grouped.find((group) => group.id === id)?.items.map((item) => item.to) ?? [];
-    expect(pagesOf("tools")).toEqual(["/admin/tools"]);
-    expect(pagesOf("backups")).toEqual(expect.arrayContaining(["/admin/backups", "/admin/updates"]));
+    expect(pagesOf("tools")).toEqual(["/admin/settings/tools"]);
+    expect(pagesOf("backups")).toEqual(expect.arrayContaining(["/admin/settings/backups", "/admin/settings/updates"]));
     const tools = sections.find((section) => section.slug === "tools")!;
     const plugin = groupSettingsPages([{ ...tools, items: [{ key: "r", label: "Redis cache", to: "/admin/plugins/justflows.redis-cache", icon: "database" }] }]);
     expect(plugin.map((group) => group.id)).toEqual(["tools"]);

@@ -63,7 +63,7 @@ describe("SigningInCard", () => {
     const { container } = renderCard();
     expect(await screen.findByRole("switch", { name: /Two-step sign in for staff/ })).not.toBeChecked();
     expect(screen.getByText("/backstage")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/admin/security/admin-path");
+    expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/admin/settings/security/admin-path");
     expect(screen.getByText("Always on")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Advanced/ })).toHaveAttribute("aria-expanded", "false");
     await expectNoCriticalAxe(container);
