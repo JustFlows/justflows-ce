@@ -6,6 +6,7 @@ import { PLUGIN_ID_RE } from "@justflows/sdk";
 import { getControlDb, getDb } from "../database/db.js";
 import { sqlTimestamp } from "../database/sql-time.js";
 import { getJfRoot } from "../runtime/jf-root.js";
+import { openNoFollowSync } from "../security/open-no-follow.js";
 import { eachActiveSite } from "../tenancy/connections.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { flagMustStayOn, PLUGIN_ENABLED_SUFFIX } from "./subsite-activation-flags.js";
@@ -263,9 +264,15 @@ export async function saveSubsiteActivationKeep(): Promise<void> {
 function readKeepFile(): SubsiteActivationKeep | null {
   const file = keepPath();
   try {
-    const stat = fs.statSync(file);
-    if (!stat.isFile() || stat.size > MAX_KEEP_BYTES) return null;
-    return parseKeep(JSON.parse(fs.readFileSync(file, "utf8")) as unknown);
+    /** Check and read through one handle, so the file cannot be swapped in between. */
+    const fd = openNoFollowSync(file, fs.constants.O_RDONLY);
+    try {
+      const stat = fs.fstatSync(fd);
+      if (!stat.isFile() || stat.size > MAX_KEEP_BYTES) return null;
+      return parseKeep(JSON.parse(fs.readFileSync(fd, "utf8")) as unknown);
+    } finally {
+      fs.closeSync(fd);
+    }
   } catch {
     return null;
   }
