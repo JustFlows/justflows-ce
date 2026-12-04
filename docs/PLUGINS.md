@@ -37,6 +37,40 @@ loaded at runtime.
 
 Do not put plugins under `packages/` — that tree is platform code.
 
+## Install the SDK
+
+`@justflows/sdk` and `@justflows/admin-bridge` are published to
+[GitHub Packages](https://github.com/orgs/JustFlows/packages), not npmjs.org.
+Point the `@justflows` scope there in your plugin's `.npmrc`:
+
+```ini
+@justflows:registry=https://npm.pkg.github.com
+```
+
+GitHub Packages asks for a token even for public packages. Put a classic
+personal access token with `read:packages` in your user `~/.npmrc` (never in
+the plugin's own `.npmrc`):
+
+```ini
+//npm.pkg.github.com/:_authToken=<token>
+```
+
+In GitHub Actions, give the job `permissions: packages: read` and pass
+`secrets.GITHUB_TOKEN` as `NODE_AUTH_TOKEN` to `actions/setup-node` with
+`registry-url: https://npm.pkg.github.com`. Then add the SDK as a peer and
+development dependency, at the lowest version whose features you use:
+
+```json
+{
+  "peerDependencies": { "@justflows/sdk": "^1.2.0" },
+  "devDependencies": { "@justflows/sdk": "^1.2.0" }
+}
+```
+
+The host supplies the runtime, so the SDK version you build against is a
+minimum, not something you ship. Keep `engines.justflows` in step with it; see
+[SDK-COMPATIBILITY.md](SDK-COMPATIBILITY.md#installing-the-sdk).
+
 ## Lifecycle
 
 A plugin module exports a default `PluginModule`:

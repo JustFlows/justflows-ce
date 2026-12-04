@@ -5,6 +5,49 @@ themes, and CSS providers. Public exports, manifest fields, hook names and
 payloads, permission names, and runtime context shapes follow Semantic
 Versioning.
 
+## Installing the SDK
+
+`@justflows/sdk` and `@justflows/admin-bridge` are published to GitHub
+Packages (`https://npm.pkg.github.com`, listed at
+<https://github.com/orgs/JustFlows/packages>). The source stays in this repo,
+in `packages/sdk` and `packages/admin-bridge`, because most SDK additions ship
+together with the host code that implements them. Each package has its own
+version, separate from the Justflows version. See
+[Plugins](PLUGINS.md#install-the-sdk) for the `.npmrc` and token setup.
+
+| SDK   | Admin bridge | First Justflows release                                            |
+| ----- | ------------ | ------------------------------------------------------------------ |
+| 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
+| 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
+| 1.0.0 | 0.1.0        | 1.0.0                                                              |
+
+1.2.0 is the first published version. It covers every SDK addition up to and
+including the next Justflows release, such as `ctx.mail.sendTemplate` and
+`adminActions` (1.1.0) and `language.contentMoved` (after 1.1.0). Justflows
+1.0.0 and 1.1.0 report `1.0.0` in `ctx.runtime.sdk` because the version was not
+bumped then; use `ctx.runtime.justflows` to tell them apart.
+
+Inside this repo the packages stay linked with `workspace:*` or `file:`, so a
+host change and the SDK change it needs land in one commit.
+
+## Releasing the SDK
+
+1. In the change that adds to the SDK, bump `packages/sdk/package.json` and
+   `SDK_VERSION` in `packages/sdk/src/version.ts` (a minor version for
+   additions, a patch for fixes, a major version, with `SDK_API_VERSION`, only
+   after the deprecation cycle below). `pnpm test:scripts` fails when the two
+   disagree. Bump `packages/admin-bridge/package.json` the same way for bridge
+   changes.
+2. Add the row to the table above and the **SDK** bullet to `CHANGELOG.md`.
+3. Once the change is on `develop`, tag that commit `sdk-v<version>` or
+   `admin-bridge-v<version>` and push the tag. The **Publish packages**
+   workflow checks that the tag matches the package version, builds and tests
+   the package, and publishes it with the workflow's own `GITHUB_TOKEN`.
+4. A published version cannot be replaced. Publish a fix as the next patch.
+
+Only `justflows-ce-development` publishes; the workflow does nothing on the
+public `justflows-ce` mirror.
+
 ## Compatibility guarantees
 
 SDK 1.0.0 ships with Justflows 1.0.0 and makes these rules a promise: nothing

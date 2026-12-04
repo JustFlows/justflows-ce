@@ -1,0 +1,61 @@
+name: Publish packages
+
+# Publishes the plugin-facing packages to GitHub Packages
+# (https://github.com/orgs/JustFlows/packages) when a release tag is pushed:
+#
+#   sdk-v1.2.0           -> packages/sdk           (@justflows/sdk)
+#   admin-bridge-v0.2.0  -> packages/admin-bridge  (@justflows/admin-bridge)
+#
+# The tag must match the version in the package's package.json; see
+# scripts/check-package-tag.mjs and docs/SDK-COMPATIBILITY.md#releasing-the-sdk.
+on:
+  push:
+    tags:
+      - "sdk-v*"
+      - "admin-bridge-v*"
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # This file is synced onto justflows-ce with the rest of the tree; only
+    # the development repo publishes.
+    if: github.repository == 'JustFlows/justflows-ce-development'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@justflows"
+      - run: pnpm install --frozen-lockfile
+
+      - name: Match the tag to a package
+        id: pkg
+        run: node scripts/check-package-tag.mjs "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        env:
+          PKG: ${{ steps.pkg.outputs.name }}
+        run: |
+          pnpm --filter "$PKG" build
+          pnpm --filter "$PKG" test
+          pnpm --filter "$PKG" typecheck
+          pnpm sdk:api:check
+          pnpm test:scripts
+
+      - name: Publish
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish
