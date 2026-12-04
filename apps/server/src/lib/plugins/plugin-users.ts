@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: MIT
+
+import type { PluginUsersApi } from "@justflows/sdk";
+import { pluginCallSiteId } from "./request-site.js";
+
+/**
+ * `ctx.users` for one plugin. Every call works on the request's site
+ * (`pluginCallSiteId`), not the site that loaded the plugin module: one module
+ * serves every site that activated the plugin, so the loading site would read,
+ * create, or change accounts on the wrong website. Boot and background work
+ * keep the site the plugin was activated for. The loader has already checked
+ * permissions and role ownership.
+ */
+export function createPluginUsersApi(pluginId: string, siteId: string): PluginUsersApi {
+  return {
+    create: async (input, actor) => {
+      const { createUser, CreateUserSchema } = await import("../auth/users-admin.js");
+      const parsed = CreateUserSchema.safeParse(input);
+      if (!parsed.success) {
+        return {
+          ok: false,
+          status: 400,
+          error: parsed.error.issues[0]?.message ?? "Invalid user",
+        };
+      }
+      try {
+        const result = await createUser(parsed.data, {
+          siteId: pluginCallSiteId(siteId),
+          userId: actor.userId,
+          role: actor.role,
+          // The loader only lets a plugin create users in a role it registered.
+          trustedCaller: true,
+        });
+        const body = result.body as { error?: string; id?: string; email?: string; username?: string; displayName?: string; role?: string };
+        if (result.status >= 400 || !body.id || !body.email || !body.username || !body.displayName || !body.role) {
+          return { ok: false, status: result.status, error: body.error ?? "Could not create the user." };
+        }
+        return {
+          ok: true,
+          user: {
+            id: body.id,
+            email: body.email,
+            username: body.username,
+            displayName: body.displayName,
+            role: body.role,
+          },
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (/unique|duplicate/i.test(message)) {
+          return { ok: false, status: 409, error: "A user with that email or username already exists." };
+        }
+        throw err;
+      }
+    },
+    addRole: async (target, role, actor) => {
+      const { addAdditionalRole } = await import("../auth/users-admin.js");
+      return addAdditionalRole(pluginCallSiteId(siteId), target, role, actor);
+    },
+    removeRole: async (target, role, actor) => {
+      const { removeAdditionalRole } = await import("../auth/users-admin.js");
+      return removeAdditionalRole(pluginCallSiteId(siteId), target, role, actor);
+    },
+    sendPasswordSetup: async (target, actor) => {
+      const { findUserRoles } = await import("../auth/users-admin.js");
+      const { sendPasswordSetup } = await import("../auth/password-reset.js");
+      const site = pluginCallSiteId(siteId);
+      const user = await findUserRoles(site, target);
+      if (!user) return { ok: false, status: 404, error: "User not found." };
+      return sendPasswordSetup(site, user.id, actor);
+    },
+    /** The loader has already checked that the actor is the member, or that the account is wholly the plugin's. */
+    updateProfile: async (target, fields, actor) => {
+      const { emitUserEvent, findUserRoles } = await import("../auth/users-admin.js");
+      const { validBirthDate } = await import("../account/personal.js");
+      const { auditLog } = await import("../security/audit-log.js");
+      const { getDb } = await import("../database/db.js");
+      const site = pluginCallSiteId(siteId);
+      const user = await findUserRoles(site, target);
+      if (!user) return { ok: false, status: 404, error: "User not found." };
+      if (fields.birthDate === undefined) return { ok: true };
+      const birthDate = validBirthDate(fields.birthDate);
+      if (birthDate === undefined) return { ok: false, status: 400, error: "Enter a date of birth as a real date, not in the future." };
+      if ((user.birthDate ?? null) === birthDate) return { ok: true };
+      const db = await getDb();
+      await db.run("UPDATE users SET birth_date = ?, updated_at = ? WHERE id = ? AND site_id = ?", [birthDate, new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, ""), user.id, site]);
+      await auditLog({ siteId: site, action: "user.birth_date_changed", actorId: actor.userId, actorRole: actor.role, target: user.id, detail: `${birthDate ? "set" : "cleared"} by plugin ${pluginId}` });
+      await emitUserEvent("user.updated", user.id, site);
+      return { ok: true };
+    },
+    /** The loader has already checked that every role of the user is the calling plugin's. */
+    delete: async (target, actor) => {
+      const { deleteUser, findUserRoles } = await import("../auth/users-admin.js");
+      const site = pluginCallSiteId(siteId);
+      const user = await findUserRoles(site, target);
+      if (!user) return { ok: false, status: 404, error: "User not found." };
+      const result = await deleteUser(user.id, { siteId: site, userId: actor.userId, role: actor.role });
+      return result.status < 400 ? { ok: true } : { ok: false, status: result.status, error: (result.body as { error?: string }).error ?? "Could not delete the user." };
+    },
+    get: async (userId) => {
+      const { getUserRoles } = await import("../auth/users-admin.js");
+      return getUserRoles(pluginCallSiteId(siteId), userId);
+    },
+    /** The request's site, like the i18n facade: a shared plugin module may have been loaded by another site. */
+    find: async (target) => {
+      const { findUserRoles } = await import("../auth/users-admin.js");
+      return findUserRoles(pluginCallSiteId(siteId), target);
+    },
+    search: async (input) => {
+      const { searchUsers } = await import("../auth/users-admin.js");
+      return searchUsers(pluginCallSiteId(siteId), input.query, input.limit, input.offset);
+    },
+    /** Only for an account on the calling site, so a plugin cannot probe other sites' accounts. */
+    secondFactors: async (userId) => {
+      const { findUserRoles } = await import("../auth/users-admin.js");
+      const user = await findUserRoles(pluginCallSiteId(siteId), { userId });
+      if (!user) return null;
+      const { secondFactorsOf } = await import("../auth/mfa-policy.js");
+      const factors = await secondFactorsOf(user.id);
+      return { totp: factors.totp, passkeys: factors.passkeys };
+    },
+  };
+}

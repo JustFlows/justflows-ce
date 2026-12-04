@@ -22,6 +22,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Plugins read and change users on the right website.** When several websites use one plugin, `ctx.users.get`, `create`, `addRole`, and `removeRole` worked on the website that loaded the plugin first instead of the one being visited. They now follow the visited website, as `find`, `search`, and `secondFactors` already did. A plugin could report an existing member as missing, fail to give them its roles, or create an account on the wrong website. See [Permissions](docs/PERMISSIONS.md).
 - **Justflows starts under LiteSpeed's Node runtime.** cPanel's *Setup Node.js App* on LiteSpeed and OpenLiteSpeed's App Server load `server.js` with `require()`, so it never listened and the site stayed down. It now listens on the socket LiteSpeed hands it, and a restart after saving settings writes `tmp/restart.txt`, which LiteSpeed watches, instead of trying to relaunch the process. ([#119](https://github.com/JustFlows/justflows-ce/issues/119))
 - **The release zip builds from a clean checkout again.** `scripts/make-zip.sh` did not build `@justflows/admin-bridge`, which the admin imports since the redesign, so a clean `make-zip` failed until the bridge was built by hand (as for 1.1.0). A test now checks that the script builds every workspace package the server needs, in dependency order.
 

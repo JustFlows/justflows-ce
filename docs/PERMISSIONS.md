@@ -176,6 +176,10 @@ The id is 2–32 lowercase letters, digits, and hyphens. A plugin cannot replace
 a core role (`subscriber`, `contributor`, `author`, `editor`, `administrator`)
 or another plugin's registration.
 
+Every `ctx.users` call works on the site of the request it runs in, also when
+one plugin module serves several sites. Boot code and background jobs use the
+site the plugin was activated for.
+
 `ctx.users.create` needs the `users:manage` manifest permission. It can only
 assign a role that same plugin registered, so the plugin above can create a
 `customer` and cannot create an administrator. The host still enforces password policy,
