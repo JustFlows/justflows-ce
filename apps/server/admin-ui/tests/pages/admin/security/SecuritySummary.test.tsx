@@ -23,11 +23,11 @@ describe("securitySummary", () => {
   it("counts answered checks and picks the most severe one left", () => {
     const summary = securitySummary([
       check("transport.tls", "pass"),
-      check("headers.policy", "warn", "low", "/admin/security/headers"),
-      check("accounts.mfa", "warn", "high", "/admin/security/sign-in"),
+      check("headers.policy", "warn", "low", "/admin/settings/security/headers"),
+      check("accounts.mfa", "warn", "high", "/admin/settings/security/sign-in"),
       check("recovery.backup", "unknown"),
     ]);
-    expect(summary).toMatchObject({ tone: "warn", passed: 1, answered: 3, left: 2, fixHref: "/admin/security/sign-in" });
+    expect(summary).toMatchObject({ tone: "warn", passed: 1, answered: 3, left: 2, fixHref: "/admin/settings/security/sign-in" });
     expect(summary.next?.id).toBe("accounts.mfa");
   });
 
@@ -42,13 +42,13 @@ describe("SecuritySummary", () => {
   it("says the site is well protected and offers one Fix it", async () => {
     const { container } = render(
       <MemoryRouter>
-        <SecuritySummary checks={[check("transport.tls", "pass"), check("accounts.mfa", "warn", "high", "/admin/security/sign-in")]} checkedAt="Checked just now" />
+        <SecuritySummary checks={[check("transport.tls", "pass"), check("accounts.mfa", "warn", "high", "/admin/settings/security/sign-in")]} checkedAt="Checked just now" />
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { name: "Your site is well protected" })).toBeInTheDocument();
     expect(screen.getByText("One thing left: Administrator authenticators.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "1 of 2 checks pass" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Fix it: Administrator authenticators" })).toHaveAttribute("href", "/admin/security/sign-in");
+    expect(screen.getByRole("link", { name: "Fix it: Administrator authenticators" })).toHaveAttribute("href", "/admin/settings/security/sign-in");
     await expectNoCriticalAxe(container);
   });
 
@@ -65,7 +65,7 @@ describe("SecuritySummary", () => {
   it("asks for attention when a check fails", () => {
     render(
       <MemoryRouter>
-        <SecuritySummary checks={[check("runtime.debug", "fail", "critical", "/admin/health"), check("accounts.mfa", "warn")]} checkedAt="" />
+        <SecuritySummary checks={[check("runtime.debug", "fail", "critical", "/admin/settings/diagnostics"), check("accounts.mfa", "warn")]} checkedAt="" />
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { name: "Your site needs attention" })).toBeInTheDocument();

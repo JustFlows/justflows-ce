@@ -112,9 +112,8 @@ export function ShellSidebar({
   const extensions = domain("extensions");
   const settings = domains.filter((entry) => entry.group === "settings");
   const platform = domain("platform");
-  /** Users is a site-level page people reach for directly, so Site lists it as well as Settings → People & roles. */
-  const usersItem = domain("users")?.items.find((item) => item.to === "/admin/users");
-  const usersActive = Boolean(usersItem && isCurrent(usersItem));
+  /** The users list is a site-level page of its own, listed under Site. */
+  const usersItem = domain("people")?.items[0];
   /** Types a plugin lists on its own page (products, say) appear under that plugin, not here. */
   /**
    * Every content type is listed under Content. A type a plugin lists on its
@@ -229,7 +228,7 @@ export function ShellSidebar({
                 to={usersItem.to}
                 icon={usersItem.icon}
                 label={navLabel(t, usersItem, locale)}
-                active={usersActive}
+                active={isCurrent(usersItem)}
               />
             )}
           </div>
@@ -277,7 +276,7 @@ export function ShellSidebar({
             to={settings[0]!.items[0]!.to}
             icon="settings"
             label={t("nav.groups.settings")}
-            active={!usersActive && settings.some((section) => isDomainActive(section, pathname))}
+            active={settings.some((section) => isDomainActive(section, pathname))}
           />
         )}
         {platform && (

@@ -18,7 +18,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **Users is in the admin menu.** The sidebar's **Site** group lists **Users** next to **Design**, for anyone who may manage users, so the people on a site are one click away. It is still under Settings → People & roles too.
+- **Users is its own page in the admin menu.** The sidebar's **Site** group lists **Users** next to **Design**, for anyone who may manage users, and the users list opens as a full page without the Settings column. Settings → People & roles keeps **Your account** and **Data requests**.
+- **Every Settings page lives under `/settings`.** Languages, Emails, Redirects, Your account, Data requests, Security, Backups, Updates, Tools, Webhooks and Diagnostics move to `/admin/settings/…` (for example `/admin/settings/languages`, `/admin/settings/security/sign-in`, `/admin/settings/account`, `/admin/settings/diagnostics`), like the rest of Settings. Their old addresses keep working: a full page load answers with a permanent redirect on the site's admin path, keeping the query, and in-app and plugin links to an old address open the new page.
 - **Emails opens the layout named in the address.** Settings → Emails reads `?template=` and selects that email layout, and `?panel=design` opens the shared logo and colours. A plugin can send an administrator straight to the layout of the email it sends. ([#112](https://github.com/JustFlows/justflows-ce/issues/112))
 
 ### Fixed

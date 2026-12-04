@@ -59,7 +59,7 @@ export default function AdminPathPage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || t("security.adminPath.errors.saveFailed"));
-      const check = await fetch(`${body.config.path}/security/admin-path`, {
+      const check = await fetch(`${body.config.path}/settings/security/admin-path`, {
         method: "GET",
         cache: "no-store",
       });
@@ -73,7 +73,7 @@ export default function AdminPathPage() {
           t("security.adminPath.errors.routeUnreachable"),
         );
       }
-      window.location.assign(`${body.config.path}/security/admin-path?saved=1`);
+      window.location.assign(`${body.config.path}/settings/security/admin-path?saved=1`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
