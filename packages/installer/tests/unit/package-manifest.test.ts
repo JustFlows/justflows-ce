@@ -193,6 +193,20 @@ describe("PackageManifestSchema registry", () => {
     });
   });
 
+  it("keeps category, tags, and screenshots from justflows.json", () => {
+    const registry = {
+      commercialMarketplace: false,
+      listed: true,
+      free: true,
+      comingSoon: false,
+      beta: false,
+      category: "E-commerce",
+      tags: ["shop", "ecommerce"],
+      screenshots: ["assets/shop.png"],
+    };
+    expect(PackageManifestSchema.parse({ ...base, registry }).registry).toEqual(registry);
+  });
+
   it("keeps a comingSoon listing visible but not installable", () => {
     const parsed = PackageManifestSchema.parse({
       ...base,

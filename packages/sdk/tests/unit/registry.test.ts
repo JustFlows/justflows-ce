@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
+  REQUIRED_REGISTRY_FIELDS,
   RegistryListingSchema,
   isRegistryListingBeta,
   isRegistryListingComingSoon,
   isRegistryListingPaid,
   isRegistryListingVisible,
 } from "../../src/registry.js";
+
+const declared = {
+  commercialMarketplace: false,
+  listed: true,
+  free: true,
+  comingSoon: false,
+  beta: false,
+  category: "E-commerce",
+  tags: ["shop", "ecommerce"],
+  screenshots: [] as string[],
+};
 
 describe("RegistryListingSchema", () => {
   it("defaults to a free, listed, non-commercial listing", () => {
@@ -28,6 +40,20 @@ describe("RegistryListingSchema", () => {
       price: { amount: 9, currency: "EUR" },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("keeps a fully declared listing, including an empty screenshot list", () => {
+    expect(RegistryListingSchema.parse(declared)).toEqual(declared);
+    expect(REQUIRED_REGISTRY_FIELDS.every((key) => key in declared)).toBe(true);
+  });
+
+  it("rejects an empty category, a tag, or a screenshot path outside the package", () => {
+    expect(RegistryListingSchema.safeParse({ ...declared, category: " " }).success).toBe(false);
+    expect(RegistryListingSchema.safeParse({ ...declared, tags: [""] }).success).toBe(false);
+    expect(RegistryListingSchema.safeParse({ ...declared, screenshots: ["../shot.png"] }).success).toBe(false);
+    expect(
+      RegistryListingSchema.safeParse({ ...declared, screenshots: ["https://cdn.example/shot.png"] }).success,
+    ).toBe(false);
   });
 
   it("accepts a paid listing with ISO currency", () => {

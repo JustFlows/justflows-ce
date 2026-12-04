@@ -39,6 +39,10 @@ describe("hello-world plugin", () => {
       listed: true,
       free: true,
       comingSoon: false,
+      beta: false,
+      category: "Developer tools",
+      tags: ["example"],
+      screenshots: [],
     });
   });
 

@@ -139,6 +139,16 @@ digest, or `JUSTFLOWS_ALLOW_UNSIGNED_PACKAGES`. The registry signs closed packag
 under a closed-source contract with Justflows (plugins and themes, free or paid), and
 reviewers always see the source.
 
+### JF-M012
+
+A plugin `justflows.json` must declare every `registry` field:
+`commercialMarketplace`, `listed`, `free`, `comingSoon`, `beta`, `category`,
+`tags`, and `screenshots`. `screenshots` and `tags` may be empty arrays. `price`
+is separate: required when `free` is false, and refused when the listing is free.
+Themes and CSS providers may omit `registry`. An older plugin package that omits
+a key still installs; this check is what stops a new plugin from shipping without it.
+See [Plugins](PLUGINS.md#two-install-paths).
+
 ### Compatibility
 
 ### JF-C001

@@ -163,6 +163,7 @@ export {
   BLOCK_API_VERSION,
 } from "./plugin.js";
 export {
+  REQUIRED_REGISTRY_FIELDS,
   RegistryListingSchema,
   RegistryPriceSchema,
   isRegistryListingPaid,
@@ -170,7 +171,7 @@ export {
   isRegistryListingComingSoon,
   isRegistryListingBeta,
 } from "./registry.js";
-export type { RegistryListing, RegistryPrice } from "./registry.js";
+export type { RegistryListing, RegistryPrice, RequiredRegistryField } from "./registry.js";
 export type {
   PluginManifest,
   PluginAdminMenuItem,

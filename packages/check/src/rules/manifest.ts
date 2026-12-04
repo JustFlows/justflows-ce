@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import semver from "semver";
 import { PackageManifestSchema } from "@justflows/installer";
-import { isAcceptedManifestLicense, isClosedLicense, PluginPermissionSchema } from "@justflows/sdk";
+import { isAcceptedManifestLicense, isClosedLicense, PluginPermissionSchema, REQUIRED_REGISTRY_FIELDS } from "@justflows/sdk";
 import type { ManifestShape, Rule } from "../types.js";
 import { finding, manifestArray, permissions } from "./util.js";
 
@@ -172,6 +172,31 @@ export const manifestRules: Rule[] = [
             ),
           ]
         : [];
+    },
+  },
+  {
+    id: "JF-M012",
+    title: "A plugin listing declares every registry field",
+    category: "manifest",
+    severity: "error",
+    types: ["plugin"],
+    check: (target) => {
+      const registry = target.manifest?.["registry"];
+      const declared =
+        registry && typeof registry === "object" && !Array.isArray(registry)
+          ? (registry as Record<string, unknown>)
+          : null;
+      if (!declared) {
+        return [
+          finding(
+            `registry is required. Declare ${REQUIRED_REGISTRY_FIELDS.join(", ")}`,
+            "justflows.json",
+          ),
+        ];
+      }
+      const missing = REQUIRED_REGISTRY_FIELDS.filter((key) => !(key in declared));
+      if (!missing.length) return [];
+      return [finding(`registry is missing ${missing.join(", ")}`, "justflows.json")];
     },
   },
   {
