@@ -10,6 +10,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **Plugin screens are dark when the admin follows a dark system.** With the admin on System and the computer in dark mode, plugin pages and Home cards (Bookings, Shop and others) showed a white background behind light text and light checkboxes. The admin now tells plugin pages the scheme System resolves to (`theme` is always `"light"` or `"dark"`, never `""`) and tells them again when the computer switches. On System the admin also keeps `data-jf-theme` on its page at the scheme the computer uses, which plugin screens built with an older admin bridge read, so plugins already installed go dark without an update. `syncHostDesign` in `@justflows/admin-bridge` also copies the admin's colour scheme into the plugin page, and the bridge's own styles follow the system's dark mode when a plugin page opens outside the admin. ([#352](https://github.com/JustFlows/justflows-ce/issues/352))
+- **Plugin data `cas` works on MariaDB.** When the database driver returned a date, `ctx.data.get` and `ctx.data.list` gave `createdAt` and `updatedAt` as JavaScript date text. MariaDB refused that text when a plugin passed `updatedAt` back to `cas`, so the update failed. Both fields now use the UTC `YYYY-MM-DD HH:MM:SS` format that writes store.
 
 ## [1.2.0]
 
