@@ -117,9 +117,13 @@ apps/server/admin-ui/dist/server/         Node SSR bundle (entry-server.js)
 The updater and first-run bootstrap consider the application built only when
 the Express output, client HTML, and SSR entry all exist. Docker copies both
 admin outputs into the runtime image. `scripts/make-zip.sh` builds them before
-creating an official shared-hosting archive. The archive excludes dedicated
-`tests/` folders, `tsconfig.tests.json`, and Vitest configurations. Production
-TypeScript builds do not emit test files.
+creating an official shared-hosting archive. The archive holds only the files
+git tracks plus the build output (`dist/` folders beside tracked sources,
+`public/js/`, `public/vendor/`) and the generated `package-lock.json`, SBOM,
+and `core-integrity.json`; `scripts/zip-file-list.mjs` builds that list.
+Untracked files in the checkout, such as local plugin checkouts, never ship.
+The archive also excludes dedicated `tests/` folders, `tsconfig.tests.json`,
+and Vitest configurations. Production TypeScript builds do not emit test files.
 
 Consequently:
 
