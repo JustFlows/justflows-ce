@@ -369,6 +369,20 @@ export type PluginWorkspacePanel = z.infer<typeof WorkspacePanelSchema>;
 export const DashboardPanelSchema = WorkspacePanelSchema.extend({
   /** `wide` spans the full width of Home; `small` (the default) shares a row. */
   size: z.enum(["small", "wide"]).optional(),
+  /**
+   * `top` puts the card above every other card on Home, full width, for
+   * something the viewer has to act on. It stays hidden until its app calls
+   * `bridge.setVisible(true)`, so it shows only when there is something to
+   * say. Absent on older hosts, which show it as an ordinary card.
+   */
+  placement: z.literal("top").optional(),
+  /**
+   * With `platform:network`, the card is also on Home of every other site
+   * while the plugin is active on the main site, like a `network: true` admin
+   * page; without the permission the flag is ignored. Its app talks to the
+   * plugin's `{ network: true }` routes. Absent on older hosts.
+   */
+  network: z.literal(true).optional(),
 });
 
 export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;

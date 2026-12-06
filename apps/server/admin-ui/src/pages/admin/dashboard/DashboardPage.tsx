@@ -23,6 +23,7 @@ export function firstName(displayName: string | undefined): string {
 }
 
 const isWide = (panel: PluginPanel) => panel.size === "wide";
+const isTop = (panel: PluginPanel) => panel.placement === "top";
 /**
  * At most this many plugin cards on Home, numbers first, so Home loads a
  * bounded number of frames however many plugins are active.
@@ -32,7 +33,8 @@ export const MAX_HOME_CARDS = 8;
 const HOME_CARD_MIN_HEIGHT = 96;
 
 /**
- * Home: what to do today. Plugins' number cards across the top, then setting
+ * Home: what to do today. Plugins' `top` cards (things to act on) first, then
+ * their number cards across the top, then setting
  * up the site beside what needs attention, then drafts to pick up, then any
  * wide plugin cards. The sidebar lists every section and the top bar creates
  * content, so Home repeats neither.
@@ -50,10 +52,17 @@ export default function AdminDashboard() {
   /** The server does not know the viewer's clock; greet neutrally until the browser does. */
   const [greeting, setGreeting] = useState("home.greeting.default");
   useEffect(() => setGreeting(greetingKey(new Date().getHours())), []);
-  /** Plugin cards this viewer may open: small ones are the number row, wide ones follow the drafts. */
-  const panels = usePluginPanels("/api/plugins/dashboard-panels").filter((panel) => canOpen(`/admin/plugins/${panel.pluginId}`));
-  const numbers = panels.filter((panel) => !isWide(panel)).slice(0, MAX_HOME_CARDS);
-  const wide = panels.filter(isWide).slice(0, MAX_HOME_CARDS - numbers.length);
+  /**
+   * Plugin cards this viewer may open, both the plugin and the page the card
+   * is drawn from: `top` ones lead Home, small ones are the number row, wide
+   * ones follow the drafts.
+   */
+  const panels = usePluginPanels("/api/plugins/dashboard-panels").filter(
+    (panel) => canOpen(`/admin/plugins/${panel.pluginId}`) && canOpen(`/admin/plugins/${panel.pluginId}/${panel.app}`),
+  );
+  const top = panels.filter(isTop).slice(0, MAX_HOME_CARDS);
+  const numbers = panels.filter((panel) => !isTop(panel) && !isWide(panel)).slice(0, MAX_HOME_CARDS - top.length);
+  const wide = panels.filter((panel) => !isTop(panel) && isWide(panel)).slice(0, MAX_HOME_CARDS - top.length - numbers.length);
 
   return (
     <div className="jf-page jf-home">
@@ -63,6 +72,8 @@ export default function AdminDashboard() {
           <p>{siteTitle ? t("home.subtitleSite", { site: siteTitle }) : t("home.subtitle")}</p>
         </div>
       </header>
+
+      <PluginPanelCards panels={top} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
 
       {numbers.length > 0 && (
         <div className="jf-home__stats">

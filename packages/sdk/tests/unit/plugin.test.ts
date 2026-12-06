@@ -326,6 +326,16 @@ describe("PluginManifestSchema — own sidebar section and workspace panels", ()
     expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: four })).toThrow();
   });
 
+  it("accepts a Home card placed on top and shown on every site", () => {
+    const parsed = PluginManifestSchema.parse({
+      ...base,
+      dashboardPanels: [{ id: "verify", title: "Verify", app: "verify", placement: "top", network: true }],
+    });
+    expect(parsed.dashboardPanels?.[0]).toMatchObject({ placement: "top", network: true });
+    expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: [{ id: "x", title: "X", app: "d", placement: "bottom" }] })).toThrow();
+    expect(() => PluginManifestSchema.parse({ ...base, dashboardPanels: [{ id: "x", title: "X", app: "d", network: false }] })).toThrow();
+  });
+
   it("resolves search action paths inside the plugin's admin namespace", () => {
     const parsed = PluginManifestSchema.parse({
       ...base,

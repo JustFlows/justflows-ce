@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import PluginPanelFrame, { type PluginPanelTarget } from "./PluginPanelFrame";
 import { localizedLabel, type LocalizedLabel } from "../config/admin-nav";
 import { useT } from "../i18n/I18nProvider";
@@ -15,6 +15,24 @@ export interface PluginPanel {
   catalogs?: Record<string, string>;
   /** Home cards only: `wide` spans the row. */
   size?: "small" | "wide";
+  /** Home cards only: `top` sits above every other card and stays hidden until its app shows it. */
+  placement?: "top";
+}
+
+/** A card's key in lists and in the hidden set. */
+const panelKey = (panel: PluginPanel) => `${panel.pluginId}:${panel.id}`;
+
+/**
+ * Which cards their apps asked to hide (`bridge.setVisible(false)`). A `top`
+ * card starts hidden and shows only when its app says so.
+ */
+function useHiddenPanels() {
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+  const isHidden = (panel: PluginPanel) => !(shown[panelKey(panel)] ?? panel.placement !== "top");
+  const setVisible = useCallback((key: string, visible: boolean) => {
+    setShown((current) => (current[key] === visible ? current : { ...current, [key]: visible }));
+  }, []);
+  return { isHidden, setVisible };
 }
 
 /**
@@ -59,13 +77,17 @@ export function PluginPanelCards({
   minHeight?: number;
 }) {
   const { locale } = useT();
+  const { isHidden, setVisible } = useHiddenPanels();
   return (
     <>
       {panels.map((panel) => {
         const title = localizedLabel(panel.title, locale);
+        const key = panelKey(panel);
+        const extra = [cardClassName?.(panel), isHidden(panel) ? "jf-plugin-panel--hidden" : undefined].filter(Boolean).join(" ");
         return (
-          <Card key={`${panel.pluginId}:${panel.id}`} title={title} className={cardClassName?.(panel)}>
+          <Card key={key} title={title} className={extra || undefined}>
             <PluginPanelFrame
+              onVisible={(visible) => setVisible(key, visible)}
               pluginId={panel.pluginId}
               app={panel.app}
               target={target}

@@ -622,7 +622,25 @@ check every request.
 
 `size` is `small` (the default, cards share a row) or `wide` (the full width).
 At most 3 cards per plugin. Needs `admin:extend`. Small cards form the row of
-numbers at the top of Home; wide cards come after the drafts.
+numbers at the top of Home; wide cards come after the drafts. A card shows only
+to users who may open both your plugin and its page at `<app>`, so a card
+drawn from a page you limit with `roles` follows those roles.
+
+`placement: "top"` puts the card above every other card, full width, for
+something the person has to act on. It stays hidden until your app calls
+`bridge.setVisible(true)`; call `bridge.setVisible(false)` to hide it again.
+Any card can hide itself the same way.
+
+With `platform:network`, `network: true` also puts the card on Home of every
+other site while your plugin is active on the main site, like a `network: true`
+admin page. Its app talks to your `{ network: true }` routes. See
+[Multisite](MULTISITE.md).
+
+```json
+"dashboardPanels": [
+  { "id": "verify", "title": { "en": "Verify your workspace" }, "app": "verify", "placement": "top", "network": true }
+]
+```
 
 The host loads your admin app's `index.html` with `routePath`
 `<adminBase>/plugins/<your plugin id>/<app>` and `surface: "card"`. It draws

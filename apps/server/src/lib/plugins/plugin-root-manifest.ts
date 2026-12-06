@@ -88,24 +88,29 @@ export async function withRootPluginManifests<T extends { plugin_id: string; man
   });
 }
 
-/** The manifest declares at least one admin menu item with `network: true`. */
+/** The entries of a manifest list that are objects with `network: true`. */
+function networkEntries(list: unknown): Record<string, unknown>[] {
+  return (Array.isArray(list) ? list : []).filter(
+    (item): item is Record<string, unknown> => Boolean(item) && typeof item === "object" && (item as { network?: unknown }).network === true,
+  );
+}
+
+/** The manifest declares at least one admin menu item or Home card with `network: true`. */
 export function manifestHasNetworkPages(manifest: Record<string, unknown>): boolean {
   const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
   if (!permissions.includes("platform:network") || !permissions.includes("admin:extend")) return false;
-  const menu = Array.isArray(manifest.adminMenu) ? manifest.adminMenu : [];
-  return menu.some((item) => Boolean(item) && typeof item === "object" && (item as { network?: unknown }).network === true);
+  return networkEntries(manifest.adminMenu).length > 0 || networkEntries(manifest.dashboardPanels).length > 0;
 }
 
 /**
  * The part of a network plugin's manifest another site sees: only its
- * `network: true` menu items, and only the `adminApp` routes those items
- * open. Its main-site pages (operator screens, workspace cards) stay off
- * that site's menu and are not served there.
+ * `network: true` menu items and Home cards, and only the `adminApp` routes
+ * those items open. Its main-site pages (operator screens, workspace cards)
+ * stay off that site's menu and are not served there.
  */
 export function networkOnlyManifest(manifest: Record<string, unknown>): Record<string, unknown> {
-  const menu = (Array.isArray(manifest.adminMenu) ? manifest.adminMenu : []).filter(
-    (item): item is Record<string, unknown> => Boolean(item) && typeof item === "object" && (item as { network?: unknown }).network === true,
-  );
+  const menu = networkEntries(manifest.adminMenu);
+  const panels = networkEntries(manifest.dashboardPanels);
   const paths = new Set(menu.map((item) => (typeof item.path === "string" ? item.path : "")));
   const adminApp = manifest.adminApp && typeof manifest.adminApp === "object" ? (manifest.adminApp as Record<string, unknown>) : null;
   const routes = adminApp && Array.isArray(adminApp.routes)
@@ -118,6 +123,7 @@ export function networkOnlyManifest(manifest: Record<string, unknown>): Record<s
     Object.entries(manifest).filter(([key]) => !(MAIN_SITE_ONLY_KEYS as readonly string[]).includes(key)),
   );
   trimmed.adminMenu = menu;
+  if (panels.length) trimmed.dashboardPanels = panels;
   if (adminApp) trimmed.adminApp = { ...adminApp, routes };
   return trimmed;
 }
@@ -126,9 +132,9 @@ export function networkOnlyManifest(manifest: Record<string, unknown>): Record<s
 const MAIN_SITE_ONLY_KEYS = ["editorPanels", "workspacePanels", "dashboardPanels", "setupSteps", "adminActions", "setupPath", "settingsSchema"] as const;
 
 /**
- * Plugins active on the main site that list admin pages on every site
- * (`network: true` menu items, with `platform:network`), trimmed to those
- * pages. Empty on the main site itself, where they are ordinary active
+ * Plugins active on the main site that list admin pages or Home cards on
+ * every site (`network: true` menu items and cards, with `platform:network`),
+ * trimmed to those. Empty on the main site itself, where they are ordinary active
  * plugins, and with multisite off.
  */
 export async function networkAdminPlugins(siteId: string): Promise<{ plugin_id: string; manifest: Record<string, unknown> }[]> {

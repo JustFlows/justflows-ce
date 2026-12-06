@@ -11,7 +11,16 @@ export function dashboardPanelsFromManifest(manifest: Record<string, unknown>, p
   return appPanelsFromManifest(manifest, pluginId, "dashboardPanels", DashboardPanelSchema, 3);
 }
 
-/** Home cards of the plugins active on a site, in plugin id order. */
-export function listDashboardPanels(siteId: string): Promise<DashboardPanelEntry[]> {
-  return listFromActiveManifests(siteId, dashboardPanelsFromManifest);
+/**
+ * Home cards of the plugins active on a site, in plugin id order, then the
+ * `network: true` cards of plugins the main site runs for every site.
+ */
+export async function listDashboardPanels(siteId: string): Promise<DashboardPanelEntry[]> {
+  const own = await listFromActiveManifests(siteId, dashboardPanelsFromManifest);
+  const present = new Set(own.map((panel) => panel.pluginId));
+  const { networkAdminPlugins } = await import("../plugins/plugin-root-manifest.js");
+  const network = (await networkAdminPlugins(siteId).catch(() => []))
+    .filter((row) => !present.has(row.plugin_id))
+    .flatMap((row) => dashboardPanelsFromManifest(row.manifest, row.plugin_id));
+  return [...own, ...network];
 }

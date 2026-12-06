@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
 | 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
 | 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
 | 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
@@ -157,6 +158,11 @@ members absent:
   combined with `mcp`) and `PluginHttpRequest.site` on such routes.
 - `adminMenu[].network` (needs `platform:network`) and the `platform` menu
   domain. An older host files a `platform` item under `extensions`.
+- `dashboardPanels[].network` (needs `platform:network`): the Home card is
+  also on every other site. `dashboardPanels[].placement: "top"`: the card
+  leads Home and stays hidden until its app shows it with
+  `bridge.setVisible(true)` (admin bridge 0.3.0). An older host shows it as an
+  ordinary card on the main site only.
 - `PluginHttpSession.platformOperator`, true only for a platform operator on
   the main site.
 - `PluginWorkspace.createdAt` and `PluginWorkspace.root` on

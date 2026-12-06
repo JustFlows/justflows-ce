@@ -86,6 +86,24 @@ describe("network admin pages", () => {
     expect(manifestHasNetworkPages({ ...review, adminMenu: [{ id: "queue", label: "Queue" }] })).toBe(false);
   });
 
+  it("also come from a network Home card alone", () => {
+    const card = { id: "verify", title: "Verify", app: "verify", network: true };
+    expect(manifestHasNetworkPages({ ...review, adminMenu: [], dashboardPanels: [card] })).toBe(true);
+    expect(manifestHasNetworkPages({ ...review, adminMenu: [], dashboardPanels: [{ ...card, network: undefined }] })).toBe(false);
+  });
+
+  it("keep only the network Home cards for another site", () => {
+    const trimmed = networkOnlyManifest({
+      ...review,
+      dashboardPanels: [
+        { id: "queue", title: "Queue", app: "queue" },
+        { id: "verify", title: "Verify", app: "verify", placement: "top", network: true },
+      ],
+    });
+    expect(trimmed.dashboardPanels).toEqual([{ id: "verify", title: "Verify", app: "verify", placement: "top", network: true }]);
+    expect(networkOnlyManifest({ ...review, dashboardPanels: [{ id: "queue", title: "Queue", app: "queue" }] }).dashboardPanels).toBeUndefined();
+  });
+
   it("come from plugins active on the main site, and not on the main site itself", async () => {
     root = "root-site";
     clearRootPluginCache();
