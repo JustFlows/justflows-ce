@@ -242,6 +242,20 @@ export const AdminMenuItemSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Badge must be a relative route path like orders/new-count")
     .optional(),
   /**
+   * Show this page's sidebar row only when one of this plugin's own GET
+   * routes says so, such as a page a site needs only until a task is done.
+   * Name the route like `badge` (`"owner/menu"`); the admin calls it with the
+   * signed-in user's session on each page change. Answer `{ visible: true }`
+   * to list the row; any other answer, an error, or no answer yet leaves it
+   * out. The page itself stays reachable by its address. Absent on older
+   * hosts, which always list the row.
+   */
+  visibility: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Visibility must be a relative route path like owner/menu")
+    .optional(),
+  /**
    * CMS type slug. When set, the generic plugin host lists every content row
    * of that type on this page (for example a Products page → `product`).
    */

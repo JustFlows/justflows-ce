@@ -729,6 +729,30 @@ or else `count`, and nothing when `count` is 0. A plugin with its own sidebar
 section shows the badge of the first page that declares one. Keep the route
 fast: it runs on every page. Older cores ignore `badge`.
 
+### Sidebar visibility
+
+A page a site needs only for a while, such as a verification form that is
+done once approved, can list its sidebar row only while it matters. Set
+`visibility` to one of your own GET routes, named like `badge`:
+
+```json
+"adminMenu": [
+  { "id": "verify", "label": "Verification", "path": "verify", "visibility": "owner/menu" }
+]
+```
+
+```ts
+ctx.http.get("owner/menu", async () => ({ body: { visible: await stillToDo() } }));
+```
+
+The row stays out of the sidebar until the route answers `{ visible: true }`;
+any other answer, an error, or a refused request leaves it out. A plugin
+section whose rows are all hidden is left out too. The admin asks with the
+signed-in user's session on each page change, with `?locale=` like a badge.
+The page itself stays reachable by its address, so it should still say
+something sensible when opened. Older cores ignore `visibility` and always
+list the row.
+
 ### Search actions
 
 `adminActions` adds commands to admin search (⌘K / Ctrl+K), such as "Add a

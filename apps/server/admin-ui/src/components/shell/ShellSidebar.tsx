@@ -23,6 +23,7 @@ import { UserMenu } from "./UserMenu";
 import { useContentCounts } from "./useContentCounts";
 import { usePendingComments } from "./usePendingComments";
 import { usePluginBadges } from "./usePluginBadges";
+import { usePluginVisibility } from "./usePluginVisibility";
 
 /** Core content pages the Content group does not list: the all-entries list (each type has its own link) and the trash (reached from the list). */
 const CONTENT_HIDDEN = new Set(["/admin/content", "/admin/trash"]);
@@ -104,11 +105,23 @@ export function ShellSidebar({
   const { enabled: developerMode, setEnabled } = useDeveloperMode();
   const currentItem = findNavItemForPath(pathname, domains);
   const isCurrent = (item: NavItem) => currentItem?.to === item.to;
-  const domain = (slug: string) => domains.find((entry) => entry.slug === slug);
+  /** Plugin rows with a `visibility` route are listed only once it answers `{ visible: true }`. */
+  const visible = usePluginVisibility(domains.flatMap((entry) => entry.items.flatMap((item) => item.visibilityUrl ?? [])));
+  const listed = (entry: NavDomain): NavDomain => ({
+    ...entry,
+    items: entry.items.filter((item) => !item.visibilityUrl || visible[item.visibilityUrl] === true),
+  });
+  const domain = (slug: string) => {
+    const found = domains.find((entry) => entry.slug === slug);
+    return found ? listed(found) : undefined;
+  };
 
   const content = domain("content");
   const design = domain("appearance");
-  const pluginSections = domains.filter((entry) => entry.slug.startsWith("plugin:"));
+  const pluginSections = domains
+    .filter((entry) => entry.slug.startsWith("plugin:"))
+    .map(listed)
+    .filter((entry) => entry.items.length > 0);
   const extensions = domain("extensions");
   const settings = domains.filter((entry) => entry.group === "settings");
   const platform = domain("platform");

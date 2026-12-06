@@ -54,6 +54,12 @@ export interface AdminMenuEntry extends Omit<PluginAdminMenuItem, "path"> {
    * without one). The admin calls it with the user's session.
    */
   badgeUrl?: string;
+  /**
+   * Where the admin asks whether to list this row: the plugin's own GET route
+   * from `visibility`, built like `badgeUrl`. The row is listed only on
+   * `{ visible: true }`.
+   */
+  visibilityUrl?: string;
 }
 
 /** A plugin's own sidebar section as the admin receives it. */
@@ -148,6 +154,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
   const setupPath = rawSetupPath === undefined ? undefined : resolveAdminPath(rawSetupPath, pluginId);
   const contentType = asString(item.contentType);
   const badge = asString(item.badge);
+  const visibility = asString(item.visibility);
   const labels = sanitizeLabels(item.labels);
   const roles = sanitizeRoles(item.roles);
 
@@ -169,6 +176,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
     setupPath: setupPath ?? undefined,
     contentType: contentType && CONTENT_TYPE_SLUG_RE.test(contentType) ? contentType : undefined,
     ...(badge && badge.length <= 100 && BADGE_PATH_RE.test(badge) ? { badge } : {}),
+    ...(visibility && visibility.length <= 100 && BADGE_PATH_RE.test(visibility) ? { visibility } : {}),
   };
 }
 
@@ -176,14 +184,17 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
 const BADGE_PATH_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 
 /**
- * Turn each item's `badge` route into the URL the admin calls, under the
- * owning plugin's API namespace, the same rule as `ctx.http.url()`.
+ * Turn each item's `badge` and `visibility` routes into the URLs the admin
+ * calls, under the owning plugin's API namespace, the same rule as
+ * `ctx.http.url()`.
  */
 export function stampBadgeUrls(items: AdminMenuEntry[], namespaces: ReadonlyMap<string, string>): AdminMenuEntry[] {
   return items.map((item) => {
-    if (!item.badge) return item;
-    const badgeUrl = pluginRouteUrl(item.pluginId, namespaces.get(item.pluginId), item.badge);
-    return badgeUrl ? { ...item, badgeUrl } : item;
+    if (!item.badge && !item.visibility) return item;
+    const namespace = namespaces.get(item.pluginId);
+    const badgeUrl = item.badge ? pluginRouteUrl(item.pluginId, namespace, item.badge) : null;
+    const visibilityUrl = item.visibility ? pluginRouteUrl(item.pluginId, namespace, item.visibility) : null;
+    return { ...item, ...(badgeUrl ? { badgeUrl } : {}), ...(visibilityUrl ? { visibilityUrl } : {}) };
   });
 }
 
