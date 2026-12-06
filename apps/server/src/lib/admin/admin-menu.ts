@@ -54,6 +54,12 @@ export interface AdminMenuEntry extends Omit<PluginAdminMenuItem, "path"> {
    * without one). The admin calls it with the user's session.
    */
   badgeUrl?: string;
+  /**
+   * Where the admin asks whether to list this row: the plugin's own GET route
+   * from `visibility`, built like `badgeUrl`. The row is listed only on
+   * `{ visible: true }`.
+   */
+  visibilityUrl?: string;
 }
 
 /** A plugin's own sidebar section as the admin receives it. */
@@ -148,6 +154,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
   const setupPath = rawSetupPath === undefined ? undefined : resolveAdminPath(rawSetupPath, pluginId);
   const contentType = asString(item.contentType);
   const badge = asString(item.badge);
+  const visibility = asString(item.visibility);
   const labels = sanitizeLabels(item.labels);
   const roles = sanitizeRoles(item.roles);
 
@@ -169,6 +176,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
     setupPath: setupPath ?? undefined,
     contentType: contentType && CONTENT_TYPE_SLUG_RE.test(contentType) ? contentType : undefined,
     ...(badge && badge.length <= 100 && BADGE_PATH_RE.test(badge) ? { badge } : {}),
+    ...(visibility && visibility.length <= 100 && BADGE_PATH_RE.test(visibility) ? { visibility } : {}),
   };
 }
 
@@ -176,14 +184,17 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
 const BADGE_PATH_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 
 /**
- * Turn each item's `badge` route into the URL the admin calls, under the
- * owning plugin's API namespace, the same rule as `ctx.http.url()`.
+ * Turn each item's `badge` and `visibility` routes into the URLs the admin
+ * calls, under the owning plugin's API namespace, the same rule as
+ * `ctx.http.url()`.
  */
 export function stampBadgeUrls(items: AdminMenuEntry[], namespaces: ReadonlyMap<string, string>): AdminMenuEntry[] {
   return items.map((item) => {
-    if (!item.badge) return item;
-    const badgeUrl = pluginRouteUrl(item.pluginId, namespaces.get(item.pluginId), item.badge);
-    return badgeUrl ? { ...item, badgeUrl } : item;
+    if (!item.badge && !item.visibility) return item;
+    const namespace = namespaces.get(item.pluginId);
+    const badgeUrl = item.badge ? pluginRouteUrl(item.pluginId, namespace, item.badge) : null;
+    const visibilityUrl = item.visibility ? pluginRouteUrl(item.pluginId, namespace, item.visibility) : null;
+    return { ...item, ...(badgeUrl ? { badgeUrl } : {}), ...(visibilityUrl ? { visibilityUrl } : {}) };
   });
 }
 
@@ -452,6 +463,10 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
     namespaces,
   );
 
+  /** Plugins held for this site's workspace: their hooks are off, so the pages they add through `admin.menu` are gone too. */
+  const { heldPluginsForSite } = await import("../tenancy/plugin-holds.js");
+  const held = new Set((await heldPluginsForSite(siteId).catch(() => new Map<string, unknown>())).keys());
+
   const catalogFiles = await getPluginAdminCatalogFiles(siteId).catch(
     () => new Map<string, Record<string, string>>(),
   );
@@ -467,7 +482,7 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
   return stampPluginCapabilities(stampHasSettings(
     stampSections(
       stampCatalogLabels(
-        stampAdminAppUrls(stampSetupPaths(menu, setupByPlugin), adminAppRoutes),
+        stampAdminAppUrls(stampSetupPaths(menu, setupByPlugin), routesForMenu(adminAppRoutes, menu, held)),
         catalogFiles,
       ),
       sections,
@@ -475,6 +490,22 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
     ),
     withSchema,
   ), capabilitiesByPlugin);
+}
+
+/**
+ * The admin routes to stamp onto the menu. A held plugin keeps only the
+ * routes its menu items open: the pages it adds through `admin.menu` are not
+ * added while its hooks are off, and the host would otherwise list each of
+ * those routes as a plugin page of its own.
+ */
+export function routesForMenu<Route extends { pluginId: string; path: string }>(
+  routes: Route[],
+  menu: readonly { pluginId: string; path: string }[],
+  held: ReadonlySet<string>,
+): Route[] {
+  if (held.size === 0) return routes;
+  const listed = new Set(menu.map((item) => `${item.pluginId} ${item.path}`));
+  return routes.filter((route) => !held.has(route.pluginId) || listed.has(`${route.pluginId} ${route.path}`));
 }
 
 /** Attach the capabilities each plugin declares to its menu entries. */

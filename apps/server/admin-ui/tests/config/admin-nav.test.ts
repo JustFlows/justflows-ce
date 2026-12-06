@@ -526,6 +526,17 @@ describe("plugin badge URLs", () => {
   });
 });
 
+describe("plugin visibility URLs", () => {
+  const page = (visibilityUrl: string) => ({ pluginId: "justflows.kyc", id: "verify", label: "Verification", path: "/admin/plugins/justflows.kyc/verify", icon: "🛡", domain: "extensions", visibilityUrl });
+
+  it("keeps a visibility URL the server built and drops anything else", () => {
+    const urlOf = (visibilityUrl: string) => buildNavDomains([page(visibilityUrl)]).find((domain) => domain.slug === "extensions")?.items.find((item) => item.label === "Verification")?.visibilityUrl;
+    expect(urlOf("/api/kyc/owner/menu")).toBe("/api/kyc/owner/menu");
+    expect(urlOf("https://evil.test/menu")).toBeUndefined();
+    expect(urlOf("/api/kyc/../users")).toBeUndefined();
+  });
+});
+
 describe("plugin pages in the Platform group", () => {
   it("open only for platform operators", async () => {
     const { canAccessPath, operatorPluginPages } = await import("../../src/config/admin-nav");

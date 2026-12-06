@@ -179,7 +179,9 @@ async function loadPluginAdminSets(siteId: string): Promise<PluginAdminSet[]> {
     if (present.has(row.plugin_id)) continue;
     rows.push(row);
     const menu = Array.isArray(row.manifest.adminMenu) ? (row.manifest.adminMenu as { path?: unknown }[]) : [];
-    networkOnly.set(row.plugin_id, new Set(menu.map((item) => resolvePluginAdminPath(row.plugin_id, typeof item.path === "string" ? item.path : ""))));
+    /** Stored manifests hold resolved paths (`/admin/plugins/<id>/verify`), a checkout's relative ones; both map to the route path. */
+    const paths = menu.map((item) => resolveRoutePath(typeof item.path === "string" ? item.path : "", row.plugin_id));
+    networkOnly.set(row.plugin_id, new Set(paths.filter((path): path is string => path !== null)));
   }
 
   const out: PluginAdminSet[] = [];
