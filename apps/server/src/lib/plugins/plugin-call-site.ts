@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { PluginHttpResponse } from "@justflows/sdk";
-import { getControlDb, getDb } from "../database/db.js";
+import { getControlDb, getDb, runWithDatabase } from "../database/db.js";
 import { getTenantContext, runWithTenant, type TenantRequestContext } from "../tenancy/context.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { pluginsTurnedOff } from "../tenancy/site-features.js";
@@ -131,5 +131,10 @@ export async function runAsMainSite<T>(fn: () => Promise<T>): Promise<T> {
     activePluginIds: current.networkPluginIds ?? null,
     ...(current.networkPluginIds ? { networkPluginIds: current.networkPluginIds } : {}),
   };
-  return runWithSiteDatabase(rootId, () => runWithTenant(context, fn));
+  /**
+   * Start from the installation's database: the calling site may have its
+   * own, and `runWithSiteDatabase` keeps the current scope when the main
+   * site has no separate database.
+   */
+  return runWithDatabase(control, () => runWithSiteDatabase(rootId, () => runWithTenant(context, fn)));
 }

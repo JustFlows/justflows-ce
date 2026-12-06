@@ -173,8 +173,13 @@ async function loadPluginAdminSets(siteId: string): Promise<PluginAdminSet[]> {
   /** Plugins active on the main site with `network: true` pages serve their admin app here too. */
   const { networkAdminPlugins } = await import("./plugin-root-manifest.js");
   const present = new Set(rows.map((row) => row.plugin_id));
+  /** Plugin id → the only admin paths it may serve here: its `network: true` pages. */
+  const networkOnly = new Map<string, Set<string>>();
   for (const row of await networkAdminPlugins(siteId).catch(() => [])) {
-    if (!present.has(row.plugin_id)) rows.push(row);
+    if (present.has(row.plugin_id)) continue;
+    rows.push(row);
+    const menu = Array.isArray(row.manifest.adminMenu) ? (row.manifest.adminMenu as { path?: unknown }[]) : [];
+    networkOnly.set(row.plugin_id, new Set(menu.map((item) => resolvePluginAdminPath(row.plugin_id, typeof item.path === "string" ? item.path : ""))));
   }
 
   const out: PluginAdminSet[] = [];
@@ -240,7 +245,10 @@ async function loadPluginAdminSets(siteId: string): Promise<PluginAdminSet[]> {
       catalogFiles[code] = abs;
     }
     const routes: PluginAdminRouteInfo[] = [];
+    /** A developer checkout re-reads every route from disk; a network-only plugin keeps just its network pages. */
+    const allowed = networkOnly.get(pluginId);
     for (const route of spec.routes) {
+      if (allowed && !allowed.has(route.path)) continue;
       const abs = resolvePathUnderBase(baseDir, route.entry);
       if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
       routes.push({
