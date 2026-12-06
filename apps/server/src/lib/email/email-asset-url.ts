@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { getControlDb } from "../database/db.js";
+import { primarySiteHostname } from "../tenancy/primary-hostname.js";
 import { getTenantContext } from "../tenancy/context.js";
 import { siteOrigin } from "../rendering/site-origin.js";
 
@@ -28,17 +28,8 @@ function originFor(hostname: string): string | null {
  * no active primary domain.
  */
 export async function primarySiteOrigin(siteId: string): Promise<string | null> {
-  try {
-    const db = await getControlDb();
-    const rows = await db.query<{ hostname: string }>(
-      "SELECT hostname FROM site_domains WHERE site_id = ? AND is_primary = ? AND status = 'active' ORDER BY created_at ASC LIMIT 1",
-      [siteId, true],
-    );
-    return rows[0] ? originFor(String(rows[0].hostname)) : null;
-  } catch {
-    /** Single-site installs may not have the domain tables. */
-    return null;
-  }
+  const hostname = await primarySiteHostname(siteId);
+  return hostname ? originFor(hostname) : null;
 }
 
 /**
@@ -50,7 +41,13 @@ export async function emailSiteOrigin(siteId: string): Promise<string | null> {
   const primary = await primarySiteOrigin(siteId);
   if (primary) return primary;
   const context = getTenantContext();
-  const fallback = context && context.siteId === siteId ? siteOrigin() : (process.env.APP_URL ?? "").replace(/\/+$/, "");
+  let fallback = "";
+  try {
+    fallback = context && context.siteId === siteId ? siteOrigin() : (process.env.APP_URL ?? "").replace(/\/+$/, "");
+  } catch {
+    /** A site without a host gets no logo address rather than the root's. */
+    return null;
+  }
   return /^https?:\/\/[^/\s]+$/i.test(fallback) ? fallback : null;
 }
 

@@ -1905,7 +1905,15 @@ export interface PluginWorkspaceSite {
 export interface PluginWorkspaceContext {
   tenantId: string;
   siteId: string;
+  /** The host this request arrived on: the site's subdomain or one of its custom domains. */
   hostname: string;
+  /**
+   * The site's primary address as stored, when it has an active one. Use it
+   * for addresses sent elsewhere (search engine pings, feeds, email), so they
+   * name the site's chosen domain whichever host the request used. Absent on
+   * older hosts and on sites without a primary address.
+   */
+  primaryHostname?: string;
   userMode: "isolated" | "shared";
   databaseMode: "current" | "separate";
   /** True on the site created with the installation. */

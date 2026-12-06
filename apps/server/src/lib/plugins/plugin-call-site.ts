@@ -71,6 +71,7 @@ export async function runPluginCallForSite(
     tenantId: current.tenantId,
     siteId,
     hostname: row.hostname ? String(row.hostname) : String(row.name),
+    ...(row.hostname ? { primaryHostname: String(row.hostname).toLowerCase() } : {}),
     userMode: row.user_mode === "shared" ? "shared" : "isolated",
     databaseMode: row.database_mode === "separate" ? "separate" : "current",
     rootSite: root === null || root === siteId,

@@ -12,6 +12,12 @@ export interface TenantRequestContext {
   siteId: string;
   hostname: string;
   /**
+   * The site's primary address as stored (a custom domain or its subdomain),
+   * when it has an active one. Absolute URLs meant to last, such as search
+   * engine pings, use it over `hostname`, the host this request arrived on.
+   */
+  primaryHostname?: string;
+  /**
    * The request's port on a loopback host (`localhost:3000` in development),
    * so absolute URLs keep it. Never set for public hosts, where a port from
    * the request could poison shared caches.
