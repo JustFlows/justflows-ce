@@ -106,6 +106,32 @@ choosing a compatibility range or deprecating a public integration.
 `blocks.register`, `patterns.register`, and `cookies.declare` / `cookies.list`. See
 [HOOKS.md](HOOKS.md) and [PERMISSIONS.md](PERMISSIONS.md).
 
+### Keep `activate` short
+
+When the site starts, Justflows activates plugins one by one and serves no
+request until every plugin has had its turn. Register hooks, routes, blocks and
+jobs in `activate`; do slow work, and anything that reads site content, in a job
+or on the first request instead.
+
+- **Time limit.** A plugin whose `activate` has not finished after 30 seconds is
+  skipped: it is marked as failed, the error is logged, and the site starts
+  without it. Anything it registers after that is removed again. Fix the plugin
+  and turn it on again, or restart the site. An operator can change the limit
+  with `JF_PLUGIN_ACTIVATE_TIMEOUT_SECONDS` (at most 3600).
+- **Reading content during `activate`.** Since SDK 1.4.0, `ctx.content.listPublished`
+  and `ctx.content.getPublished` return each entry's `path`. Working out that
+  path asks every active plugin for its permalink bases and layout targets, so it
+  waits until all plugins are active. Called from `activate` while the site
+  starts, it does not wait (that would wait on the calling plugin itself; before
+  this was fixed it hung the whole site). It answers with the plugins that are active so far:
+  paths and visibility rules from plugins that start later are missing, and an
+  entry a later plugin's visibility rule would show is left out. The server log
+  names the plugin once. Read content in a job or a route handler to get the
+  full answer.
+- **While the site starts,** `/api/updates/status` answers `503` with
+  `{ "error": "starting", "boot": { "phase": "plugins", "pluginId": "…", "seconds": 12 } }`,
+  so the update screen can say which plugin the site is waiting on.
+
 ## Register blocks
 
 `ctx.blocks.register()` adds a block to the page builder. Its `schema` builds
@@ -1373,6 +1399,13 @@ entries in a shared layout kept on one page:
 const page = await ctx.content.getPublished?.({ type: "shop", slug: "product", locale: context.locale });
 const blocks = page?.blocks ?? [];
 ```
+
+`listTypes()` returns the site's content types as `{ slug, label, pluralLabel, labels }`,
+for headings such as one section per type. `labels` holds the names per site
+language the owner set (`{ en: { label, pluralLabel } }`); a language without
+one uses `label` and `pluralLabel`. It requires `content:read`, and older
+hosts do not have it, so call it as `ctx.content.listTypes?.()` and fall back to
+the slug.
 
 `deleteCreatedBy(userId)` also requires `content:delete`. It permanently
 deletes content that user authored, media they uploaded, and comments they

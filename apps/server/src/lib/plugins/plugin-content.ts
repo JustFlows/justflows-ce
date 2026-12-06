@@ -16,7 +16,8 @@ import { pluginCallSiteId } from "./request-site.js";
 import { contentPermalink, contentPermalinks } from "../navigation/permalinks-db.js";
 import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
-import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap } from "../content/content-types-db.js";
+import { errorPageMatcher } from "../rendering/error-pages.js";
+import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap, listContentTypes } from "../content/content-types-db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { clearHomePagesIfMatch } from "../content/home-page.js";
 import { clearBlogPagesIfMatch } from "../content/blog-page.js";
@@ -31,6 +32,16 @@ import {
 import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /** Cache policy stored on a new page. An empty value inherits the type default. */
+/** "Don't index" by the entry's own choice or its type's, and always for a page chosen as an error page. */
+async function isNoindexEntry(
+  siteId: string,
+  typeSettings: Parameters<typeof resolveEntryIndexing>[0],
+  entry: { id: string; translationGroupId?: string | null; fields?: Record<string, unknown> | null },
+): Promise<boolean> {
+  if (resolveEntryIndexing(typeSettings, entry.fields) === "noindex") return true;
+  return (await errorPageMatcher(siteId))(entry);
+}
+
 function pageFields(cacheControl: string | undefined, indexing?: "index" | "noindex"): Record<string, string> {
   const fields: Record<string, string> = indexing === "index" || indexing === "noindex" ? { indexing } : {};
   if (cacheControl === undefined) return fields;
@@ -39,8 +50,9 @@ function pageFields(cacheControl: string | undefined, indexing?: "index" | "noin
 }
 
 /**
- * Give an existing plugin page the plugin's indexing choice when its owner
- * has not made one, so pages created before the option still get it.
+ * Give an existing plugin page, and its translations, the plugin's indexing
+ * choice where the owner has not made one, so pages created before the option
+ * still get it in every language.
  */
 async function adoptIndexing(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -49,11 +61,17 @@ async function adoptIndexing(
   indexing: "index" | "noindex" | undefined,
 ): Promise<void> {
   if (indexing !== "index" && indexing !== "noindex") return;
-  const [row] = await db.query<{ fields: unknown }>("SELECT fields FROM content WHERE id = ? AND site_id = ?", [id, siteId]);
-  if (!row) return;
-  const fields = normalizeFields(row.fields);
-  if (fields.indexing === "index" || fields.indexing === "noindex") return;
-  await db.run("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ ...fields, indexing }), id, siteId]);
+  const rows = await db.query<{ id: string; fields: unknown }>(
+    `SELECT id, fields FROM content
+     WHERE site_id = ? AND (id = ? OR translation_group_id = (SELECT COALESCE(translation_group_id, id) FROM content WHERE id = ? AND site_id = ?))
+     LIMIT 100`,
+    [siteId, id, id, siteId],
+  );
+  for (const row of rows) {
+    const fields = normalizeFields(row.fields);
+    if (fields.indexing === "index" || fields.indexing === "noindex") continue;
+    await db.run("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ ...fields, indexing }), row.id, siteId]);
+  }
 }
 
 /**
@@ -212,10 +230,20 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
         path: await contentPermalink(entry),
-        ...(resolveEntryIndexing((await getContentTypeSettingsMap(siteId)).get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
+        ...((await isNoindexEntry(siteId, (await getContentTypeSettingsMap(siteId)).get(entry.type), entry)) ? { noindex: true as const } : {}),
         blocks: Array.isArray(entry.blocks?.blocks) ? entry.blocks.blocks : [],
       };
       return page;
+    },
+
+    async listTypes() {
+      const siteId = pluginCallSiteId(activatedSiteId);
+      return (await listContentTypes(siteId)).map((type) => ({
+        slug: type.slug,
+        label: type.label,
+        pluralLabel: type.settings.pluralLabel ?? "",
+        labels: { ...(type.settings.localeLabels ?? {}) },
+      }));
     },
 
     async listPublished(query = {}) {
@@ -304,6 +332,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
 
       const paths = await contentPermalinks(entries);
       const typeSettings = entries.length ? await getContentTypeSettingsMap(siteId) : new Map();
+      const isErrorPage = entries.length ? await errorPageMatcher(siteId) : () => false;
       return entries.map<PluginPublishedEntry>((entry, index) => ({
         id: entry.id,
         type: entry.type,
@@ -319,7 +348,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
         ...(paths[index] ? { path: paths[index] } : {}),
-        ...(resolveEntryIndexing(typeSettings.get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
+        ...(isErrorPage(entry) || resolveEntryIndexing(typeSettings.get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
       }));
     },
 

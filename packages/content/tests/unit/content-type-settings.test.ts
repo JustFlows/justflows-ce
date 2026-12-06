@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ContentTypeSettingsSchema,
+  contentTypeNames,
   resolveContentTypeSettings,
   resolveEntryIndexing,
 } from "../../src/service/content-type-settings.js";
@@ -58,5 +59,29 @@ describe("content type settings", () => {
     /** Anything other than the two choices follows the type. */
     expect(resolveEntryIndexing(noindexType, { indexing: "inherit" })).toBe("noindex");
     expect(resolveEntryIndexing(null, null)).toBe("index");
+  });
+});
+
+describe("content type names per language", () => {
+  it("stores names per site language and refuses bad codes or keys", () => {
+    expect(resolveContentTypeSettings("artikel").localeLabels).toEqual({});
+    const parsed = ContentTypeSettingsSchema.parse({ localeLabels: { en: { label: " Article ", pluralLabel: "Articles" }, "nl-NL": { label: "Artikel" } } });
+    expect(parsed.localeLabels).toEqual({ en: { label: "Article", pluralLabel: "Articles" }, "nl-NL": { label: "Artikel", pluralLabel: "" } });
+    expect(ContentTypeSettingsSchema.safeParse({ localeLabels: { "not a code": { label: "x" } } }).success).toBe(false);
+    expect(ContentTypeSettingsSchema.safeParse({ localeLabels: { en: { label: "x", extra: 1 } } }).success).toBe(false);
+    const many = Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`l${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`, { label: "x" }]));
+    expect(ContentTypeSettingsSchema.safeParse({ localeLabels: many }).success).toBe(false);
+  });
+
+  it("uses that language's names, else the type's own", () => {
+    const type = {
+      label: "Artikel",
+      settings: { pluralLabel: "Artikelen", localeLabels: { en: { label: "Article", pluralLabel: "Articles" }, de: { label: "Beitrag", pluralLabel: "" } } },
+    };
+    expect(contentTypeNames(type, "en")).toEqual({ label: "Article", pluralLabel: "Articles" });
+    /** A language with only a singular name does not borrow another language's plural. */
+    expect(contentTypeNames(type, "de")).toEqual({ label: "Beitrag", pluralLabel: "" });
+    expect(contentTypeNames(type, "fr")).toEqual({ label: "Artikel", pluralLabel: "Artikelen" });
+    expect(contentTypeNames(type)).toEqual({ label: "Artikel", pluralLabel: "Artikelen" });
   });
 });

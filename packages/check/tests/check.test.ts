@@ -143,6 +143,24 @@ describe("justflows check", () => {
     expect(report.findings.find((item) => item.rule === "JF-P002")?.message).toContain('"jobs:register"');
   });
 
+  it("needs content:read for listTypes and optional-call reads", async () => {
+    const report = await checkPackage(
+      pkg({
+        ...clean,
+        "src/index.ts": [
+          "export async function activate(ctx) {",
+          "  await ctx.content.listTypes?.();",
+          "  await ctx.content.getPublished?.({ type: 'page', slug: 'x' });",
+          "}",
+        ].join("\n"),
+      }),
+      { coreVersion: "0.4.4" },
+    );
+    const p001 = report.findings.filter((item) => item.rule === "JF-P001");
+    /** One finding per API: the first call names the missing permission. */
+    expect(p001.map((item) => [item.message.split(" needs")[0], item.line])).toEqual([["ctx.content (read)", 2]]);
+  });
+
   it("finds dangerous code but ignores comments, tests, and build scripts", async () => {
     const report = await checkPackage(
       pkg({

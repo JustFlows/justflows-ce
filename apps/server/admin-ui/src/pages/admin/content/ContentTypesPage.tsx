@@ -453,6 +453,7 @@ export default function ContentTypesPage() {
               </div>
               <ContentTypeSettingsFields
                 slug={type.slug}
+                label={type.label}
                 settings={type.settings}
                 onChange={(settings) => updateLocal(type.slug, { ...type, settings })}
               />

@@ -529,7 +529,8 @@
         "headerOverrides": "Headervertalingen",
         "widgetOverrides": "Vertalingen van widgetgebieden",
         "menus": "Menu's met taalregels",
-        "accessScopes": "Gebruikers en API-sleutels beperkt tot deze taal"
+        "accessScopes": "Gebruikers en API-sleutels beperkt tot deze taal",
+        "contentTypeNames": "Namen van contenttypes"
       },
       "conflictsTitle": "Blijft in {from}: {count}",
       "conflictsHint": "{to} heeft hier al een eigen versie van. Verplaats of verwijder ze handmatig en start de verplaatsing opnieuw.",
@@ -2784,6 +2785,12 @@
   "contentTypes": {
     "pluralLabel": "Label (meervoud)",
     "pluralHint": "Gebruikt in de contentnavigatie. Laat leeg om het hoofdlabel te gebruiken.",
+    "localeDefault": "standaardtaal",
+    "localeHasNames": "namen ingevuld",
+    "localeLabel": "Naam",
+    "localeNames": "Namen per taal",
+    "localeNamesHint": "De namen die bezoekers en AI-zoekmachines per taal lezen, zoals de secties van llms.txt. Leeg gebruikt het label hierboven.",
+    "localePluralLabel": "Meervoud",
     "editorLabel": "Contenteditor",
     "editorHint": "Kies de blokbouwer of een formulier met aangepaste velden. Bestaande content blijft behouden.",
     "editors": {
@@ -5373,6 +5380,7 @@
       "lostContact": "Contact met de server verloren — vernieuw deze pagina om het resultaat te bekijken",
       "appRestarting": "De app wordt herstart — wachten tot de site terug is…",
       "siteBack": "De site is weer online — opnieuw laden…",
+      "stillStartingPlugin": "Nog aan het opstarten: wacht op plugin {plugin} ({seconds}s)",
       "restartInProgress": "De herstart is mogelijk nog bezig — vernieuw de pagina zo nodig handmatig",
       "runningInBackground": "De update draait op de achtergrond…",
       "checkingStatus": "{message} — status van de update controleren…"

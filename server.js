@@ -418,6 +418,7 @@ function serverEntry() {
 }
 
 let fullApp = null;
+let bootModule = null;
 let bootPromise = null;
 let bootError = null;
 
@@ -435,6 +436,7 @@ function bootFullApp() {
   bootError = null;
   bootPromise = import(url)
     .then(async (mod) => {
+      bootModule = mod;
       const app =
         typeof mod.createFullApp === "function" ? await mod.createFullApp() : mod.createApp();
       fullApp = app;
@@ -519,6 +521,18 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/bootstrap/status") {
     handleBootstrapStatus(req, res);
+    return;
+  }
+
+  /**
+   * While the app starts (for example right after a core update), the update
+   * screen polls this route. The full app cannot answer it until every plugin
+   * has started, so say which plugin it is waiting on instead of hanging.
+   */
+  if (pathname === "/api/updates/status" && !fullApp && isInstalled() && gate.depsReady(root)) {
+    bootFullApp().catch(() => undefined);
+    res.setHeader("Cache-Control", "no-store");
+    sendJson(res, 503, gate.bootStatusBody(bootModule));
     return;
   }
 

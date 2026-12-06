@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveContentTypeSettings } from "@justflows/content";
-const mocks = vi.hoisted(() => ({ query: vi.fn(), run: vi.fn(), clear: vi.fn(), purge: vi.fn() }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), run: vi.fn(), clear: vi.fn(), purge: vi.fn(), dispatchAction: vi.fn() }));
 vi.mock("../../../src/lib/database/db.js", () => ({
   getDb: async () => ({ query: mocks.query, run: mocks.run }),
 }));
@@ -16,7 +16,7 @@ vi.mock("../../../src/lib/i18n/languages-db.js", () => ({ getDefaultLocale: asyn
 vi.mock("../../../src/lib/cache/cache-revalidate.js", () => ({ revalidateSelected: mocks.clear }));
 vi.mock("../../../src/lib/cdn/cdn-purge.js", () => ({ purgeCdnCache: mocks.purge }));
 vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
-  getRuntimeHooks: () => ({ applyFilter: async (_hook: string, value: unknown) => value }),
+  getRuntimeHooks: () => ({ applyFilter: async (_hook: string, value: unknown) => value, dispatchAction: mocks.dispatchAction }),
 }));
 import {
   getContentTypeSettings,
@@ -94,5 +94,49 @@ describe("stored type settings", () => {
     ]);
     expect(mocks.clear).toHaveBeenCalledWith(["pages", "content"]);
     expect(mocks.purge).toHaveBeenCalledWith({ siteId: "site-a" });
+  });
+  it("merges names per language into the stored settings, and null removes a language", async () => {
+    const stored = { preview: false, localeLabels: { nl: { label: "Artikel", pluralLabel: "Artikelen" }, de: { label: "Beitrag", pluralLabel: "" } } };
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.includes("type = 'auth'"))
+        return ["login", "register", "forgot-password", "reset-password"].map((slug) => ({ slug }));
+      if (sql.startsWith("SELECT slug"))
+        return ["page", "post", "account", "auth"].map((slug) => ({ slug }));
+      if (sql.startsWith("SELECT * FROM content_types"))
+        return [{ id: "type", site_id: params[0], slug: params[1], label: "Artikel", fields: [], is_builtin: 0, settings: stored }];
+      return [];
+    });
+    await updateContentType("site-a", "artikel", { localeLabels: { en: { label: "Article", pluralLabel: "Articles" }, de: null } });
+    const call = mocks.run.mock.calls.find((args) => String(args[0]).includes("settings = ?"))!;
+    const saved = JSON.parse(String((call[1] as unknown[])[0]));
+    expect(saved.preview).toBe(false);
+    expect(saved.localeLabels).toEqual({ nl: { label: "Artikel", pluralLabel: "Artikelen" }, en: { label: "Article", pluralLabel: "Articles" } });
+    await expect(updateContentType("site-a", "artikel", { localeLabels: { "not a code": { label: "x" } } })).rejects.toThrow();
+    /** A key like `__proto__` from a JSON body is refused, never written to an object. */
+    mocks.run.mockClear();
+    const hostile = JSON.parse('{"__proto__": {"label": "x"}, "constructor": {"label": "y"}}') as Record<string, { label: string }>;
+    await expect(updateContentType("site-a", "artikel", { localeLabels: hostile })).rejects.toThrow();
+    expect(mocks.run.mock.calls.some((args) => String(args[0]).startsWith("UPDATE content_types"))).toBe(false);
+  });
+
+  /** Plugins such as SEO drop their cached llms.txt on this, so new names show at once. */
+  it("tells plugins after a save, and a failing listener does not undo it", async () => {
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.includes("type = 'auth'"))
+        return ["login", "register", "forgot-password", "reset-password"].map((slug) => ({ slug }));
+      if (sql.startsWith("SELECT slug"))
+        return ["page", "post", "account", "auth"].map((slug) => ({ slug }));
+      if (sql.startsWith("SELECT * FROM content_types"))
+        return [{ id: "type", site_id: params[0], slug: params[1], label: "Artikel", fields: [], is_builtin: 0, settings: {} }];
+      return [];
+    });
+    await updateContentType("site-a", "artikel", { localeLabels: { en: { label: "Article", pluralLabel: "Articles" } } });
+    expect(mocks.dispatchAction).toHaveBeenCalledWith(
+      "contentType.updated",
+      { siteId: "site-a", slug: "artikel" },
+      { siteId: "site-a", source: "system" },
+    );
+    mocks.dispatchAction.mockRejectedValueOnce(new Error("listener broke"));
+    await expect(updateContentType("site-a", "artikel", { label: "Artikel" })).resolves.toMatchObject({ slug: "artikel" });
   });
 });

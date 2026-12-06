@@ -11,6 +11,7 @@ import { getHomeContent } from "../content/home-page.js";
 import { listPublishedContentRefs } from "../content/content-public.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
 import { SITEMAP_XSL_INSTRUCTION } from "./sitemap-xsl.js";
+import { errorPageMatcher } from "./error-pages.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { localePath, parseLocalePrefix } from "../i18n/locales.js";
 import { siteOrigin } from "./site-origin.js";
@@ -238,8 +239,8 @@ function alternatesFor(members: Array<{ locale: string; path: string }>, default
  * Every URL the sitemap lists, without any SEO plugin: the home page, every
  * published entry that search engines may index, and term archives, each with
  * its last change and its other languages. An entry is left out when its type
- * is kept out of search engines or it is set to `noindex` (by itself or by its
- * type). Plugins change the list through `seo.sitemapPaths` and
+ * is kept out of search engines, it is set to `noindex` (by itself or by its
+ * type), or it is a page chosen as an error page. Plugins change the list through `seo.sitemapPaths` and
  * `seo.sitemapEntries`; private account pages are always left out.
  */
 async function sitemapEntries(siteId: string, origin: string): Promise<{ entries: SitemapEntry[]; split: SitemapSplit; defaultLocale: string }> {
@@ -254,8 +255,9 @@ async function sitemapEntries(siteId: string, origin: string): Promise<{ entries
     state, defaultLocale, terms, homes: new Map([[defaultLocale, home]]),
   });
   const scope = await getAnonymousVisibilityScope(siteId);
-  const indexed = (item: { type: string; fields?: Record<string, unknown> | null }) =>
-    resolveEntryIndexing(typeSettings.get(item.type), item.fields) === "index";
+  const isErrorPage = await errorPageMatcher(siteId);
+  const indexed = (item: { id: string; translationGroupId?: string | null; type: string; fields?: Record<string, unknown> | null }) =>
+    !isErrorPage(item) && resolveEntryIndexing(typeSettings.get(item.type), item.fields) === "index";
   const homeListed = !home || (typeSettings.get(home.type)?.seo !== false && scope.allows(home) && indexed(home));
 
   const byPath = new Map<string, SitemapEntry>();

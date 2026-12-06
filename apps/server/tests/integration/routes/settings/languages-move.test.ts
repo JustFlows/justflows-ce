@@ -53,7 +53,7 @@ const result = (dryRun: boolean, sourceRemoved = false) => ({
   from: "en",
   to: "en-US",
   dryRun,
-  moved: { content: 3, revisions: 5, emailTemplates: 0, headerOverrides: 1, widgetOverrides: 0, menus: 0, accessScopes: 0 },
+  moved: { content: 3, revisions: 5, emailTemplates: 0, headerOverrides: 1, widgetOverrides: 0, menus: 0, accessScopes: 0, contentTypeNames: 0 },
   conflicts: [],
   conflictCount: 0,
   sourceRemoved,

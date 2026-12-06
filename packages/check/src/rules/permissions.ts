@@ -14,7 +14,7 @@ export const API_PERMISSIONS: ReadonlyArray<{ pattern: RegExp; permission: strin
   { pattern: /\.users\.(find|search)\s*\(/g, permission: "users:read", alternatives: ["users:manage"], api: "ctx.users.find/search" },
   { pattern: /\.content\.(ensureType|ensurePage)\s*\(/g, permission: "content:create", api: "ctx.content.ensureType/ensurePage" },
   { pattern: /\.content\.(deleteType|deletePages|deleteCreatedBy)\s*\(/g, permission: "content:delete", api: "ctx.content (delete)" },
-  { pattern: /\.content\.(listPublished|getPublished)\s*\(/g, permission: "content:read", api: "ctx.content (read)" },
+  { pattern: /\.content\.(listPublished|getPublished|listTypes)\s*\??\.?\(/g, permission: "content:read", api: "ctx.content (read)" },
   { pattern: /\.files\.(put|get|read|delete|list)\s*\(/g, permission: "files:private", api: "ctx.files" },
   { pattern: /\.jobs\.(register|enqueue)\s*\(/g, permission: "jobs:register", api: "ctx.jobs" },
   { pattern: /\.mail\.send\s*\(/g, permission: "mail:send", api: "ctx.mail.send" },

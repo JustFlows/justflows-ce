@@ -205,6 +205,31 @@ const NULL_AI: PluginAiApi = {
 
 const pluginCallDepth = new AsyncLocalStorage<number>();
 
+const activatingPlugin = new AsyncLocalStorage<string>();
+
+/**
+ * The plugin whose `activate` or `provision` the calling code runs inside, if
+ * any. The host uses it to answer such a call without waiting for every
+ * plugin to be active, since that wait would include the caller itself.
+ */
+export function activatingPluginId(): string | undefined {
+  return activatingPlugin.getStore();
+}
+
+/** How long a plugin's `activate` may run before the loader skips the plugin. */
+export const DEFAULT_ACTIVATE_TIMEOUT_MS = 30_000;
+
+/** Thrown when a plugin's `activate` does not finish in time. */
+export class PluginActivateTimeoutError extends Error {
+  constructor(pluginId: string, timeoutMs: number) {
+    super(
+      `Plugin "${pluginId}" did not finish activate within ${Math.round(timeoutMs / 1000)} seconds and was skipped. ` +
+        "Keep activate short: register hooks, routes and jobs there, and do slow work such as reading content in a job or on the first request.",
+    );
+    this.name = "PluginActivateTimeoutError";
+  }
+}
+
 const NULL_QUOTAS: PluginQuotasApi = {
   register: () => () => undefined,
   check: async () => ({ ok: true, limit: null, used: 0, remaining: null }),
@@ -322,6 +347,7 @@ export class PluginLoader {
     | undefined;
   private readonly captchaFactory: (pluginId: string) => PluginCaptchaApi;
   private readonly aiFactory: () => PluginAiApi;
+  private readonly activateTimeoutMs: number;
 
   constructor(
     private readonly app: App,
@@ -388,8 +414,15 @@ export class PluginLoader {
       /** Builds `ctx.captcha` for one plugin, so its default action can follow the plugin id. */
       captchaFactory?: (pluginId: string) => PluginCaptchaApi;
       aiFactory?: () => PluginAiApi;
+      /**
+       * How long a plugin's `activate` may take before the loader gives up on
+       * it, marks it as failed, and lets the rest of the site start.
+       * Defaults to {@link DEFAULT_ACTIVATE_TIMEOUT_MS}.
+       */
+      activateTimeoutMs?: number;
     },
   ) {
+    this.activateTimeoutMs = options?.activateTimeoutMs ?? DEFAULT_ACTIVATE_TIMEOUT_MS;
     this.currentSiteId = options?.currentSiteId;
     this.runForSite = options?.runForSite;
     this.captchaFactory = options?.captchaFactory ?? (() => NULL_CAPTCHA);
@@ -541,13 +574,26 @@ export class PluginLoader {
     // Another site may already have loaded the module. The main site still
     // needs `provision` so its tables are created in every site database.
     if (entry.state === "active") {
-      await entry.module.provision?.(ctx);
+      await activatingPlugin.run(pluginId, async () => entry.module.provision?.(ctx));
       return;
     }
 
+    let running: Promise<unknown> | null = null;
+    const deadline = { passed: false };
     try {
       if (entry.manifest.apiNamespace) this.httpRouter.setApiNamespace(pluginId, entry.manifest.apiNamespace);
-      await entry.module.activate(ctx);
+      running = activatingPlugin.run(pluginId, () => Promise.resolve().then(() => entry.module.activate(ctx)));
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          deadline.passed = true;
+          reject(new PluginActivateTimeoutError(pluginId, this.activateTimeoutMs));
+        }, this.activateTimeoutMs);
+        timer.unref?.();
+        running!.then(
+          () => { clearTimeout(timer); resolve(); },
+          (err: unknown) => { clearTimeout(timer); reject(err); },
+        );
+      });
       entry.state = "active";
       this.app.logger.info("Plugin activated", { pluginId, version: entry.manifest.version });
       await this.app.hooks.dispatchAction(
@@ -560,8 +606,20 @@ export class PluginLoader {
       entry.state = "error";
       entry.error = err instanceof Error ? err : new Error(String(err));
       this.app.logger.error("Plugin activation failed", { pluginId, error: String(err) });
+      if (deadline.passed && running) this.dropLateActivation(pluginId, entry, running);
       throw err;
     }
+  }
+
+  /**
+   * An `activate` that timed out keeps running. Whatever it registers once it
+   * does finish is removed again, so a skipped plugin never ends up half on.
+   */
+  private dropLateActivation(pluginId: string, entry: LoadedPlugin, running: Promise<unknown>): void {
+    const drop = (): void => {
+      if (this.plugins.get(pluginId) === entry && entry.state === "error") this.cleanupPlugin(pluginId);
+    };
+    running.then(drop, drop);
   }
 
   async deactivate(pluginId: string, siteId: string): Promise<void> {
@@ -1114,7 +1172,16 @@ export class PluginLoader {
       );
     };
     const getPublished = inner.getPublished?.bind(inner);
+    const listTypes = inner.listTypes?.bind(inner);
     return {
+      ...(listTypes
+        ? {
+            listTypes: () => {
+              assertRead();
+              return listTypes();
+            },
+          }
+        : {}),
       listPublished: (query) => {
         assertRead();
         return inner.listPublished(query);

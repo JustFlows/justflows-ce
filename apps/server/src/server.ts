@@ -28,6 +28,8 @@ import { adminClientDir, adminClientIndex } from "./lib/admin/admin-ssr.js";
 import { requestContext } from "./middleware/request-context.js";
 import { rejectForeignSiteId, tenantContext, uploadsSiteGuard } from "./middleware/tenant-context.js";
 import { getPluginLoader, getRuntimeHooks } from "./lib/plugins/plugin-runtime.js";
+/** Read by the root `server.js` wrapper to answer `/api/updates/status` while plugins start. */
+export { pluginBootProgress } from "./lib/plugins/boot-progress.js";
 import { trustedProxyValue } from "./lib/security/trusted-proxy.js";
 import { mcpHub } from "./routes/ai/hub.js";
 

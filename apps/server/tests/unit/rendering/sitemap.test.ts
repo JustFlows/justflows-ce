@@ -14,6 +14,11 @@ const home = vi.fn();
 const state = vi.fn();
 const terms = vi.fn();
 const typeSettings = vi.fn();
+/** Pages chosen as error pages; none unless a test says so. */
+const errorPage = vi.hoisted(() => ({ ids: new Set<string>() }));
+vi.mock("../../../src/lib/rendering/error-pages.js", () => ({
+  errorPageMatcher: async () => (entry: { id: string }) => errorPage.ids.has(entry.id),
+}));
 vi.mock("../../../src/lib/content/content-types-db.js", () => ({ getContentTypeSettingsMap: (...args: unknown[]) => typeSettings(...args) }));
 vi.mock("../../../src/lib/content/content-public.js", () => ({ listPublishedContentRefs: () => published() }));
 vi.mock("../../../src/lib/content/home-page.js", () => ({ getHomeContent: (...args: unknown[]) => home(...args) }));
@@ -49,6 +54,7 @@ beforeEach(() => {
   home.mockResolvedValue(null);
   typeSettings.mockResolvedValue(new Map());
   filters.current = { ...defaultFilters };
+  errorPage.ids = new Set();
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -194,6 +200,17 @@ describe("sitemap details", () => {
     expect(xml).not.toContain("/soup");
     /** An entry that says "index" wins over its noindex type. */
     expect(xml).toContain("/stew</loc>");
+  });
+
+  /** A page chosen as the 404 page is a system page, even when it says "index". */
+  it("leaves out pages chosen as error pages", async () => {
+    published.mockResolvedValue([entry("not-found", { fields: JSON.stringify({ indexing: "index" }) }), entry("kept")]);
+    terms.mockResolvedValue([]);
+    errorPage.ids = new Set(["not-found"]);
+    filters.current = { "seo.sitemapPaths": (paths) => [...(paths as string[]), "/not-found"] };
+    const xml = await buildSitemapXml("site-a");
+    expect(xml).toContain("<loc>https://example.test/kept</loc>");
+    expect(xml).not.toContain("not-found");
   });
 
   it("takes entries with lastmod and alternates from seo.sitemapEntries and drops unsafe ones", async () => {

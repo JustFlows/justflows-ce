@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { getTenantContext } from "../tenancy/context.js";
 import { allowPluginHook } from "../tenancy/site-features.js";
 import { App, loadConfig } from "@justflows/core";
-import { PluginLoader } from "@justflows/plugin-api";
+import { PluginLoader, activatingPluginId } from "@justflows/plugin-api";
 import type { PluginModule } from "@justflows/sdk";
 import { getDb } from "../database/db.js";
 import { withRootPluginManifests } from "./plugin-root-manifest.js";
@@ -40,10 +40,15 @@ import { registerMailTransport, unregisterMailTransports } from "../email/mail-t
 import { unregisterCacheStores } from "../cache/cache-stores.js";
 import { registerEmailTemplate } from "../email/email-templates.js";
 import { resolvePlaceholderSync } from "../media/placeholders.js";
+import { notePluginActivating, notePluginsReady, notePluginsRestarting } from "./boot-progress.js";
 
 let app: App | null = null;
 let loader: PluginLoader | null = null;
 let initPromise: Promise<void> | null = null;
+/** True once every plugin has had its turn to activate at start. */
+let runtimeReady = false;
+/** Plugins already warned about reading before the runtime was ready. */
+const warnedEarlyCallers = new Set<string>();
 const pluginEmailTemplateCleanup = new Map<string, Array<() => void>>();
 
 function unregisterPluginMail(pluginId: string): void {
@@ -267,6 +272,7 @@ async function activateActivePlugins(): Promise<void> {
         ? JSON.parse(row.manifest) as Record<string, unknown>
         : (row.manifest ?? {}) as Record<string, unknown>;
       if (await refuseUnverifiedPlugin(manifest)) continue;
+      if (!runtimeReady) notePluginActivating(row.plugin_id);
       await loader.activate(row.plugin_id, siteId);
     } catch (err) {
       console.error("[plugins] activation failed", JSON.stringify(row.plugin_id), err);
@@ -306,12 +312,37 @@ async function activateOtherSitePlugins(onlyPluginId?: string): Promise<void> {
           }
           loader.register(pluginModule);
         }
+        if (!runtimeReady) notePluginActivating(pluginId);
         await loader.activate(pluginId, siteId);
       } catch (err) {
         console.error("[plugins] activation failed", JSON.stringify(pluginId), err);
       }
     }
   }
+}
+
+/**
+ * `JF_PLUGIN_ACTIVATE_TIMEOUT_SECONDS` raises or lowers the 30-second limit on
+ * a plugin's `activate`, for a plugin that migrates a large site there.
+ */
+export function activateTimeoutFromEnv(env: NodeJS.ProcessEnv = process.env): number | undefined {
+  const seconds = Number(env.JF_PLUGIN_ACTIVATE_TIMEOUT_SECONDS);
+  if (!Number.isFinite(seconds) || seconds <= 0) return undefined;
+  return Math.min(Math.round(seconds * 1000), 60 * 60 * 1000);
+}
+
+/**
+ * Say once per plugin that it read something during `activate` while other
+ * plugins were still starting, so its answer may lack what they add.
+ */
+function warnEarlyCaller(pluginId: string): void {
+  if (warnedEarlyCallers.has(pluginId)) return;
+  warnedEarlyCallers.add(pluginId);
+  console.warn(
+    `[plugins] ${JSON.stringify(pluginId)} called the host from activate before every plugin was active. ` +
+      "It got an answer without the plugins that start after it (their permalinks, visibility rules and layout targets). " +
+      "Read content in a job or on the first request instead.",
+  );
 }
 
 /**
@@ -326,7 +357,20 @@ export async function activatePluginsKeptOnOtherSites(pluginId?: string): Promis
 
 /** Bootstrap App + PluginLoader and activate plugins that are marked active in the DB. */
 export async function ensurePluginRuntime(): Promise<void> {
-  if (initPromise) return initPromise;
+  if (initPromise) {
+    /**
+     * A plugin's own `activate` (or `provision`) asks for something that waits
+     * on the runtime, such as `ctx.content.listPublished`. The runtime waits on
+     * that `activate`, so waiting here would hang the whole site. Answer with
+     * the plugins that are active so far instead.
+     */
+    const caller = runtimeReady ? undefined : activatingPluginId();
+    if (caller && loader) {
+      warnEarlyCaller(caller);
+      return;
+    }
+    return initPromise;
+  }
 
   initPromise = (async () => {
     if (loader) return;
@@ -512,6 +556,7 @@ export async function ensurePluginRuntime(): Promise<void> {
         },
         captchaFactory: (pluginId) => createPluginCaptchaApi(pluginId),
         aiFactory: () => createPluginAiApi(),
+        activateTimeoutMs: activateTimeoutFromEnv(),
       });
       setLivePluginSettingsSchemaLookup((pluginId) => {
         const schema = loader?.getPlugin(pluginId)?.manifest.settingsSchema;
@@ -522,14 +567,18 @@ export async function ensurePluginRuntime(): Promise<void> {
       // Installed sites without full env can still serve pages; hooks use the fallback registry.
       console.error("[plugins] runtime failed to start:", err);
       initPromise = null;
+      notePluginsRestarting();
       return;
     }
 
     if (isInstalled()) {
+      notePluginActivating(null);
       await registerKnownPlugins();
       await activateActivePlugins();
       await activateOtherSitePlugins();
     }
+    runtimeReady = true;
+    notePluginsReady();
   })();
 
   return initPromise;

@@ -17,6 +17,8 @@ export interface LanguageMoveCounts {
   widgetOverrides: number;
   menus: number;
   accessScopes: number;
+  /** Content types whose names for the source language moved to the target. */
+  contentTypeNames: number;
 }
 
 /**
@@ -24,8 +26,8 @@ export interface LanguageMoveCounts {
  * has its own version. Nothing is overwritten.
  */
 export interface LanguageMoveConflict {
-  kind: "content" | "emailTemplate" | "header" | "widgetArea";
-  /** Content id, template key, header entry id, or widget area key. */
+  kind: "content" | "emailTemplate" | "header" | "widgetArea" | "contentType";
+  /** Content id, template key, header entry id, widget area key, or content type slug. */
   id: string;
   label: string;
   reason: "slug" | "translation" | "exists";
@@ -49,7 +51,7 @@ const BATCH = 200;
 const MAX_REPORTED_CONFLICTS = 200;
 
 function emptyCounts(): LanguageMoveCounts {
-  return { content: 0, revisions: 0, emailTemplates: 0, headerOverrides: 0, widgetOverrides: 0, menus: 0, accessScopes: 0 };
+  return { content: 0, revisions: 0, emailTemplates: 0, headerOverrides: 0, widgetOverrides: 0, menus: 0, accessScopes: 0, contentTypeNames: 0 };
 }
 
 function chunks<T>(items: T[]): T[][] {
@@ -318,9 +320,50 @@ async function moveAccessScopes(
 }
 
 /**
+ * A content type's names for the source language (`settings.localeLabels`)
+ * become its names for the target. A type that already has target names
+ * keeps them and is reported as a conflict.
+ */
+async function moveContentTypeNames(
+  tx: Tx,
+  siteId: string,
+  from: string,
+  to: string,
+  dryRun: boolean,
+  counts: LanguageMoveCounts,
+  conflicts: LanguageMoveConflict[],
+): Promise<void> {
+  const rows = await tx.query<{ slug: string; label: string; settings: unknown }>(
+    "SELECT slug, label, settings FROM content_types WHERE site_id = ?",
+    [siteId],
+  );
+  for (const row of rows) {
+    const settings = parseJsonColumn<unknown>(row.settings);
+    if (!isRecord(settings) || !isRecord(settings.localeLabels)) continue;
+    const names = settings.localeLabels;
+    const has = (code: string) => Object.prototype.hasOwnProperty.call(names, code);
+    if (!has(from)) continue;
+    if (has(to)) {
+      conflicts.push({ kind: "contentType", id: String(row.slug), label: String(row.label || row.slug), reason: "exists" });
+      continue;
+    }
+    names[to] = names[from];
+    delete names[from];
+    counts.contentTypeNames += 1;
+    if (dryRun) continue;
+    await tx.run("UPDATE content_types SET settings = ? WHERE site_id = ? AND slug = ?", [
+      JSON.stringify(settings),
+      siteId,
+      String(row.slug),
+    ]);
+  }
+}
+
+/**
  * Move everything stored under one language to another language of the same
  * site: content entries with their revisions, email templates, header and
- * widget overrides, menu item visibility and language-limited access.
+ * widget overrides, menu item visibility, language-limited access and
+ * content type names.
  *
  * Nothing in the target is overwritten. An item whose target already has its
  * own version (same slug, same translation group, same template, same
@@ -355,6 +398,7 @@ export async function moveLanguageContent(
     await moveTemplatePartOverrides(tx, siteId, from, to, dryRun, counts, conflicts);
     await moveMenuVisibility(tx, siteId, from, to, dryRun, counts);
     await moveAccessScopes(tx, siteId, from, to, dryRun, counts);
+    await moveContentTypeNames(tx, siteId, from, to, dryRun, counts, conflicts);
   });
 
   let sourceRemoved = false;

@@ -12,6 +12,7 @@ function loadGate(): {
   removeBootstrapIndex: (root: string, env?: NodeJS.ProcessEnv) => boolean;
   depsReady: (root: string) => boolean;
   readLogTail: (root: string, maxBytes?: number) => string;
+  bootStatusBody: (appModule: unknown) => { ok: boolean; error: string; boot: Record<string, unknown> };
 } {
   const candidates = [
     path.resolve(process.cwd(), "../../scripts/bootstrap-gate.cjs"),
@@ -105,5 +106,23 @@ describe("bootstrap gate", () => {
     );
     fs.writeFileSync(path.join(root, "apps/server/dist/server.bundle.mjs"), "export {}\n");
     expect(gate.depsReady(root)).toBe(true);
+  });
+});
+
+describe("bootStatusBody", () => {
+  it("says the app is starting before its module is loaded", () => {
+    expect(gate.bootStatusBody(null)).toEqual({ ok: false, error: "starting", boot: { phase: "starting" } });
+  });
+
+  it("names the plugin the app is waiting on", () => {
+    const appModule = { pluginBootProgress: () => ({ phase: "plugins", pluginId: "acme.reader", seconds: 12.7 }) };
+    expect(gate.bootStatusBody(appModule).boot).toEqual({ phase: "plugins", pluginId: "acme.reader", seconds: 12 });
+  });
+
+  it("drops anything that is not a phase, a plugin id or a number of seconds", () => {
+    const appModule = { pluginBootProgress: () => ({ phase: "/etc/passwd", pluginId: "../../secret path", seconds: -1, error: "db down" }) };
+    expect(gate.bootStatusBody(appModule).boot).toEqual({ phase: "starting" });
+    const throwing = { pluginBootProgress: () => { throw new Error("boom"); } };
+    expect(gate.bootStatusBody(throwing).boot).toEqual({ phase: "starting" });
   });
 });

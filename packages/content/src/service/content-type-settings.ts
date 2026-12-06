@@ -10,9 +10,29 @@ const BlockTypeSlugSchema = z.string().regex(/^[a-z0-9][a-z0-9._/-]{0,99}$/, "In
 /** A pattern category slug, such as `sections` or `heroes`. */
 const PatternCategorySchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "Invalid pattern category");
 
+/** A site language code, such as `en` or `nl-NL`. */
+export const LocaleCodeSchema = z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, "Invalid language code");
+
+/** The names visitors read for a content type in one language. Empty falls back to the type's own names. */
+const LocaleLabelSchema = z
+  .object({
+    label: z.string().trim().max(255).default(""),
+    pluralLabel: z.string().trim().max(255).default(""),
+  })
+  .strict();
+
 export const ContentTypeSettingsSchema = z
   .object({
     pluralLabel: z.string().trim().max(255).default(""),
+    /**
+     * Names per site language, for what visitors and AI crawlers read (such as
+     * llms.txt sections). The type's `label` stays the name staff see in the
+     * admin, in any admin language.
+     */
+    localeLabels: z
+      .record(LocaleCodeSchema, LocaleLabelSchema)
+      .refine((value) => Object.keys(value).length <= 50, "At most 50 languages")
+      .default({}),
     quickAction: z.boolean().nullable().default(null),
     editor: z.enum(["auto", "blocks", "fields"]).default("auto"),
     revisions: z.boolean().default(true),
@@ -39,6 +59,21 @@ export const ContentTypeSettingsSchema = z
   })
   .strict();
 export type ContentTypeSettings = z.infer<typeof ContentTypeSettingsSchema>;
+
+/**
+ * A content type's names in `locale`: that language's own names when set,
+ * else the type's `label` and `pluralLabel`.
+ */
+export function contentTypeNames(
+  type: { label: string; settings?: Pick<ContentTypeSettings, "pluralLabel" | "localeLabels"> | null },
+  locale?: string,
+): { label: string; pluralLabel: string } {
+  const own = locale ? type.settings?.localeLabels?.[locale] : undefined;
+  return {
+    label: own?.label || type.label,
+    pluralLabel: own?.pluralLabel || (own?.label ? "" : (type.settings?.pluralLabel ?? "")),
+  };
+}
 
 /** Privacy-sensitive built-ins cannot be made discoverable by type settings. */
 export function resolveContentTypeSettings(slug: string, raw?: unknown): ContentTypeSettings {

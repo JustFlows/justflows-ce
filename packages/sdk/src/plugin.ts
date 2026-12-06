@@ -1701,6 +1701,22 @@ export type PluginDeleteCreatedByResult =
   | { ok: false; error: string };
 
 /** One published content entry as returned by {@link PluginContentApi.listPublished}. */
+/** One content type of the site, as {@link PluginContentApi.listTypes} returns it. */
+export interface PluginContentTypeSummary {
+  /** Content-type slug, such as `post` or `artikel`. */
+  slug: string;
+  /** The type's name, such as "Article". */
+  label: string;
+  /** The name for several entries, such as "Articles". Empty when the owner did not set one. */
+  pluralLabel: string;
+  /**
+   * The names visitors read per site language, keyed by language code, as
+   * the owner set them under Content → Content types. A language without an
+   * entry, or with an empty name, uses `label` and `pluralLabel`.
+   */
+  labels?: Record<string, { label: string; pluralLabel: string }>;
+}
+
 export interface PluginPublishedEntry {
   id: string;
   type: string;
@@ -1821,8 +1837,18 @@ export interface PluginContentApi {
    * with visibility rules that exclude anonymous visitors is left out.
    * Scheduled (future `publishedAt`) and expired entries are excluded unless
    * `includeScheduled` is set.
+   *
+   * Each entry's `path` depends on every active plugin. Called from `activate`
+   * while the site starts, the answer only reflects the plugins active so far;
+   * read content in a job or route handler instead.
    */
   listPublished(query?: PluginListPublishedQuery): Promise<PluginPublishedEntry[]>;
+
+  /**
+   * The site's content types with their names, for headings such as a section
+   * per type. Requires the `content:read` permission. Absent on older hosts.
+   */
+  listTypes?(): Promise<PluginContentTypeSummary[]>;
 
   /** Create a content type if this site does not already have that slug. */
   ensureType(input: {
@@ -2805,6 +2831,12 @@ export async function pluginShouldDeleteContent(
  */
 export interface PluginModule {
   manifest: PluginManifest;
+  /**
+   * Register hooks, routes, blocks and jobs. The site starts only after every
+   * plugin's `activate` has finished, and one that takes longer than 30
+   * seconds is skipped and marked as failed. Do slow work, such as reading
+   * content, in a job or on the first request.
+   */
   activate(ctx: PluginContext): void | Promise<void>;
   /**
    * Called when a site activates the plugin and the module is already running

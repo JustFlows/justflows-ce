@@ -541,7 +541,8 @@
         "headerOverrides": "Переклади заголовка",
         "widgetOverrides": "Переклади областей віджетів",
         "menus": "Меню з мовними правилами",
-        "accessScopes": "Користувачі та ключі API, обмежені цією мовою"
+        "accessScopes": "Користувачі та ключі API, обмежені цією мовою",
+        "contentTypeNames": "Назви типів контенту"
       },
       "conflictsTitle": "Залишається в {from}: {count}",
       "conflictsHint": "{to} вже має власну версію цих елементів. Перенесіть або видаліть їх вручну, а потім запустіть перенесення знову.",
@@ -2865,6 +2866,12 @@
     "saveFields": "Зберегти поля",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "мова за замовчуванням",
+    "localeHasNames": "назви задано",
+    "localeLabel": "Назва",
+    "localeNames": "Назви за мовами",
+    "localeNamesHint": "Назви, які відвідувачі та ШІ-пошуковики бачать кожною мовою, наприклад розділи llms.txt. Порожньо — використовується мітка вище.",
+    "localePluralLabel": "У множині",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {
@@ -5717,6 +5724,7 @@
       "runningInBackground": "Оновлення працює у фоновому режимі…",
       "siteBack": "Сайт знову в мережі — перезавантаження…",
       "startingUpdate": "Початок оновлення до Justflows v{version}…",
+      "stillStartingPlugin": "Запуск ще триває: очікування плагіна {plugin} ({seconds} с)",
       "upToDate": "Все в актуальному стані",
       "updateFailed": "Помилка оновлення",
       "uploading": "Завантаження {file}…"
