@@ -164,6 +164,7 @@ function sanitizeItem(raw: unknown, pluginId: string): AdminMenuEntry | null {
       : "extensions") as PluginAdminMenuItem["domain"],
     end: item.end === true ? true : undefined,
     listed: item.listed === false ? false : undefined,
+    ...(item.network === true ? { network: true as const } : {}),
     ...(roles ? { roles } : {}),
     setupPath: setupPath ?? undefined,
     contentType: contentType && CONTENT_TYPE_SLUG_RE.test(contentType) ? contentType : undefined,
@@ -400,6 +401,31 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
       seenPaths.add(item.path);
       entries.push(item);
     }
+  }
+
+  /**
+   * Pages a main-site plugin lists on every site (`network: true`). Only those
+   * items are added, so the plugin's other pages stay on the main site.
+   */
+  const { networkAdminPlugins } = await import("../plugins/plugin-root-manifest.js");
+  for (const { plugin_id: pluginId, manifest } of await networkAdminPlugins(siteId).catch(() => [])) {
+    if (activePluginIds.has(pluginId)) continue;
+    activePluginIds.add(pluginId);
+    const section = manifestSection(manifest, pluginId);
+    if (section) sections.set(pluginId, section);
+    const namespace = asString(manifest.apiNamespace);
+    if (namespace && isValidPluginApiNamespace(namespace)) namespaces.set(pluginId, namespace);
+    for (const item of manifestMenu(manifest, pluginId)) {
+      if (item.network !== true || item.domain === "platform" || seenPaths.has(item.path)) continue;
+      seenPaths.add(item.path);
+      entries.push(item);
+    }
+  }
+  /** The Platform group exists only on the main site. */
+  const { isInstallationRootSite } = await import("../tenancy/registry.js");
+  if (!(await isInstallationRootSite(siteId).catch(() => false))) {
+    const kept = entries.filter((entry) => entry.domain !== "platform");
+    entries.splice(0, entries.length, ...kept);
   }
 
   const { ensurePluginRuntime, getPluginLoader, getRuntimeHooks } = await import("../plugins/plugin-runtime.js");

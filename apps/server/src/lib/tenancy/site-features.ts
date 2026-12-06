@@ -104,11 +104,19 @@ export function pluginIdsTurnedOff(
   return off;
 }
 
-/** Plugins stored off on this website. */
+/**
+ * Plugins off on this website: stored off by their `<plugin id>.enabled`
+ * switch, or held for the site's workspace (`workspace_plugin_holds`). Site
+ * hooks, per-site jobs, agent tools, and inbound mail all read this one set.
+ */
 export async function pluginsTurnedOff(siteId: string): Promise<ReadonlySet<string>> {
+  const { heldPluginsForSite } = await import("./plugin-holds.js");
+  const held = await heldPluginsForSite(siteId);
   const meters = listMeterDefinitions("site");
-  if (!meters.some((meter) => meter.unit === "flag" && meter.key.endsWith(PLUGIN_FEATURE_SUFFIX))) return new Set();
-  return pluginIdsTurnedOff(await quotaLimitMap("site", siteId), meters);
+  if (!meters.some((meter) => meter.unit === "flag" && meter.key.endsWith(PLUGIN_FEATURE_SUFFIX))) return new Set(held.keys());
+  const off = new Set(pluginIdsTurnedOff(await quotaLimitMap("site", siteId), meters));
+  for (const pluginId of held.keys()) off.add(pluginId);
+  return off;
 }
 
 /**

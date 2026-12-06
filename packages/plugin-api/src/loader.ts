@@ -21,6 +21,8 @@ import {
   type PluginTenancyApi,
   type PluginNetworkApi,
   type PluginOutboundApi,
+  type PluginHoldsApi,
+  type PluginAuditApi,
   type PluginQuotasApi,
   type PluginUsersApi,
   type PluginBlockDefinition,
@@ -83,6 +85,10 @@ export type PluginTenancyFactory = (
 export type PluginNetworkFactory = (pluginId: string) => PluginNetworkApi;
 /** `ctx.outbound` for a plugin holding `network:outbound`. */
 export type PluginOutboundFactory = (pluginId: string) => PluginOutboundApi;
+/** `ctx.holds` for a plugin holding `platform:tenancy`. */
+export type PluginHoldsFactory = (pluginId: string, permissions: ReadonlySet<PluginPermission>) => PluginHoldsApi;
+/** `ctx.audit` for every plugin. */
+export type PluginAuditFactory = (pluginId: string) => PluginAuditApi;
 export type PluginQuotasFactory = (
   pluginId: string,
   permissions: ReadonlySet<PluginPermission>,
@@ -282,6 +288,8 @@ export class PluginLoader {
   private readonly tenancyFactory: PluginTenancyFactory;
   private readonly networkFactory: PluginNetworkFactory | undefined;
   private readonly outboundFactory: PluginOutboundFactory | undefined;
+  private readonly holdsFactory: PluginHoldsFactory | undefined;
+  private readonly auditFactory: PluginAuditFactory | undefined;
   private readonly quotasFactory: PluginQuotasFactory;
   private readonly quotasCleanup: ((pluginId: string) => void) | undefined;
   private readonly contentFactory: PluginContentFactory;
@@ -327,6 +335,8 @@ export class PluginLoader {
       tenancyFactory?: PluginTenancyFactory;
       networkFactory?: PluginNetworkFactory;
       outboundFactory?: PluginOutboundFactory;
+      holdsFactory?: PluginHoldsFactory;
+      auditFactory?: PluginAuditFactory;
       quotasFactory?: PluginQuotasFactory;
       quotasCleanup?: (pluginId: string) => void;
       contentFactory?: PluginContentFactory;
@@ -410,6 +420,8 @@ export class PluginLoader {
     this.tenancyFactory = options?.tenancyFactory ?? (() => NULL_TENANCY);
     this.networkFactory = options?.networkFactory;
     this.outboundFactory = options?.outboundFactory;
+    this.holdsFactory = options?.holdsFactory;
+    this.auditFactory = options?.auditFactory;
     this.quotasFactory = options?.quotasFactory ?? (() => NULL_QUOTAS);
     this.quotasCleanup = options?.quotasCleanup;
     this.contentFactory = options?.contentFactory ?? (() => NULL_CONTENT);
@@ -687,6 +699,14 @@ export class PluginLoader {
       );
     };
 
+    /** A route served on every site needs `platform:network`. */
+    const networkChecked = <T extends { network?: true } | undefined>(options: T): T => {
+      if (options?.network === true && !permissions.has("platform:network")) {
+        throw new Error(`Plugin "${pluginId}" needs the "platform:network" permission for a network route`);
+      }
+      return options;
+    };
+
     /** A plugin may only emit hooks inside its own namespace. */
     const assertMayEmit = (hook: string): void => {
       if (isOwnedHookName(pluginId, hook)) return;
@@ -914,11 +934,11 @@ export class PluginLoader {
       },
       http: {
         url: (path = "") => this.httpRouter.url(pluginId, path),
-        get: (path, handler, options) => { this.httpRouter.register(pluginId, "GET", path, handler, options); },
-        post: (path, handler, options) => { this.httpRouter.register(pluginId, "POST", path, handler, options); },
-        put: (path, handler, options) => { this.httpRouter.register(pluginId, "PUT", path, handler, options); },
-        patch: (path, handler, options) => { this.httpRouter.register(pluginId, "PATCH", path, handler, options); },
-        delete: (path, handler, options) => { this.httpRouter.register(pluginId, "DELETE", path, handler, options); },
+        get: (path, handler, options) => { this.httpRouter.register(pluginId, "GET", path, handler, networkChecked(options)); },
+        post: (path, handler, options) => { this.httpRouter.register(pluginId, "POST", path, handler, networkChecked(options)); },
+        put: (path, handler, options) => { this.httpRouter.register(pluginId, "PUT", path, handler, networkChecked(options)); },
+        patch: (path, handler, options) => { this.httpRouter.register(pluginId, "PATCH", path, handler, networkChecked(options)); },
+        delete: (path, handler, options) => { this.httpRouter.register(pluginId, "DELETE", path, handler, networkChecked(options)); },
       },
       captcha: this.captchaFactory(pluginId),
       plugins: {
@@ -937,6 +957,10 @@ export class PluginLoader {
       ...(this.outboundFactory && permissions.has("network:outbound")
         ? { outbound: this.outboundFactory(pluginId) }
         : {}),
+      ...(this.holdsFactory && permissions.has("platform:tenancy")
+        ? { holds: this.holdsFactory(pluginId, permissions) }
+        : {}),
+      ...(this.auditFactory ? { audit: this.auditFactory(pluginId) } : {}),
       quotas: this.quotasFactory(pluginId, permissions, siteId),
       files: this.scopedFiles(pluginId, siteId, permissions),
       cookies: {

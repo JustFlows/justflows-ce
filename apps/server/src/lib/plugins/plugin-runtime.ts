@@ -24,6 +24,7 @@ import { createPluginDatabasesApi } from "./plugin-databases.js";
 import { createPluginCaptchaApi } from "./plugin-captcha.js";
 import { createPluginAiApi } from "./plugin-ai.js";
 import { createPluginTenancyApi } from "./plugin-tenancy.js";
+import { createPluginAuditApi, createPluginHoldsApi } from "./plugin-holds-api.js";
 import { createPluginNetworkApi } from "./plugin-network.js";
 import { createPluginOutboundApi } from "./plugin-outbound.js";
 import { createPluginQuotasApi } from "./plugin-quotas.js";
@@ -435,6 +436,8 @@ export async function ensurePluginRuntime(): Promise<void> {
         tenancyFactory: (pluginId, permissions) => createPluginTenancyApi(pluginId, permissions),
         networkFactory: (pluginId) => createPluginNetworkApi(pluginId),
         outboundFactory: (pluginId) => createPluginOutboundApi(pluginId),
+        holdsFactory: (pluginId, permissions) => createPluginHoldsApi(pluginId, permissions),
+        auditFactory: (pluginId) => createPluginAuditApi(pluginId),
         runForSite: async (siteId, fn) => {
           const { runPluginCallForSite } = await import("./plugin-call-site.js");
           return runPluginCallForSite(siteId, fn);

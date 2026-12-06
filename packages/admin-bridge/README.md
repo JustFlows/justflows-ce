@@ -34,6 +34,7 @@ bridge.ready();        // tell the host you have mounted; it replies with contex
 | `reportSections(sections)` | publish content-editor menu entries (`{ id, label }`) |
 | `onSection(fn)` | the host selected one of those entries |
 | `reportHeight(px)` | one-off height report |
+| `setVisible(visible)` | show or hide this frame's Home card; a `placement: "top"` card stays hidden until you show it |
 | `autoResize(el?)` | observe an element and report its height on change; returns a stop fn |
 | `destroy()` | remove every listener/observer this bridge installed |
 

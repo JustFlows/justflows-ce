@@ -198,7 +198,10 @@
     "listError": "Could not load {section}.",
     "edit": "Edit",
     "status": "Status",
-    "updated": "Updated"
+    "updated": "Updated",
+    "heldTitle": "This plugin is on hold",
+    "heldBody": "Its admin pages, public pages, and background work stay off until this is resolved. Nothing is deleted.",
+    "heldAction": "Continue"
   },
   "pluginSetup": {
     "next": "Continue",
@@ -321,7 +324,8 @@
       "loading": "Loading {name}…",
       "failed": "{name} could not be loaded.",
       "retry": "Try again"
-    }
+    },
+    "held": "On hold"
   },
   "content": {
     "accountNotice": "Account pages require sign-in. Justflows excludes them from caches, exports, public search and sitemaps.",
@@ -6161,7 +6165,24 @@
     "featureManagedDns": "DNS hosting",
     "featureOwnMail": "Own email settings",
     "meterCustomDomains": "Connected domains",
-    "featureCustomCode": "Custom code"
+    "featureCustomCode": "Custom code",
+    "holds": {
+      "title": "Plugin holds",
+      "intro": "Plugins held here are off on every site in this workspace. The plugin that owns the policy sets and clears these.",
+      "none": "No plugin is held in this workspace.",
+      "root": "This is the platform’s own workspace. Holds never apply here.",
+      "plugin": "Plugin",
+      "state": "State",
+      "scope": "Applies to",
+      "setBy": "Set by",
+      "reason": "Reason",
+      "everyWorkspace": "Every workspace",
+      "thisWorkspace": "This workspace",
+      "heldNow": "Held",
+      "released": "Released",
+      "notYet": "Not in effect yet",
+      "startsAt": "From {date}"
+    }
   },
   "signup": {
     "title": "Create your site",

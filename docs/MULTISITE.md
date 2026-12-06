@@ -174,9 +174,26 @@ A plugin with `platform:tenancy` can list the active sites of that same workspac
 
 A plugin with the `platform:network` permission can let the main site apply something to every site, for example a tracking tag. Its hooks registered with `{ network: true }` run on every site while the plugin is active on the main site, also on sites that never activated it. All its other hooks, routes, and jobs stay on the sites that activated it. Files those network hooks load from `/ext/<plugin id>/` are served on every site.
 
+**Network routes and pages.** The same plugin can serve routes and admin pages on every site. A route registered with `ctx.http.get(path, handler, { network: true })` (or `post`, `put`, `patch`, `delete`) answers on every site while the plugin is active on the main site. Its handler runs with the main site's storage (`ctx.databases`, `ctx.data`, `ctx.settings`, `ctx.secrets`, `ctx.files`), so whatever it saves lands on the main site, also when the site the request arrived on has its own database. `req.site` names the site the request arrived on and its workspace, and `req.session` is the person signed in there. A network route is not offered to agents. An `adminMenu` item with `network: true` is listed in every site's admin, and a `dashboardPanels` card with `network: true` is on every site's Home. Their admin app is served there and talks to the network routes. Other sites see only those items, those cards, and the `adminApp` routes the items open; the plugin's other menu items, routes, workspace and Home cards, setup steps, and settings stay on the main site. A site cannot turn either off, because the plugin is not one of that site's plugins. The plugin's other pages and routes stay on the main site.
+
+**The Platform group.** An `adminMenu` item with `domain: "platform"` is listed in the main site's **Platform** group, and only to platform operators. On any other site the item is dropped. Plugin routes see `req.session.platformOperator === true` for an operator on the main site, and must check it themselves: the menu is not the guard.
+
 Before `analytics.head`, the host asks `analytics.consentGate` whether this site will gate that markup and passes the answer as `gated`. A network front-end tag can withhold itself when `gated` is not true. It does not look up a consent plugin by id.
 
 `ctx.network.mainSiteSettings.get(key)` reads the plugin's settings on the main site from any site, including one with its own database. `ctx.network.sites()` lists every live site, main site first, and works only on the main site. `ctx.network.site(siteId?)` returns one live site with its public origin (`url`) from any site, the main site when `siteId` is omitted, so a network handler can link to it. Writing stays on the main site, through its own `ctx.settings`, so another site's admins cannot change it. See [Hooks](HOOKS.md#network-handlers).
+
+### Workspace plugin holds
+
+A **hold** keeps one plugin off in a workspace, on every site in it, until it is lifted. It is a separate switch from the plugin's `<plugin id>.enabled` limit, and both must allow the plugin, so a plan can include a plugin that a hold still stops. While a plugin is held:
+
+- activating it answers `403` with `code: "plugin_held"`, the hold's `reason`, and its `actionPath`. The admin opens that path, such as a verification form;
+- its routes and webhooks answer `403 plugin_held`, and its site hooks, per-site jobs, agent (MCP and assistant) tools, and inbound mail stop;
+- its admin pages show why it is held and a **Continue** button to the action path, instead of loading the plugin. Manage plugins marks it **On hold**;
+- its data stays. Lifting the hold turns it back on without reinstalling.
+
+A hold row names one workspace, or `*` for every workspace. A row for one workspace, either a hold or a **release**, wins over the `*` row. A hold can have a start time and is not in effect before it, which gives a grace period. Holds never apply to the main site's workspace, and do nothing while multisite is off, so self-hosted installs are unchanged.
+
+Only a platform operator, or a plugin with `platform:tenancy` on the main site, can change holds. Plugins use `ctx.holds` (`list`, `set`, `clear`, `workspacesUsing`), which is refused for AI agents and API keys. A hold stays in place when the plugin that wrote it stops or fails. **Platform → Workspaces → (workspace) → Plugin holds** shows which plugins are held there and who set the hold. Operators can also use `GET`, `PUT`, and `DELETE /api/platform/tenants/:id/plugin-holds[/:pluginId]` as a break-glass; normally the plugin that owns the policy writes holds. Every change is audited (`plugin.hold_changed`, and `plugin.hold_set` or `plugin.hold_cleared` in the platform audit). Holds are read on each check, so a change applies on the next request. ([#372](https://github.com/JustFlows/justflows-ce/issues/372))
 
 Creating, listing, suspending, reactivating, and deleting workspaces requires the `platform:tenancy` manifest permission. The same operations are on the management API at `/api/manage/v1/tenants` for an API key whose user is a platform operator.
 

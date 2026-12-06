@@ -71,6 +71,8 @@ export const AUDIT_ACTIONS = [
   "plugin.deleted",
   "plugin.updated",
   "plugin.permissions_approved",
+  "plugin.hold_changed",
+  "plugin.event",
   "theme.installed",
   "theme.activated",
   "theme.deleted",

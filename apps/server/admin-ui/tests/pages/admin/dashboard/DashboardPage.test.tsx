@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@components/SessionProvider";
+import { PluginMenuProvider } from "../../../../src/components/PluginMenuProvider";
 import { I18nProvider } from "../../../../src/i18n/I18nProvider";
 import { expectNoCriticalAxe } from "../../../helpers/a11y";
 import DashboardPage, { firstName, MAX_HOME_CARDS } from "../../../../src/pages/admin/dashboard/DashboardPage";
@@ -31,6 +32,7 @@ function mockFetch(
     drafts?: Array<Record<string, unknown>>;
     displayName?: string;
     panels?: Array<Record<string, unknown>>;
+    menu?: Array<Record<string, unknown>>;
     /** URL prefixes that answer 500 until `failing.clear()`. */
     failing?: Set<string>;
   } = {},
@@ -65,6 +67,7 @@ function mockFetch(
       }
       if (opts.stepStatus && url.split("?")[0]! in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url.split("?")[0]!] });
       if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
+      if (url === "/api/plugins/admin-menu") return jsonResponse({ items: opts.menu ?? [] });
       if (url.startsWith("/api/comments")) return jsonResponse({ comments: [], total: opts.pendingComments ?? 0 });
       if (url === "/api/content?status=draft&limit=5") return jsonResponse({ items: opts.drafts ?? [] });
       if (url.startsWith("/api/content")) return jsonResponse({ items: [] });
@@ -78,9 +81,11 @@ function renderDashboard() {
   return render(
     <MemoryRouter>
       <SessionProvider>
-        <I18nProvider>
-          <DashboardPage />
-        </I18nProvider>
+        <PluginMenuProvider>
+          <I18nProvider>
+            <DashboardPage />
+          </I18nProvider>
+        </PluginMenuProvider>
       </SessionProvider>
     </MemoryRouter>,
   );
@@ -137,6 +142,35 @@ describe("Home layout", () => {
     expect(row.contains(week)).toBe(false);
     const drafts = screen.getByRole("region", { name: "Continue where you left off" });
     expect(drafts.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts a plugin's top card first, hidden until its app shows it", async () => {
+    mockFetch({
+      panels: [
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders" },
+        { pluginId: "acme.review", id: "verify", title: "Verify your workspace", app: "verify", placement: "top" },
+      ],
+    });
+    const { container } = renderDashboard();
+    const top = await screen.findByRole("region", { name: "Verify your workspace" });
+    expect(top).toHaveClass("jf-plugin-panel--hidden");
+    const row = container.querySelector(".jf-home__stats")!;
+    expect(row.contains(top)).toBe(false);
+    expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("leaves out a card drawn from a page the viewer may not open", async () => {
+    mockFetch({
+      role: "editor",
+      menu: [{ pluginId: "acme.review", id: "verify", label: "Verification", path: "/admin/plugins/acme.review/verify", roles: ["administrator"] }],
+      panels: [
+        { pluginId: "acme.review", id: "verify", title: "Verify your workspace", app: "verify", placement: "top" },
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders" },
+      ],
+    });
+    renderDashboard();
+    await screen.findByRole("region", { name: "Orders" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Verify your workspace" })).toBeNull());
   });
 
   it("leaves out the number row when no plugin adds a card", async () => {

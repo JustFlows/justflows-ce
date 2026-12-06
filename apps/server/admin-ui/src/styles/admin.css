@@ -3337,6 +3337,10 @@ select.jf-input {
   gap: 1rem;
   align-items: stretch;
 }
+/* A plugin card its app hid (bridge.setVisible(false)); the frame stays loaded so it can show again */
+.jf-plugin-panel--hidden {
+  display: none;
+}
 .jf-home__pair {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);

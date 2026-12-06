@@ -39,6 +39,10 @@ export async function activatePluginAdmin(
       body: { error: feature.error, code: feature.code, meter: feature.meter },
     };
   }
+  /** A workspace hold refuses activation and tells the admin where the owner resolves it. */
+  const { pluginHoldForSite, heldResponseBody } = await import("../tenancy/plugin-holds.js");
+  const hold = await pluginHoldForSite(actor.siteId, pluginId);
+  if (hold) return { status: 403, body: heldResponseBody(hold) };
   const existing = await getPlugin(actor.siteId, pluginId);
   if (existing?.status !== "active") {
     const quota = await enforceQuota("plugins", actor.siteId, 1);

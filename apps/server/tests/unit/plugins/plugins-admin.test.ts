@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
   purgeStorage: vi.fn(),
   clearAdminApp: vi.fn(),
   clearAssets: vi.fn(),
+  hold: vi.fn(),
+}));
+vi.mock("../../../src/lib/tenancy/plugin-holds.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/lib/tenancy/plugin-holds.js")>()),
+  pluginHoldForSite: mocks.hold,
 }));
 vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
   runtimeActivatePlugin: mocks.runtimeActivate,
@@ -163,5 +168,25 @@ describe("activatePluginAdmin quotas", () => {
     });
     expect(mocks.runtimeActivate).not.toHaveBeenCalled();
     expect(mocks.persistActive).not.toHaveBeenCalled();
+  });
+});
+
+describe("activatePluginAdmin with a workspace hold", () => {
+  it("refuses with plugin_held and the action path, and never runs the plugin", async () => {
+    mocks.enforceQuota.mockResolvedValue(null);
+    mocks.hold.mockResolvedValue({ pluginId: "shop", reason: "Verify your account first.", actionPath: "/admin/plugins/justflows.review" });
+    const result = await activatePluginAdmin("shop", actor);
+    expect(result.status).toBe(403);
+    expect(result.body).toMatchObject({ code: "plugin_held", actionPath: "/admin/plugins/justflows.review", reason: "Verify your account first." });
+    expect(mocks.runtimeActivate).not.toHaveBeenCalled();
+    expect(mocks.persistActive).not.toHaveBeenCalled();
+  });
+
+  it("activates as before when nothing is held", async () => {
+    mocks.enforceQuota.mockResolvedValue(null);
+    mocks.hold.mockResolvedValue(null);
+    mocks.getPlugin.mockResolvedValue({ status: "active", manifest: {} });
+    expect((await activatePluginAdmin("shop", actor)).status).toBe(200);
+    expect(mocks.runtimeActivate).toHaveBeenCalledWith("site-1", "shop");
   });
 });
