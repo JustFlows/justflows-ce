@@ -5376,6 +5376,7 @@
       "lostContact": "Verbindung zum Server verloren – aktualisieren Sie diese Seite, um das Ergebnis zu prüfen",
       "appRestarting": "Die App wird neu gestartet – warte, bis die Website wieder erreichbar ist…",
       "siteBack": "Die Website ist wieder online – wird neu geladen…",
+      "stillStartingPlugin": "Startet noch: wartet auf Plugin {plugin} ({seconds} s)",
       "restartInProgress": "Der Neustart läuft möglicherweise noch – aktualisieren Sie die Seite bei Bedarf manuell",
       "runningInBackground": "Update läuft im Hintergrund…",
       "checkingStatus": "{message} – Update-Status wird geprüft…"

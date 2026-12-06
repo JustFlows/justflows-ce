@@ -1821,6 +1821,10 @@ export interface PluginContentApi {
    * with visibility rules that exclude anonymous visitors is left out.
    * Scheduled (future `publishedAt`) and expired entries are excluded unless
    * `includeScheduled` is set.
+   *
+   * Each entry's `path` depends on every active plugin. Called from `activate`
+   * while the site starts, the answer only reflects the plugins active so far;
+   * read content in a job or route handler instead.
    */
   listPublished(query?: PluginListPublishedQuery): Promise<PluginPublishedEntry[]>;
 
@@ -2805,6 +2809,12 @@ export async function pluginShouldDeleteContent(
  */
 export interface PluginModule {
   manifest: PluginManifest;
+  /**
+   * Register hooks, routes, blocks and jobs. The site starts only after every
+   * plugin's `activate` has finished, and one that takes longer than 30
+   * seconds is skipped and marked as failed. Do slow work, such as reading
+   * content, in a job or on the first request.
+   */
   activate(ctx: PluginContext): void | Promise<void>;
   /**
    * Called when a site activates the plugin and the module is already running

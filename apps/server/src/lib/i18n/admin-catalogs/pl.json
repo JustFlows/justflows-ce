@@ -5717,6 +5717,7 @@
       "runningInBackground": "Aktualizacja działająca w tle…",
       "siteBack": "Strona wróciła do trybu online — ładuję ponownie…",
       "startingUpdate": "Rozpoczynam aktualizację do Justflows v{version}…",
+      "stillStartingPlugin": "Wciąż się uruchamia: czeka na wtyczkę {plugin} ({seconds} s)",
       "upToDate": "Wszystko jest aktualne",
       "updateFailed": "Aktualizacja nie powiodła się",
       "uploading": "Przesyłanie {file}…"

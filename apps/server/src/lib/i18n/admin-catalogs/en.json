@@ -5547,6 +5547,7 @@
       "runningInBackground": "Update running in the background…",
       "siteBack": "Site is back online — reloading…",
       "startingUpdate": "Starting update to Justflows v{version}…",
+      "stillStartingPlugin": "Still starting: waiting for plugin {plugin} ({seconds}s)",
       "upToDate": "Everything is up to date",
       "updateFailed": "Update failed",
       "uploading": "Uploading {file}…"

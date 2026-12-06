@@ -5376,6 +5376,7 @@
       "lostContact": "Se perdió el contacto con el servidor: actualiza esta página para ver el resultado",
       "appRestarting": "La app se está reiniciando; esperando a que el sitio vuelva…",
       "siteBack": "El sitio vuelve a estar en línea; recargando…",
+      "stillStartingPlugin": "Todavía arrancando: esperando al plugin {plugin} ({seconds} s)",
       "restartInProgress": "Puede que el reinicio siga en curso; actualiza la página manualmente si es necesario",
       "runningInBackground": "Actualización en curso en segundo plano…",
       "checkingStatus": "{message} — comprobando el estado de la actualización…"

@@ -5717,6 +5717,7 @@
       "runningInBackground": "Обновление данных на заднем плане...",
       "siteBack": "Сайт снова в сети — перезагрузка...",
       "startingUpdate": "Начало обновления до Justflows v{version}…",
+      "stillStartingPlugin": "Запуск ещё идёт: ожидание плагина {plugin} ({seconds} с)",
       "upToDate": "Всё в порядке.",
       "updateFailed": "Ошибка обновления",
       "uploading": "Загрузка {file}…"

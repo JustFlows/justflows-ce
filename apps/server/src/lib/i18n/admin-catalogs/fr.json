@@ -5376,6 +5376,7 @@
       "lostContact": "Contact perdu avec le serveur — actualisez cette page pour vérifier le résultat",
       "appRestarting": "L’application redémarre — en attente du retour du site…",
       "siteBack": "Le site est de nouveau en ligne — rechargement…",
+      "stillStartingPlugin": "Démarrage en cours : attente de l’extension {plugin} ({seconds} s)",
       "restartInProgress": "Le redémarrage est peut-être encore en cours — actualisez la page manuellement si nécessaire",
       "runningInBackground": "Mise à jour en cours en arrière-plan…",
       "checkingStatus": "{message} — vérification de l’état de la mise à jour…"
