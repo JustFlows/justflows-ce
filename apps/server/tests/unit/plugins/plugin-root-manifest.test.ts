@@ -21,7 +21,7 @@ vi.mock("../../../src/lib/database/db.js", () => ({
 
 vi.mock("../../../src/lib/tenancy/multisite.js", () => ({ multisiteEnabled: () => true }));
 
-const { clearRootPluginCache, manifestHasNetworkPages, networkAdminPlugins, withRootPluginManifests } = await import(
+const { clearRootPluginCache, manifestHasNetworkPages, networkAdminPlugins, networkOnlyManifest, withRootPluginManifests } = await import(
   "../../../src/lib/plugins/plugin-root-manifest.js"
 );
 
@@ -95,5 +95,30 @@ describe("network admin pages", () => {
     ] as never);
     expect((await networkAdminPlugins("tenant-site")).map((row) => row.plugin_id)).toEqual(["justflows.review"]);
     expect(await networkAdminPlugins("root-site")).toEqual([]);
+  });
+
+  it("show another site only the network pages and the admin routes they open", () => {
+    const trimmed = networkOnlyManifest({
+      ...review,
+      apiNamespace: "review",
+      adminMenu: [
+        { id: "queue", label: "Queue", domain: "platform" },
+        { id: "settings", label: "Settings", path: "configuration", domain: "platform" },
+        { id: "card", label: "Card", path: "workspace", domain: "platform", listed: false },
+        { id: "verify", label: "Verify", path: "verify", network: true },
+      ],
+      adminApp: {
+        dir: "admin",
+        locales: { en: "locales/en.json" },
+        routes: [{ entry: "index.html" }, { path: "configuration", entry: "index.html" }, { path: "workspace", entry: "index.html" }, { path: "verify", entry: "index.html" }],
+      },
+      workspacePanels: [{ id: "policy", title: "Policy", app: "workspace" }],
+      settingsSchema: { keep: { type: "boolean", label: "Keep" } },
+    });
+    expect(trimmed.adminMenu).toEqual([{ id: "verify", label: "Verify", path: "verify", network: true }]);
+    expect((trimmed.adminApp as { routes: unknown[] }).routes).toEqual([{ path: "verify", entry: "index.html" }]);
+    expect(trimmed.apiNamespace).toBe("review");
+    expect(trimmed.workspacePanels).toBeUndefined();
+    expect(trimmed.settingsSchema).toBeUndefined();
   });
 });

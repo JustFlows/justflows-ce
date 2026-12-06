@@ -97,9 +97,39 @@ export function manifestHasNetworkPages(manifest: Record<string, unknown>): bool
 }
 
 /**
+ * The part of a network plugin's manifest another site sees: only its
+ * `network: true` menu items, and only the `adminApp` routes those items
+ * open. Its main-site pages (operator screens, workspace cards) stay off
+ * that site's menu and are not served there.
+ */
+export function networkOnlyManifest(manifest: Record<string, unknown>): Record<string, unknown> {
+  const menu = (Array.isArray(manifest.adminMenu) ? manifest.adminMenu : []).filter(
+    (item): item is Record<string, unknown> => Boolean(item) && typeof item === "object" && (item as { network?: unknown }).network === true,
+  );
+  const paths = new Set(menu.map((item) => (typeof item.path === "string" ? item.path : "")));
+  const adminApp = manifest.adminApp && typeof manifest.adminApp === "object" ? (manifest.adminApp as Record<string, unknown>) : null;
+  const routes = adminApp && Array.isArray(adminApp.routes)
+    ? adminApp.routes.filter((route) => {
+        const path = route && typeof route === "object" ? (route as { path?: unknown }).path : undefined;
+        return Boolean(route) && paths.has(typeof path === "string" ? path : "");
+      })
+    : [];
+  const trimmed: Record<string, unknown> = Object.fromEntries(
+    Object.entries(manifest).filter(([key]) => !(MAIN_SITE_ONLY_KEYS as readonly string[]).includes(key)),
+  );
+  trimmed.adminMenu = menu;
+  if (adminApp) trimmed.adminApp = { ...adminApp, routes };
+  return trimmed;
+}
+
+/** Manifest keys that add main-site screens, cards, or settings, never shown on another site. */
+const MAIN_SITE_ONLY_KEYS = ["editorPanels", "workspacePanels", "dashboardPanels", "setupSteps", "adminActions", "setupPath", "settingsSchema"] as const;
+
+/**
  * Plugins active on the main site that list admin pages on every site
- * (`network: true` menu items, with `platform:network`). Empty on the main
- * site itself, where they are ordinary active plugins, and with multisite off.
+ * (`network: true` menu items, with `platform:network`), trimmed to those
+ * pages. Empty on the main site itself, where they are ordinary active
+ * plugins, and with multisite off.
  */
 export async function networkAdminPlugins(siteId: string): Promise<{ plugin_id: string; manifest: Record<string, unknown> }[]> {
   const { multisiteEnabled } = await import("../tenancy/multisite.js");
@@ -108,7 +138,7 @@ export async function networkAdminPlugins(siteId: string): Promise<{ plugin_id: 
   if (!rootId || rootId === siteId) return [];
   const out: { plugin_id: string; manifest: Record<string, unknown> }[] = [];
   for (const [pluginId, plugin] of [...plugins].sort(([a], [b]) => a.localeCompare(b))) {
-    if (plugin.active && manifestHasNetworkPages(plugin.manifest)) out.push({ plugin_id: pluginId, manifest: plugin.manifest });
+    if (plugin.active && manifestHasNetworkPages(plugin.manifest)) out.push({ plugin_id: pluginId, manifest: networkOnlyManifest(plugin.manifest) });
   }
   return out;
 }
