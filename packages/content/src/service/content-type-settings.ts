@@ -19,6 +19,12 @@ export const ContentTypeSettingsSchema = z
     preview: z.boolean().default(true),
     search: z.boolean().nullable().default(null),
     seo: z.boolean().default(true),
+    /**
+     * Whether search engines may index entries of this type. An entry may
+     * override it with its own `indexing` field. `noindex` entries get a robots
+     * `noindex` tag and stay out of the sitemap.
+     */
+    indexing: z.enum(["index", "noindex"]).default("index"),
     comments: z.enum(["inherit", "enabled", "disabled"]).default("inherit"),
     /** Who may view entries of this type unless an entry overrides it. Null keeps them public. */
     visibility: ContentVisibilityPolicySchema.nullable().default(null),
@@ -40,7 +46,23 @@ export function resolveContentTypeSettings(slug: string, raw?: unknown): Content
   const parsed = ContentTypeSettingsSchema.strip().safeParse(raw ?? {});
   const settings = parsed.success ? parsed.data : ContentTypeSettingsSchema.parse({});
   if (!contentTypePolicy(slug).publiclyDiscoverable) {
-    return { ...settings, search: false, seo: false, comments: "disabled", visibility: null };
+    return { ...settings, search: false, seo: false, indexing: "noindex", comments: "disabled", visibility: null };
   }
   return settings;
+}
+
+/** An entry's own indexing choice, stored in `fields.indexing`; anything else follows its type. */
+export type EntryIndexing = "index" | "noindex";
+
+/**
+ * Whether an entry is indexed: its own `fields.indexing` when set to `index`
+ * or `noindex`, otherwise its type's `indexing` setting.
+ */
+export function resolveEntryIndexing(
+  typeSettings: Pick<ContentTypeSettings, "indexing"> | null | undefined,
+  fields: Record<string, unknown> | null | undefined,
+): EntryIndexing {
+  const own = fields?.["indexing"];
+  if (own === "index" || own === "noindex") return own;
+  return typeSettings?.indexing === "noindex" ? "noindex" : "index";
 }

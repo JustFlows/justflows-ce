@@ -6,13 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * needs full addresses (justflows-ce#317).
  */
 
-const state = vi.hoisted(() => ({ primary: null as string | null, tablesMissing: false }));
+const state = vi.hoisted(() => ({
+  primary: null as string | null,
+  other: null as string | null,
+  root: null as string | null,
+  tablesMissing: false,
+}));
 
 vi.mock("../../../src/lib/database/db.js", () => ({
   getControlDb: async () => ({
-    query: async () => {
+    query: async (sql: string) => {
       if (state.tablesMissing) throw new Error("relation \"site_domains\" does not exist");
-      return state.primary ? [{ hostname: state.primary }] : [];
+      if (sql.includes("FROM sites")) return state.root ? [{ id: state.root }] : [];
+      if (sql.includes("is_primary = ?")) return state.primary ? [{ hostname: state.primary }] : [];
+      const any = state.primary ?? state.other;
+      return any ? [{ hostname: any }] : [];
     },
   }),
 }));
@@ -23,6 +31,8 @@ const { DEFAULT_EMAIL_DESIGN, listEmailTemplateDefinitions, previewValues, rende
 const ORIGINAL_APP_URL = process.env.APP_URL;
 beforeEach(() => {
   state.primary = null;
+  state.other = null;
+  state.root = null;
   state.tablesMissing = false;
   process.env.APP_URL = "https://install.example.com/";
 });
@@ -62,10 +72,24 @@ describe("the site origin for mail", () => {
     expect(await emailSiteOrigin("s1")).toBe("https://shop.example.com");
   });
 
-  it("falls back to APP_URL without a primary domain or domain tables", async () => {
+  it("uses another active domain of the site without a primary one", async () => {
+    state.other = "kandzo.justflows.test";
+    state.root = "root";
+    expect(await emailSiteOrigin("s1")).toBe("https://kandzo.justflows.test");
+  });
+
+  it("falls back to APP_URL only for the main site or a single-site install", async () => {
+    state.root = "s1";
+    expect(await emailSiteOrigin("s1")).toBe("https://install.example.com");
+    state.root = null;
     expect(await emailSiteOrigin("s1")).toBe("https://install.example.com");
     state.tablesMissing = true;
     expect(await emailSiteOrigin("s1")).toBe("https://install.example.com");
+  });
+
+  it("never gives another site the installation's address", async () => {
+    state.root = "root";
+    expect(await emailSiteOrigin("sub")).toBeNull();
   });
 });
 

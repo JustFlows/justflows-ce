@@ -486,7 +486,10 @@
       "slugHint": "Wordt uit de titel gegenereerd totdat je hem zelf aanpast.",
       "excerptHint": "Wordt gebruikt als metabeschrijving totdat je een aparte SEO-beschrijving instelt."
     },
-    "pluginDataSaveFailed": "De velden van deze plugin konden niet worden opgeslagen."
+    "pluginDataSaveFailed": "De velden van deze plugin konden niet worden opgeslagen.",
+    "setAsPrivacyPage": "Gebruiken als privacyverklaring",
+    "stopUsingAsPrivacyPage": "Niet meer gebruiken als privacyverklaring",
+    "privacyPageNotice": "Dit is de privacyverklaring. Plugins linken ernaar, in de taal van de bezoeker, naast akkoordvinkjes."
   },
   "languages": {
     "title": "Talen",
@@ -2792,7 +2795,8 @@
       "preview": "Conceptvoorbeelden",
       "search": "Openbaar zoeken",
       "seo": "SEO-metadata en sitemap",
-      "comments": "Reacties"
+      "comments": "Reacties",
+      "indexing": "Indexeren door zoekmachines"
     },
     "settingsHints": {
       "quickAction": "Toon dit type bovenaan in het menu Aanmaken bovenin het beheer.",
@@ -2800,7 +2804,8 @@
       "preview": "Sta personeelsvoorbeelden en deelbare voorbeeldlinks toe. Uitschakelen blokkeert ook bestaande voorbeeldlinks.",
       "search": "Neem dit type op in openbaar zoeken of sluit het uit. De sitestandaard houdt rekening met zoekinstellingen van plugins. Zoeken in de admin blijft beschikbaar.",
       "seo": "Toon SEO-velden, gebruik hun waarden op openbare pagina’s en neem gepubliceerde items op in de sitemap. Uitschakelen is geen noindex- of toegangsbeperking.",
-      "comments": "Stel de typestandaard voor nieuwe reacties in. Uitgeschakeld sluit alle items, ook items die expliciet op open staan. Moderatie en spambescherming blijven gelden."
+      "comments": "Stel de typestandaard voor nieuwe reacties in. Uitgeschakeld sluit alle items, ook items die expliciet op open staan. Moderatie en spambescherming blijven gelden.",
+      "indexing": "“Niet indexeren” geeft items van dit type een robots-noindex-tag en laat ze weg uit de sitemap. Een item kan dit aanpassen onder Geavanceerd."
     },
     "modes": {
       "inherit": "Sitestandaard gebruiken",
@@ -2890,7 +2895,13 @@
       "patterns": "Patronen beperken",
       "patternsHint": "De editor stelt alleen patronen voor uit de categorieën die je aanvinkt.",
       "patternsList": "Voorgestelde patrooncategorieën"
-    }
+    },
+    "indexingModes": {
+      "index": "Indexeren",
+      "noindex": "Niet indexeren"
+    },
+    "indexingInheritType": "Standaard van het contenttype",
+    "indexingPostHint": "“Niet indexeren” geeft dit item een robots-noindex-tag en laat het weg uit de sitemap. Handig voor pagina’s die nog niet af zijn of die je pas na een formulier ziet."
   },
   "trash": {
     "loadFailed": "Prullenbak kon niet worden geladen",

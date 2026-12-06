@@ -1647,6 +1647,18 @@ export interface PluginPublishedEntry {
   publishedAt: string | null;
   updatedAt: string;
   createdAt: string;
+  /**
+   * The entry's public permalink as a site-root path, language prefix and
+   * permalink structure included (`/nl/blog/hello`, `/` for a home page).
+   * Prefix the site origin for an absolute URL. Absent on hosts before SDK 1.4.0.
+   */
+  path?: string;
+  /**
+   * True when the entry is set to Don't index, by itself or by its content
+   * type. Leave it out of anything meant for search engines or crawlers.
+   * Absent on hosts before SDK 1.4.0.
+   */
+  noindex?: true;
 }
 
 export interface PluginListPublishedQuery {
@@ -1664,6 +1676,15 @@ export interface PluginListPublishedQuery {
   authorUsername?: string;
   /** Newest first. Default 20, hard cap 200. */
   limit?: number;
+  /** Only these entries (at most 200 ids), for example the one a `content.published` event names. */
+  ids?: string[];
+  /**
+   * The `id` of the last entry of the previous page, to read the next page.
+   * A page shorter than `limit` is the last one. An id this site does not have
+   * throws. With `fallback`, a translation can show up again on a later page
+   * in the other language.
+   */
+  after?: string;
   /** Include entries whose `publishedAt` is in the future. Default false. */
   includeScheduled?: boolean;
 }
@@ -1760,6 +1781,14 @@ export interface PluginContentApi {
      * out of shared caches. Ignored when the row already exists.
      */
     cacheControl?: string;
+    /**
+     * The page's search engine indexing, such as `noindex` for a page that is
+     * only reached after a form. Stored on insert, and on an existing row
+     * whose owner has not chosen Index or Don't index yet, so an owner's
+     * choice is never overwritten. A `noindex` page gets a robots noindex tag
+     * and stays out of the sitemap.
+     */
+    indexing?: "index" | "noindex";
     /**
      * Trash entries of these types that use the same slug. A signed-in page
      * that moves from `page` to `account` passes `["page"]` so the public
@@ -1876,7 +1905,15 @@ export interface PluginWorkspaceSite {
 export interface PluginWorkspaceContext {
   tenantId: string;
   siteId: string;
+  /** The host this request arrived on: the site's subdomain or one of its custom domains. */
   hostname: string;
+  /**
+   * The site's primary address as stored, when it has an active one. Use it
+   * for addresses sent elsewhere (search engine pings, feeds, email), so they
+   * name the site's chosen domain whichever host the request used. Absent on
+   * older hosts and on sites without a primary address.
+   */
+  primaryHostname?: string;
   userMode: "isolated" | "shared";
   databaseMode: "current" | "separate";
   /** True on the site created with the installation. */
@@ -2525,6 +2562,14 @@ export interface PluginContext {
      * default locale), sorted by name. The same list core and plugin settings use.
      */
     countries(locale?: string): Promise<{ code: string; name: string }[]>;
+    /**
+     * The page the site marked as its privacy policy, in `locale` (default:
+     * the site's default locale): that language's published translation, or
+     * the published original. `url` is absolute when the site has a public
+     * origin. Null when no page is marked or it is not public. Link it next to
+     * a consent checkbox. Absent on hosts before SDK 1.4.0.
+     */
+    privacyPolicy?(locale?: string): Promise<{ url: string; path: string; title: string; locale: string } | null>;
   };
 
   /**

@@ -18,6 +18,8 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
+| 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
 | 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
 | 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
 | 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
@@ -139,6 +141,47 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.4.1 — the site's primary address
+
+Additive: `ctx.tenancy.current()` carries `primaryHostname`, the site's
+primary address as stored, when it has an active one. `hostname` stays the
+host the request arrived on (a subdomain or a custom domain). Build addresses
+that leave the site, such as search engine pings, feeds and email links, from
+`primaryHostname`, else `hostname`; never from `APP_URL`, the installation's
+own address. Optional on the type, absent on older hosts. See
+[Multisite](MULTISITE.md).
+
+### SDK 1.4.0 — sitemap, robots.txt, noindex and paging
+
+All additive:
+
+- `seo.sitemapEntries` (`SitemapEntry[]`: `path`, `lastmod`, `alternates`,
+  `locale`, `type`), `seo.sitemapSplit` (`SitemapSplit`: `"none"`,
+  `"locale"`, `"type"`) and `seo.robotsTxt` (the body of `/robots.txt`).
+  `seo.sitemapPaths` keeps its `string[]` shape, so existing handlers work as
+  before. `SitemapEntry` and `SitemapSplit` are exported.
+- `PublicPageContext.noindex` is true on an entry set to **Don't index**, by
+  itself or by its content type.
+- `ctx.content.listPublished({ after })` reads the next page: pass the `id` of
+  the last entry of the previous page. A page shorter than `limit` is the last
+  one. The 200-entry cap per call stays.
+- Entries from `ctx.content.listPublished` and `getPublished` carry `path`,
+  the public permalink as a site-root path (language prefix and permalink
+  structure included). Use it instead of building `/<slug>` yourself. They
+  also carry `noindex: true` when the entry is set to Don't index, by itself
+  or by its type, and `listPublished({ ids })` reads just the entries named,
+  such as the one a `content.published` event gives.
+- `ctx.i18n.privacyPolicy(locale?)` returns the page the site marked as its
+  privacy policy, in that language, so a plugin can link it next to a consent
+  checkbox (justflows-ce#371). Optional on the type.
+- `ctx.content.ensurePage({ indexing })` sets a plugin page to `index` or
+  `noindex`, on insert and on an existing page whose owner made no choice
+  yet. Use `noindex` for pages only reached through a form or a link in email.
+
+Hosts before this version do not call the new filters and ignore `after`, so
+a plugin that pages should stop when a page repeats the previous one. See
+[Hooks](HOOKS.md).
 
 ### SDK 1.3.0 — refuse a content delete
 

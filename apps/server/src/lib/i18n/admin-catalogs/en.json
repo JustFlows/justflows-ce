@@ -486,7 +486,10 @@
       "slugHint": "Generated from the title until you edit it.",
       "excerptHint": "Used as the meta description until you set a dedicated SEO description."
     },
-    "pluginDataSaveFailed": "This plugin's fields could not be saved."
+    "pluginDataSaveFailed": "This plugin's fields could not be saved.",
+    "setAsPrivacyPage": "Use as privacy policy page",
+    "stopUsingAsPrivacyPage": "Stop using as privacy policy page",
+    "privacyPageNotice": "This is the privacy policy page. Plugins link to it, in the visitor’s language, next to consent checkboxes."
   },
   "languages": {
     "title": "Languages",
@@ -2753,15 +2756,17 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Search engine indexing"
     },
     "settingsHints": {
       "quickAction": "List this type first in the Create menu at the top of the admin.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
-      "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex; use Search engine indexing for that.",
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "“Don’t index” adds a robots noindex tag to entries of this type and leaves them out of the sitemap. An entry can override this in its Advanced section."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2851,7 +2856,13 @@
       "patterns": "Limit patterns",
       "patternsHint": "The editor suggests only patterns from the categories you tick.",
       "patternsList": "Suggested pattern categories"
-    }
+    },
+    "indexingModes": {
+      "index": "Index",
+      "noindex": "Don’t index"
+    },
+    "indexingInheritType": "Use content type default",
+    "indexingPostHint": "“Don’t index” adds a robots noindex tag to this entry and leaves it out of the sitemap. Useful for pages that are not finished yet or are only reached after a form."
   },
   "trash": {
     "loadFailed": "Could not load trash",

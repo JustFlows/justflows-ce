@@ -70,6 +70,12 @@ export function syncHostDesign(theme?: string): void {
       if (hostTheme) root.setAttribute("data-jf-theme", hostTheme);
     }
     const hostRoot = getComputedStyle(parent.documentElement);
+    /**
+     * Match the admin's resolved colour scheme. "System" leaves `data-jf-theme`
+     * unset, and a frame whose scheme differs from its page gets an opaque
+     * white canvas from the browser behind its transparent body.
+     */
+    if (hostRoot.colorScheme) root.style.colorScheme = hostRoot.colorScheme;
     for (const name of ADMIN_DESIGN_TOKENS) {
       const value = hostRoot.getPropertyValue(name).trim();
       if (value) root.style.setProperty(name, value);

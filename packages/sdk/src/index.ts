@@ -33,6 +33,8 @@ export {
 export type {
   PublicPageContext,
   HtmlAlternate,
+  SitemapEntry,
+  SitemapSplit,
   AccountSection,
   AccountCard,
   AccountAction,

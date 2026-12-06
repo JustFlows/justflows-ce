@@ -486,7 +486,10 @@
       "slugHint": "Généré à partir du titre tant que vous ne le modifiez pas.",
       "excerptHint": "Utilisé comme méta-description tant que vous ne définissez pas de description SEO spécifique."
     },
-    "pluginDataSaveFailed": "Les champs de ce plugin n'ont pas pu être enregistrés."
+    "pluginDataSaveFailed": "Les champs de ce plugin n'ont pas pu être enregistrés.",
+    "setAsPrivacyPage": "Utiliser comme politique de confidentialité",
+    "stopUsingAsPrivacyPage": "Ne plus utiliser comme politique de confidentialité",
+    "privacyPageNotice": "Cette page est la politique de confidentialité. Les extensions y renvoient, dans la langue du visiteur, à côté des cases de consentement."
   },
   "languages": {
     "title": "Langues",
@@ -2833,7 +2836,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Indexation par les moteurs de recherche"
     },
     "settingsHints": {
       "quickAction": "Afficher ce type en premier dans le menu Créer en haut de l’administration.",
@@ -2841,7 +2845,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "« Ne pas indexer » ajoute une balise robots noindex aux entrées de ce type et les retire du plan du site. Une entrée peut modifier ce choix dans sa section Avancé."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2893,7 +2898,13 @@
       "patterns": "Limiter les modèles",
       "patternsHint": "L’éditeur ne propose que les modèles des catégories cochées.",
       "patternsList": "Catégories de modèles proposées"
-    }
+    },
+    "indexingModes": {
+      "index": "Indexer",
+      "noindex": "Ne pas indexer"
+    },
+    "indexingInheritType": "Valeur par défaut du type de contenu",
+    "indexingPostHint": "« Ne pas indexer » ajoute une balise robots noindex à cette entrée et la retire du plan du site. Utile pour les pages pas encore terminées ou affichées seulement après un formulaire."
   },
   "trash": {
     "loadFailed": "Impossible de charger la corbeille",

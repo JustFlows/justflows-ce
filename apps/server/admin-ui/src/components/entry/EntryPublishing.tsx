@@ -5,7 +5,7 @@ import { useOptionalCapability } from "../SessionProvider";
 import { useT } from "../../i18n/I18nProvider";
 import type { EntryDraft, EntryItem } from "./useEntryDraft";
 import { useEntryActions } from "./useEntryActions";
-import type { SiteLanguage, useSitePages } from "./entry-data";
+import type { SiteLanguage, SitePageRole, useSitePages } from "./entry-data";
 
 /** Published, Draft, or Published with unsaved draft changes. */
 export function EntryStatusBadge({ item }: { item: Pick<EntryItem, "status" | "hasWorkingRevision"> }) {
@@ -41,9 +41,10 @@ export function EntryPublishing({
   const { busy, run, unpublish, discardDraft, loadCompare, compare } = useEntryActions(draft, item);
   const isHome = sitePages.homePageId === item.id;
   const isBlog = sitePages.blogPageId === item.id;
+  const isPrivacy = sitePages.privacyPageId === item.id;
   const href = isHome ? "/" : publicHref;
 
-  const setPage = (which: "home" | "blog", on: boolean) =>
+  const setPage = (which: SitePageRole, on: boolean) =>
     run(async () => {
       await sitePages.setSitePage(which, on ? item.id : null);
     });
@@ -126,6 +127,10 @@ export function EntryPublishing({
           {isBlog && <p className="jf-field__hint">{t("content.blogPageNotice")}</p>}
           <button type="button" className="jf-btn jf-btn--ghost jf-btn--sm" disabled={disabled || sitePages.busy !== null} onClick={() => void setPage("blog", !isBlog)}>
             {sitePages.busy === "blog" ? t("content.updating") : isBlog ? t("content.stopUsingAsBlogPage") : t("content.setAsBlogPage")}
+          </button>
+          {isPrivacy && <p className="jf-field__hint">{t("content.privacyPageNotice")}</p>}
+          <button type="button" className="jf-btn jf-btn--ghost jf-btn--sm" disabled={disabled || sitePages.busy !== null} onClick={() => void setPage("privacy", !isPrivacy)}>
+            {sitePages.busy === "privacy" ? t("content.updating") : isPrivacy ? t("content.stopUsingAsPrivacyPage") : t("content.setAsPrivacyPage")}
           </button>
         </div>
       )}

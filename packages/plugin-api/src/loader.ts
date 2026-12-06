@@ -101,6 +101,7 @@ export type PluginI18nProvider = (siteId: string) => {
   locales(): Promise<string[]>;
   timeZone(): Promise<string>;
   countries(locale?: string): Promise<{ code: string; name: string }[]>;
+  privacyPolicy?(locale?: string): Promise<{ url: string; path: string; title: string; locale: string } | null>;
 };
 export interface PluginSettingsAdapter {
   get<T = unknown>(siteId: string, pluginId: string, key: string): Promise<T | undefined>;

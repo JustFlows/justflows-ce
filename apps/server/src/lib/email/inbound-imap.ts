@@ -190,6 +190,7 @@ async function withPluginSite<T>(siteId: string, fn: () => Promise<T>): Promise<
       tenantId: row ? String(row.tenant_id) : "",
       siteId,
       hostname: row?.hostname ? String(row.hostname) : "",
+      ...(row?.hostname ? { primaryHostname: String(row.hostname).toLowerCase() } : {}),
       userMode: row?.user_mode === "shared" ? "shared" : "isolated",
       databaseMode: row?.database_mode === "separate" ? "separate" : "current",
       rootSite: root === null || root === siteId,

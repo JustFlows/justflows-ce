@@ -473,6 +473,14 @@ export async function ensurePluginRuntime(): Promise<void> {
             const { getDefaultLocale } = await import("../i18n/languages-db.js");
             return listCountries(await getDefaultLocale(pluginCallSiteId(siteId)));
           },
+          privacyPolicy: async (locale?: string) => {
+            const { pluginCallSiteId } = await import("./request-site.js");
+            const { resolvePrivacyPolicy } = await import("../content/privacy-page.js");
+            const { siteOrigin } = await import("../rendering/site-origin.js");
+            const site = pluginCallSiteId(siteId);
+            const language = locale || (await (await import("../i18n/languages-db.js")).getDefaultLocale(site));
+            return resolvePrivacyPolicy(site, language, siteOrigin());
+          },
         }),
         blockRegistry: pluginBlockAdapter(),
         coreCookies: async () => (await import("../security/cookie-registry.js")).getCoreCookies(),

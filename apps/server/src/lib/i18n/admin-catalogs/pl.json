@@ -498,7 +498,10 @@
       "slugHint": "Generowane na podstawie tytułu, dopóki go nie edytujesz.",
       "excerptHint": "Używany jako metaopis, dopóki nie ustawisz dedykowanego opisu SEO."
     },
-    "pluginDataSaveFailed": "Nie można zapisać pól tej wtyczki."
+    "pluginDataSaveFailed": "Nie można zapisać pól tej wtyczki.",
+    "setAsPrivacyPage": "Użyj jako polityki prywatności",
+    "stopUsingAsPrivacyPage": "Przestań używać jako polityki prywatności",
+    "privacyPageNotice": "To jest strona polityki prywatności. Wtyczki linkują do niej, w języku odwiedzającego, obok pól zgody."
   },
   "languages": {
     "title": "Języki",
@@ -2873,7 +2876,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Indeksowanie przez wyszukiwarki"
     },
     "settingsHints": {
       "quickAction": "Pokazuj ten typ jako pierwszy w menu Utwórz u góry panelu.",
@@ -2881,7 +2885,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "„Nie indeksuj” dodaje do wpisów tego typu znacznik robots noindex i pomija je w mapie witryny. Wpis może to zmienić w sekcji Zaawansowane."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2933,7 +2938,13 @@
       "patterns": "Ogranicz wzorce",
       "patternsHint": "Edytor proponuje tylko wzorce z zaznaczonych kategorii.",
       "patternsList": "Proponowane kategorie wzorców"
-    }
+    },
+    "indexingModes": {
+      "index": "Indeksuj",
+      "noindex": "Nie indeksuj"
+    },
+    "indexingInheritType": "Domyślne ustawienie typu treści",
+    "indexingPostHint": "„Nie indeksuj” dodaje do tego wpisu znacznik robots noindex i pomija go w mapie witryny. Przydatne dla stron, które nie są jeszcze gotowe lub pojawiają się dopiero po wysłaniu formularza."
   },
   "trash": {
     "loadFailed": "Nie udało się załadować kosza",

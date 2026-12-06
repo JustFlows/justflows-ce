@@ -38,6 +38,13 @@ export interface PublicPageContext {
   origin?: string;
   /** False when the entry's type is kept out of search engines. */
   indexable?: boolean;
+  /**
+   * True when this entry must not be indexed: its own "Search engine indexing"
+   * says so, or it follows its content type and the type says so. The host
+   * prints `<meta name="robots" content="noindex">`, leaves out hreflang links,
+   * and keeps the entry out of the sitemap.
+   */
+  noindex?: boolean;
 }
 
 /** One `<link rel="alternate" hreflang>` of a public page. */
@@ -47,6 +54,27 @@ export interface HtmlAlternate {
   /** Absolute URL of the page in that language. */
   href: string;
 }
+
+/** One URL of `/sitemap.xml`, as `seo.sitemapEntries` sees it. */
+export interface SitemapEntry {
+  /** Site-root path of the page, such as `/nl/blog/hello`. */
+  path: string;
+  /** When the page last changed, as an ISO 8601 date or date-time. Left out when unknown. */
+  lastmod?: string;
+  /**
+   * The page in every language, `x-default` included, written as
+   * `<xhtml:link rel="alternate" hreflang>`. `href` is an absolute http(s) URL
+   * or a site-root path. Left out when the page has no translations.
+   */
+  alternates?: HtmlAlternate[];
+  /** Language of the page. Chooses its file when the sitemap is split by language. */
+  locale?: string;
+  /** Content type, or `taxonomy-<name>` for a term archive. Chooses its file when the sitemap is split by type. */
+  type?: string;
+}
+
+/** How `/sitemap.xml` is split into files under a sitemap index. */
+export type SitemapSplit = "none" | "locale" | "type";
 
 export type HookSource = "http" | "job" | "cli" | "system";
 
@@ -1293,7 +1321,34 @@ export interface FilterValueMap {
    * the seed win. Deactivating the plugin drops the defaults.
    */
   "permalinks.typeBases": [Record<string, string>, { siteId: string }];
+  /**
+   * The paths `/sitemap.xml` lists, seeded with the home page, every indexed
+   * published entry and the term archives. Append a path to list it, drop one
+   * to leave it out. A path the seed had keeps its `lastmod` and hreflang
+   * links; a new one has none, so use `seo.sitemapEntries` to give it those.
+   */
   "seo.sitemapPaths": [string[], { siteId: string }];
+  /**
+   * Every URL of `/sitemap.xml` with its `lastmod`, hreflang links, language
+   * and type, applied after `seo.sitemapPaths`. Add, drop or change entries.
+   * The host drops an entry without a site-root `path`, an unreadable
+   * `lastmod`, and an alternate without a valid language tag or http(s) URL.
+   * Private account pages are always left out.
+   */
+  "seo.sitemapEntries": [SitemapEntry[], { siteId: string; defaultLocale: string }];
+  /**
+   * How `/sitemap.xml` is split, seeded with `"none"`: one file, or a numbered
+   * index above 50,000 URLs. `"locale"` or `"type"` turns `/sitemap.xml` into
+   * an index of `/sitemap-<language>.xml` or `/sitemap-<type>.xml` files.
+   */
+  "seo.sitemapSplit": [SitemapSplit, { siteId: string }];
+  /**
+   * The body of `/robots.txt`, seeded with `User-agent: *`, `Allow: /` and a
+   * `Sitemap:` line. Append rules such as extra `Sitemap:` lines, `Disallow`
+   * lines or a group per crawler. Not applied while the site discourages
+   * search engines: then `/robots.txt` blocks every crawler.
+   */
+  "seo.robotsTxt": [string, { siteId: string; origin: string }];
   /**
    * The seed URL paths the static-site exporter will crawl, before link
    * discovery. Seeded from `sitemap.xml` plus every published entry. Add paths a

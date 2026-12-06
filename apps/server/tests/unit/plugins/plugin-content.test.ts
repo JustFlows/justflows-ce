@@ -17,6 +17,7 @@ vi.mock("../../../src/lib/database/db.js", () => ({
 vi.mock("../../../src/lib/content/content-types-db.js", () => ({
   createContentType: vi.fn(),
   getContentTypeBySlug: vi.fn(),
+  getContentTypeSettingsMap: async () => new Map(),
 }));
 
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({
@@ -47,6 +48,11 @@ vi.mock("../../../src/lib/tenancy/quotas.js", () => ({
   enforceQuota: vi.fn().mockResolvedValue(null),
 }));
 
+/** Permalinks follow the site's structure; here, a blog base keeps them apart from the slug. */
+vi.mock("../../../src/lib/navigation/permalinks-db.js", () => ({
+  contentPermalink: async (item: { slug: string; locale: string }) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`,
+  contentPermalinks: async (items: Array<{ slug: string; locale: string }>) => items.map((item) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`),
+}));
 vi.mock("../../../src/lib/plugins/plugin-kv.js", () => ({
   getPluginHostItem: vi.fn().mockResolvedValue(undefined),
   setPluginHostItem: vi.fn(),
@@ -195,6 +201,32 @@ describe("createPluginContentApi.ensurePage", () => {
     );
   });
 
+  it("stores a plugin's indexing choice on insert", async () => {
+    vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
+    query.mockResolvedValue([]);
+    const api = createPluginContentApi("justflows.desk", "site-1");
+    await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", cacheControl: "private, no-store", indexing: "noindex" });
+    const insert = run.mock.calls.find((call) => String(call[0]).startsWith("INSERT INTO content"));
+    expect(JSON.parse(String(insert?.[1]?.[9]))).toEqual({ indexing: "noindex", cacheControl: "private, no-store" });
+  });
+
+  it("gives an existing page the indexing choice only when its owner made none", async () => {
+    vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
+    const api = createPluginContentApi("justflows.desk", "site-1");
+
+    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ fields: JSON.stringify({ cacheControl: "private, no-store" }) }]);
+    await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", indexing: "noindex" });
+    expect(run).toHaveBeenCalledWith(
+      "UPDATE content SET fields = ? WHERE id = ? AND site_id = ?",
+      [JSON.stringify({ cacheControl: "private, no-store", indexing: "noindex" }), "c1", "site-1"],
+    );
+
+    run.mockClear();
+    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ fields: JSON.stringify({ indexing: "index" }) }]);
+    await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", indexing: "noindex" });
+    expect(run.mock.calls.some((call) => String(call[0]).startsWith("UPDATE content SET fields"))).toBe(false);
+  });
+
   it("stores blocks and a private cache policy only when inserting", async () => {
     vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
     query.mockResolvedValue([]);
@@ -282,14 +314,14 @@ describe("createPluginContentApi.getPublished", () => {
     query.mockResolvedValueOnce([layout("p1", "en-US")]);
     const api = createPluginContentApi("justflows.store", "site-1");
     const page = await api.getPublished!({ type: "shop", slug: "product" });
-    expect(page).toMatchObject({ id: "p1", type: "shop", slug: "product", blocks: [{ id: "b-en-US" }] });
+    expect(page).toMatchObject({ id: "p1", type: "shop", slug: "product", path: "/blog/product", blocks: [{ id: "b-en-US" }] });
     expect(query.mock.calls[0]?.[1]).toEqual(["site-1", "shop", "product", "en-US"]);
   });
 
   it("prefers the visitor's published translation and falls back to the original", async () => {
     query.mockResolvedValueOnce([layout("p1", "en-US")]).mockResolvedValueOnce([layout("p2", "nl-NL", { slug: "product-nl" })]);
     const api = createPluginContentApi("justflows.store", "site-1");
-    expect(await api.getPublished!({ type: "shop", slug: "product", locale: "nl-NL" })).toMatchObject({ id: "p2", blocks: [{ id: "b-nl-NL" }] });
+    expect(await api.getPublished!({ type: "shop", slug: "product", locale: "nl-NL" })).toMatchObject({ id: "p2", path: "/nl-NL/blog/product-nl", blocks: [{ id: "b-nl-NL" }] });
     query.mockResolvedValueOnce([layout("p1", "en-US")]).mockResolvedValueOnce([]);
     expect(await api.getPublished!({ type: "shop", slug: "product", locale: "de-DE" })).toMatchObject({ id: "p1" });
   });

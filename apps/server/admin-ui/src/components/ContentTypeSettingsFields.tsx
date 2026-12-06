@@ -78,6 +78,25 @@ export default function ContentTypeSettingsFields({
         </label>
       ))}
       <div className="jf-field">
+        <label className="jf-field__label" htmlFor="ct-indexing">
+          {t("contentTypes.settingsLabels.indexing")}
+        </label>
+        <select
+          id="ct-indexing"
+          className="jf-input"
+          disabled={protectedType}
+          value={protectedType ? "noindex" : (settings.indexing ?? "index")}
+          onChange={(e) => update({ indexing: e.target.value as ContentTypeSettings["indexing"] })}
+        >
+          {(["index", "noindex"] as const).map((value) => (
+            <option key={value} value={value}>
+              {t(`contentTypes.indexingModes.${value}`)}
+            </option>
+          ))}
+        </select>
+        <span className="jf-field__hint">{t("contentTypes.settingsHints.indexing")}</span>
+      </div>
+      <div className="jf-field">
         <label className="jf-field__label" htmlFor="ct-search">
           {t("contentTypes.settingsLabels.search")}
         </label>

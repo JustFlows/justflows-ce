@@ -491,7 +491,7 @@ On activation the host:
 | plugin → host | `ready`                                           | frame mounted; host replies with `context`                                      |
 | plugin → host | `resize { height }`                               | host sizes the iframe to fit                                                    |
 | plugin → host | `navigate { path }`                               | host routes to another `/admin/…` page (or opens an `http(s)` URL in a new tab) |
-| host → plugin | `context { locale, adminBase, routePath, theme, catalogs }` | sent on `ready` and on load. `catalogs` maps each `adminApp.locales` code to its `/ext/…/admin/…json` URL |
+| host → plugin | `context { locale, adminBase, routePath, theme, catalogs }` | sent on `ready`, on load and when the light/dark scheme changes. `theme` is `"light"` or `"dark"`. `catalogs` maps each `adminApp.locales` code to its `/ext/…/admin/…json` URL |
 | host → plugin | `route { routePath }`                             | host URL changed under the plugin's path — follow it in the frame's own router  |
 
 The frame is same-origin, so the plugin reads the CSRF cookie itself and calls
@@ -536,7 +536,7 @@ bridge.ready();
 
 | Export | What it gives you |
 | --- | --- |
-| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. Call it again when the context changes so you follow the admin's switch. |
+| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. `theme` is always `"light"` or `"dark"`: with System the admin sends the scheme the OS resolves to, and sends the context again when that changes. Keep your page's `body` background transparent so the admin's surface shows through. Call it again when the context changes so you follow the admin's switch. |
 | `applyAdminStyles()` | The admin's classes (`jf-btn`, `jf-field`, `jf-input`, `jf-badge`, `jf-card`, `jf-table`) and token defaults for use outside the admin. Opt in: an app that styles these class names itself is left alone. |
 | `button`, `field`, `pill`, `card`, `table`, `toast` | The same primitives as DOM elements: one main action per screen (`variant: "primary"`), labelled fields with hints, status pills (`ok`, `warn`, `error`, `info`), and toasts screen readers hear. |
 | `table({ …, cards: true })`, `asCards(table)` | A list table that becomes one card per row on phones (below 720px), like the admin's own lists. `asCards` does the same for a table your app builds itself: it labels each cell with its column header (the first column is the card's title). |
@@ -1226,6 +1226,13 @@ await ctx.content.ensurePage({
 });
 ```
 
+A page a visitor only reaches through a form or a link in email (a "request
+sent" or "manage your booking" screen) should not show up in search results.
+Pass `indexing: "noindex"`: the page gets a robots `noindex` tag and stays out
+of the sitemap. The choice is stored on insert, and on an existing page whose
+owner has not picked Index or Don't index under **Advanced**, so a site that
+already had the page gets it too and an owner's own choice wins.
+
 `ensureType` and `ensurePage` require `content:create`. Publishing a page
 (`status: "published"`, the default is `draft`) also requires `content:publish`.
 Built-in slugs `post` and `page` cannot be recreated.
@@ -1289,6 +1296,24 @@ choice. Saving refuses a value that is not one of the choices.
 Plugin code reads the same data through `ctx.i18n`: `timeZone()` returns the
 site's time zone (`UTC` when unset) and `countries(locale?)` the country list
 with names, both for the site of the current request.
+
+### Linking the privacy policy
+
+A site owner marks one page as the privacy policy: open the page and choose
+**Use as privacy policy page** under Publishing, next to **Set as home page**.
+`ctx.i18n.privacyPolicy(locale?)` returns `{ url, path, title, locale }` for
+that page in the visitor's language (its published translation, or the
+published original), or `null` when no page is marked or it is not public.
+Link it next to a consent checkbox instead of asking for the address in your
+own settings, so every plugin on the site points to the same page. It is
+optional on the SDK type: hosts before SDK 1.4.0 do not have it.
+
+```ts
+const policy = await ctx.i18n.privacyPolicy?.(locale);
+const label = policy
+  ? `I agree to the <a href="${escapeHtml(policy.url)}">${escapeHtml(policy.title)}</a>`
+  : "I agree to the privacy policy";
+```
 
 ## Two install paths
 

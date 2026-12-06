@@ -61,6 +61,7 @@ export function createPluginTenancyApi(
         tenantId: current.tenantId,
         siteId: current.siteId,
         hostname: current.hostname,
+        ...(current.primaryHostname ? { primaryHostname: current.primaryHostname } : {}),
         userMode: current.userMode,
         databaseMode: current.databaseMode,
         rootSite: current.rootSite === true,

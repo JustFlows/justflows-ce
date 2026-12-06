@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-import { getControlDb } from "../database/db.js";
+import { primarySiteHostname, siteHostname } from "../tenancy/primary-hostname.js";
+import { installationRootSiteId } from "../tenancy/registry.js";
 import { getTenantContext } from "../tenancy/context.js";
 import { siteOrigin } from "../rendering/site-origin.js";
 
@@ -28,29 +29,36 @@ function originFor(hostname: string): string | null {
  * no active primary domain.
  */
 export async function primarySiteOrigin(siteId: string): Promise<string | null> {
-  try {
-    const db = await getControlDb();
-    const rows = await db.query<{ hostname: string }>(
-      "SELECT hostname FROM site_domains WHERE site_id = ? AND is_primary = ? AND status = 'active' ORDER BY created_at ASC LIMIT 1",
-      [siteId, true],
-    );
-    return rows[0] ? originFor(String(rows[0].hostname)) : null;
-  } catch {
-    /** Single-site installs may not have the domain tables. */
-    return null;
-  }
+  const hostname = await primarySiteHostname(siteId);
+  return hostname ? originFor(hostname) : null;
 }
 
 /**
- * The origin sent mail should load the site's files from: its primary
- * domain, else the address of the current request for that site, else
- * `APP_URL`. Null when none is known.
+ * The origin sent mail should load the site's files and link to: its primary
+ * domain, else the address of the current request for that site, else its
+ * oldest active domain. `APP_URL` is the installation's own address, so only
+ * the installation's main site (or a single-site install) falls back to it.
+ * Null when none is known: mail then goes without the logo or link rather
+ * than naming another site's domain.
  */
 export async function emailSiteOrigin(siteId: string): Promise<string | null> {
   const primary = await primarySiteOrigin(siteId);
   if (primary) return primary;
   const context = getTenantContext();
-  const fallback = context && context.siteId === siteId ? siteOrigin() : (process.env.APP_URL ?? "").replace(/\/+$/, "");
+  if (context && context.siteId === siteId) {
+    try {
+      const current = siteOrigin();
+      if (/^https?:\/\/[^/\s]+$/i.test(current)) return current;
+    } catch {
+      /** A site without a host: look for one of its domains below. */
+    }
+  }
+  const other = await siteHostname(siteId);
+  if (other) return originFor(other);
+  /** `undefined`: the lookup failed, so which site is the main one is unknown. */
+  const root = await installationRootSiteId().catch(() => undefined);
+  if (root === undefined || (root !== null && root !== siteId)) return null;
+  const fallback = (process.env.APP_URL ?? "").replace(/\/+$/, "");
   return /^https?:\/\/[^/\s]+$/i.test(fallback) ? fallback : null;
 }
 
