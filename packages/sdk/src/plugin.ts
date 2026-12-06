@@ -97,6 +97,12 @@ export const ADMIN_MENU_DOMAINS = [
   "tools",
   "security",
   "system",
+  /**
+   * The Platform group on the installation's main site. Listed only to
+   * platform operators there; on any other site such an item is dropped.
+   * An older host falls back to `extensions`.
+   */
+  "platform",
 ] as const;
 
 export type AdminMenuDomain = (typeof ADMIN_MENU_DOMAINS)[number];
@@ -200,6 +206,13 @@ export const AdminMenuItemSchema = z.object({
   domain: z.enum(ADMIN_MENU_DOMAINS).default("extensions").catch("extensions"),
   /** Match the path exactly instead of as a prefix. */
   end: z.boolean().optional(),
+  /**
+   * List this page in the admin of every site while the plugin is active on
+   * the main site, also where a site has not activated it. Needs
+   * `platform:network`; without it the flag is ignored. The page's admin app
+   * talks to the plugin's `{ network: true }` routes. Absent on older hosts.
+   */
+  network: z.literal(true).optional(),
   /**
    * When false, the page stays reachable but is left out of the admin nav.
    * Use it for a screen opened by a button on another plugin page.
@@ -1057,6 +1070,12 @@ export interface PluginHttpSession {
   capabilities: readonly UserCapability[];
   /** Resource constraints the host enforces for scoped operations. */
   scopes: AccessPolicy["scopes"];
+  /**
+   * True when this person operates the platform (multisite only) and the
+   * request is on the installation's main site. Absent otherwise, and on
+   * older hosts.
+   */
+  platformOperator?: true;
 }
 
 /** The Discussion CAPTCHA, without the secret. Null when no provider is configured. */
@@ -1147,6 +1166,12 @@ export interface PluginHttpRequest {
    * at this one. Absent on older hosts.
    */
   trustedOrigin?: boolean;
+  /**
+   * The site the request arrived on, and its workspace. Set on `{ network: true }`
+   * routes, whose handler runs with the main site's storage. Absent otherwise
+   * and on older hosts.
+   */
+  site?: { siteId: string; tenantId: string; rootSite: boolean };
   /**
    * The visitor's language: the locale of the site page that made the request
    * (`/nl-NL/shop` → `nl-NL`), otherwise the site default. Pass it to
@@ -1261,6 +1286,15 @@ export interface PluginHttpRouteOptions {
    * chooses which of its functions agents may use. See `PluginHttpMcpTool`.
    */
   mcp?: PluginHttpMcpTool;
+  /**
+   * Serve this route on every site while the plugin is active on the main
+   * site, also where a site has not activated it. Needs `platform:network`.
+   * The handler runs with the main site's storage (`ctx.databases`,
+   * `ctx.data`, `ctx.settings`, `ctx.secrets`, `ctx.files`); `req.site`
+   * names the calling site and `req.session` is the caller there. Not
+   * offered to agents (`mcp`). Absent on older hosts.
+   */
+  network?: true;
 }
 
 /**
@@ -1890,6 +1924,91 @@ export interface PluginWorkspace {
   status: "active" | "suspended" | "provisioning" | "deleted";
   userMode: "isolated" | "shared";
   databaseMode: "current" | "separate";
+  /** When the workspace was created, as an ISO 8601 time. Absent on older hosts. */
+  createdAt?: string;
+  /** True for the workspace of the installation's main site. Absent on older hosts. */
+  root?: boolean;
+}
+
+/** `*` in a hold's `tenantId`: the hold applies to every workspace. */
+export const EVERY_WORKSPACE = "*";
+
+/**
+ * One stored workspace plugin hold, as `ctx.holds.list()` returns it.
+ * `tenantId` is a workspace id or `*` (every workspace). A row for one
+ * workspace wins over the `*` row; `release` lifts a `*` hold there.
+ */
+export interface PluginHold {
+  tenantId: string;
+  pluginId: string;
+  effect: "hold" | "release";
+  /** The hold is not in effect before this ISO 8601 time. Null means now. */
+  startsAt: string | null;
+  /** Plain text shown to the workspace's administrators. */
+  reason: string | null;
+  /** A path on the same site where they resolve the hold, such as `/admin/plugins/acme.review`. */
+  actionPath: string | null;
+  /** `plugin:<id>` or `operator:<user id>`. */
+  setBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PluginHoldInput {
+  /** A workspace id, or `*` for every workspace (a hold only). */
+  tenantId: string;
+  pluginId: string;
+  /** Default `hold`. */
+  effect?: "hold" | "release";
+  startsAt?: Date | string | null;
+  /** At most 500 characters of plain text. */
+  reason?: string | null;
+  /** A path on the same site, starting with `/`. Anything else is refused. */
+  actionPath?: string | null;
+}
+
+/**
+ * Workspace plugin holds. While a hold is in effect for a workspace, the host
+ * treats that plugin as off on every site in it, next to `<plugin id>.enabled`:
+ * activation is refused with code `plugin_held`, its routes and webhooks
+ * answer 403, and its hooks, per-site jobs, and agent tools do not run. Data
+ * stays. Holds never apply to the main site's workspace, and do nothing with
+ * multisite off.
+ *
+ * Every call requires `platform:tenancy`, runs only on the installation's
+ * main site, and is refused on behalf of an AI agent or API key. A hold
+ * outlives the plugin that wrote it: stopping that plugin does not lift it.
+ * Absent on older hosts.
+ */
+export interface PluginHoldsApi {
+  list(filter?: { tenantId?: string; pluginId?: string }): Promise<PluginHold[]>;
+  /** Write a hold or a release, replacing the row for that workspace and plugin. */
+  set(input: PluginHoldInput): Promise<PluginHold>;
+  /** Remove the row for that workspace (or `*`) and plugin. True when one existed. */
+  clear(tenantId: string, pluginId: string): Promise<boolean>;
+  /** Workspaces (main site's left out) where the plugin is active on at least one site. */
+  workspacesUsing(pluginId: string): Promise<string[]>;
+}
+
+/** One entry for the host audit log. Never put document contents or secrets in it. */
+export interface PluginAuditEntry {
+  /** Lowercase dotted event name, such as `case.approved`. Stored as `<plugin id>:<event>`. */
+  event: string;
+  /** What was acted on: an id or a short key. */
+  target?: string | null;
+  /** Short context, such as the reason an operator gave. At most 500 characters. */
+  detail?: string | null;
+  /** The user who acted, such as `req.session.userId`. Anything that is not a user id is dropped. */
+  actorId?: string | null;
+  outcome?: "success" | "failure";
+}
+
+/**
+ * The host's administrative audit log, on the site handling the call.
+ * Writes never throw into the plugin. Absent on older hosts.
+ */
+export interface PluginAuditApi {
+  log(entry: PluginAuditEntry): Promise<void>;
 }
 
 export interface PluginWorkspaceSite {
@@ -2497,6 +2616,15 @@ export interface PluginContext {
    * on older hosts. See `PluginOutboundApi`.
    */
   outbound?: PluginOutboundApi;
+
+  /**
+   * Workspace plugin holds. Requires `platform:tenancy`; absent without it
+   * and on older hosts. See `PluginHoldsApi`.
+   */
+  holds?: PluginHoldsApi;
+
+  /** The host audit log. Absent on older hosts. See `PluginAuditApi`. */
+  audit?: PluginAuditApi;
 
   /**
    * Workspace and site ceilings. Register a meter, then `check` it before

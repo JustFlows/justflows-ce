@@ -3,7 +3,7 @@
 import { getControlDb } from "../database/db.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 
-type RootPlugin = { version: string; manifest: Record<string, unknown> };
+type RootPlugin = { version: string; manifest: Record<string, unknown>; active: boolean };
 type RootPlugins = { rootId: string | null; plugins: Map<string, RootPlugin> };
 
 const ROOT_PLUGINS_TTL_MS = 5000;
@@ -35,13 +35,13 @@ function rootPlugins(): Promise<RootPlugins> {
       const rootId = await installationRootSiteId();
       if (!rootId) return { rootId: null, plugins };
       const control = await getControlDb();
-      const rows = await control.query<{ plugin_id: string; version: string; manifest: unknown }>(
-        "SELECT plugin_id, version, manifest FROM plugins WHERE site_id = ?",
+      const rows = await control.query<{ plugin_id: string; version: string; manifest: unknown; status: string }>(
+        "SELECT plugin_id, version, manifest, status FROM plugins WHERE site_id = ?",
         [rootId],
       );
       for (const row of rows) {
         const manifest = parseManifest(row.manifest);
-        if (manifest) plugins.set(String(row.plugin_id), { version: String(row.version), manifest });
+        if (manifest) plugins.set(String(row.plugin_id), { version: String(row.version), manifest, active: row.status === "active" });
       }
       return { rootId, plugins };
     } catch {
@@ -86,4 +86,29 @@ export async function withRootPluginManifests<T extends { plugin_id: string; man
       ? { ...row, version: root.version, manifest: root.manifest }
       : { ...row, manifest: root.manifest };
   });
+}
+
+/** The manifest declares at least one admin menu item with `network: true`. */
+export function manifestHasNetworkPages(manifest: Record<string, unknown>): boolean {
+  const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  if (!permissions.includes("platform:network") || !permissions.includes("admin:extend")) return false;
+  const menu = Array.isArray(manifest.adminMenu) ? manifest.adminMenu : [];
+  return menu.some((item) => Boolean(item) && typeof item === "object" && (item as { network?: unknown }).network === true);
+}
+
+/**
+ * Plugins active on the main site that list admin pages on every site
+ * (`network: true` menu items, with `platform:network`). Empty on the main
+ * site itself, where they are ordinary active plugins, and with multisite off.
+ */
+export async function networkAdminPlugins(siteId: string): Promise<{ plugin_id: string; manifest: Record<string, unknown> }[]> {
+  const { multisiteEnabled } = await import("../tenancy/multisite.js");
+  if (!multisiteEnabled()) return [];
+  const { rootId, plugins } = await rootPlugins();
+  if (!rootId || rootId === siteId) return [];
+  const out: { plugin_id: string; manifest: Record<string, unknown> }[] = [];
+  for (const [pluginId, plugin] of [...plugins].sort(([a], [b]) => a.localeCompare(b))) {
+    if (plugin.active && manifestHasNetworkPages(plugin.manifest)) out.push({ plugin_id: pluginId, manifest: plugin.manifest });
+  }
+  return out;
 }

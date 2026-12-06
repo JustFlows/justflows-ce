@@ -198,7 +198,10 @@
     "listError": "{section} kon niet worden geladen.",
     "edit": "Bewerken",
     "status": "Status",
-    "updated": "Bijgewerkt"
+    "updated": "Bijgewerkt",
+    "heldTitle": "Deze plugin staat in de wacht",
+    "heldBody": "De beheerpagina’s, openbare pagina’s en achtergrondtaken blijven uit totdat dit is opgelost. Er wordt niets verwijderd.",
+    "heldAction": "Doorgaan"
   },
   "pluginSetup": {
     "next": "Doorgaan",
@@ -321,7 +324,8 @@
       "loading": "{name} laden…",
       "failed": "{name} kon niet worden geladen.",
       "retry": "Opnieuw proberen"
-    }
+    },
+    "held": "In de wacht"
   },
   "content": {
     "accountNotice": "Accountpagina’s vereisen aanmelden. Justflows sluit ze uit van caches, exports, openbare zoekresultaten en sitemaps.",
@@ -6163,7 +6167,24 @@
     "featureManagedDns": "DNS-hosting",
     "featureOwnMail": "Eigen e-mailinstellingen",
     "meterCustomDomains": "Gekoppelde domeinen",
-    "featureCustomCode": "Eigen code"
+    "featureCustomCode": "Eigen code",
+    "holds": {
+      "title": "Pluginblokkades",
+      "intro": "Plugins die hier geblokkeerd zijn, staan uit op elke site in deze werkruimte. De plugin die het beleid beheert, zet en verwijdert deze blokkades.",
+      "none": "Er is geen plugin geblokkeerd in deze werkruimte.",
+      "root": "Dit is de eigen werkruimte van het platform. Blokkades gelden hier nooit.",
+      "plugin": "Plugin",
+      "state": "Status",
+      "scope": "Geldt voor",
+      "setBy": "Ingesteld door",
+      "reason": "Reden",
+      "everyWorkspace": "Alle werkruimtes",
+      "thisWorkspace": "Deze werkruimte",
+      "heldNow": "Geblokkeerd",
+      "released": "Vrijgegeven",
+      "notYet": "Nog niet van kracht",
+      "startsAt": "Vanaf {date}"
+    }
   },
   "signup": {
     "title": "Maak je site aan",

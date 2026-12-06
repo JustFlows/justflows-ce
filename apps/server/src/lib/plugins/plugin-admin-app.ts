@@ -169,7 +169,13 @@ async function loadPluginAdminSets(siteId: string): Promise<PluginAdminSet[]> {
     "SELECT plugin_id, manifest FROM plugins WHERE site_id = ? AND status = 'active' ORDER BY plugin_id",
     [siteId],
   );
-  const rows = await withRootPluginManifests(siteId, siteRows);
+  const rows: { plugin_id: string; manifest: string | Record<string, unknown> }[] = await withRootPluginManifests(siteId, siteRows);
+  /** Plugins active on the main site with `network: true` pages serve their admin app here too. */
+  const { networkAdminPlugins } = await import("./plugin-root-manifest.js");
+  const present = new Set(rows.map((row) => row.plugin_id));
+  for (const row of await networkAdminPlugins(siteId).catch(() => [])) {
+    if (!present.has(row.plugin_id)) rows.push(row);
+  }
 
   const out: PluginAdminSet[] = [];
   for (const row of rows) {

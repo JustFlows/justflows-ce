@@ -990,6 +990,75 @@ ctx.http.post("payments/hooks/:gateway/:token", handler, {
 The host does not special-case a plugin's URLs. A plugin that needs a public
 mutation, a ceiling, or the raw body declares it here.
 
+### Network routes and pages (SDK 1.5.0)
+
+A platform plugin with the `platform:network` permission can serve one route
+or admin page on every site, for example an owner-facing form:
+
+```ts
+ctx.http.get("verify", handler, { network: true });
+```
+
+```jsonc
+"adminMenu": [
+  { "id": "verify", "label": "Verify", "path": "verify", "network": true },
+  { "id": "queue", "label": "Verification", "path": "queue", "domain": "platform" }
+]
+```
+
+- A network route answers on every site while the plugin is active on the
+  main site. The handler runs with the **main site's** storage
+  (`ctx.databases`, `ctx.data`, `ctx.settings`, `ctx.secrets`, `ctx.files`).
+  `req.site` gives `{ siteId, tenantId, rootSite }` of the site the request
+  came in on, and `req.session` is the person signed in there. A network
+  route cannot also be an `mcp` tool.
+- A `network: true` menu item is listed in every site's admin and its
+  `adminApp` route is served there. The plugin's other routes and pages stay
+  on the main site.
+- `domain: "platform"` lists the item in the main site's Platform group for
+  platform operators only. It is the menu, not a guard: check
+  `req.session?.platformOperator === true` in the route.
+
+### Workspace holds and the audit log (SDK 1.5.0)
+
+`ctx.holds` keeps a plugin off in a workspace until it is lifted. It needs
+`platform:tenancy`, runs only on the main site, and is refused for agents and
+API keys. See [Multisite](MULTISITE.md#workspace-plugin-holds) for what a hold
+does.
+
+```ts
+import { EVERY_WORKSPACE } from "@justflows/sdk";
+
+await ctx.holds?.set({
+  tenantId: EVERY_WORKSPACE,
+  pluginId: "justflows.store",
+  reason: "Verify your account to use Shop.",
+  actionPath: "/admin/plugins/justflows.kyc/verify",
+});
+await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", effect: "release" });
+await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", startsAt: inFourteenDays });
+await ctx.holds?.clear(workspaceId, "justflows.store");
+const rows = await ctx.holds?.list({ pluginId: "justflows.store" });
+const using = await ctx.holds?.workspacesUsing("justflows.store");
+```
+
+- A workspace's own row (`hold` or `release`) wins over the `EVERY_WORKSPACE`
+  row. A release needs one workspace.
+- `startsAt` in the future delays the hold, for a grace period.
+- `actionPath` must be a path on the same site. The host sends people there
+  when they try to use the held plugin.
+- The main site's workspace is never held.
+
+`ctx.audit.log` writes a `plugin.event` row to the host audit log. It never
+throws into the plugin:
+
+```ts
+await ctx.audit?.log({ event: "case.approved", target: caseId, actorId: req.session?.userId, outcome: "success" });
+```
+
+`event` is lowercase dotted (`case.approved`), and `actorId` must be a user id
+or is dropped. The row records the plugin as the actor role.
+
 ## First-run setup
 
 A plugin that needs configuration before it is usable (database topology,

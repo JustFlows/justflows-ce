@@ -598,6 +598,13 @@ export interface NavAudience {
   capabilities?: readonly string[];
   /** Plugin id → capabilities that plugin declares, from `pluginCapabilities`. */
   pluginCapabilities?: Readonly<Record<string, readonly string[]>>;
+  /** Plugin pages filed under Platform, from `operatorPluginPages`: operators only. */
+  operatorPages?: readonly string[];
+}
+
+/** Paths of plugin pages in the Platform group, which only platform operators open. */
+export function operatorPluginPages(items: readonly PluginMenuItem[]): string[] {
+  return items.filter((item) => item.domain === "platform").map((item) => item.path);
 }
 
 /**
@@ -669,6 +676,7 @@ export function canAccessPath(
   pathname = internalAdminPath(pathname);
   if (audience?.installationRoot === false && matchesPrefix(pathname, INSTALLATION_ROOT_PREFIXES)) return false;
   if (audience?.platformOperator === false && matchesPrefix(pathname, OPERATOR_PREFIXES)) return false;
+  if (audience?.platformOperator !== true && audience?.operatorPages && matchesPrefix(pathname, audience.operatorPages)) return false;
   if (audience?.disabledPaths && matchesPrefix(pathname, audience.disabledPaths)) return false;
   const declared = audience?.pluginPageRoles ? pluginRolesFor(pathname, audience.pluginPageRoles) : null;
   const rule = navRuleFor(pathname);

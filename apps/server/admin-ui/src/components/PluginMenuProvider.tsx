@@ -47,6 +47,29 @@ function parseSettings(value: unknown): PluginSettingEntry[] {
   });
 }
 
+/** A plugin on hold for this workspace: why, and the same-site path where it is resolved. */
+export interface PluginHoldNotice {
+  pluginId: string;
+  reason: string | null;
+  actionPath: string | null;
+}
+
+/** Keep well-formed holds; an action path must stay on this site. */
+export function parseHolds(value: unknown): PluginHoldNotice[] {
+  if (!Array.isArray(value)) return [];
+  const out: PluginHoldNotice[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const hold = raw as Partial<PluginHoldNotice>;
+    if (typeof hold.pluginId !== "string" || !/^[a-z0-9.-]+$/.test(hold.pluginId)) continue;
+    const actionPath = typeof hold.actionPath === "string" && hold.actionPath.startsWith("/") && !hold.actionPath.startsWith("//") && !hold.actionPath.includes("\\")
+      ? hold.actionPath
+      : null;
+    out.push({ pluginId: hold.pluginId, reason: typeof hold.reason === "string" ? hold.reason : null, actionPath });
+  }
+  return out;
+}
+
 const PLUGIN_ACTION_PATH = /^\/admin\/plugins\/[a-z0-9.-]+(?:\/[a-z0-9-]+)*$/;
 
 /** Keep well-formed actions whose page lies inside the owning plugin's admin area. */
@@ -75,6 +98,8 @@ interface PluginMenuValue {
   actions: PluginAdminAction[];
   /** Active plugins' setting labels, for settings search. Empty unless the viewer is an administrator. */
   settings: PluginSettingEntry[];
+  /** Plugins on hold for this workspace. Their pages show why instead of the plugin. */
+  holds: PluginHoldNotice[];
   contentTypes: ContentTypeMenu[];
   /** Core domains with the plugin pages merged in. */
   domains: NavDomain[];
@@ -99,11 +124,12 @@ function isMenuItem(raw: unknown): raw is PluginMenuItem {
 
 export function PluginMenuProvider({ children }: { children: ReactNode }) {
   const { session, loading: sessionLoading } = useSession();
-  const initialMenu = initialJson<{ items?: unknown; actions?: unknown; settings?: unknown }>("/api/plugins/admin-menu");
+  const initialMenu = initialJson<{ items?: unknown; actions?: unknown; settings?: unknown; holds?: unknown }>("/api/plugins/admin-menu");
   const initial = initialMenu?.items;
   const initialItems = Array.isArray(initial) ? initial.filter(isMenuItem) : [];
   const [actions, setActions] = useState<PluginAdminAction[]>(() => parseActions(initialMenu?.actions));
   const [settings, setSettings] = useState<PluginSettingEntry[]>(() => parseSettings(initialMenu?.settings));
+  const [holds, setHolds] = useState<PluginHoldNotice[]>(() => parseHolds(initialMenu?.holds));
   const [contentTypes, setContentTypes] = useState<ContentTypeMenu[]>(() => initialJson<{ types?: ContentTypeMenu[] }>("/api/content-types")?.types ?? []);
   const [items, setItems] = useState<PluginMenuItem[]>(initialItems);
   const [loading, setLoading] = useState(!Array.isArray(initial));
@@ -117,10 +143,11 @@ export function PluginMenuProvider({ children }: { children: ReactNode }) {
         setActions([]);
         return;
       }
-      const data = (await res.json()) as { items?: unknown; actions?: unknown; settings?: unknown };
+      const data = (await res.json()) as { items?: unknown; actions?: unknown; settings?: unknown; holds?: unknown };
       setItems(Array.isArray(data.items) ? data.items.filter(isMenuItem) : []);
       setActions(parseActions(data.actions));
       setSettings(parseSettings(data.settings));
+      setHolds(parseHolds(data.holds));
     } catch {
       setItems([]);
       setActions([]);
@@ -164,8 +191,8 @@ export function PluginMenuProvider({ children }: { children: ReactNode }) {
   }, [session, sessionLoading]);
 
   const value = useMemo(
-    () => ({ items, actions, settings, contentTypes, domains: buildNavDomains(items), loading, refresh }),
-    [items, actions, settings, contentTypes, loading, refresh],
+    () => ({ items, actions, settings, holds, contentTypes, domains: buildNavDomains(items), loading, refresh }),
+    [items, actions, settings, holds, contentTypes, loading, refresh],
   );
 
   return <PluginMenuContext.Provider value={value}>{children}</PluginMenuContext.Provider>;

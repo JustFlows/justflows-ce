@@ -13,11 +13,15 @@ vi.mock("../../../src/lib/tenancy/quotas.js", () => ({
 vi.mock("../../../src/lib/tenancy/registry.js", () => ({
   installationRootSiteId: async () => rootId,
 }));
+const held = new Map<string, { pluginId: string; reason: null; actionPath: null }>();
+vi.mock("../../../src/lib/tenancy/plugin-holds.js", () => ({
+  heldPluginsForSite: async () => held,
+}));
 vi.mock("../../../src/lib/domains/domain-settings.js", () => ({
   cachedDomainSettings: async () => ({ enabled: true }),
 }));
 
-import { allowPluginHook, disabledAdminPaths, pluginIdsTurnedOff } from "../../../src/lib/tenancy/site-features.js";
+import { allowPluginHook, disabledAdminPaths, pluginIdsTurnedOff, pluginsTurnedOff } from "../../../src/lib/tenancy/site-features.js";
 
 describe("Settings → Storage and the own-storage switch", () => {
   beforeEach(() => {
@@ -125,5 +129,18 @@ describe("a plugin switch stored off", () => {
     expect(allowPluginHook("justflows.shop", "customer-site", "site", current)).toBe(true);
     expect(allowPluginHook("justflows.shop", "customer-site", "network", current)).toBe(true);
     expect(allowPluginHook("justflows.bookings", "other-site", "site", current)).toBe(true);
+  });
+});
+
+describe("workspace plugin holds", () => {
+  beforeEach(() => {
+    limits.clear();
+    held.clear();
+  });
+
+  it("turn a held plugin off on the site, so its hooks, jobs, and agent tools stop", async () => {
+    expect([...(await pluginsTurnedOff("customer-site"))]).toEqual([]);
+    held.set("justflows.store", { pluginId: "justflows.store", reason: null, actionPath: null });
+    expect([...(await pluginsTurnedOff("customer-site"))]).toEqual(["justflows.store"]);
   });
 });

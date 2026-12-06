@@ -92,3 +92,44 @@ export async function runPluginCallForSite(
     return runWithTenant(context, fn);
   });
 }
+
+/**
+ * Run a `{ network: true }` route's handler as the installation's main site:
+ * plugin storage, settings, secrets, and files resolve there, wherever the
+ * request arrived. On the main site, or without sites, `fn` runs as it is.
+ */
+export async function runAsMainSite<T>(fn: () => Promise<T>): Promise<T> {
+  const current = getTenantContext();
+  const control = await getControlDb();
+  const rootId = await installationRootSiteId(control).catch(() => null);
+  if (!current || !rootId || current.siteId === rootId) return fn();
+  const rows = await control.query<{
+    tenant_id: string;
+    name: string;
+    hostname: string | null;
+    user_mode: string;
+    database_mode: string;
+  }>(
+    `SELECT s.tenant_id, s.name, t.user_mode, t.database_mode, d.hostname
+     FROM sites s
+     JOIN tenants t ON t.id = s.tenant_id
+     LEFT JOIN site_domains d ON d.site_id = s.id AND d.is_primary = ?
+     WHERE s.id = ?
+     LIMIT 1`,
+    [true, rootId],
+  );
+  const row = rows[0];
+  if (!row) throw new Error("The main site could not be loaded.");
+  const context: TenantRequestContext = {
+    tenantId: String(row.tenant_id),
+    siteId: rootId,
+    hostname: row.hostname ? String(row.hostname) : String(row.name),
+    ...(row.hostname ? { primaryHostname: String(row.hostname).toLowerCase() } : {}),
+    userMode: row.user_mode === "shared" ? "shared" : "isolated",
+    databaseMode: row.database_mode === "separate" ? "separate" : "current",
+    rootSite: true,
+    activePluginIds: current.networkPluginIds ?? null,
+    ...(current.networkPluginIds ? { networkPluginIds: current.networkPluginIds } : {}),
+  };
+  return runWithSiteDatabase(rootId, () => runWithTenant(context, fn));
+}

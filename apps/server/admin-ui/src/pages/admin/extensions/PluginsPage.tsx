@@ -147,6 +147,12 @@ const STATUS_VARIANT: Record<Plugin["status"], string> = {
   error: " jf-badge--error",
 };
 
+/** A same-site path from a `plugin_held` answer, or null. */
+export function heldActionPath(value: unknown): string | null {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes("://")) return null;
+  return value;
+}
+
 export default function PluginsPage() {
   /** Asks, in plain words, before a package that needs new permissions goes in. */
   const approval = usePermissionApproval();
@@ -168,7 +174,7 @@ export default function PluginsPage() {
   const [checks, setChecks] = useState<Record<string, { loading?: boolean; report?: CheckReport; error?: string }>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Installing, activating, or deleting a plugin changes which admin pages exist.
-  const { refresh: refreshMenu } = usePluginMenu();
+  const { refresh: refreshMenu, holds } = usePluginMenu();
   const updates = useExtensionUpdates(canManage);
   const [trust, setTrust] = useState<TrustPayload | null>(null);
 
@@ -257,8 +263,13 @@ export default function PluginsPage() {
       if (!confirm(t("plugins.deactivateSiteConfirm", { name: plugin.name }))) return;
     }
     const res = await fetch(`/api/plugins/${encodeURIComponent(plugin.id)}/${action}`, { method: "POST" });
-    const data = (await res.json().catch(() => ({}))) as { setupPath?: string; error?: string };
+    const data = (await res.json().catch(() => ({}))) as { setupPath?: string; error?: string; code?: string; actionPath?: string | null };
     if (!res.ok) {
+      /** A workspace hold sends the owner to where it is resolved, such as a verification form. */
+      if (data.code === "plugin_held" && heldActionPath(data.actionPath)) {
+        navigate(heldActionPath(data.actionPath)!);
+        return;
+      }
       setDeleteError(data.error ?? t(action === "deactivate" ? "plugins.deactivateFailed" : "plugins.activateFailed"));
       return;
     }
@@ -395,6 +406,9 @@ export default function PluginsPage() {
                     <strong>{p.name}</strong>
                     {p.version && <span className="jf-meta">v{p.version}</span>}
                     <span className={`jf-badge${STATUS_VARIANT[p.status]}`}>{p.status}</span>
+                    {holds.some((hold) => hold.pluginId === p.id) && (
+                      <span className="jf-badge jf-badge--warn" title={holds.find((hold) => hold.pluginId === p.id)?.reason ?? undefined}>{t("plugins.held")}</span>
+                    )}
                     {!p.id.startsWith("justflows.") && (
                       <span className="jf-badge jf-badge--warn" title={t("marketplace.thirdPartyHint")}>{t("marketplace.thirdParty")}</span>
                     )}

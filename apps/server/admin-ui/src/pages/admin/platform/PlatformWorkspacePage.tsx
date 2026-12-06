@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Link, useNavigate } from "../../../admin-router";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
+import PluginHoldsCard from "./PluginHoldsCard";
 import PluginWorkspacePanels from "./PluginWorkspacePanels";
 import QuotaLimitsCard, { type QuotaMeter } from "./QuotaLimitsCard";
 
@@ -313,6 +314,7 @@ export default function PlatformWorkspacePage() {
           endpoint={`/api/platform/tenants/${encodeURIComponent(id ?? "")}/quotas`}
           meters={record.quotas?.meters ?? []}
         />
+        {id ? <PluginHoldsCard key={`plugin-holds:${id}`} workspaceId={id} /> : null}
         {id ? <PluginWorkspacePanels key={`plugin-panels:${id}`} workspaceId={id} /> : null}
       </div>
     </>

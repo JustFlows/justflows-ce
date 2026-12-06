@@ -525,3 +525,17 @@ describe("plugin badge URLs", () => {
     expect(urlOf("/api/shop/../users")).toBeUndefined();
   });
 });
+
+describe("plugin pages in the Platform group", () => {
+  it("open only for platform operators", async () => {
+    const { canAccessPath, operatorPluginPages } = await import("../../src/config/admin-nav");
+    const pages = operatorPluginPages([
+      { pluginId: "justflows.kyc", id: "queue", label: "KYC", path: "/admin/plugins/justflows.kyc/queue", icon: "🪪", domain: "platform" },
+      { pluginId: "justflows.kyc", id: "verify", label: "Verify", path: "/admin/plugins/justflows.kyc/verify", icon: "🪪", domain: "extensions" },
+    ]);
+    expect(pages).toEqual(["/admin/plugins/justflows.kyc/queue"]);
+    expect(canAccessPath("administrator", "/admin/plugins/justflows.kyc/queue", { platformOperator: false, operatorPages: pages })).toBe(false);
+    expect(canAccessPath("administrator", "/admin/plugins/justflows.kyc/queue", { platformOperator: true, operatorPages: pages })).toBe(true);
+    expect(canAccessPath("administrator", "/admin/plugins/justflows.kyc/verify", { platformOperator: false, operatorPages: pages })).toBe(true);
+  });
+});

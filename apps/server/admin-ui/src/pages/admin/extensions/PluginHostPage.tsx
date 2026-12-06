@@ -31,7 +31,7 @@ import { catalogRowsForDefaultLanguage } from "../../../lib/translation-groups";
  */
 export default function PluginHostPage() {
   const { t, locale } = useT();
-  const { items, loading } = usePluginMenu();
+  const { items, loading, holds } = usePluginMenu();
   const { pathname } = useLocation();
 
   if (loading) {
@@ -46,6 +46,9 @@ export default function PluginHostPage() {
   if (!item) return <Navigate to="/admin" replace />;
 
   const heading = pluginHeading(t, item, locale);
+  /** A plugin on hold for this workspace does not load; the page says why and where to go. */
+  const hold = holds.find((entry) => entry.pluginId === item.pluginId);
+  if (hold) return <PluginHeldNotice heading={heading} reason={hold.reason} actionPath={hold.actionPath} />;
   /** No link to a Settings page that has nothing on it. */
   const showSettings = item.hasSettings !== false && !settingsInMenu(items, item.pluginId);
 
@@ -639,6 +642,32 @@ function PluginOverviewLanding({
             <div className="jf-tile__label">{pluginHeading(t, page, locale)}</div>
           </Link>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** What a held plugin's pages show instead of the plugin. */
+export function PluginHeldNotice({ heading, reason, actionPath }: { heading: string; reason: string | null; actionPath: string | null }) {
+  const { t } = useT();
+  return (
+    <div className="jf-page">
+      <header className="jf-pagehead">
+        <div className="jf-pagehead__text">
+          <h1>{heading}</h1>
+        </div>
+      </header>
+      <div className="jf-card" role="status">
+        <div className="jf-empty">
+          <span className="jf-empty__title">{t("pluginPage.heldTitle")}</span>
+          {reason && <p>{reason}</p>}
+          <p>{t("pluginPage.heldBody")}</p>
+          {actionPath && (
+            <Link className="jf-btn jf-btn--primary" to={actionPath}>
+              {t("pluginPage.heldAction")}
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );

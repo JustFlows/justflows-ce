@@ -142,6 +142,28 @@ optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
 
+### SDK 1.5.0 — workspace plugin holds, network routes and pages, audit
+
+All additive and optional; older hosts ignore them and leave the new context
+members absent:
+
+- `ctx.holds` (`PluginHoldsApi`: `list`, `set`, `clear`, `workspacesUsing`;
+  `PluginHold`, `PluginHoldInput`, `EVERY_WORKSPACE`). Requires
+  `platform:tenancy`, runs only on the main site, and is refused for agents
+  and API keys.
+- `ctx.audit.log({ event, target, detail, actorId, outcome })`
+  (`PluginAuditApi`) writes a `plugin.event` row to the host audit log.
+- `PluginHttpRouteOptions.network` (needs `platform:network`; cannot be
+  combined with `mcp`) and `PluginHttpRequest.site` on such routes.
+- `adminMenu[].network` (needs `platform:network`) and the `platform` menu
+  domain. An older host files a `platform` item under `extensions`.
+- `PluginHttpSession.platformOperator`, true only for a platform operator on
+  the main site.
+- `PluginWorkspace.createdAt` and `PluginWorkspace.root` on
+  `ctx.tenancy.listWorkspaces()`.
+
+See [Multisite](MULTISITE.md#workspace-plugin-holds).
+
 ### SDK 1.4.1 — the site's primary address
 
 Additive: `ctx.tenancy.current()` carries `primaryHostname`, the site's

@@ -19,7 +19,9 @@ vi.mock("../../../src/lib/database/db.js", () => ({
   getControlDb: async () => ({ query }),
 }));
 
-const { clearRootPluginCache, withRootPluginManifests } = await import(
+vi.mock("../../../src/lib/tenancy/multisite.js", () => ({ multisiteEnabled: () => true }));
+
+const { clearRootPluginCache, manifestHasNetworkPages, networkAdminPlugins, withRootPluginManifests } = await import(
   "../../../src/lib/plugins/plugin-root-manifest.js"
 );
 
@@ -68,5 +70,30 @@ describe("withRootPluginManifests", () => {
   it("keeps the site's rows when there is no installation root", async () => {
     root = null;
     expect(await withRootPluginManifests("tenant-site", [staleShop])).toEqual([staleShop]);
+  });
+});
+
+describe("network admin pages", () => {
+  const review = {
+    id: "justflows.review",
+    permissions: ["admin:extend", "platform:network"],
+    adminMenu: [{ id: "verify", label: "Verify", network: true }, { id: "queue", label: "Queue", domain: "platform" }],
+  };
+
+  it("need platform:network, admin:extend, and a network menu item", () => {
+    expect(manifestHasNetworkPages(review)).toBe(true);
+    expect(manifestHasNetworkPages({ ...review, permissions: ["admin:extend"] })).toBe(false);
+    expect(manifestHasNetworkPages({ ...review, adminMenu: [{ id: "queue", label: "Queue" }] })).toBe(false);
+  });
+
+  it("come from plugins active on the main site, and not on the main site itself", async () => {
+    root = "root-site";
+    clearRootPluginCache();
+    query.mockResolvedValueOnce([
+      { plugin_id: "justflows.review", version: "1.0.0", manifest: JSON.stringify(review), status: "active" },
+      { plugin_id: "justflows.off", version: "1.0.0", manifest: JSON.stringify({ ...review, id: "justflows.off" }), status: "inactive" },
+    ] as never);
+    expect((await networkAdminPlugins("tenant-site")).map((row) => row.plugin_id)).toEqual(["justflows.review"]);
+    expect(await networkAdminPlugins("root-site")).toEqual([]);
   });
 });

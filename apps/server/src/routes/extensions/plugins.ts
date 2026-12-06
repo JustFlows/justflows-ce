@@ -539,12 +539,15 @@ router.get("/admin-menu", requireSession, async (req, res) => {
      * admin needs one request (prefetched during SSR). Setting labels go only
      * to administrators (see `listSettingsForSearch`).
      */
-    const [items, actions, settings] = await Promise.all([
+    const { heldPluginsForSite } = await import("../../lib/tenancy/plugin-holds.js");
+    const [items, actions, settings, held] = await Promise.all([
       listPluginAdminMenu(siteId),
       listFromActiveManifests(siteId, actionsFromManifest),
       listSettingsForSearch(siteId, req.session!.role),
+      heldPluginsForSite(siteId).catch(() => new Map()),
     ]);
-    res.json({ items, actions, settings });
+    /** Plugins on hold for this workspace: the admin shows why, and where to resolve it, instead of the plugin. */
+    res.json({ items, actions, settings, holds: [...held.values()] });
   } catch (err) {
     sendServerError(res, "plugins", err);
   }

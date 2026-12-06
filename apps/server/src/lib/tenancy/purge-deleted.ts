@@ -222,6 +222,9 @@ export async function purgeDeletedTenant(tenantId: string, actorId: string | nul
   // The durable queue deliberately has no FK; remove payloads before sites vanish.
   await db.run("DELETE FROM job_queue WHERE site_id IN (SELECT id FROM sites WHERE tenant_id = ?)", [tenantId]);
   await deleteSiteRows(db, sites.map((site) => site.id), tenantId);
+  /** A purged workspace's holds and releases go with it; holds for every workspace stay. */
+  const { clearWorkspaceHolds } = await import("./plugin-holds.js");
+  await clearWorkspaceHolds(db, tenantId);
   const actor = actorId && UUID.test(actorId) ? actorId : null;
   await db.run(
     "INSERT INTO platform_audit (id, actor_id, action, target, detail, created_at) VALUES (?, ?, 'tenant.purged', ?, ?, ?)",

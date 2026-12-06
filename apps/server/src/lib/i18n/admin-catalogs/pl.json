@@ -204,7 +204,10 @@
     "listError": "Nie można załadować {section}.",
     "edit": "Edytuj",
     "status": "Stan",
-    "updated": "Zaktualizowano"
+    "updated": "Zaktualizowano",
+    "heldTitle": "Ta wtyczka jest wstrzymana",
+    "heldBody": "Jej strony administracyjne, strony publiczne i zadania w tle pozostają wyłączone, dopóki sprawa nie zostanie rozwiązana. Nic nie jest usuwane.",
+    "heldAction": "Dalej"
   },
   "pluginSetup": {
     "next": "Kontynuuj",
@@ -327,7 +330,8 @@
       "loading": "Wczytywanie: {name}…",
       "failed": "Nie udało się wczytać: {name}.",
       "retry": "Spróbuj ponownie"
-    }
+    },
+    "held": "Wstrzymana"
   },
   "content": {
     "accountNotice": "Strony konta wymagają logowania. Justflows wyklucza je z pamięci podręcznej, eksportów, wyszukiwania publicznego i map witryny.",
@@ -6339,7 +6343,24 @@
     "featureManagedDns": "Hosting DNS",
     "featureOwnMail": "Własne ustawienia e-mail",
     "meterCustomDomains": "Podłączone domeny",
-    "featureCustomCode": "Własny kod"
+    "featureCustomCode": "Własny kod",
+    "holds": {
+      "title": "Blokady wtyczek",
+      "intro": "Zablokowane tu wtyczki są wyłączone we wszystkich witrynach tego obszaru roboczego. Blokady nakłada i zdejmuje wtyczka, do której należy ta zasada.",
+      "none": "W tym obszarze roboczym żadna wtyczka nie jest zablokowana.",
+      "root": "To własny obszar roboczy platformy. Blokady nigdy tu nie obowiązują.",
+      "plugin": "Wtyczka",
+      "state": "Stan",
+      "scope": "Dotyczy",
+      "setBy": "Ustawione przez",
+      "reason": "Powód",
+      "everyWorkspace": "Wszystkie obszary robocze",
+      "thisWorkspace": "Ten obszar roboczy",
+      "heldNow": "Zablokowana",
+      "released": "Zwolniona",
+      "notYet": "Jeszcze nie obowiązuje",
+      "startsAt": "Od {date}"
+    }
   },
   "signup": {
     "title": "Utwórz swoją witrynę",
