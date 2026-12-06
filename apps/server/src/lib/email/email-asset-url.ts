@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-import { primarySiteHostname } from "../tenancy/primary-hostname.js";
+import { primarySiteHostname, siteHostname } from "../tenancy/primary-hostname.js";
+import { installationRootSiteId } from "../tenancy/registry.js";
 import { getTenantContext } from "../tenancy/context.js";
 import { siteOrigin } from "../rendering/site-origin.js";
 
@@ -33,21 +34,31 @@ export async function primarySiteOrigin(siteId: string): Promise<string | null> 
 }
 
 /**
- * The origin sent mail should load the site's files from: its primary
- * domain, else the address of the current request for that site, else
- * `APP_URL`. Null when none is known.
+ * The origin sent mail should load the site's files and link to: its primary
+ * domain, else the address of the current request for that site, else its
+ * oldest active domain. `APP_URL` is the installation's own address, so only
+ * the installation's main site (or a single-site install) falls back to it.
+ * Null when none is known: mail then goes without the logo or link rather
+ * than naming another site's domain.
  */
 export async function emailSiteOrigin(siteId: string): Promise<string | null> {
   const primary = await primarySiteOrigin(siteId);
   if (primary) return primary;
   const context = getTenantContext();
-  let fallback = "";
-  try {
-    fallback = context && context.siteId === siteId ? siteOrigin() : (process.env.APP_URL ?? "").replace(/\/+$/, "");
-  } catch {
-    /** A site without a host gets no logo address rather than the root's. */
-    return null;
+  if (context && context.siteId === siteId) {
+    try {
+      const current = siteOrigin();
+      if (/^https?:\/\/[^/\s]+$/i.test(current)) return current;
+    } catch {
+      /** A site without a host: look for one of its domains below. */
+    }
   }
+  const other = await siteHostname(siteId);
+  if (other) return originFor(other);
+  /** `undefined`: the lookup failed, so which site is the main one is unknown. */
+  const root = await installationRootSiteId().catch(() => undefined);
+  if (root === undefined || (root !== null && root !== siteId)) return null;
+  const fallback = (process.env.APP_URL ?? "").replace(/\/+$/, "");
   return /^https?:\/\/[^/\s]+$/i.test(fallback) ? fallback : null;
 }
 
