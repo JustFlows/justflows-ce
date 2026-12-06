@@ -161,6 +161,9 @@ All additive:
   also carry `noindex: true` when the entry is set to Don't index, by itself
   or by its type, and `listPublished({ ids })` reads just the entries named,
   such as the one a `content.published` event gives.
+- `ctx.i18n.privacyPolicy(locale?)` returns the page the site marked as its
+  privacy policy, in that language, so a plugin can link it next to a consent
+  checkbox (justflows-ce#371). Optional on the type.
 - `ctx.content.ensurePage({ indexing })` sets a plugin page to `index` or
   `noindex`, on insert and on an existing page whose owner made no choice
   yet. Use `noindex` for pages only reached through a form or a link in email.

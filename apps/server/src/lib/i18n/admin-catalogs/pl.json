@@ -498,7 +498,10 @@
       "slugHint": "Generowane na podstawie tytułu, dopóki go nie edytujesz.",
       "excerptHint": "Używany jako metaopis, dopóki nie ustawisz dedykowanego opisu SEO."
     },
-    "pluginDataSaveFailed": "Nie można zapisać pól tej wtyczki."
+    "pluginDataSaveFailed": "Nie można zapisać pól tej wtyczki.",
+    "setAsPrivacyPage": "Użyj jako polityki prywatności",
+    "stopUsingAsPrivacyPage": "Przestań używać jako polityki prywatności",
+    "privacyPageNotice": "To jest strona polityki prywatności. Wtyczki linkują do niej, w języku odwiedzającego, obok pól zgody."
   },
   "languages": {
     "title": "Języki",

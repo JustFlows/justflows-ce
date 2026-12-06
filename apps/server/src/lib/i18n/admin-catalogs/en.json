@@ -486,7 +486,10 @@
       "slugHint": "Generated from the title until you edit it.",
       "excerptHint": "Used as the meta description until you set a dedicated SEO description."
     },
-    "pluginDataSaveFailed": "This plugin's fields could not be saved."
+    "pluginDataSaveFailed": "This plugin's fields could not be saved.",
+    "setAsPrivacyPage": "Use as privacy policy page",
+    "stopUsingAsPrivacyPage": "Stop using as privacy policy page",
+    "privacyPageNotice": "This is the privacy policy page. Plugins link to it, in the visitor’s language, next to consent checkboxes."
   },
   "languages": {
     "title": "Languages",

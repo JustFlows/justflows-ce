@@ -486,7 +486,10 @@
       "slugHint": "Wordt uit de titel gegenereerd totdat je hem zelf aanpast.",
       "excerptHint": "Wordt gebruikt als metabeschrijving totdat je een aparte SEO-beschrijving instelt."
     },
-    "pluginDataSaveFailed": "De velden van deze plugin konden niet worden opgeslagen."
+    "pluginDataSaveFailed": "De velden van deze plugin konden niet worden opgeslagen.",
+    "setAsPrivacyPage": "Gebruiken als privacyverklaring",
+    "stopUsingAsPrivacyPage": "Niet meer gebruiken als privacyverklaring",
+    "privacyPageNotice": "Dit is de privacyverklaring. Plugins linken ernaar, in de taal van de bezoeker, naast akkoordvinkjes."
   },
   "languages": {
     "title": "Talen",

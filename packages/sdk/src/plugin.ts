@@ -2554,6 +2554,14 @@ export interface PluginContext {
      * default locale), sorted by name. The same list core and plugin settings use.
      */
     countries(locale?: string): Promise<{ code: string; name: string }[]>;
+    /**
+     * The page the site marked as its privacy policy, in `locale` (default:
+     * the site's default locale): that language's published translation, or
+     * the published original. `url` is absolute when the site has a public
+     * origin. Null when no page is marked or it is not public. Link it next to
+     * a consent checkbox. Absent on hosts before SDK 1.4.0.
+     */
+    privacyPolicy?(locale?: string): Promise<{ url: string; path: string; title: string; locale: string } | null>;
   };
 
   /**

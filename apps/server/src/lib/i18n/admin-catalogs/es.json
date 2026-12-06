@@ -486,7 +486,10 @@
       "slugHint": "Se genera a partir del título hasta que lo edites.",
       "excerptHint": "Se usa como metadescripción hasta que definas una descripción SEO específica."
     },
-    "pluginDataSaveFailed": "No se han podido guardar los campos de este plugin."
+    "pluginDataSaveFailed": "No se han podido guardar los campos de este plugin.",
+    "setAsPrivacyPage": "Usar como política de privacidad",
+    "stopUsingAsPrivacyPage": "Dejar de usar como política de privacidad",
+    "privacyPageNotice": "Esta es la página de política de privacidad. Los plugins enlazan a ella, en el idioma del visitante, junto a las casillas de consentimiento."
   },
   "languages": {
     "title": "Idiomas",

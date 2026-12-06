@@ -486,7 +486,10 @@
       "slugHint": "Généré à partir du titre tant que vous ne le modifiez pas.",
       "excerptHint": "Utilisé comme méta-description tant que vous ne définissez pas de description SEO spécifique."
     },
-    "pluginDataSaveFailed": "Les champs de ce plugin n'ont pas pu être enregistrés."
+    "pluginDataSaveFailed": "Les champs de ce plugin n'ont pas pu être enregistrés.",
+    "setAsPrivacyPage": "Utiliser comme politique de confidentialité",
+    "stopUsingAsPrivacyPage": "Ne plus utiliser comme politique de confidentialité",
+    "privacyPageNotice": "Cette page est la politique de confidentialité. Les extensions y renvoient, dans la langue du visiteur, à côté des cases de consentement."
   },
   "languages": {
     "title": "Langues",

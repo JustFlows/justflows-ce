@@ -11,6 +11,7 @@ import { isAssignableRole, listAssignableRoles } from "../auth/assignable-roles.
 import { STORED_ROLE_ID, USER_ROLE_VALUES } from "../auth/rbac.js";
 import { getHomePageId } from "../content/home-page.js";
 import { getBlogPageId } from "../content/blog-page.js";
+import { getPrivacyPageId } from "../content/privacy-page.js";
 import {
   getMailConfig,
   PLATFORM_MAIL_TRANSPORT,
@@ -110,6 +111,7 @@ export const SESSION_READABLE_KEYS = new Set([
   "favicon_url",
   "home_page_id",
   "blog_page_id",
+  "privacy_page_id",
 ]);
 
 export interface SettingsActor {
@@ -220,6 +222,7 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     marketplace_allow_beta: extras["marketplace_allow_beta"] === true,
     home_page_id: siteId ? await getHomePageId(siteId) : null,
     blog_page_id: siteId ? await getBlogPageId(siteId) : null,
+    privacy_page_id: siteId ? await getPrivacyPageId(siteId) : null,
   };
 
   if (opts.isAdmin) return payload;

@@ -1297,6 +1297,24 @@ Plugin code reads the same data through `ctx.i18n`: `timeZone()` returns the
 site's time zone (`UTC` when unset) and `countries(locale?)` the country list
 with names, both for the site of the current request.
 
+### Linking the privacy policy
+
+A site owner marks one page as the privacy policy: open the page and choose
+**Use as privacy policy page** under Publishing, next to **Set as home page**.
+`ctx.i18n.privacyPolicy(locale?)` returns `{ url, path, title, locale }` for
+that page in the visitor's language (its published translation, or the
+published original), or `null` when no page is marked or it is not public.
+Link it next to a consent checkbox instead of asking for the address in your
+own settings, so every plugin on the site points to the same page. It is
+optional on the SDK type: hosts before SDK 1.4.0 do not have it.
+
+```ts
+const policy = await ctx.i18n.privacyPolicy?.(locale);
+const label = policy
+  ? `I agree to the <a href="${escapeHtml(policy.url)}">${escapeHtml(policy.title)}</a>`
+  : "I agree to the privacy policy";
+```
+
 ## Two install paths
 
 | Audience              | How                                                                      |
