@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
 | 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
 | 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
 | 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
@@ -140,6 +141,16 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.4.1 — the site's primary address
+
+Additive: `ctx.tenancy.current()` carries `primaryHostname`, the site's
+primary address as stored, when it has an active one. `hostname` stays the
+host the request arrived on (a subdomain or a custom domain). Build addresses
+that leave the site, such as search engine pings, feeds and email links, from
+`primaryHostname`, else `hostname`; never from `APP_URL`, the installation's
+own address. Optional on the type, absent on older hosts. See
+[Multisite](MULTISITE.md).
 
 ### SDK 1.4.0 — sitemap, robots.txt, noindex and paging
 
