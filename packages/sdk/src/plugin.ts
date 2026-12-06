@@ -1647,6 +1647,12 @@ export interface PluginPublishedEntry {
   publishedAt: string | null;
   updatedAt: string;
   createdAt: string;
+  /**
+   * The entry's public permalink as a site-root path, language prefix and
+   * permalink structure included (`/nl/blog/hello`, `/` for a home page).
+   * Prefix the site origin for an absolute URL. Absent on hosts before SDK 1.4.0.
+   */
+  path?: string;
 }
 
 export interface PluginListPublishedQuery {

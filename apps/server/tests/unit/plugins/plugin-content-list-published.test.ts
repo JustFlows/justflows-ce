@@ -10,6 +10,11 @@ vi.mock("../../../src/lib/content/visibility-scope.js", () => {
 vi.mock("../../../src/lib/database/db.js", () => ({ getDb: async () => ({ query, run: vi.fn() }) }));
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({ getDefaultLocale: async () => "en-US" }));
 
+/** Permalinks follow the site's structure; here, a blog base keeps them apart from the slug. */
+vi.mock("../../../src/lib/navigation/permalinks-db.js", () => ({
+  contentPermalink: async (item: { slug: string; locale: string }) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`,
+  contentPermalinks: async (items: Array<{ slug: string; locale: string }>) => items.map((item) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`),
+}));
 import { createPluginContentApi } from "../../../src/lib/plugins/plugin-content.js";
 
 interface Row {
@@ -69,6 +74,8 @@ describe("ctx.content.listPublished paging", () => {
     expect(seen).toHaveLength(40);
     expect(new Set(seen).size).toBe(40);
     expect(seen[0]).toBe("p39");
+    const first = await api.listPublished({ limit: 1 });
+    expect(first[0]?.path).toBe("/blog/p39");
     expect(seen[39]).toBe("p00");
   });
 

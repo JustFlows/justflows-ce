@@ -12,6 +12,7 @@ import {
 import { sanitizeBlockDocument } from "@justflows/blocks";
 import { getDb } from "../database/db.js";
 import { pluginCallSiteId } from "./request-site.js";
+import { contentPermalink, contentPermalinks } from "../navigation/permalinks-db.js";
 import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
 import { createContentType, getContentTypeBySlug } from "../content/content-types-db.js";
@@ -209,6 +210,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         publishedAt: entry.publishedAt,
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
+        path: await contentPermalink(entry),
         blocks: Array.isArray(entry.blocks?.blocks) ? entry.blocks.blocks : [],
       };
       return page;
@@ -292,7 +294,8 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         entries.map((entry) => entry.authorId ?? ""),
       );
 
-      return entries.map<PluginPublishedEntry>((entry) => ({
+      const paths = await contentPermalinks(entries);
+      return entries.map<PluginPublishedEntry>((entry, index) => ({
         id: entry.id,
         type: entry.type,
         title: entry.title,
@@ -306,6 +309,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         publishedAt: entry.publishedAt,
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
+        ...(paths[index] ? { path: paths[index] } : {}),
       }));
     },
 

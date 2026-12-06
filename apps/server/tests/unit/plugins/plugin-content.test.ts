@@ -47,6 +47,11 @@ vi.mock("../../../src/lib/tenancy/quotas.js", () => ({
   enforceQuota: vi.fn().mockResolvedValue(null),
 }));
 
+/** Permalinks follow the site's structure; here, a blog base keeps them apart from the slug. */
+vi.mock("../../../src/lib/navigation/permalinks-db.js", () => ({
+  contentPermalink: async (item: { slug: string; locale: string }) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`,
+  contentPermalinks: async (items: Array<{ slug: string; locale: string }>) => items.map((item) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`),
+}));
 vi.mock("../../../src/lib/plugins/plugin-kv.js", () => ({
   getPluginHostItem: vi.fn().mockResolvedValue(undefined),
   setPluginHostItem: vi.fn(),
@@ -308,14 +313,14 @@ describe("createPluginContentApi.getPublished", () => {
     query.mockResolvedValueOnce([layout("p1", "en-US")]);
     const api = createPluginContentApi("justflows.store", "site-1");
     const page = await api.getPublished!({ type: "shop", slug: "product" });
-    expect(page).toMatchObject({ id: "p1", type: "shop", slug: "product", blocks: [{ id: "b-en-US" }] });
+    expect(page).toMatchObject({ id: "p1", type: "shop", slug: "product", path: "/blog/product", blocks: [{ id: "b-en-US" }] });
     expect(query.mock.calls[0]?.[1]).toEqual(["site-1", "shop", "product", "en-US"]);
   });
 
   it("prefers the visitor's published translation and falls back to the original", async () => {
     query.mockResolvedValueOnce([layout("p1", "en-US")]).mockResolvedValueOnce([layout("p2", "nl-NL", { slug: "product-nl" })]);
     const api = createPluginContentApi("justflows.store", "site-1");
-    expect(await api.getPublished!({ type: "shop", slug: "product", locale: "nl-NL" })).toMatchObject({ id: "p2", blocks: [{ id: "b-nl-NL" }] });
+    expect(await api.getPublished!({ type: "shop", slug: "product", locale: "nl-NL" })).toMatchObject({ id: "p2", path: "/nl-NL/blog/product-nl", blocks: [{ id: "b-nl-NL" }] });
     query.mockResolvedValueOnce([layout("p1", "en-US")]).mockResolvedValueOnce([]);
     expect(await api.getPublished!({ type: "shop", slug: "product", locale: "de-DE" })).toMatchObject({ id: "p1" });
   });

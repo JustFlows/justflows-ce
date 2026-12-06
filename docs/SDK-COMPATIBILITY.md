@@ -155,6 +155,9 @@ All additive:
 - `ctx.content.listPublished({ after })` reads the next page: pass the `id` of
   the last entry of the previous page. A page shorter than `limit` is the last
   one. The 200-entry cap per call stays.
+- Entries from `ctx.content.listPublished` and `getPublished` carry `path`,
+  the public permalink as a site-root path (language prefix and permalink
+  structure included). Use it instead of building `/<slug>` yourself.
 - `ctx.content.ensurePage({ indexing })` sets a plugin page to `index` or
   `noindex`, on insert and on an existing page whose owner made no choice
   yet. Use `noindex` for pages only reached through a form or a link in email.
