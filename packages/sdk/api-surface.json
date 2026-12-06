@@ -45,6 +45,7 @@
   "ContentRenderContext",
   "ContentRevisionRef",
   "ContentRevisionSnapshot",
+  "ContentTypeEvent",
   "ContentUpdateGateEvent",
   "ContentVisibilityParams",
   "ContentVisibilityRuleDecision",

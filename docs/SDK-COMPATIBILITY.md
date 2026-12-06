@@ -152,6 +152,9 @@ Additive and optional; older hosts leave it absent:
   each content type of the site (`PluginContentTypeSummary`); `labels` holds
   the names per site language. Requires
   `content:read`. Call it as `ctx.content.listTypes?.()`.
+- `contentType.created`, `contentType.updated` and `contentType.deleted`
+  actions (`ContentTypeEvent`, `{ siteId, slug }`) fire after a type is
+  saved or removed. Older hosts never fire them, so keep a cache TTL.
 - `PluginModule.activate` documents the 30-second start-up limit hosts now
   apply; see [Plugins](PLUGINS.md#keep-activate-short).
 

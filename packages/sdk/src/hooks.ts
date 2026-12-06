@@ -401,6 +401,12 @@ export interface UserAccessChangedEvent extends UserEvent {
   readonly roleId: string;
 }
 
+/** A content type that was created, changed (names, fields, settings) or deleted. */
+export interface ContentTypeEvent {
+  readonly siteId: string;
+  readonly slug: string;
+}
+
 export interface AccessRoleEvent {
   readonly roleId: string;
 }
@@ -964,6 +970,10 @@ export interface ActionEventMap {
   "content.revisionDiscarded": ContentRevisionRef;
   "content.revisionRestored": ContentRevisionRef;
   "comments.created": CommentCreatedEvent;
+  "contentType.created": ContentTypeEvent;
+  /** Its label, names per language, fields or settings changed. */
+  "contentType.updated": ContentTypeEvent;
+  "contentType.deleted": ContentTypeEvent;
 
   "media.uploaded": MediaUploadedEvent;
   "media.deleted": MediaRef;

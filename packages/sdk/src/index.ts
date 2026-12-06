@@ -95,6 +95,7 @@ export type {
   UserEvent,
   UserAccessChangedEvent,
   AccessRoleEvent,
+  ContentTypeEvent,
   AuthEvent,
   AuthFailureEvent,
   PluginEvent,

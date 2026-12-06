@@ -167,6 +167,24 @@ export async function getContentTypeBySlug(
   return rows[0] ? serialize(rows[0]) : null;
 }
 
+/**
+ * Tells plugins a content type changed, so anything built from its names or
+ * settings (llms.txt sections, sitemaps, caches) can refresh. A failing
+ * listener never undoes the save.
+ */
+async function emitContentTypeEvent(
+  event: "contentType.created" | "contentType.updated" | "contentType.deleted",
+  siteId: string,
+  slug: string,
+): Promise<void> {
+  try {
+    const { getRuntimeHooks } = await import("../plugins/plugin-runtime.js");
+    await getRuntimeHooks().dispatchAction(event, { siteId, slug }, { siteId, source: "system" });
+  } catch {
+    /** Listeners are best-effort; the type is already stored. */
+  }
+}
+
 export async function createContentType(
   siteId: string,
   input: { slug: string; label: string; description?: string; fields?: ContentFieldDefinition[]; cacheControl?: string | null; settings?: ContentTypeSettings },
@@ -201,6 +219,7 @@ export async function createContentType(
 
   const created = await getContentTypeBySlug(input.slug, siteId);
   if (!created) throw new Error("Failed to create content type");
+  await emitContentTypeEvent("contentType.created", siteId, input.slug);
   return created;
 }
 
@@ -284,6 +303,7 @@ export async function updateContentType(
 
   const updated = await getContentTypeBySlug(slug, siteId);
   if (!updated) throw new Error("Content type not found");
+  await emitContentTypeEvent("contentType.updated", siteId, slug);
   return updated;
 }
 
@@ -302,6 +322,7 @@ export async function deleteContentType(siteId: string, slug: string): Promise<v
   }
 
   await db.run("DELETE FROM content_types WHERE site_id = ? AND slug = ?", [siteId, slug]);
+  await emitContentTypeEvent("contentType.deleted", siteId, slug);
 }
 
 /** Drivers return JSON as objects, strings, or buffers. */
