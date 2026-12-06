@@ -426,13 +426,13 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     }
   });
 
-  /** Numbered files of a sitemap index, listed by /sitemap.xml above 50,000 URLs. */
+  /** Files of a sitemap index: numbered above 50,000 URLs, or one per language or type when split. */
   app.get(SITEMAP_FILE_ROUTE, requireInstalled, async (req, res, next) => {
     try {
       const { buildSitemapXml } = await import("./lib/rendering/sitemap.js");
       const { getSiteId } = await import("./lib/themes/themes-db.js");
       const siteId = await getSiteId();
-      const xml = siteId ? await buildSitemapXml(siteId, Number(req.params[0])) : null;
+      const xml = siteId ? await buildSitemapXml(siteId, String(req.params[0])) : null;
       if (xml === null) {
         next();
         return;

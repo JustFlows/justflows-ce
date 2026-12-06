@@ -297,6 +297,8 @@
   "SearchDocument",
   "SiteCreateEvent",
   "SiteCreateGateEvent",
+  "SitemapEntry",
+  "SitemapSplit",
   "SpamCheckBackend",
   "SpamCheckInput",
   "SpamCheckResult",

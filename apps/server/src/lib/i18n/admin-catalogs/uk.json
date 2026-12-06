@@ -2873,7 +2873,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Індексування пошуковими системами"
     },
     "settingsHints": {
       "quickAction": "Показувати цей тип першим у меню «Створити» вгорі адмінки.",
@@ -2881,7 +2882,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "«Не індексувати» додає записам цього типу тег robots noindex і вилучає їх із карти сайту. Запис може змінити це у розділі «Розширені налаштування»."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2933,7 +2935,13 @@
       "patterns": "Обмежити шаблони",
       "patternsHint": "Редактор пропонує шаблони лише з позначених категорій.",
       "patternsList": "Запропоновані категорії шаблонів"
-    }
+    },
+    "indexingModes": {
+      "index": "Індексувати",
+      "noindex": "Не індексувати"
+    },
+    "indexingInheritType": "Як у типі контенту",
+    "indexingPostHint": "«Не індексувати» додає цьому запису тег robots noindex і вилучає його з карти сайту. Зручно для незавершених сторінок або сторінок, що відкриваються лише після форми."
   },
   "trash": {
     "loadFailed": "Не вдалося завантажити кошик",

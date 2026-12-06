@@ -1664,6 +1664,13 @@ export interface PluginListPublishedQuery {
   authorUsername?: string;
   /** Newest first. Default 20, hard cap 200. */
   limit?: number;
+  /**
+   * The `id` of the last entry of the previous page, to read the next page.
+   * A page shorter than `limit` is the last one. An id this site does not have
+   * throws. With `fallback`, a translation can show up again on a later page
+   * in the other language.
+   */
+  after?: string;
   /** Include entries whose `publishedAt` is in the future. Default false. */
   includeScheduled?: boolean;
 }

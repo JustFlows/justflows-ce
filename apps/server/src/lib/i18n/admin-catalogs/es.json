@@ -2833,7 +2833,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Indexación en buscadores"
     },
     "settingsHints": {
       "quickAction": "Mostrar este tipo primero en el menú Crear de la parte superior de la administración.",
@@ -2841,7 +2842,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "«No indexar» añade una etiqueta robots noindex a las entradas de este tipo y las excluye del mapa del sitio. Cada entrada puede cambiarlo en su sección Avanzado."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2893,7 +2895,13 @@
       "patterns": "Limitar patrones",
       "patternsHint": "El editor solo sugiere patrones de las categorías marcadas.",
       "patternsList": "Categorías de patrones sugeridas"
-    }
+    },
+    "indexingModes": {
+      "index": "Indexar",
+      "noindex": "No indexar"
+    },
+    "indexingInheritType": "Usar el valor del tipo de contenido",
+    "indexingPostHint": "«No indexar» añade una etiqueta robots noindex a esta entrada y la excluye del mapa del sitio. Útil para páginas sin terminar o que solo se ven después de un formulario."
   },
   "trash": {
     "loadFailed": "No se pudo cargar la papelera",

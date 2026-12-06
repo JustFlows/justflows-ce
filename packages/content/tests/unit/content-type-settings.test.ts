@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ContentTypeSettingsSchema,
   resolveContentTypeSettings,
+  resolveEntryIndexing,
 } from "../../src/service/content-type-settings.js";
 
 describe("content type settings", () => {
@@ -22,7 +23,7 @@ describe("content type settings", () => {
     (slug) => {
       expect(
         resolveContentTypeSettings(slug, { search: true, seo: true, comments: "enabled" }),
-      ).toMatchObject({ search: false, seo: false, comments: "disabled" });
+      ).toMatchObject({ search: false, seo: false, indexing: "noindex", comments: "disabled" });
     },
   );
   it("ignores retired keys in stored settings without losing the rest", () => {
@@ -46,5 +47,16 @@ describe("content type settings", () => {
     expect(ContentTypeSettingsSchema.safeParse({ allowedBlocks: ["<script>"] }).success).toBe(false);
     expect(ContentTypeSettingsSchema.safeParse({ patternCategories: ["Has Spaces"] }).success).toBe(false);
     expect(ContentTypeSettingsSchema.safeParse({ allowedBlocks: Array.from({ length: 201 }, (_, i) => `b${i}`) }).success).toBe(false);
+  });
+  it("indexes by default and lets an entry override its type", () => {
+    expect(ContentTypeSettingsSchema.parse({}).indexing).toBe("index");
+    expect(ContentTypeSettingsSchema.safeParse({ indexing: "maybe" }).success).toBe(false);
+    const noindexType = resolveContentTypeSettings("post", { indexing: "noindex" });
+    expect(resolveEntryIndexing(noindexType, {})).toBe("noindex");
+    expect(resolveEntryIndexing(noindexType, { indexing: "index" })).toBe("index");
+    expect(resolveEntryIndexing(resolveContentTypeSettings("post"), { indexing: "noindex" })).toBe("noindex");
+    /** Anything other than the two choices follows the type. */
+    expect(resolveEntryIndexing(noindexType, { indexing: "inherit" })).toBe("noindex");
+    expect(resolveEntryIndexing(null, null)).toBe("index");
   });
 });

@@ -2833,7 +2833,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Indexierung durch Suchmaschinen"
     },
     "settingsHints": {
       "quickAction": "Diesen Typ im Menü „Erstellen“ oben im Admin zuerst anzeigen.",
@@ -2841,7 +2842,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "„Nicht indexieren“ versieht Einträge dieses Typs mit einem robots-noindex-Tag und lässt sie in der Sitemap weg. Ein Eintrag kann das unter Erweitert ändern."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2893,7 +2895,13 @@
       "patterns": "Vorlagen einschränken",
       "patternsHint": "Der Editor schlägt nur Vorlagen aus den angehakten Kategorien vor.",
       "patternsList": "Vorgeschlagene Vorlagenkategorien"
-    }
+    },
+    "indexingModes": {
+      "index": "Indexieren",
+      "noindex": "Nicht indexieren"
+    },
+    "indexingInheritType": "Standard des Inhaltstyps",
+    "indexingPostHint": "„Nicht indexieren“ versieht diesen Eintrag mit einem robots-noindex-Tag und lässt ihn in der Sitemap weg. Praktisch für Seiten, die noch nicht fertig sind oder erst nach einem Formular erscheinen."
   },
   "trash": {
     "loadFailed": "Papierkorb konnte nicht geladen werden",

@@ -95,7 +95,9 @@ function preferLocale<T extends { id: string; locale: string; translationGroupId
     const current = chosen.get(group);
     if (!current || (current.locale !== locale && entry.locale === locale)) chosen.set(group, entry);
   }
-  return [...chosen.values()];
+  /** Keep the listing order, so the last entry of a page is a valid `after` cursor. */
+  const order = new Map(entries.map((entry, index) => [entry, index]));
+  return [...chosen.values()].sort((a, b) => order.get(a)! - order.get(b)!);
 }
 
 /** Optional expiry timestamp a plugin or import may have stored on a content row. */
@@ -222,22 +224,48 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         sql += " AND author_id = ?";
         params.push(authorId);
       }
-      // Over-fetch so scheduled/expired rows dropped in JS still leave a full page.
-      sql += " ORDER BY COALESCE(published_at, created_at) DESC LIMIT ?";
-      params.push(Math.min(limit * 3, 600));
-
-      const rows = await db.query<Record<string, unknown>>(sql, params);
+      /**
+       * Keyset paging on the listing order, so a page never skips or repeats
+       * an entry when new ones are published in between. `after` names the
+       * last entry of the previous page; its sort key is read back here.
+       */
+      const sortKey = "COALESCE(published_at, created_at)";
+      let cursor: { key: unknown; id: string } | null = null;
+      if (query.after !== undefined) {
+        const [row] = await db.query<{ k: unknown; id: string }>(
+          `SELECT ${sortKey} AS k, id FROM content WHERE site_id = ? AND id = ?`,
+          [siteId, String(query.after)],
+        );
+        if (!row) throw new Error("listPublished: unknown `after` entry");
+        cursor = { key: row.k, id: String(row.id) };
+      }
+      /** Over-fetch, and read on while scheduled or expired rows dropped in JS leave the page short. */
+      const batch = Math.min(limit * 3, 600);
       const now = Date.now();
-      const visible = rows
-        .map((row) => serializeContentRow(row))
-        .filter((entry) => {
+      const visible: ReturnType<typeof serializeContentRow>[] = [];
+      for (let round = 0; round < 10 && (defaultLocale ? preferLocale(visible, query.locale!) : visible).length < limit; round++) {
+        let pageSql = sql;
+        const pageParams = [...params];
+        if (cursor) {
+          pageSql += ` AND (${sortKey} < ? OR (${sortKey} = ? AND id < ?))`;
+          pageParams.push(cursor.key as string, cursor.key as string, cursor.id);
+        }
+        pageSql += ` ORDER BY ${sortKey} DESC, id DESC LIMIT ?`;
+        pageParams.push(batch);
+        const rows = await db.query<Record<string, unknown>>(pageSql, pageParams);
+        for (const row of rows) {
+          const entry = serializeContentRow(row);
           if (!query.includeScheduled && entry.publishedAt) {
             const published = Date.parse(entry.publishedAt);
-            if (!Number.isNaN(published) && published > now) return false;
+            if (!Number.isNaN(published) && published > now) continue;
           }
           const expiry = expiryTimestamp(entry.fields);
-          return expiry === null || expiry > now;
-        });
+          if (expiry === null || expiry > now) visible.push(entry);
+        }
+        if (rows.length < batch) break;
+        const last = rows[rows.length - 1]!;
+        cursor = { key: last.published_at ?? last.created_at, id: String(last.id) };
+      }
       const entries = (defaultLocale ? preferLocale(visible, query.locale!) : visible).slice(0, limit);
 
       const names = await authorNames(

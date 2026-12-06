@@ -19,10 +19,12 @@ vi.mock("../../../src/lib/content/content-public.js", () => ({ listPublishedCont
 vi.mock("../../../src/lib/content/home-page.js", () => ({ getHomeContent: (...args: unknown[]) => home(...args) }));
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({ getDefaultLocale: async () => "en-US" }));
 /** An SEO plugin adds its extra paths through `seo.sitemapPaths`; private ones are still dropped. */
+const filters = vi.hoisted(() => ({ current: {} as Record<string, (value: unknown) => unknown> }));
+const defaultFilters = { "seo.sitemapPaths": (paths: unknown) => [...(paths as string[]), "/extra", "/members"] };
 vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
   getRuntimeHooks: () => ({
-    has: (name: string) => name === "seo.sitemapPaths",
-    applyFilter: async (_name: string, paths: string[]) => [...paths, "/extra", "/members"],
+    has: (name: string) => name in filters.current,
+    applyFilter: async (name: string, value: unknown) => filters.current[name]!(value),
   }),
 }));
 vi.mock("../../../src/lib/navigation/permalinks-db.js", async (importOriginal) => ({
@@ -31,6 +33,7 @@ vi.mock("../../../src/lib/navigation/permalinks-db.js", async (importOriginal) =
   listPermalinkTerms: () => terms(),
 }));
 import { buildSitemapXml, paginateSitemap, SITEMAP_MAX_URLS } from "../../../src/lib/rendering/sitemap.js";
+import { isSitemapPath, SITEMAP_FILE_ROUTE } from "../../../src/lib/rendering/sitemap-route.js";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,6 +42,7 @@ beforeEach(() => {
   state.mockResolvedValue({ settings: { ...DEFAULT_PERMALINK_SETTINGS, structure: "/%category%/%postname%/" }, layoutScopes: [] });
   home.mockResolvedValue(null);
   typeSettings.mockResolvedValue(new Map());
+  filters.current = { ...defaultFilters };
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -138,4 +142,111 @@ describe("sitemap index above the per-file limit", () => {
     expect(await buildSitemapXml("site-a", 3)).toBeNull();
     expect(await buildSitemapXml("site-a", 0)).toBeNull();
   }, 60_000);
+});
+
+describe("sitemap details", () => {
+  function entry(id: string, extra: Record<string, unknown> = {}): ContentResponse {
+    return serializeContentRow({
+      id, site_id: "site-a", type: "page", title: id, slug: id, locale: "en-US", status: "published",
+      updated_at: "2026-11-30 10:00:00", fields: "{}", ...extra,
+    });
+  }
+
+  it("writes lastmod and hreflang links for every language of a page", async () => {
+    published.mockResolvedValue([
+      entry("about", { translation_group_id: "g1" }),
+      entry("over-ons", { translation_group_id: "g1", locale: "nl-NL", updated_at: "2026-12-01 09:00:00" }),
+      entry("alone"),
+    ]);
+    terms.mockResolvedValue([]);
+    const xml = await buildSitemapXml("site-a");
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    const about = xml.split("\n").find((line) => line.includes("<loc>https://example.test/about</loc>"))!;
+    expect(about).toContain("<lastmod>2026-11-30T10:00:00");
+    expect(about).toContain('<xhtml:link rel="alternate" hreflang="en-US" href="https://example.test/about"/>');
+    expect(about).toContain('<xhtml:link rel="alternate" hreflang="nl-NL" href="https://example.test/nl-NL/over-ons"/>');
+    expect(about).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://example.test/about"/>');
+    const overOns = xml.split("\n").find((line) => line.includes("<loc>https://example.test/nl-NL/over-ons</loc>"))!;
+    expect(overOns).toContain('hreflang="x-default" href="https://example.test/about"');
+    const alone = xml.split("\n").find((line) => line.includes("<loc>https://example.test/alone</loc>"))!;
+    expect(alone).not.toContain("xhtml:link");
+  });
+
+  it("leaves out noindex entries, set on the entry or on its type, even when a plugin lists them", async () => {
+    published.mockResolvedValue([
+      entry("draft-ish", { fields: JSON.stringify({ indexing: "noindex" }) }),
+      entry("kept"),
+      serializeContentRow({ id: "r", site_id: "site-a", type: "recipe", title: "r", slug: "soup", locale: "en-US", status: "published" }),
+      serializeContentRow({ id: "r2", site_id: "site-a", type: "recipe", title: "r2", slug: "stew", locale: "en-US", status: "published", fields: JSON.stringify({ indexing: "index" }) }),
+    ]);
+    terms.mockResolvedValue([]);
+    typeSettings.mockResolvedValue(new Map([["recipe", resolveContentTypeSettings("recipe", { indexing: "noindex" })]]));
+    filters.current = { "seo.sitemapPaths": (paths) => [...(paths as string[]), "/draft-ish"] };
+    const xml = await buildSitemapXml("site-a");
+    expect(xml).toContain("<loc>https://example.test/kept</loc>");
+    expect(xml).not.toContain("draft-ish");
+    expect(xml).not.toContain("/soup");
+    /** An entry that says "index" wins over its noindex type. */
+    expect(xml).toContain("/stew</loc>");
+  });
+
+  it("takes entries with lastmod and alternates from seo.sitemapEntries and drops unsafe ones", async () => {
+    published.mockResolvedValue([entry("kept")]);
+    terms.mockResolvedValue([]);
+    filters.current = {
+      "seo.sitemapEntries": (entries) => [
+        ...(entries as unknown[]),
+        { path: "/plugin-page", lastmod: "2026-12-02", alternates: [{ locale: "nl", href: "/nl/plugin-page" }, { locale: "bad tag!", href: "/x" }, { locale: "de", href: "javascript:alert(1)" }] },
+        { path: "https://evil.test/" },
+        { path: "/bad-date", lastmod: "not a date" },
+        "nonsense",
+        { path: "/members" },
+      ],
+    };
+    const xml = await buildSitemapXml("site-a");
+    expect(xml).toContain("<url><loc>https://example.test/plugin-page</loc><lastmod>2026-12-02</lastmod><xhtml:link rel=\"alternate\" hreflang=\"nl\" href=\"https://example.test/nl/plugin-page\"/></url>");
+    expect(xml).not.toContain("evil.test");
+    expect(xml).not.toContain("javascript:");
+    expect(xml).not.toContain("bad tag");
+    expect(xml).toContain("<url><loc>https://example.test/bad-date</loc></url>");
+    expect(xml).not.toContain("/members");
+  });
+
+  it("splits into one file per language or per type when seo.sitemapSplit asks", async () => {
+    published.mockResolvedValue([
+      entry("about", { translation_group_id: "g1" }),
+      entry("over-ons", { translation_group_id: "g1", locale: "nl-NL" }),
+      serializeContentRow({ id: "p", site_id: "site-a", type: "post", title: "p", slug: "hello", locale: "en-US", status: "published", updated_at: "2026-12-03 08:00:00" }),
+    ]);
+    terms.mockResolvedValue([]);
+    filters.current = { "seo.sitemapSplit": () => "locale" };
+    const index = await buildSitemapXml("site-a");
+    expect(index).toContain("<sitemapindex");
+    expect(index).toContain("<sitemap><loc>https://example.test/sitemap-en-us.xml</loc><lastmod>2026-12-03T08:00:00");
+    expect(index).toContain("<loc>https://example.test/sitemap-nl-nl.xml</loc>");
+    const nl = (await buildSitemapXml("site-a", "nl-nl"))!;
+    expect(nl).toContain("/nl-NL/over-ons</loc>");
+    expect(nl).not.toContain("/about</loc>");
+    expect(await buildSitemapXml("site-a", "fr")).toBeNull();
+
+    filters.current = { "seo.sitemapSplit": () => "type" };
+    const byType = await buildSitemapXml("site-a");
+    expect(byType).toContain("/sitemap-page.xml</loc>");
+    expect(byType).toContain("/sitemap-post.xml</loc>");
+    expect(await buildSitemapXml("site-a", "post")).toContain("/uncategorized/hello</loc>");
+
+    filters.current = { "seo.sitemapSplit": () => "something else" };
+    expect(await buildSitemapXml("site-a")).toContain("<urlset");
+  });
+
+  it("routes numbered and named index files, and nothing else", () => {
+    for (const path of ["/sitemap-1.xml", "/sitemap-nl-nl.xml", "/sitemap-post.xml", "/sitemap-taxonomy-category.xml"]) {
+      expect(SITEMAP_FILE_ROUTE.test(path)).toBe(true);
+      expect(isSitemapPath(path)).toBe(true);
+    }
+    for (const path of ["/sitemap-.xml", "/sitemap-../x.xml", "/sitemap-a/b.xml", "/sitemap-a.xml.gz"]) {
+      expect(SITEMAP_FILE_ROUTE.test(path)).toBe(false);
+    }
+    expect(isSitemapPath("/sitemap.xml")).toBe(true);
+  });
 });

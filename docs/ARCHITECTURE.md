@@ -53,9 +53,11 @@ crawlers do not need to execute React or wait for an API request to discover
 page content.
 
 The public renderer also owns localized URLs, redirects to canonical paths,
-`robots.txt`, a basic `sitemap.xml` (plugins add paths through
-`seo.sitemapPaths`; above 50,000 URLs it becomes a sitemap index of
-`/sitemap-<n>.xml` files), theme CSS, page caching, and preview authorization. Do not
+`robots.txt` (plugins add rules through `seo.robotsTxt`), `sitemap.xml` with
+`lastmod` and hreflang links per entry (plugins change it through
+`seo.sitemapPaths` and `seo.sitemapEntries`; above 50,000 URLs, or when
+`seo.sitemapSplit` asks for files per language or type, it becomes a sitemap
+index of `/sitemap-<name>.xml` files), theme CSS, page caching, and preview authorization. Do not
 move public content or SEO metadata into the admin React bundle.
 
 ### Syndication feeds

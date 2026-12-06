@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Don't index, per content type and per entry.** Content → Content types has a **Search engine indexing** setting (Index or Don't index), and each entry can override it under **Advanced**, the same way it overrides the type's Cache-Control. A Don't index entry gets `<meta name="robots" content="noindex, follow">`, no hreflang links, and is left out of the sitemap. Account and sign-in pages are always Don't index. See [Content types](docs/CONTENT_TYPES.md).
+- **The sitemap tells search engines what changed and which languages belong together.** Every URL in `/sitemap.xml` has a `<lastmod>` from the entry's last change (a term archive takes its newest entry), and a page that exists in several languages lists each version plus `x-default` as `<xhtml:link rel="alternate" hreflang>`, matching the links in the page's `<head>`.
+- **SDK 1.4.0: plugins can shape the sitemap and robots.txt.** `seo.sitemapEntries` passes every URL with its `lastmod`, hreflang links, language and type, so a plugin can add those for its own pages. `seo.sitemapSplit` turns `/sitemap.xml` into an index of `/sitemap-<language>.xml` or `/sitemap-<type>.xml` files. `seo.robotsTxt` lets a plugin add sitemaps, `Disallow` lines and rules per crawler; it is not applied while the site discourages search engines. `seo.sitemapPaths` keeps working as before. See [Hooks](docs/HOOKS.md).
+- **SDK 1.4.0: `ctx.content.listPublished` reads past 200 entries.** Pass `after` with the `id` of the last entry of the previous page to read the next one. Pages stay full when scheduled or expired entries are skipped, so a page shorter than `limit` is the last one.
+
 ### Fixed
 
 - **The release zip holds only what git tracks plus the build output.** `scripts/make-zip.sh` packed the whole checkout minus an exclude list, so local files that git ignores went into the archive: a 33 MB demo video under `integrations/`, plugin checkouts under `plugins/` with their own `.git` folder. The zip is now built from `git ls-files` plus the `dist/` folders beside tracked sources, `public/js/`, `public/vendor/`, and the generated lockfile, SBOM and core manifest (`scripts/zip-file-list.mjs`). The archive drops from about 50 MB to about 13 MB. Untracked files that git does not ignore are left out, and the script lists them while it builds.

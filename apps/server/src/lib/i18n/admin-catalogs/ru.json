@@ -2873,7 +2873,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Индексирование поисковыми системами"
     },
     "settingsHints": {
       "quickAction": "Показывать этот тип первым в меню «Создать» вверху админки.",
@@ -2881,7 +2882,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "«Не индексировать» добавляет записям этого типа тег robots noindex и исключает их из карты сайта. Запись может изменить это в разделе «Расширенные настройки»."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2933,7 +2935,13 @@
       "patterns": "Ограничить шаблоны",
       "patternsHint": "Редактор предлагает шаблоны только из отмеченных категорий.",
       "patternsList": "Предлагаемые категории шаблонов"
-    }
+    },
+    "indexingModes": {
+      "index": "Индексировать",
+      "noindex": "Не индексировать"
+    },
+    "indexingInheritType": "Как в типе контента",
+    "indexingPostHint": "«Не индексировать» добавляет этой записи тег robots noindex и исключает её из карты сайта. Удобно для незаконченных страниц или страниц, которые открываются только после формы."
   },
   "trash": {
     "loadFailed": "Не удалось загрузить мусор",

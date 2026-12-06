@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
 | 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
 | 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
 | 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
@@ -139,6 +140,25 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.4.0 — sitemap, robots.txt, noindex and paging
+
+All additive:
+
+- `seo.sitemapEntries` (`SitemapEntry[]`: `path`, `lastmod`, `alternates`,
+  `locale`, `type`), `seo.sitemapSplit` (`SitemapSplit`: `"none"`,
+  `"locale"`, `"type"`) and `seo.robotsTxt` (the body of `/robots.txt`).
+  `seo.sitemapPaths` keeps its `string[]` shape, so existing handlers work as
+  before. `SitemapEntry` and `SitemapSplit` are exported.
+- `PublicPageContext.noindex` is true on an entry set to **Don't index**, by
+  itself or by its content type.
+- `ctx.content.listPublished({ after })` reads the next page: pass the `id` of
+  the last entry of the previous page. A page shorter than `limit` is the last
+  one. The 200-entry cap per call stays.
+
+Hosts before this version do not call the new filters and ignore `after`, so
+a plugin that pages should stop when a page repeats the previous one. See
+[Hooks](HOOKS.md).
 
 ### SDK 1.3.0 — refuse a content delete
 
