@@ -5,6 +5,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { requireRole } from "../../middleware/auth.js";
 import { sendServerError } from "../../lib/http/send-error.js";
+import { clientIp } from "../../lib/security/rate-limit.js";
 import { loadSetupSteps } from "../../lib/admin/dashboard-setup.js";
 import { loadThemeSetupSteps, setThemeStepDone } from "../../lib/admin/theme-setup-steps.js";
 import { getActiveTheme } from "../../lib/themes/themes-db.js";
@@ -18,11 +19,22 @@ const router = Router();
  */
 export const MAX_PLUGIN_SETUP_STEPS = 6;
 
-/** Home is opened often; the checklist reads several stores, so keep repeats cheap to refuse. */
-const setupLimit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
+/**
+ * Home is opened often; the checklist reads several stores, so keep repeats
+ * cheap to refuse. Counted per administrator, after the role check: the admin
+ * server render asks these routes over loopback, so an address would put
+ * every administrator of the installation in one budget.
+ */
+const setupLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `dashboard:${req.session?.userId ?? clientIp(req)}`,
+});
 
 /** The Home setup checklist for the signed-in administrator. */
-router.get("/setup", setupLimit, requireRole("administrator"), async (req, res) => {
+router.get("/setup", requireRole("administrator"), setupLimit, async (req, res) => {
   try {
     const { listFromActiveManifests } = await import("../../lib/admin/app-panels.js");
     const { setupStepsFromManifest } = await import("../../lib/admin/admin-menu.js");
@@ -45,7 +57,7 @@ router.get("/setup", setupLimit, requireRole("administrator"), async (req, res) 
 const ThemeStepBody = z.object({ done: z.boolean() }).strict();
 
 /** Mark one of the active theme's setup steps done, or open it again. */
-router.put("/setup/theme-steps/:id", setupLimit, requireRole("administrator"), async (req, res) => {
+router.put("/setup/theme-steps/:id", requireRole("administrator"), setupLimit, async (req, res) => {
   const body = ThemeStepBody.safeParse(req.body);
   const stepId = String(req.params.id ?? "");
   if (!body.success || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stepId) || stepId.length > 40) {
@@ -79,7 +91,7 @@ async function newsOn(siteId: string): Promise<boolean> {
 }
 
 /** News from Justflows for Home: the root site's administrators only, from the stored feed. */
-router.get("/news", setupLimit, requireRole("administrator"), async (req, res) => {
+router.get("/news", requireRole("administrator"), setupLimit, async (req, res) => {
   try {
     const siteId = req.session!.siteId;
     if (!(await newsOn(siteId))) {
@@ -102,7 +114,7 @@ router.get("/news", setupLimit, requireRole("administrator"), async (req, res) =
 });
 
 /** Hide one news item for this administrator. */
-router.post("/news/:id/dismiss", setupLimit, requireRole("administrator"), async (req, res) => {
+router.post("/news/:id/dismiss", requireRole("administrator"), setupLimit, async (req, res) => {
   const id = String(req.params.id ?? "");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 60) {
     res.status(400).json({ error: "Invalid news item" });
