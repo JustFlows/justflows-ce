@@ -95,4 +95,22 @@ describe("stored type settings", () => {
     expect(mocks.clear).toHaveBeenCalledWith(["pages", "content"]);
     expect(mocks.purge).toHaveBeenCalledWith({ siteId: "site-a" });
   });
+  it("merges names per language into the stored settings, and null removes a language", async () => {
+    const stored = { preview: false, localeLabels: { nl: { label: "Artikel", pluralLabel: "Artikelen" }, de: { label: "Beitrag", pluralLabel: "" } } };
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.includes("type = 'auth'"))
+        return ["login", "register", "forgot-password", "reset-password"].map((slug) => ({ slug }));
+      if (sql.startsWith("SELECT slug"))
+        return ["page", "post", "account", "auth"].map((slug) => ({ slug }));
+      if (sql.startsWith("SELECT * FROM content_types"))
+        return [{ id: "type", site_id: params[0], slug: params[1], label: "Artikel", fields: [], is_builtin: 0, settings: stored }];
+      return [];
+    });
+    await updateContentType("site-a", "artikel", { localeLabels: { en: { label: "Article", pluralLabel: "Articles" }, de: null } });
+    const call = mocks.run.mock.calls.find((args) => String(args[0]).includes("settings = ?"))!;
+    const saved = JSON.parse(String((call[1] as unknown[])[0]));
+    expect(saved.preview).toBe(false);
+    expect(saved.localeLabels).toEqual({ nl: { label: "Artikel", pluralLabel: "Artikelen" }, en: { label: "Article", pluralLabel: "Articles" } });
+    await expect(updateContentType("site-a", "artikel", { localeLabels: { "not a code": { label: "x" } } })).rejects.toThrow();
+  });
 });

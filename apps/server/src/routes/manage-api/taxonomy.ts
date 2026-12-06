@@ -165,6 +165,7 @@ const ContentTypeSchema = z.object({
 });
 
 function contentTypeError(res: Response, err: unknown): void {
+  if (err instanceof z.ZodError) return badRequest(res, err.issues[0]?.message ?? "Invalid content type");
   const message = err instanceof Error ? err.message : String(err);
   if (/not found/i.test(message)) return notFound(res, message);
   if (/built-in|in use|Cannot/i.test(message)) return badRequest(res, message);
@@ -188,8 +189,18 @@ router.post("/content-types", async (req, res) => {
   }
 });
 
+/** Names per site language; null removes a language. */
+const LocaleLabelsPatchSchema = z.record(
+  z.string(),
+  z.object({ label: z.string().max(255).optional(), pluralLabel: z.string().max(255).optional() }).strict().nullable(),
+);
+
 router.patch("/content-types/:slug", async (req, res) => {
   if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  const localeLabels = (req.body as { localeLabels?: unknown } | undefined)?.localeLabels;
+  if (localeLabels !== undefined && !LocaleLabelsPatchSchema.safeParse(localeLabels).success) {
+    return badRequest(res, "localeLabels must map language codes to { label, pluralLabel } or null");
+  }
   try {
     const type = await updateContentType(req.apiKeyOwner!.siteId, req.params.slug, req.body ?? {});
     auditSettings(req, `content-type.updated:${req.params.slug}`);

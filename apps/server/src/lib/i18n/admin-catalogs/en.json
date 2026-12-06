@@ -529,7 +529,8 @@
         "headerOverrides": "Header translations",
         "widgetOverrides": "Widget area translations",
         "menus": "Menus with language rules",
-        "accessScopes": "Users and API keys limited to this language"
+        "accessScopes": "Users and API keys limited to this language",
+        "contentTypeNames": "Content type names"
       },
       "conflictsTitle": "Stays in {from}: {count}",
       "conflictsHint": "{to} already has its own version of these. Move or delete them by hand, then run the move again.",
@@ -2745,6 +2746,10 @@
   "contentTypes": {
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeLabel": "Name",
+    "localeNames": "Names per language",
+    "localeNamesHint": "The names visitors and AI search read in each language, such as the sections of llms.txt. Empty uses the label above.",
+    "localePluralLabel": "Plural name",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {

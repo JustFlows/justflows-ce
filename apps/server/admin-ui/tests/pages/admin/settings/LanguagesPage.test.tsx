@@ -36,7 +36,7 @@ const LANGUAGES = [
 const MOVE_RESULT = {
   from: "en-US",
   to: "nl-NL",
-  moved: { content: 4, revisions: 2, emailTemplates: 0, headerOverrides: 0, widgetOverrides: 0, menus: 1, accessScopes: 0 },
+  moved: { content: 4, revisions: 2, emailTemplates: 0, headerOverrides: 0, widgetOverrides: 0, menus: 1, accessScopes: 0, contentTypeNames: 1 },
   conflicts: [{ kind: "content", id: "c1", label: "page: Pricing", reason: "slug" }],
   conflictCount: 1,
   sourceRemoved: false,

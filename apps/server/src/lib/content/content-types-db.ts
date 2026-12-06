@@ -207,10 +207,31 @@ export async function createContentType(
 export async function updateContentType(
   siteId: string,
   slug: string,
-  patch: { label?: string; description?: string; fields?: ContentFieldDefinition[]; cacheControl?: string | null; settings?: ContentTypeSettings },
+  patch: {
+    label?: string;
+    description?: string;
+    fields?: ContentFieldDefinition[];
+    cacheControl?: string | null;
+    settings?: ContentTypeSettings;
+    /**
+     * Names per site language, merged into the stored settings so a caller can
+     * set them without sending every other setting. A language set to null is
+     * removed.
+     */
+    localeLabels?: Record<string, { label?: string; pluralLabel?: string } | null>;
+  },
 ): Promise<ContentTypeDefinition> {
   const existing = await getContentTypeBySlug(slug, siteId);
   if (!existing) throw new Error("Content type not found");
+  if (patch.localeLabels !== undefined) {
+    const base = patch.settings ?? existing.settings;
+    const merged: Record<string, unknown> = { ...(base.localeLabels ?? {}) };
+    for (const [code, names] of Object.entries(patch.localeLabels ?? {})) {
+      if (names === null) delete merged[code];
+      else merged[code] = { label: names.label ?? "", pluralLabel: names.pluralLabel ?? "" };
+    }
+    patch = { ...patch, settings: { ...base, localeLabels: merged } as ContentTypeSettings };
+  }
 
   const db = await getDb();
   const fields: string[] = [];

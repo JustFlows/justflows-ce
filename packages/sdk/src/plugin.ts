@@ -1709,6 +1709,12 @@ export interface PluginContentTypeSummary {
   label: string;
   /** The name for several entries, such as "Articles". Empty when the owner did not set one. */
   pluralLabel: string;
+  /**
+   * The names visitors read per site language, keyed by language code, as
+   * the owner set them under Content → Content types. A language without an
+   * entry, or with an empty name, uses `label` and `pluralLabel`.
+   */
+  labels?: Record<string, { label: string; pluralLabel: string }>;
 }
 
 export interface PluginPublishedEntry {

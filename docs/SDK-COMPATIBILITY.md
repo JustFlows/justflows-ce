@@ -148,8 +148,9 @@ do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
 
 Additive and optional; older hosts leave it absent:
 
-- `ctx.content.listTypes()` returns `{ slug, label, pluralLabel }` for each
-  content type of the site (`PluginContentTypeSummary`). Requires
+- `ctx.content.listTypes()` returns `{ slug, label, pluralLabel, labels }` for
+  each content type of the site (`PluginContentTypeSummary`); `labels` holds
+  the names per site language. Requires
   `content:read`. Call it as `ctx.content.listTypes?.()`.
 - `PluginModule.activate` documents the 30-second start-up limit hosts now
   apply; see [Plugins](PLUGINS.md#keep-activate-short).

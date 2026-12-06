@@ -8,6 +8,7 @@ behavior until an override is saved.
 | Setting | Behavior |
 | --- | --- |
 | Label / plural label | The main label names an individual entry; the optional plural label appears in the content type overview. |
+| Names per language | Shown when the site has more than one language (`settings.localeLabels`). For each site language, the name and plural name visitors and AI search read, such as the section titles of the SEO plugin's llms.txt. An empty language uses the label and plural label. The label stays the name staff see in the admin, whatever their admin language. Settings → Languages → Move content moves these names too. |
 | Description | Describes the type in the overview. |
 | Content editor | Automatic keeps the existing type/plugin default. Block builder and Custom fields select the editor used for entries. Existing blocks and fields are preserved. Plugins can still override the editor through `content.editor`. |
 | First in Create | Lists the type first in the **Create** menu at the top of the admin. Pages and posts are on by default; other types opt in. |
@@ -34,7 +35,12 @@ holds stay allowed, so entries made before the type was limited still open and
 save.
 
 The authenticated content-type endpoints accept a `settings` object on create or
-update and return normalized settings on reads. Settings are scoped to the site
+update and return normalized settings on reads. `PATCH /api/manage/v1/content-types/{slug}`
+(and the `content_types_update` tool) also takes `localeLabels`, such as
+`{ "en": { "label": "Article", "pluralLabel": "Articles" }, "de": null }`, merged
+into the stored names without sending every other setting; `null` removes a
+language. The public `GET /api/v1/content-types` returns `pluralLabel` and
+`labels` (the names per language) for each type. Settings are scoped to the site
 and stored in the additive `0050_content_type_settings` migration, with PostgreSQL
 and MySQL/MariaDB variants. Normal startup applies pending migrations.
 

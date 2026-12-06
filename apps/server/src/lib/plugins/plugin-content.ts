@@ -224,6 +224,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         slug: type.slug,
         label: type.label,
         pluralLabel: type.settings.pluralLabel ?? "",
+        labels: { ...(type.settings.localeLabels ?? {}) },
       }));
     },
 

@@ -541,7 +541,8 @@
         "headerOverrides": "Tłumaczenia nagłówka",
         "widgetOverrides": "Tłumaczenia obszarów widżetów",
         "menus": "Menu z regułami językowymi",
-        "accessScopes": "Użytkownicy i klucze API ograniczeni do tego języka"
+        "accessScopes": "Użytkownicy i klucze API ograniczeni do tego języka",
+        "contentTypeNames": "Nazwy typów treści"
       },
       "conflictsTitle": "Zostaje w {from}: {count}",
       "conflictsHint": "{to} ma już własną wersję tych elementów. Przenieś je lub usuń ręcznie, a potem uruchom przenoszenie ponownie.",
@@ -2865,6 +2866,10 @@
     "saveFields": "Zapisz pola",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeLabel": "Nazwa",
+    "localeNames": "Nazwy w językach",
+    "localeNamesHint": "Nazwy, które odwiedzający i wyszukiwarki AI czytają w każdym języku, np. sekcje llms.txt. Puste pole oznacza etykietę powyżej.",
+    "localePluralLabel": "Liczba mnoga",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {

@@ -1400,8 +1400,10 @@ const page = await ctx.content.getPublished?.({ type: "shop", slug: "product", l
 const blocks = page?.blocks ?? [];
 ```
 
-`listTypes()` returns the site's content types as `{ slug, label, pluralLabel }`,
-for headings such as one section per type. It requires `content:read`, and older
+`listTypes()` returns the site's content types as `{ slug, label, pluralLabel, labels }`,
+for headings such as one section per type. `labels` holds the names per site
+language the owner set (`{ en: { label, pluralLabel } }`); a language without
+one uses `label` and `pluralLabel`. It requires `content:read`, and older
 hosts do not have it, so call it as `ctx.content.listTypes?.()` and fall back to
 the slug.
 

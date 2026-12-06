@@ -529,7 +529,8 @@
         "headerOverrides": "Traducciones de la cabecera",
         "widgetOverrides": "Traducciones de áreas de widgets",
         "menus": "Menús con reglas de idioma",
-        "accessScopes": "Usuarios y claves API limitados a este idioma"
+        "accessScopes": "Usuarios y claves API limitados a este idioma",
+        "contentTypeNames": "Nombres de tipos de contenido"
       },
       "conflictsTitle": "Se queda en {from}: {count}",
       "conflictsHint": "{to} ya tiene su propia versión de estos elementos. Muévelos o elimínalos a mano y vuelve a ejecutar el traslado.",
@@ -2825,6 +2826,10 @@
     "fieldsHeading": "Campos ({count})",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeLabel": "Nombre",
+    "localeNames": "Nombres por idioma",
+    "localeNamesHint": "Los nombres que leen los visitantes y los buscadores con IA en cada idioma, como las secciones de llms.txt. Vacío usa la etiqueta de arriba.",
+    "localePluralLabel": "Plural",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {
