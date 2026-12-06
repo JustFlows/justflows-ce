@@ -50,8 +50,9 @@ function pageFields(cacheControl: string | undefined, indexing?: "index" | "noin
 }
 
 /**
- * Give an existing plugin page the plugin's indexing choice when its owner
- * has not made one, so pages created before the option still get it.
+ * Give an existing plugin page, and its translations, the plugin's indexing
+ * choice where the owner has not made one, so pages created before the option
+ * still get it in every language.
  */
 async function adoptIndexing(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -60,11 +61,17 @@ async function adoptIndexing(
   indexing: "index" | "noindex" | undefined,
 ): Promise<void> {
   if (indexing !== "index" && indexing !== "noindex") return;
-  const [row] = await db.query<{ fields: unknown }>("SELECT fields FROM content WHERE id = ? AND site_id = ?", [id, siteId]);
-  if (!row) return;
-  const fields = normalizeFields(row.fields);
-  if (fields.indexing === "index" || fields.indexing === "noindex") return;
-  await db.run("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ ...fields, indexing }), id, siteId]);
+  const rows = await db.query<{ id: string; fields: unknown }>(
+    `SELECT id, fields FROM content
+     WHERE site_id = ? AND (id = ? OR translation_group_id = (SELECT COALESCE(translation_group_id, id) FROM content WHERE id = ? AND site_id = ?))
+     LIMIT 100`,
+    [siteId, id, id, siteId],
+  );
+  for (const row of rows) {
+    const fields = normalizeFields(row.fields);
+    if (fields.indexing === "index" || fields.indexing === "noindex") continue;
+    await db.run("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ ...fields, indexing }), row.id, siteId]);
+  }
 }
 
 /**

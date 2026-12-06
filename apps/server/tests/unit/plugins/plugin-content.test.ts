@@ -219,15 +219,23 @@ describe("createPluginContentApi.ensurePage", () => {
     vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
     const api = createPluginContentApi("justflows.desk", "site-1");
 
-    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ fields: JSON.stringify({ cacheControl: "private, no-store" }) }]);
+    /** The page and its translations get the choice; a translation whose owner chose "index" keeps it. */
+    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([
+      { id: "c1", fields: JSON.stringify({ cacheControl: "private, no-store" }) },
+      { id: "c1-nl", fields: "{}" },
+      { id: "c1-de", fields: JSON.stringify({ indexing: "index" }) },
+    ]);
     await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", indexing: "noindex" });
+    expect(query.mock.calls[1]?.[0]).toContain("translation_group_id");
     expect(run).toHaveBeenCalledWith(
       "UPDATE content SET fields = ? WHERE id = ? AND site_id = ?",
       [JSON.stringify({ cacheControl: "private, no-store", indexing: "noindex" }), "c1", "site-1"],
     );
+    expect(run).toHaveBeenCalledWith("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ indexing: "noindex" }), "c1-nl", "site-1"]);
+    expect(run.mock.calls.some((call) => (call[1] as unknown[])?.[1] === "c1-de")).toBe(false);
 
     run.mockClear();
-    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ fields: JSON.stringify({ indexing: "index" }) }]);
+    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ id: "c1", fields: JSON.stringify({ indexing: "index" }) }]);
     await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", indexing: "noindex" });
     expect(run.mock.calls.some((call) => String(call[0]).startsWith("UPDATE content SET fields"))).toBe(false);
   });
