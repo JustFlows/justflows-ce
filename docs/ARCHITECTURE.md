@@ -93,7 +93,12 @@ For an authenticated `/admin/*` navigation, Express validates the session,
 prefetches the shared shell data and the current route's initial read requests,
 renders the React tree, and embeds an escaped JSON snapshot in the document.
 The hydration client serves those initial GETs from the snapshot, so it does not
-repeat them as browser Fetch/XHR traffic. The cache expires after hydration;
+repeat them as browser Fetch/XHR traffic. A second round asks what the first
+answers point to: the plugin badge and visibility routes from the admin menu on
+every page, and on Home the plugin setup steps' status routes and the Home
+cards' visibility routes, each with the admin language as `?locale=` (at most
+24 per page). This works under a custom admin path too, since the prefetch reads
+the page as its `/admin/...` address. The cache expires after hydration;
 saves, deletes, uploads, explicit refreshes, and later navigation continue to use
 the authenticated API.
 

@@ -701,7 +701,8 @@ paths) that answers `{ "done": true }` once the step is finished:
 ```
 
 The admin calls `status` with the administrator's session and the admin
-language as `?locale=`. Until it answers
+language as `?locale=`; when Home is opened directly, the server asks it
+before it sends the page, so keep it fast. Until it answers
 `done: true`, or when it fails, the step stays open. When every step, core
 and plugin, is done, the checklist goes away. Home shows at most 6 plugin
 steps in all, so the number of status requests stays bounded. Needs `admin:extend`; older
@@ -733,7 +734,9 @@ people who should see none. It adds the admin language as `?locale=` (such as
 `nl` or `de`), so you can answer with a `label` in that language. The row shows `label` (at most 20 characters)
 or else `count`, and nothing when `count` is 0. A plugin with its own sidebar
 section shows the badge of the first page that declares one. Keep the route
-fast: it runs on every page. Older cores ignore `badge`.
+fast: it runs on every page, and on a full page load the server asks it
+before it sends the admin page, so the badge is there on first paint and a
+slow route holds the page up. Older cores ignore `badge`.
 
 ### Sidebar visibility
 
@@ -754,7 +757,8 @@ ctx.http.get("owner/menu", async () => ({ body: { visible: await stillToDo() } }
 The row stays out of the sidebar until the route answers `{ visible: true }`;
 any other answer, an error, or a refused request leaves it out. A plugin
 section whose rows are all hidden is left out too. The admin asks with the
-signed-in user's session on each page change, with `?locale=` like a badge.
+signed-in user's session on each page change, with `?locale=` like a badge,
+and on a full page load the server asks it first, like a badge.
 The page itself stays reachable by its address, so it should still say
 something sensible when opened. Older cores ignore `visibility` and always
 list the row.

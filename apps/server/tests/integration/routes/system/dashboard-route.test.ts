@@ -8,6 +8,7 @@ process.env.APP_SECRET = "test-secret-that-is-at-least-32-characters-long";
 process.env.STATE = "INSTALLED";
 
 let role = "administrator";
+let userId = "u1";
 const pluginSteps = Array.from({ length: 9 }, (_, i) => ({ pluginId: `acme.p${i}`, id: "step", label: "Step", href: "/admin/x", statusUrl: `/ext/acme.p${i}/s` }));
 const theme = { theme_id: "acme.zine", manifest: { setupSteps: [{ id: "menu", label: "Set up your menu", path: "menus" }] } };
 const settings = new Map<string, unknown>();
@@ -37,7 +38,7 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    (req as unknown as { session: unknown }).session = { siteId: "site-1", userId: "u1", role };
+    (req as unknown as { session: unknown }).session = { siteId: "site-1", userId, role };
     next();
   });
   app.use("/api/dashboard", dashboard);
@@ -72,6 +73,19 @@ describe("Home setup route", () => {
       expect((await fetch(`${base}/api/dashboard/setup`)).status).toBe(403);
     } finally {
       role = "administrator";
+    }
+  });
+
+  it("limits each administrator separately, not the shared loopback address", async () => {
+    userId = "busy";
+    try {
+      let last = 200;
+      for (let i = 0; i < 61 && last !== 429; i++) last = (await fetch(`${base}/api/dashboard/setup`)).status;
+      expect(last).toBe(429);
+      userId = "other";
+      expect((await fetch(`${base}/api/dashboard/setup`)).status).toBe(200);
+    } finally {
+      userId = "u1";
     }
   });
 });
