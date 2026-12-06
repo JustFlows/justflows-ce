@@ -38,6 +38,7 @@ vi.mock("../../../src/lib/content/blog-page.js", () => ({
 
 vi.mock("../../../src/lib/rendering/error-pages.js", () => ({
   clearErrorPagesIfMatch: vi.fn(),
+  errorPageMatcher: async () => (entry: { id: string }) => entry.id === "error-404",
 }));
 
 vi.mock("../../../src/lib/content/content-public.js", () => ({
@@ -338,6 +339,15 @@ describe("createPluginContentApi.getPublished", () => {
     expect(await api.getPublished!({ type: "shop", slug: "product", locale: "nl-NL" })).toMatchObject({ id: "p2", path: "/nl-NL/blog/product-nl", blocks: [{ id: "b-nl-NL" }] });
     query.mockResolvedValueOnce([layout("p1", "en-US")]).mockResolvedValueOnce([]);
     expect(await api.getPublished!({ type: "shop", slug: "product", locale: "de-DE" })).toMatchObject({ id: "p1" });
+  });
+
+  /** The page chosen as the 404 page reads as noindex, so llms.txt and feeds skip it. */
+  it("marks a page chosen as an error page noindex", async () => {
+    query.mockResolvedValueOnce([layout("error-404", "en-US", { type: "page", slug: "404" })]);
+    const api = createPluginContentApi("justflows.store", "site-1");
+    expect(await api.getPublished!({ type: "page", slug: "404" })).toMatchObject({ id: "error-404", noindex: true });
+    query.mockResolvedValueOnce([layout("p1", "en-US")]);
+    expect(await api.getPublished!({ type: "shop", slug: "product" })).not.toHaveProperty("noindex");
   });
 
   it("returns null when nothing is published, or it is scheduled for later", async () => {

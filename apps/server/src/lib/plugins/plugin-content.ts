@@ -16,6 +16,7 @@ import { pluginCallSiteId } from "./request-site.js";
 import { contentPermalink, contentPermalinks } from "../navigation/permalinks-db.js";
 import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
+import { errorPageMatcher } from "../rendering/error-pages.js";
 import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap, listContentTypes } from "../content/content-types-db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { clearHomePagesIfMatch } from "../content/home-page.js";
@@ -31,6 +32,16 @@ import {
 import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /** Cache policy stored on a new page. An empty value inherits the type default. */
+/** "Don't index" by the entry's own choice or its type's, and always for a page chosen as an error page. */
+async function isNoindexEntry(
+  siteId: string,
+  typeSettings: Parameters<typeof resolveEntryIndexing>[0],
+  entry: { id: string; translationGroupId?: string | null; fields?: Record<string, unknown> | null },
+): Promise<boolean> {
+  if (resolveEntryIndexing(typeSettings, entry.fields) === "noindex") return true;
+  return (await errorPageMatcher(siteId))(entry);
+}
+
 function pageFields(cacheControl: string | undefined, indexing?: "index" | "noindex"): Record<string, string> {
   const fields: Record<string, string> = indexing === "index" || indexing === "noindex" ? { indexing } : {};
   if (cacheControl === undefined) return fields;
@@ -212,7 +223,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
         path: await contentPermalink(entry),
-        ...(resolveEntryIndexing((await getContentTypeSettingsMap(siteId)).get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
+        ...((await isNoindexEntry(siteId, (await getContentTypeSettingsMap(siteId)).get(entry.type), entry)) ? { noindex: true as const } : {}),
         blocks: Array.isArray(entry.blocks?.blocks) ? entry.blocks.blocks : [],
       };
       return page;
@@ -314,6 +325,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
 
       const paths = await contentPermalinks(entries);
       const typeSettings = entries.length ? await getContentTypeSettingsMap(siteId) : new Map();
+      const isErrorPage = entries.length ? await errorPageMatcher(siteId) : () => false;
       return entries.map<PluginPublishedEntry>((entry, index) => ({
         id: entry.id,
         type: entry.type,
@@ -329,7 +341,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
         ...(paths[index] ? { path: paths[index] } : {}),
-        ...(resolveEntryIndexing(typeSettings.get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
+        ...(isErrorPage(entry) || resolveEntryIndexing(typeSettings.get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
       }));
     },
 

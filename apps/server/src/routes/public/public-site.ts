@@ -6,6 +6,7 @@ import { verifyContentPreview } from "../../lib/content/content-preview.js";
 import { serializeContentRow } from "../../lib/content/content-api.js";
 import { rateLimit } from "express-rate-limit";
 import { resolveEntryIndexing, SearchQuerySchema } from "@justflows/content";
+import { errorPageMatcher } from "../../lib/rendering/error-pages.js";
 import { searchContent } from "../../lib/search/search-db.js";
 import { renderSearchPage } from "../../lib/search/search-render.js";
 import { esc } from "@justflows/blocks";
@@ -1224,11 +1225,15 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
   const hooks = getRuntimeHooks();
   const siteId = (await getSiteId()) ?? "";
   const content = data.content as
-    { id?: string; type?: string; title?: string; excerpt?: string | null; fields?: Record<string, unknown> } | undefined;
+    { id?: string; type?: string; title?: string; excerpt?: string | null; fields?: Record<string, unknown>; translationGroupId?: string | null } | undefined;
   const typeSettings = siteId && content?.type ? await getContentTypeSettings(siteId, content.type) : null;
   const indexable = typeSettings?.seo !== false;
-  /** The entry's own "Search engine indexing", or its type's (justflows-ce: per-page noindex). */
-  const noindex = Boolean(content && resolveEntryIndexing(typeSettings, content.fields) === "noindex");
+  /** The entry's own "Search engine indexing", or its type's (justflows-ce: per-page noindex); always for an error page. */
+  const noindex = Boolean(
+    content &&
+      (resolveEntryIndexing(typeSettings, content.fields) === "noindex" ||
+        (siteId && content.id && (await errorPageMatcher(siteId))({ id: String(content.id), translationGroupId: content.translationGroupId }))),
+  );
   const pageTitle = String(content?.title ?? "").trim() || String(data.title ?? "");
   let headExtra = "";
   let documentTitle = pageTitle;
