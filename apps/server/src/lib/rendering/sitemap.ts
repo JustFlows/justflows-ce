@@ -10,6 +10,7 @@ import { createContentPermalinkResolver, getPermalinkState, listPermalinkTerms, 
 import { getHomeContent } from "../content/home-page.js";
 import { listPublishedContentRefs } from "../content/content-public.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
+import { SITEMAP_XSL_INSTRUCTION } from "./sitemap-xsl.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { localePath, parseLocalePrefix } from "../i18n/locales.js";
 import { siteOrigin } from "./site-origin.js";
@@ -21,7 +22,8 @@ export const SITEMAP_MAX_URLS = 50_000;
 /** Byte budget per file, under the protocol's 50 MB so long slugs never exceed it. */
 export const SITEMAP_MAX_BYTES = 45 * 1024 * 1024;
 
-const XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+/** The XML declaration, then the stylesheet browsers use to show the sitemap as a table. */
+const XML_HEAD = `<?xml version="1.0" encoding="UTF-8"?>\n${SITEMAP_XSL_INSTRUCTION}`;
 const URLSET_OPEN = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
 
 /** `x-default`, or a BCP 47 style language tag such as `nl`, `en-US`, or `zh-Hant-TW`. */
@@ -32,14 +34,17 @@ function isSiteRootPath(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
 }
 
-/** One `<url>` of a urlset: `<loc>`, then `<lastmod>` and hreflang links when known. */
+/**
+ * One `<url>` of a urlset, one child per line: `<loc>`, then `<lastmod>` and
+ * hreflang links when known.
+ */
 function urlEntry(entry: SitemapEntry, origin: string): string {
-  let xml = `<loc>${esc(`${origin}${entry.path}`)}</loc>`;
-  if (entry.lastmod) xml += `<lastmod>${esc(entry.lastmod)}</lastmod>`;
+  const lines = [`    <loc>${esc(`${origin}${entry.path}`)}</loc>`];
+  if (entry.lastmod) lines.push(`    <lastmod>${esc(entry.lastmod)}</lastmod>`);
   for (const alt of entry.alternates ?? []) {
-    xml += `<xhtml:link rel="alternate" hreflang="${esc(alt.locale)}" href="${esc(alt.href)}"/>`;
+    lines.push(`    <xhtml:link rel="alternate" hreflang="${esc(alt.locale)}" href="${esc(alt.href)}"/>`);
   }
-  return `  <url>${xml}</url>`;
+  return `  <url>\n${lines.join("\n")}\n  </url>`;
 }
 
 function urlsetXml(lines: readonly string[]): string {
@@ -149,7 +154,8 @@ export async function buildSitemapXml(siteId: string, file?: string | number): P
     if (single) return urlsetXml(single.map(render));
     const lines = [...files].map(([name, entries]) => {
       const lastmod = latest(entries);
-      return `  <sitemap><loc>${esc(`${origin}/sitemap-${name}.xml`)}</loc>${lastmod ? `<lastmod>${esc(lastmod)}</lastmod>` : ""}</sitemap>`;
+      const children = [`    <loc>${esc(`${origin}/sitemap-${name}.xml`)}</loc>`, ...(lastmod ? [`    <lastmod>${esc(lastmod)}</lastmod>`] : [])];
+      return `  <sitemap>\n${children.join("\n")}\n  </sitemap>`;
     });
     return `${XML_HEAD}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join("\n")}${lines.length ? "\n" : ""}</sitemapindex>\n`;
   }

@@ -111,6 +111,7 @@ import { getPluginLoader, getRuntimeHooks } from "../../lib/plugins/plugin-runti
 import type { HtmlAlternate, PublicPageContext } from "@justflows/sdk";
 import { buildSitemapXml } from "../../lib/rendering/sitemap.js";
 import { SITEMAP_FILE_ROUTE } from "../../lib/rendering/sitemap-route.js";
+import { SITEMAP_XSL, SITEMAP_XSL_PATH, SITEMAP_XSL_TYPE } from "../../lib/rendering/sitemap-xsl.js";
 import { siteOrigin } from "../../lib/rendering/site-origin.js";
 import {
   CSS_PROVIDER_PREFIX,
@@ -2117,6 +2118,11 @@ router.get("/sitemap.xml", async (_req, res, next) => {
     console.error("[justflows] sitemap render failed:", err);
     res.status(500).type("text/plain").send("Internal server error");
   }
+});
+
+/** The stylesheet sitemaps name, so a browser shows them as a table. */
+router.get(SITEMAP_XSL_PATH, (_req, res) => {
+  res.type(SITEMAP_XSL_TYPE).set("Cache-Control", "public, max-age=3600").send(SITEMAP_XSL);
 });
 
 /** Files of a sitemap index: numbered above 50,000 URLs, or one per language or type when split. */

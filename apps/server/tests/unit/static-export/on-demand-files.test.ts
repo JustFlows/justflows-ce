@@ -38,6 +38,7 @@ describe("onDemandFileKey", () => {
     expect(onDemandFileKey(HASH, SHA, "text/html; charset=utf-8")).toBe(`aa/${HASH}/${SHA}.html`);
     expect(onDemandFileKey(HASH, SHA, "application/xml")).toBe(`aa/${HASH}/${SHA}.xml`);
     expect(onDemandFileKey(HASH, SHA, "application/feed+json")).toBe(`aa/${HASH}/${SHA}.json`);
+    expect(onDemandFileKey(HASH, SHA, "text/xsl; charset=utf-8")).toBe(`aa/${HASH}/${SHA}.xsl`);
     expect(onDemandFileKey(HASH, SHA, "image/png")).toBe(`aa/${HASH}/${SHA}.bin`);
   });
 });

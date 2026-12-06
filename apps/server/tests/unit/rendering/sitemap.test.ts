@@ -34,6 +34,12 @@ vi.mock("../../../src/lib/navigation/permalinks-db.js", async (importOriginal) =
 }));
 import { buildSitemapXml, paginateSitemap, SITEMAP_MAX_URLS } from "../../../src/lib/rendering/sitemap.js";
 import { isSitemapPath, SITEMAP_FILE_ROUTE } from "../../../src/lib/rendering/sitemap-route.js";
+import { SITEMAP_XSL, SITEMAP_XSL_PATH } from "../../../src/lib/rendering/sitemap-xsl.js";
+
+/** The XML without the indentation between tags, one `<url>` or `<sitemap>` per line. */
+function flat(xml: string | null): string {
+  return (xml ?? "").replace(/>\n\s+</g, "><").replace(/<\/(url|sitemap)></g, "</$1>\n<");
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -125,7 +131,7 @@ describe("sitemap index above the per-file limit", () => {
     /** Home ("/") plus SITEMAP_MAX_URLS posts and the plugin's /extra: three URLs past one file. */
     published.mockResolvedValue(posts(SITEMAP_MAX_URLS));
     terms.mockResolvedValue([]);
-    const index = await buildSitemapXml("site-a");
+    const index = flat(await buildSitemapXml("site-a"));
     expect(index).toContain("<sitemapindex");
     expect(index).toContain("<sitemap><loc>https://example.test/sitemap-1.xml</loc></sitemap>");
     expect(index).toContain("<sitemap><loc>https://example.test/sitemap-2.xml</loc></sitemap>");
@@ -159,7 +165,7 @@ describe("sitemap details", () => {
       entry("alone"),
     ]);
     terms.mockResolvedValue([]);
-    const xml = await buildSitemapXml("site-a");
+    const xml = flat(await buildSitemapXml("site-a"));
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
     const about = xml.split("\n").find((line) => line.includes("<loc>https://example.test/about</loc>"))!;
     expect(about).toContain("<lastmod>2026-11-30T10:00:00");
@@ -203,7 +209,7 @@ describe("sitemap details", () => {
         { path: "/members" },
       ],
     };
-    const xml = await buildSitemapXml("site-a");
+    const xml = flat(await buildSitemapXml("site-a"));
     expect(xml).toContain("<url><loc>https://example.test/plugin-page</loc><lastmod>2026-12-02</lastmod><xhtml:link rel=\"alternate\" hreflang=\"nl\" href=\"https://example.test/nl/plugin-page\"/></url>");
     expect(xml).not.toContain("evil.test");
     expect(xml).not.toContain("javascript:");
@@ -220,7 +226,7 @@ describe("sitemap details", () => {
     ]);
     terms.mockResolvedValue([]);
     filters.current = { "seo.sitemapSplit": () => "locale" };
-    const index = await buildSitemapXml("site-a");
+    const index = flat(await buildSitemapXml("site-a"));
     expect(index).toContain("<sitemapindex");
     expect(index).toContain("<sitemap><loc>https://example.test/sitemap-en-us.xml</loc><lastmod>2026-12-03T08:00:00");
     expect(index).toContain("<loc>https://example.test/sitemap-nl-nl.xml</loc>");
@@ -248,5 +254,28 @@ describe("sitemap details", () => {
       expect(SITEMAP_FILE_ROUTE.test(path)).toBe(false);
     }
     expect(isSitemapPath("/sitemap.xml")).toBe(true);
+  });
+});
+
+describe("sitemap layout", () => {
+  it("names the stylesheet and writes one element per line", async () => {
+    published.mockResolvedValue([serializeContentRow({ id: "about", site_id: "site-a", type: "page", title: "About", slug: "about", locale: "en-US", status: "published" })]);
+    terms.mockResolvedValue([]);
+    const xml = await buildSitemapXml("site-a");
+    expect(xml.split("\n").slice(0, 2)).toEqual([
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      `<?xml-stylesheet type="text/xsl" href="${SITEMAP_XSL_PATH}"?>`,
+    ]);
+    expect(xml).toContain("  <url>\n    <loc>https://example.test/about</loc>\n");
+    expect(xml).toMatch(/\n  <\/url>\n<\/urlset>\n$/);
+  });
+
+  it("ships a stylesheet for the index and for a urlset, with languages and dates", () => {
+    expect(SITEMAP_XSL_PATH).toBe("/sitemap.xsl");
+    expect(SITEMAP_XSL).toContain('xmlns:s="http://www.sitemaps.org/schemas/sitemap/0.9"');
+    expect(SITEMAP_XSL).toContain('<xsl:when test="s:sitemapindex">');
+    expect(SITEMAP_XSL).toContain("xhtml:link[@rel='alternate']");
+    expect(SITEMAP_XSL).toContain('<xsl:template name="date">');
+    expect(SITEMAP_XSL).not.toMatch(/<script|@import|url\(/i);
   });
 });

@@ -57,7 +57,8 @@ The public renderer also owns localized URLs, redirects to canonical paths,
 `lastmod` and hreflang links per entry (plugins change it through
 `seo.sitemapPaths` and `seo.sitemapEntries`; above 50,000 URLs, or when
 `seo.sitemapSplit` asks for files per language or type, it becomes a sitemap
-index of `/sitemap-<name>.xml` files), theme CSS, page caching, and preview authorization. Do not
+index of `/sitemap-<name>.xml` files; every sitemap names `/sitemap.xsl`, so a
+browser shows it as a table), theme CSS, page caching, and preview authorization. Do not
 move public content or SEO metadata into the admin React bundle.
 
 ### Syndication feeds
@@ -74,7 +75,7 @@ public SDK surfaces only:
 
 The site can still be **crawled to static files** for object-storage / CDN
 hosting: `apps/server/src/lib/static-export/` fetches every published route over
-loopback and writes the HTML, assets, `sitemap.xml`, `robots.txt`, the
+loopback and writes the HTML, assets, `sitemap.xml`, `sitemap.xsl`, `robots.txt`, the
 syndication feeds (via the plugin's `staticExport.routes` seeds), and
 `theme.css` to a folder, with a manifest and optional publish-triggered
 rebuilds. See [Static / edge export](STATIC-EXPORT.md).
