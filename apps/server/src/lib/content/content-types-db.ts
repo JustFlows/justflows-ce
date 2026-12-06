@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import {
   ContentTypeCacheControlSchema,
   ContentTypeSettingsSchema,
+  LocaleCodeSchema,
   resolveContentTypeSettings,
   type ContentTypeSettings,
   NEVER_CACHE_CONTROL,
@@ -244,12 +245,14 @@ export async function updateContentType(
   if (!existing) throw new Error("Content type not found");
   if (patch.localeLabels !== undefined) {
     const base = patch.settings ?? existing.settings;
-    const merged: Record<string, unknown> = { ...(base.localeLabels ?? {}) };
+    /** A Map, and only real language codes as keys, so a request cannot write `__proto__` or similar. */
+    const merged = new Map<string, unknown>(Object.entries(base.localeLabels ?? {}));
     for (const [code, names] of Object.entries(patch.localeLabels ?? {})) {
-      if (names === null) delete merged[code];
-      else merged[code] = { label: names.label ?? "", pluralLabel: names.pluralLabel ?? "" };
+      LocaleCodeSchema.parse(code);
+      if (names === null) merged.delete(code);
+      else merged.set(code, { label: names.label ?? "", pluralLabel: names.pluralLabel ?? "" });
     }
-    patch = { ...patch, settings: { ...base, localeLabels: merged } as ContentTypeSettings };
+    patch = { ...patch, settings: { ...base, localeLabels: Object.fromEntries(merged) } as ContentTypeSettings };
   }
 
   const db = await getDb();

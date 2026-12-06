@@ -11,7 +11,7 @@ const BlockTypeSlugSchema = z.string().regex(/^[a-z0-9][a-z0-9._/-]{0,99}$/, "In
 const PatternCategorySchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "Invalid pattern category");
 
 /** A site language code, such as `en` or `nl-NL`. */
-const LocaleCodeSchema = z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, "Invalid language code");
+export const LocaleCodeSchema = z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, "Invalid language code");
 
 /** The names visitors read for a content type in one language. Empty falls back to the type's own names. */
 const LocaleLabelSchema = z

@@ -112,6 +112,11 @@ describe("stored type settings", () => {
     expect(saved.preview).toBe(false);
     expect(saved.localeLabels).toEqual({ nl: { label: "Artikel", pluralLabel: "Artikelen" }, en: { label: "Article", pluralLabel: "Articles" } });
     await expect(updateContentType("site-a", "artikel", { localeLabels: { "not a code": { label: "x" } } })).rejects.toThrow();
+    /** A key like `__proto__` from a JSON body is refused, never written to an object. */
+    mocks.run.mockClear();
+    const hostile = JSON.parse('{"__proto__": {"label": "x"}, "constructor": {"label": "y"}}') as Record<string, { label: string }>;
+    await expect(updateContentType("site-a", "artikel", { localeLabels: hostile })).rejects.toThrow();
+    expect(mocks.run.mock.calls.some((args) => String(args[0]).startsWith("UPDATE content_types"))).toBe(false);
   });
 
   /** Plugins such as SEO drop their cached llms.txt on this, so new names show at once. */
