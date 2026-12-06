@@ -12,7 +12,7 @@ import {
 import { sanitizeBlockDocument } from "@justflows/blocks";
 import { getDb } from "../database/db.js";
 import { pluginCallSiteId } from "./request-site.js";
-import { serializeContentRow } from "../content/content-api.js";
+import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
 import { createContentType, getContentTypeBySlug } from "../content/content-types-db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
@@ -29,10 +29,29 @@ import {
 import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /** Cache policy stored on a new page. An empty value inherits the type default. */
-function pageFields(cacheControl: string | undefined): Record<string, string> {
-  if (cacheControl === undefined) return {};
+function pageFields(cacheControl: string | undefined, indexing?: "index" | "noindex"): Record<string, string> {
+  const fields: Record<string, string> = indexing === "index" || indexing === "noindex" ? { indexing } : {};
+  if (cacheControl === undefined) return fields;
   const parsed = ContentTypeCacheControlSchema.parse(cacheControl);
-  return parsed ? { cacheControl: parsed } : {};
+  return parsed ? { ...fields, cacheControl: parsed } : fields;
+}
+
+/**
+ * Give an existing plugin page the plugin's indexing choice when its owner
+ * has not made one, so pages created before the option still get it.
+ */
+async function adoptIndexing(
+  db: Awaited<ReturnType<typeof getDb>>,
+  siteId: string,
+  id: string,
+  indexing: "index" | "noindex" | undefined,
+): Promise<void> {
+  if (indexing !== "index" && indexing !== "noindex") return;
+  const [row] = await db.query<{ fields: unknown }>("SELECT fields FROM content WHERE id = ? AND site_id = ?", [id, siteId]);
+  if (!row) return;
+  const fields = normalizeFields(row.fields);
+  if (fields.indexing === "index" || fields.indexing === "noindex") return;
+  await db.run("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ ...fields, indexing }), id, siteId]);
 }
 
 /**
@@ -364,10 +383,12 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
             "UPDATE content SET title = ?, excerpt = ?, updated_at = ? WHERE id = ? AND site_id = ?",
             [input.title, input.excerpt ?? null, timestamp, existingId, siteId],
           );
+          await adoptIndexing(db, siteId, existingId, input.indexing);
           await invalidateContentCache();
           await retireSameSlug(db, siteId, slug, locale, type, input.retireTypes);
           return { created: false, id: existingId, slug };
         }
+        await adoptIndexing(db, siteId, existingId, input.indexing);
         await invalidateContentCache();
         await retireSameSlug(db, siteId, slug, locale, type, input.retireTypes);
         return { created: false, id: existingId, slug };
@@ -398,7 +419,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
             id,
             input.excerpt ?? null,
             JSON.stringify(sanitizeBlockDocument(input.blocks ?? { version: 1, blocks: [] })),
-            JSON.stringify(pageFields(input.cacheControl)),
+            JSON.stringify(pageFields(input.cacheControl, input.indexing)),
             status,
             null,
             status === "published" ? timestamp : null,

@@ -195,6 +195,32 @@ describe("createPluginContentApi.ensurePage", () => {
     );
   });
 
+  it("stores a plugin's indexing choice on insert", async () => {
+    vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
+    query.mockResolvedValue([]);
+    const api = createPluginContentApi("justflows.desk", "site-1");
+    await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", cacheControl: "private, no-store", indexing: "noindex" });
+    const insert = run.mock.calls.find((call) => String(call[0]).startsWith("INSERT INTO content"));
+    expect(JSON.parse(String(insert?.[1]?.[9]))).toEqual({ indexing: "noindex", cacheControl: "private, no-store" });
+  });
+
+  it("gives an existing page the indexing choice only when its owner made none", async () => {
+    vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
+    const api = createPluginContentApi("justflows.desk", "site-1");
+
+    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ fields: JSON.stringify({ cacheControl: "private, no-store" }) }]);
+    await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", indexing: "noindex" });
+    expect(run).toHaveBeenCalledWith(
+      "UPDATE content SET fields = ? WHERE id = ? AND site_id = ?",
+      [JSON.stringify({ cacheControl: "private, no-store", indexing: "noindex" }), "c1", "site-1"],
+    );
+
+    run.mockClear();
+    query.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([{ fields: JSON.stringify({ indexing: "index" }) }]);
+    await api.ensurePage({ type: "page", title: "Request sent", slug: "request-sent", indexing: "noindex" });
+    expect(run.mock.calls.some((call) => String(call[0]).startsWith("UPDATE content SET fields"))).toBe(false);
+  });
+
   it("stores blocks and a private cache policy only when inserting", async () => {
     vi.mocked(getContentTypeBySlug).mockResolvedValue({ ...shopType, slug: "page", builtin: true });
     query.mockResolvedValue([]);

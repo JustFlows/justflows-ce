@@ -155,6 +155,9 @@ All additive:
 - `ctx.content.listPublished({ after })` reads the next page: pass the `id` of
   the last entry of the previous page. A page shorter than `limit` is the last
   one. The 200-entry cap per call stays.
+- `ctx.content.ensurePage({ indexing })` sets a plugin page to `index` or
+  `noindex`, on insert and on an existing page whose owner made no choice
+  yet. Use `noindex` for pages only reached through a form or a link in email.
 
 Hosts before this version do not call the new filters and ignore `after`, so
 a plugin that pages should stop when a page repeats the previous one. See

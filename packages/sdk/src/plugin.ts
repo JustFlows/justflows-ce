@@ -1768,6 +1768,14 @@ export interface PluginContentApi {
      */
     cacheControl?: string;
     /**
+     * The page's search engine indexing, such as `noindex` for a page that is
+     * only reached after a form. Stored on insert, and on an existing row
+     * whose owner has not chosen Index or Don't index yet, so an owner's
+     * choice is never overwritten. A `noindex` page gets a robots noindex tag
+     * and stays out of the sitemap.
+     */
+    indexing?: "index" | "noindex";
+    /**
      * Trash entries of these types that use the same slug. A signed-in page
      * that moves from `page` to `account` passes `["page"]` so the public
      * copy does not keep the address.
