@@ -33,6 +33,8 @@ function mockFetch(
     displayName?: string;
     panels?: Array<Record<string, unknown>>;
     menu?: Array<Record<string, unknown>>;
+    /** Plugin routes by path (query left off), such as a card's visibility route. */
+    routes?: Record<string, unknown>;
     /** URL prefixes that answer 500 until `failing.clear()`. */
     failing?: Set<string>;
   } = {},
@@ -66,6 +68,7 @@ function mockFetch(
         return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [], themeSteps: opts.themeSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
       if (opts.stepStatus && url.split("?")[0]! in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url.split("?")[0]!] });
+      if (opts.routes && url.split("?")[0]! in opts.routes) return jsonResponse(opts.routes[url.split("?")[0]!]);
       if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
       if (url === "/api/plugins/admin-menu") return jsonResponse({ items: opts.menu ?? [] });
       if (url.startsWith("/api/comments")) return jsonResponse({ comments: [], total: opts.pendingComments ?? 0 });
@@ -157,6 +160,23 @@ describe("Home layout", () => {
     const row = container.querySelector(".jf-home__stats")!;
     expect(row.contains(top)).toBe(false);
     expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("loads a card with a visibility route only once the plugin says it has something to show", async () => {
+    const { calls } = mockFetch({
+      panels: [
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders" },
+        { pluginId: "acme.review", id: "verify", title: "Verify your workspace", app: "verify", placement: "top", visibilityUrl: "/api/review/owner/summary" },
+        { pluginId: "acme.quotes", id: "open", title: "Open quotes", app: "open", visibilityUrl: "/api/quotes/summary" },
+      ],
+      routes: { "/api/review/owner/summary": { visible: false }, "/api/quotes/summary": { visible: true } },
+    });
+    const { container } = renderDashboard();
+    await screen.findByRole("region", { name: "Open quotes" });
+    expect(screen.queryByRole("region", { name: "Verify your workspace" })).toBeNull();
+    /** No frame for the card that has nothing to show: one small request instead. */
+    expect(container.querySelectorAll("iframe.jf-plugin-frame")).toHaveLength(2);
+    expect(calls.some((call) => call.url.startsWith("/api/review/owner/summary?locale="))).toBe(true);
   });
 
   it("leaves out a card drawn from a page the viewer may not open", async () => {

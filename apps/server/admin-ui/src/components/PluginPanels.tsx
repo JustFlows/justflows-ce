@@ -17,6 +17,8 @@ export interface PluginPanel {
   size?: "small" | "wide";
   /** Home cards only: `top` sits above every other card and stays hidden until its app shows it. */
   placement?: "top";
+  /** Home cards only: the plugin route that says whether to load the card at all (`{ visible: true }`). */
+  visibilityUrl?: string;
 }
 
 /** A card's key in lists and in the hidden set. */
