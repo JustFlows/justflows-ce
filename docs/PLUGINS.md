@@ -1226,6 +1226,13 @@ await ctx.content.ensurePage({
 });
 ```
 
+A page a visitor only reaches through a form or a link in email (a "request
+sent" or "manage your booking" screen) should not show up in search results.
+Pass `indexing: "noindex"`: the page gets a robots `noindex` tag and stays out
+of the sitemap. The choice is stored on insert, and on an existing page whose
+owner has not picked Index or Don't index under **Advanced**, so a site that
+already had the page gets it too and an owner's own choice wins.
+
 `ensureType` and `ensurePage` require `content:create`. Publishing a page
 (`status: "published"`, the default is `draft`) also requires `content:publish`.
 Built-in slugs `post` and `page` cannot be recreated.
