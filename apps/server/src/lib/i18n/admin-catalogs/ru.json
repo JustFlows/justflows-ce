@@ -2866,6 +2866,8 @@
     "saveFields": "Сохранить поля",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "язык по умолчанию",
+    "localeHasNames": "названия заданы",
     "localeLabel": "Название",
     "localeNames": "Названия по языкам",
     "localeNamesHint": "Названия, которые посетители и ИИ-поисковики видят на каждом языке, например разделы llms.txt. Пусто — используется метка выше.",

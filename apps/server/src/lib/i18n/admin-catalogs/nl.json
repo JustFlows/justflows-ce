@@ -2785,6 +2785,8 @@
   "contentTypes": {
     "pluralLabel": "Label (meervoud)",
     "pluralHint": "Gebruikt in de contentnavigatie. Laat leeg om het hoofdlabel te gebruiken.",
+    "localeDefault": "standaardtaal",
+    "localeHasNames": "namen ingevuld",
     "localeLabel": "Naam",
     "localeNames": "Namen per taal",
     "localeNamesHint": "De namen die bezoekers en AI-zoekmachines per taal lezen, zoals de secties van llms.txt. Leeg gebruikt het label hierboven.",

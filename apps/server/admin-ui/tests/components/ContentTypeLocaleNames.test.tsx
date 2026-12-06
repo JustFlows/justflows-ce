@@ -38,17 +38,25 @@ describe("ContentTypeLocaleNames", () => {
     expect(screen.getByLabelText("Name")).toHaveAttribute("placeholder", "Artikel");
     expect(screen.getByLabelText("Plural name")).toHaveAttribute("placeholder", "Artikelen");
 
-    fireEvent.click(screen.getByRole("tab", { name: "English" }));
+    /** Short locale codes as chips; the chosen language's full name is spelled out under them. */
+    expect(screen.getByRole("radio", { name: "Nederlands (nl)" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Nederlands")).toHaveAttribute("lang", "nl");
+    expect(screen.getByText(/default language/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "English (en)" }));
+    expect(screen.getByText("English")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Article" } });
     fireEvent.change(screen.getByLabelText("Plural name"), { target: { value: "Articles" } });
     expect(onChange).toHaveBeenLastCalledWith({ en: { label: "Article", pluralLabel: "Articles" } });
+    /** A language with names gets a dot, announced as "names set". */
+    expect(screen.getByRole("radio", { name: "English (en), names set" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Nederlands (nl)" })).toBeInTheDocument();
     await expectNoCriticalAxe(container);
   });
 
   it("drops a language once both of its names are emptied", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} initial={{ en: { label: "Article", pluralLabel: "" } }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "English" }));
+    fireEvent.click(screen.getByRole("radio", { name: "English (en), names set" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "" } });
     expect(onChange).toHaveBeenLastCalledWith({});
   });

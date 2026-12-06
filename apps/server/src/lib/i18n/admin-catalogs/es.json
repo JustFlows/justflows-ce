@@ -2826,6 +2826,8 @@
     "fieldsHeading": "Campos ({count})",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "idioma predeterminado",
+    "localeHasNames": "nombres definidos",
     "localeLabel": "Nombre",
     "localeNames": "Nombres por idioma",
     "localeNamesHint": "Los nombres que leen los visitantes y los buscadores con IA en cada idioma, como las secciones de llms.txt. Vacío usa la etiqueta de arriba.",

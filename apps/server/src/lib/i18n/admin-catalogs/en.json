@@ -2746,6 +2746,8 @@
   "contentTypes": {
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "default language",
+    "localeHasNames": "names set",
     "localeLabel": "Name",
     "localeNames": "Names per language",
     "localeNamesHint": "The names visitors and AI search read in each language, such as the sections of llms.txt. Empty uses the label above.",

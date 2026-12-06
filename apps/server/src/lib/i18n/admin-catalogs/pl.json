@@ -2866,6 +2866,8 @@
     "saveFields": "Zapisz pola",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "język domyślny",
+    "localeHasNames": "nazwy ustawione",
     "localeLabel": "Nazwa",
     "localeNames": "Nazwy w językach",
     "localeNamesHint": "Nazwy, które odwiedzający i wyszukiwarki AI czytają w każdym języku, np. sekcje llms.txt. Puste pole oznacza etykietę powyżej.",

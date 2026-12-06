@@ -2826,6 +2826,8 @@
     "fieldsHeading": "Champs ({count})",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "langue par défaut",
+    "localeHasNames": "noms définis",
     "localeLabel": "Nom",
     "localeNames": "Noms par langue",
     "localeNamesHint": "Les noms que lisent les visiteurs et les moteurs de recherche IA dans chaque langue, comme les sections de llms.txt. Vide : le libellé ci-dessus.",

@@ -7,6 +7,10 @@ export type SegmentedOption<T extends string> = {
   label: string;
   /** Show only this icon; the label stays available to screen readers and as a tooltip. */
   icon?: IconName;
+  /** A longer name for a short label (such as "Nederlands" for nl-NL), shown as a tooltip and read by screen readers. */
+  title?: string;
+  /** Show a small dot after the label; the text is what screen readers hear for it (such as "names set"). */
+  dot?: string;
 };
 
 /**
@@ -47,8 +51,16 @@ export function SegmentedControl<T extends string>({
             <span className="jf-sr-only">{option.label}</span>
           </>
         ) : (
-          option.label
+          <>
+            {option.label}
+            {option.dot ? <span className="jf-segmented__dot" aria-hidden="true" /> : null}
+          </>
         );
+        const spoken = option.title
+          ? [`${option.title} (${option.label})`, option.dot].filter(Boolean).join(", ")
+          : option.dot
+            ? `${option.label}, ${option.dot}`
+            : undefined;
         return (
           <button
             key={option.value}
@@ -59,7 +71,8 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
-            title={option.icon ? option.label : undefined}
+            title={option.title ?? (option.icon ? option.label : undefined)}
+            aria-label={spoken}
             className={option.icon ? "jf-segmented__option jf-segmented__option--icon" : "jf-segmented__option"}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => {

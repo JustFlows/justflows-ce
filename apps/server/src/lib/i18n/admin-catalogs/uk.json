@@ -2866,6 +2866,8 @@
     "saveFields": "Зберегти поля",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "мова за замовчуванням",
+    "localeHasNames": "назви задано",
     "localeLabel": "Назва",
     "localeNames": "Назви за мовами",
     "localeNamesHint": "Назви, які відвідувачі та ШІ-пошуковики бачать кожною мовою, наприклад розділи llms.txt. Порожньо — використовується мітка вище.",

@@ -785,6 +785,32 @@ textarea {
   color: var(--jf-text);
   box-shadow: var(--jf-shadow-sm);
 }
+.jf-segmented__dot {
+  width: 6px;
+  height: 6px;
+  margin-left: 0.35rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+/* Language picker: short locale codes that wrap, the chosen one in the accent colour (ContentTypeLocaleNames). */
+.jf-segmented--locales {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.jf-segmented--locales .jf-segmented__option {
+  font-family: var(--jf-font-mono);
+  font-size: 0.75rem;
+}
+.jf-segmented--locales .jf-segmented__option[aria-checked="true"] {
+  background: var(--jf-accent);
+  color: var(--jf-accent-contrast);
+}
+.jf-locale-names__current {
+  margin: 0;
+  color: var(--jf-text-2);
+  font-size: 0.85rem;
+}
 .jf-segmented__option:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--jf-accent);

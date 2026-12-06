@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { ContentTypeSettings } from "@justflows/content";
 import { useT } from "../i18n/I18nProvider";
-import { Tabs } from "./ui/Tabs";
+import { SegmentedControl } from "./ui/SegmentedControl";
 import type { SiteLanguage } from "./entry/entry-data";
 
 type LocaleLabels = ContentTypeSettings["localeLabels"];
@@ -46,21 +46,33 @@ export default function ContentTypeLocaleNames({
     onChange(next);
   }
 
-  const panelId = "ct-locale-names-panel";
+  const chosen = languages.find((language) => language.code === locale);
   return (
     <div className="jf-field" role="group" aria-labelledby="ct-locale-names">
       <span id="ct-locale-names" className="jf-field__label">
         {t("contentTypes.localeNames")}
       </span>
       <span className="jf-field__hint">{t("contentTypes.localeNamesHint")}</span>
-      <Tabs
+      <SegmentedControl
+        className="jf-segmented--locales"
         value={locale}
-        items={languages.map((language) => ({ value: language.code, label: language.nativeName || language.code }))}
+        options={languages.map((language) => {
+          const names = value[language.code];
+          return {
+            value: language.code,
+            label: language.code,
+            title: language.nativeName || language.code,
+            dot: names && (names.label || names.pluralLabel) ? t("contentTypes.localeHasNames") : undefined,
+          };
+        })}
         onChange={setLocale}
         label={t("contentTypes.localeNames")}
-        panelId={panelId}
       />
-      <div id={panelId} role="tabpanel" className="jf-stack">
+      <div className="jf-stack">
+        <p className="jf-locale-names__current">
+          <span lang={locale}>{chosen?.nativeName || locale}</span>
+          {chosen?.isDefault ? ` · ${t("contentTypes.localeDefault")}` : null}
+        </p>
         <div className="jf-field">
           <label className="jf-field__label" htmlFor="ct-locale-label">
             {t("contentTypes.localeLabel")}

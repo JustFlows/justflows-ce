@@ -8,7 +8,7 @@ behavior until an override is saved.
 | Setting | Behavior |
 | --- | --- |
 | Label / plural label | The main label names an individual entry; the optional plural label appears in the content type overview. |
-| Names per language | Shown when the site has more than one language (`settings.localeLabels`). For each site language, the name and plural name visitors and AI search read, such as the section titles of the SEO plugin's llms.txt. An empty language uses the label and plural label. The label stays the name staff see in the admin, whatever their admin language. Settings → Languages → Move content moves these names too. |
+| Names per language | Shown when the site has more than one language (`settings.localeLabels`). Pick a language by its code (`nl-NL`, `en-US`); a dot marks the languages that already have names, and the chosen language's full name is shown under the codes. For each site language, the name and plural name visitors and AI search read, such as the section titles of the SEO plugin's llms.txt. An empty language uses the label and plural label. The label stays the name staff see in the admin, whatever their admin language. Settings → Languages → Move content moves these names too. |
 | Description | Describes the type in the overview. |
 | Content editor | Automatic keeps the existing type/plugin default. Block builder and Custom fields select the editor used for entries. Existing blocks and fields are preserved. Plugins can still override the editor through `content.editor`. |
 | First in Create | Lists the type first in the **Create** menu at the top of the admin. Pages and posts are on by default; other types opt in. |
