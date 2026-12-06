@@ -18,6 +18,10 @@ vi.mock("../../../src/lib/content/content-types-db.js", () => ({
   createContentType: vi.fn(),
   getContentTypeBySlug: vi.fn(),
   getContentTypeSettingsMap: async () => new Map(),
+  listContentTypes: async () => [
+    { slug: "page", label: "Page", settings: resolveContentTypeSettings("page", {}) },
+    { slug: "artikel", label: "Artikel", settings: resolveContentTypeSettings("artikel", { pluralLabel: "Artikelen" }) },
+  ],
 }));
 
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({
@@ -285,6 +289,16 @@ describe("createPluginContentApi.ensurePage", () => {
       }),
     ).resolves.toEqual({ created: false, id: "", slug: "product-detail-page" });
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("createPluginContentApi.listTypes", () => {
+  it("names each content type with its label and plural label", async () => {
+    const api = createPluginContentApi("acme.seo", "site-1");
+    expect(await api.listTypes!()).toEqual([
+      { slug: "page", label: "Page", pluralLabel: "" },
+      { slug: "artikel", label: "Artikel", pluralLabel: "Artikelen" },
+    ]);
   });
 });
 

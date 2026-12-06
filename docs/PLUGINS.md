@@ -1400,6 +1400,11 @@ const page = await ctx.content.getPublished?.({ type: "shop", slug: "product", l
 const blocks = page?.blocks ?? [];
 ```
 
+`listTypes()` returns the site's content types as `{ slug, label, pluralLabel }`,
+for headings such as one section per type. It requires `content:read`, and older
+hosts do not have it, so call it as `ctx.content.listTypes?.()` and fall back to
+the slug.
+
 `deleteCreatedBy(userId)` also requires `content:delete`. It permanently
 deletes content that user authored, media they uploaded, and comments they
 wrote, and it drops their unpublished working revisions on other entries. It

@@ -1172,7 +1172,16 @@ export class PluginLoader {
       );
     };
     const getPublished = inner.getPublished?.bind(inner);
+    const listTypes = inner.listTypes?.bind(inner);
     return {
+      ...(listTypes
+        ? {
+            listTypes: () => {
+              assertRead();
+              return listTypes();
+            },
+          }
+        : {}),
       listPublished: (query) => {
         assertRead();
         return inner.listPublished(query);

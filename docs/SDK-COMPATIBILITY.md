@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`)                      |
 | 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
 | 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
 | 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
@@ -142,6 +143,16 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.6.0 — content type names
+
+Additive and optional; older hosts leave it absent:
+
+- `ctx.content.listTypes()` returns `{ slug, label, pluralLabel }` for each
+  content type of the site (`PluginContentTypeSummary`). Requires
+  `content:read`. Call it as `ctx.content.listTypes?.()`.
+- `PluginModule.activate` documents the 30-second start-up limit hosts now
+  apply; see [Plugins](PLUGINS.md#keep-activate-short).
 
 ### SDK 1.5.0 — workspace plugin holds, network routes and pages, audit
 

@@ -294,6 +294,7 @@ export type {
   PluginDeleteCreatedByResult,
   PluginDeleteCreatedByCounts,
   PluginPublishedEntry,
+  PluginContentTypeSummary,
   PluginPublishedPage,
   PluginPrivateFile,
   PluginFilesApi,

@@ -167,6 +167,7 @@
   "PluginContentDeleteTypeResult",
   "PluginContentEnsureResult",
   "PluginContentField",
+  "PluginContentTypeSummary",
   "PluginContext",
   "PluginCookiesApi",
   "PluginCreateWorkspaceInput",

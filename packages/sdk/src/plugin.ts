@@ -1701,6 +1701,16 @@ export type PluginDeleteCreatedByResult =
   | { ok: false; error: string };
 
 /** One published content entry as returned by {@link PluginContentApi.listPublished}. */
+/** One content type of the site, as {@link PluginContentApi.listTypes} returns it. */
+export interface PluginContentTypeSummary {
+  /** Content-type slug, such as `post` or `artikel`. */
+  slug: string;
+  /** The type's name, such as "Article". */
+  label: string;
+  /** The name for several entries, such as "Articles". Empty when the owner did not set one. */
+  pluralLabel: string;
+}
+
 export interface PluginPublishedEntry {
   id: string;
   type: string;
@@ -1827,6 +1837,12 @@ export interface PluginContentApi {
    * read content in a job or route handler instead.
    */
   listPublished(query?: PluginListPublishedQuery): Promise<PluginPublishedEntry[]>;
+
+  /**
+   * The site's content types with their names, for headings such as a section
+   * per type. Requires the `content:read` permission. Absent on older hosts.
+   */
+  listTypes?(): Promise<PluginContentTypeSummary[]>;
 
   /** Create a content type if this site does not already have that slug. */
   ensureType(input: {

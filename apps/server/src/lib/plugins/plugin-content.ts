@@ -16,7 +16,7 @@ import { pluginCallSiteId } from "./request-site.js";
 import { contentPermalink, contentPermalinks } from "../navigation/permalinks-db.js";
 import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
-import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap } from "../content/content-types-db.js";
+import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap, listContentTypes } from "../content/content-types-db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { clearHomePagesIfMatch } from "../content/home-page.js";
 import { clearBlogPagesIfMatch } from "../content/blog-page.js";
@@ -216,6 +216,15 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         blocks: Array.isArray(entry.blocks?.blocks) ? entry.blocks.blocks : [],
       };
       return page;
+    },
+
+    async listTypes() {
+      const siteId = pluginCallSiteId(activatedSiteId);
+      return (await listContentTypes(siteId)).map((type) => ({
+        slug: type.slug,
+        label: type.label,
+        pluralLabel: type.settings.pluralLabel ?? "",
+      }));
     },
 
     async listPublished(query = {}) {

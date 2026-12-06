@@ -9,6 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **SDK 1.6.0: plugins can read content type names.** `ctx.content.listTypes()` returns each content type's `slug`, `label` and `pluralLabel` (`content:read`), so a plugin can title a section per type with the owner's name for it instead of the slug. See [Plugins](docs/PLUGINS.md#content-types-and-pages).
 - **Don't index, per content type and per entry.** Content → Content types has a **Search engine indexing** setting (Index or Don't index), and each entry can override it under **Advanced**, the same way it overrides the type's Cache-Control. A Don't index entry gets `<meta name="robots" content="noindex, follow">`, no hreflang links, and is left out of the sitemap. Account and sign-in pages are always Don't index. See [Content types](docs/CONTENT_TYPES.md).
 - **The sitemap tells search engines what changed and which languages belong together.** Every URL in `/sitemap.xml` has a `<lastmod>` from the entry's last change (a term archive takes its newest entry), and a page that exists in several languages lists each version plus `x-default` as `<xhtml:link rel="alternate" hreflang>`, matching the links in the page's `<head>`.
 - **A sitemap you can read in the browser.** Every sitemap file names `/sitemap.xsl`, so Chrome, Firefox and Safari show it as a table (address, languages, last modified; or the list of files of an index) instead of running text. The XML is written one element per line. Search engines read it as before. Static exports include `sitemap.xsl`.
