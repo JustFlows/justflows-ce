@@ -17,6 +17,7 @@ vi.mock("../../../src/lib/database/db.js", () => ({
 vi.mock("../../../src/lib/content/content-types-db.js", () => ({
   createContentType: vi.fn(),
   getContentTypeBySlug: vi.fn(),
+  getContentTypeSettingsMap: async () => new Map(),
 }));
 
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({

@@ -157,7 +157,10 @@ All additive:
   one. The 200-entry cap per call stays.
 - Entries from `ctx.content.listPublished` and `getPublished` carry `path`,
   the public permalink as a site-root path (language prefix and permalink
-  structure included). Use it instead of building `/<slug>` yourself.
+  structure included). Use it instead of building `/<slug>` yourself. They
+  also carry `noindex: true` when the entry is set to Don't index, by itself
+  or by its type, and `listPublished({ ids })` reads just the entries named,
+  such as the one a `content.published` event gives.
 - `ctx.content.ensurePage({ indexing })` sets a plugin page to `index` or
   `noindex`, on insert and on an existing page whose owner made no choice
   yet. Use `noindex` for pages only reached through a form or a link in email.

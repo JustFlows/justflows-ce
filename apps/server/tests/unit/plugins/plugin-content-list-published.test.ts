@@ -10,6 +10,12 @@ vi.mock("../../../src/lib/content/visibility-scope.js", () => {
 vi.mock("../../../src/lib/database/db.js", () => ({ getDb: async () => ({ query, run: vi.fn() }) }));
 vi.mock("../../../src/lib/i18n/languages-db.js", () => ({ getDefaultLocale: async () => "en-US" }));
 
+const typeSettings = vi.hoisted(() => ({ current: new Map<string, unknown>() }));
+vi.mock("../../../src/lib/content/content-types-db.js", () => ({
+  createContentType: vi.fn(),
+  getContentTypeBySlug: vi.fn(),
+  getContentTypeSettingsMap: async () => typeSettings.current,
+}));
 /** Permalinks follow the site's structure; here, a blog base keeps them apart from the slug. */
 vi.mock("../../../src/lib/navigation/permalinks-db.js", () => ({
   contentPermalink: async (item: { slug: string; locale: string }) => `/${item.locale === "en-US" ? "" : `${item.locale}/`}blog/${item.slug}`,
@@ -44,6 +50,10 @@ function fakeDb(sql: string, params: unknown[]): Array<Record<string, unknown>> 
   const ordered = [...rows].sort((a, b) => (a.published_at === b.published_at ? b.id.localeCompare(a.id) : b.published_at.localeCompare(a.published_at)));
   const limit = Number(params[params.length - 1]);
   let after = ordered;
+  if (sql.includes(" AND id IN (")) {
+    const wanted = new Set(params.filter((p) => typeof p === "string" && /^p\d\d$/.test(p)));
+    after = after.filter((r) => wanted.has(r.id));
+  }
   if (sql.includes("id < ?")) {
     const [key, , id] = params.slice(-4, -1) as string[];
     after = ordered.filter((r) => r.published_at < key! || (r.published_at === key && r.id < id!));
@@ -58,6 +68,7 @@ beforeEach(() => {
   query.mockReset();
   query.mockImplementation(async (sql: string, params: unknown[]) => fakeDb(sql, params));
   for (const row of rows) row.fields = "{}";
+  typeSettings.current = new Map();
 });
 
 describe("ctx.content.listPublished paging", () => {
@@ -92,5 +103,22 @@ describe("ctx.content.listPublished paging", () => {
   it("throws for an `after` entry the site does not have", async () => {
     const api = createPluginContentApi("justflows.store", "site-1");
     await expect(api.listPublished({ after: "missing" })).rejects.toThrow(/unknown `after`/);
+  });
+
+  it("reads only the entries asked for with `ids`", async () => {
+    const api = createPluginContentApi("justflows.store", "site-1");
+    expect((await api.listPublished({ ids: ["p03", "p07"] })).map((entry) => entry.id)).toEqual(["p07", "p03"]);
+    expect(await api.listPublished({ ids: [] })).toEqual([]);
+  });
+
+  it("flags Don't index entries, set on the entry or on its type", async () => {
+    const { resolveContentTypeSettings } = await import("@justflows/content");
+    rows[39]!.fields = JSON.stringify({ indexing: "noindex" });
+    const api = createPluginContentApi("justflows.store", "site-1");
+    const [first, second] = await api.listPublished({ limit: 2 });
+    expect(first?.noindex).toBe(true);
+    expect(second?.noindex).toBeUndefined();
+    typeSettings.current = new Map([["post", resolveContentTypeSettings("post", { indexing: "noindex" })]]);
+    expect((await api.listPublished({ limit: 1, after: "p39" }))[0]?.noindex).toBe(true);
   });
 });

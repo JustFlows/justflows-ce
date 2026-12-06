@@ -8,6 +8,7 @@ import {
   ContentTypeSlugSchema,
   isBuiltinContentTypeSlug,
   normalizeContentTypeSlug,
+  resolveEntryIndexing,
 } from "@justflows/content";
 import { sanitizeBlockDocument } from "@justflows/blocks";
 import { getDb } from "../database/db.js";
@@ -15,7 +16,7 @@ import { pluginCallSiteId } from "./request-site.js";
 import { contentPermalink, contentPermalinks } from "../navigation/permalinks-db.js";
 import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
-import { createContentType, getContentTypeBySlug } from "../content/content-types-db.js";
+import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap } from "../content/content-types-db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { clearHomePagesIfMatch } from "../content/home-page.js";
 import { clearBlogPagesIfMatch } from "../content/blog-page.js";
@@ -211,6 +212,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
         path: await contentPermalink(entry),
+        ...(resolveEntryIndexing((await getContentTypeSettingsMap(siteId)).get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
         blocks: Array.isArray(entry.blocks?.blocks) ? entry.blocks.blocks : [],
       };
       return page;
@@ -244,6 +246,12 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
       if (authorId) {
         sql += " AND author_id = ?";
         params.push(authorId);
+      }
+      const ids = [...new Set((query.ids ?? []).map((id) => String(id).trim()).filter(Boolean))].slice(0, 200);
+      if (query.ids !== undefined) {
+        if (!ids.length) return [];
+        sql += ` AND id IN (${ids.map(() => "?").join(", ")})`;
+        params.push(...ids);
       }
       /**
        * Keyset paging on the listing order, so a page never skips or repeats
@@ -295,6 +303,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
       );
 
       const paths = await contentPermalinks(entries);
+      const typeSettings = entries.length ? await getContentTypeSettingsMap(siteId) : new Map();
       return entries.map<PluginPublishedEntry>((entry, index) => ({
         id: entry.id,
         type: entry.type,
@@ -310,6 +319,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
         ...(paths[index] ? { path: paths[index] } : {}),
+        ...(resolveEntryIndexing(typeSettings.get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
       }));
     },
 

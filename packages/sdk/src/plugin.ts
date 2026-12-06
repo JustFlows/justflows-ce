@@ -1653,6 +1653,12 @@ export interface PluginPublishedEntry {
    * Prefix the site origin for an absolute URL. Absent on hosts before SDK 1.4.0.
    */
   path?: string;
+  /**
+   * True when the entry is set to Don't index, by itself or by its content
+   * type. Leave it out of anything meant for search engines or crawlers.
+   * Absent on hosts before SDK 1.4.0.
+   */
+  noindex?: true;
 }
 
 export interface PluginListPublishedQuery {
@@ -1670,6 +1676,8 @@ export interface PluginListPublishedQuery {
   authorUsername?: string;
   /** Newest first. Default 20, hard cap 200. */
   limit?: number;
+  /** Only these entries (at most 200 ids), for example the one a `content.published` event names. */
+  ids?: string[];
   /**
    * The `id` of the last entry of the previous page, to read the next page.
    * A page shorter than `limit` is the last one. An id this site does not have
