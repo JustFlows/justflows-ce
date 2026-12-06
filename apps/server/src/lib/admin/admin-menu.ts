@@ -452,6 +452,10 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
     namespaces,
   );
 
+  /** Plugins held for this site's workspace: their hooks are off, so the pages they add through `admin.menu` are gone too. */
+  const { heldPluginsForSite } = await import("../tenancy/plugin-holds.js");
+  const held = new Set((await heldPluginsForSite(siteId).catch(() => new Map<string, unknown>())).keys());
+
   const catalogFiles = await getPluginAdminCatalogFiles(siteId).catch(
     () => new Map<string, Record<string, string>>(),
   );
@@ -467,7 +471,7 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
   return stampPluginCapabilities(stampHasSettings(
     stampSections(
       stampCatalogLabels(
-        stampAdminAppUrls(stampSetupPaths(menu, setupByPlugin), adminAppRoutes),
+        stampAdminAppUrls(stampSetupPaths(menu, setupByPlugin), routesForMenu(adminAppRoutes, menu, held)),
         catalogFiles,
       ),
       sections,
@@ -475,6 +479,22 @@ export async function listPluginAdminMenu(siteId: string): Promise<AdminMenuEntr
     ),
     withSchema,
   ), capabilitiesByPlugin);
+}
+
+/**
+ * The admin routes to stamp onto the menu. A held plugin keeps only the
+ * routes its menu items open: the pages it adds through `admin.menu` are not
+ * added while its hooks are off, and the host would otherwise list each of
+ * those routes as a plugin page of its own.
+ */
+export function routesForMenu<Route extends { pluginId: string; path: string }>(
+  routes: Route[],
+  menu: readonly { pluginId: string; path: string }[],
+  held: ReadonlySet<string>,
+): Route[] {
+  if (held.size === 0) return routes;
+  const listed = new Set(menu.map((item) => `${item.pluginId} ${item.path}`));
+  return routes.filter((route) => !held.has(route.pluginId) || listed.has(`${route.pluginId} ${route.path}`));
 }
 
 /** Attach the capabilities each plugin declares to its menu entries. */
