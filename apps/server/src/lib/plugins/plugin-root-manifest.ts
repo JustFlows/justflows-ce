@@ -2,6 +2,7 @@
 
 import { getControlDb } from "../database/db.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
+import { withPackageFields } from "./plugin-package-fields.js";
 
 type RootPlugin = { version: string; manifest: Record<string, unknown>; active: boolean };
 type RootPlugins = { rootId: string | null; plugins: Map<string, RootPlugin> };
@@ -41,7 +42,7 @@ function rootPlugins(): Promise<RootPlugins> {
       );
       for (const row of rows) {
         const manifest = parseManifest(row.manifest);
-        if (manifest) plugins.set(String(row.plugin_id), { version: String(row.version), manifest, active: row.status === "active" });
+        if (manifest) plugins.set(String(row.plugin_id), { version: String(row.version), manifest: withPackageFields(manifest), active: row.status === "active" });
       }
       return { rootId, plugins };
     } catch {

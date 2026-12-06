@@ -149,6 +149,7 @@ export {
   AdminSectionSchema,
   WorkspacePanelSchema,
   DashboardPanelSchema,
+  SetupStepSchema,
   AdminActionSchema,
   LocalizedTextSchema,
   ADMIN_MENU_DOMAINS,

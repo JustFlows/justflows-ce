@@ -285,3 +285,34 @@ describe("PackageManifestSchema publisher namespaces", () => {
     expect(() => PackageManifestSchema.parse({ ...base, id: "acme.forms", apiNamespace: "forms" })).toThrow(/API namespace/);
   });
 });
+
+describe("PackageManifestSchema admin cards", () => {
+  /** Zod drops keys a schema does not name, so each of these once vanished on install. */
+  it("keeps workspace and Home cards, setup steps, search actions and the sidebar section", () => {
+    const parsed = PackageManifestSchema.parse({
+      ...base,
+      permissions: ["admin:extend", "platform:network"],
+      adminSection: { label: "Plugin", icon: "📦" },
+      workspacePanels: [{ id: "policy", title: { en: "KYC" }, app: "workspace" }],
+      dashboardPanels: [{ id: "verify", title: { en: "Verify" }, app: "verify", placement: "top", network: true }],
+      setupSteps: [{ id: "payments", label: { en: "Add payments" }, path: "settings", status: "setup/payments" }],
+      adminActions: [{ id: "add", label: { en: "Add a product" }, path: "products/new" }],
+    });
+
+    expect(parsed.adminSection).toEqual({ label: "Plugin", icon: "📦" });
+    expect(parsed.workspacePanels).toEqual([{ id: "policy", title: { en: "KYC" }, app: "workspace" }]);
+    expect(parsed.dashboardPanels).toEqual([{ id: "verify", title: { en: "Verify" }, app: "verify", placement: "top", network: true }]);
+    expect(parsed.setupSteps?.[0]?.status).toBe("setup/payments");
+    expect(parsed.adminActions?.[0]?.path).toBe("/admin/plugins/justflows.plugin/products/new");
+  });
+
+  it("rejects a Home card the SDK would reject", () => {
+    const result = PackageManifestSchema.safeParse({
+      ...base,
+      permissions: ["admin:extend"],
+      dashboardPanels: [{ id: "Bad Id", title: "Card", app: "card" }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+});

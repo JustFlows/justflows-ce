@@ -301,6 +301,7 @@
   "SYNC_FILTERS",
   "SearchBackend",
   "SearchDocument",
+  "SetupStepSchema",
   "SiteCreateEvent",
   "SiteCreateGateEvent",
   "SitemapEntry",

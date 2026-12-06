@@ -395,7 +395,7 @@ export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;
  * (relative like `ctx.http` paths) that answers `{ done: boolean }`; the
  * admin calls it with the administrator's session.
  */
-const SetupStepSchema = z.object({
+export const SetupStepSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Setup step id must be lowercase kebab-case"),
   label: LocalizedTextSchema,
   path: RelativeAdminPathSchema.optional(),

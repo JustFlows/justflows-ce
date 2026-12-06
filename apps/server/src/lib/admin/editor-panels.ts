@@ -2,6 +2,7 @@
 
 import { EditorPanelSchema, type PluginEditorPanel } from "@justflows/sdk";
 import { getDb } from "../database/db.js";
+import { withPackageFields } from "../plugins/plugin-package-fields.js";
 import { withRootPluginManifests } from "../plugins/plugin-root-manifest.js";
 
 /** A content editor section from an active plugin, as the editor receives it. */
@@ -41,7 +42,7 @@ export async function activePluginManifests(
   for (const row of rows) {
     try {
       const manifest = typeof row.manifest === "string" ? (JSON.parse(row.manifest) as Record<string, unknown>) : (row.manifest ?? {});
-      out.push({ pluginId: String(row.plugin_id), manifest });
+      out.push({ pluginId: String(row.plugin_id), manifest: withPackageFields(manifest) });
     } catch {
       continue;
     }
