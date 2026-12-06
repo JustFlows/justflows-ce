@@ -319,6 +319,27 @@ export async function clearWorkspaceHolds(db: Pick<DbClient, "run">, tenantId: s
 }
 
 /**
+ * True when the plugin is active on at least one site of this workspace. Reads
+ * only that workspace's sites, so it is cheap enough for a request.
+ */
+export async function pluginUsedInWorkspace(tenantId: string, pluginId: string): Promise<boolean> {
+  if (!PLUGIN_ID_RE.test(pluginId)) throw new PluginHoldError("That plugin id is not valid.");
+  if (!WORKSPACE_ID_RE.test(tenantId)) throw new PluginHoldError("That workspace id is not valid.");
+  const { eachActiveSite } = await import("./connections.js");
+  const { getDb } = await import("../database/db.js");
+  let used = false;
+  await eachActiveSite(async (siteId) => {
+    if (used) return;
+    const db = await getDb();
+    const rows = await db
+      .query<{ plugin_id: string }>("SELECT plugin_id FROM plugins WHERE site_id = ? AND plugin_id = ? AND status = 'active' LIMIT 1", [siteId, pluginId])
+      .catch(() => []);
+    if (rows.length > 0) used = true;
+  }, { tenantId });
+  return used;
+}
+
+/**
  * The workspaces where this plugin is active on at least one site, root
  * workspace left out. Sites with their own database are read there.
  */

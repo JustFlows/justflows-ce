@@ -1118,7 +1118,13 @@ await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", start
 await ctx.holds?.clear(workspaceId, "justflows.store");
 const rows = await ctx.holds?.list({ pluginId: "justflows.store" });
 const using = await ctx.holds?.workspacesUsing("justflows.store");
+const usedHere = await ctx.holds?.usedInWorkspace?.(workspaceId, "justflows.store");
 ```
+
+`workspacesUsing` opens every site of the installation, so keep it for jobs.
+`usedInWorkspace` (SDK 1.6.0) reads only one workspace's sites and is cheap
+enough for a route that runs on every page, such as a menu item's
+`visibility`.
 
 - A workspace's own row (`hold` or `release`) wins over the `EVERY_WORKSPACE`
   row. A release needs one workspace.

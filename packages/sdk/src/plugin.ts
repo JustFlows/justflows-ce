@@ -2055,6 +2055,12 @@ export interface PluginHoldsApi {
   clear(tenantId: string, pluginId: string): Promise<boolean>;
   /** Workspaces (main site's left out) where the plugin is active on at least one site. */
   workspacesUsing(pluginId: string): Promise<string[]>;
+  /**
+   * True when the plugin is active on at least one site of this workspace.
+   * Reads only that workspace's sites, so a route may call it per request.
+   * SDK 1.6.0; absent on older hosts.
+   */
+  usedInWorkspace?(tenantId: string, pluginId: string): Promise<boolean>;
 }
 
 /** One entry for the host audit log. Never put document contents or secrets in it. */

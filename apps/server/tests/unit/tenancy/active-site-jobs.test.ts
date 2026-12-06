@@ -20,6 +20,13 @@ describe("background work on active sites", () => {
    await expect(eachActiveSite(work)).rejects.toThrow("connection refused");
    expect(work).not.toHaveBeenCalled();
  });
+ it("limits the work to the sites of one workspace", async () => {
+   m.query.mockResolvedValueOnce([{ id: "site-a", tenant_id: "ws-a", database_choice: "inherit", database_mode: "current" }]);
+   const work = vi.fn();
+   await eachActiveSite(work, { tenantId: "ws-a" });
+   expect(m.query).toHaveBeenCalledWith(expect.stringContaining("AND s.tenant_id = ?"), ["ws-a"]);
+   expect(work).toHaveBeenCalledWith("site-a");
+ });
  it("keeps pre-tenancy single-site support", async () => {
    m.query.mockRejectedValue({ code: "42P01" });
    const work = vi.fn();

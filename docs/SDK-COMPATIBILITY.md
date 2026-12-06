@@ -18,7 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
-| 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`)                      |
+| 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`, `holds.usedInWorkspace`) |
 | 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
 | 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
 | 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
@@ -157,6 +157,9 @@ Additive and optional; older hosts leave it absent:
   saved or removed. Older hosts never fire them, so keep a cache TTL.
 - `PluginModule.activate` documents the 30-second start-up limit hosts now
   apply; see [Plugins](PLUGINS.md#keep-activate-short).
+- `ctx.holds.usedInWorkspace(tenantId, pluginId)` answers whether the plugin
+  is active on a site of that one workspace, without opening every site.
+  Call it as `ctx.holds?.usedInWorkspace?.(...)`.
 
 ### SDK 1.5.0 — workspace plugin holds, network routes and pages, audit
 

@@ -5,6 +5,7 @@ import type { PluginAuditApi, PluginHold, PluginHoldsApi, PluginPermission } fro
 import {
   clearHold,
   listHolds,
+  pluginUsedInWorkspace,
   setHold,
   workspacesUsingPlugin,
   type PluginHoldRecord,
@@ -50,6 +51,10 @@ export function createPluginHoldsApi(pluginId: string, permissions: ReadonlySet<
     async workspacesUsing(targetPluginId) {
       await requireTenancy(pluginId, permissions, "Listing plugin use");
       return workspacesUsingPlugin(String(targetPluginId));
+    },
+    async usedInWorkspace(tenantId, targetPluginId) {
+      await requireTenancy(pluginId, permissions, "Checking plugin use");
+      return pluginUsedInWorkspace(String(tenantId), String(targetPluginId));
     },
   };
 }
