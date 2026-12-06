@@ -397,6 +397,19 @@ export const DashboardPanelSchema = WorkspacePanelSchema.extend({
    * plugin's `{ network: true }` routes. Absent on older hosts.
    */
   network: z.literal(true).optional(),
+  /**
+   * One of this plugin's own GET routes, named like a menu item's `badge`
+   * (`"owner/summary"`), that says whether the card has anything to show.
+   * The admin asks it first with the viewer's session and loads the card's
+   * app only on `{ visible: true }`, so a card with nothing to say costs one
+   * small request instead of a frame. Absent on older hosts, which always
+   * load the card.
+   */
+  visibility: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Visibility must be a relative route path like owner/summary")
+    .optional(),
 });
 
 export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;

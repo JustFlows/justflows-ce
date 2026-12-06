@@ -631,6 +631,12 @@ something the person has to act on. It stays hidden until your app calls
 `bridge.setVisible(true)`; call `bridge.setVisible(false)` to hide it again.
 Any card can hide itself the same way.
 
+A card that often has nothing to say can name a `visibility` route, like a
+menu item's (see [Sidebar visibility](#sidebar-visibility)). The admin asks
+it first and loads the card's app only on `{ visible: true }`, so Home spends
+one small request on it instead of a frame, a script, and your app's own
+requests. Older cores ignore `visibility` and always load the card.
+
 With `platform:network`, `network: true` also puts the card on Home of every
 other site while your plugin is active on the main site, like a `network: true`
 admin page. Its app talks to your `{ network: true }` routes. See

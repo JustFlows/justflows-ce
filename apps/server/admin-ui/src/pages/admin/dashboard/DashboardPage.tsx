@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { PluginPanelCards, usePluginPanels, type PluginPanel } from "../../../components/PluginPanels";
 import { useOptionalSession } from "../../../components/SessionProvider";
+import { usePluginVisibility } from "../../../components/shell/usePluginVisibility";
 import { useNavAccess } from "../../../components/useNavAccess";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
@@ -57,9 +58,12 @@ export default function AdminDashboard() {
    * is drawn from: `top` ones lead Home, small ones are the number row, wide
    * ones follow the drafts.
    */
-  const panels = usePluginPanels("/api/plugins/dashboard-panels").filter(
+  const allowed = usePluginPanels("/api/plugins/dashboard-panels").filter(
     (panel) => canOpen(`/admin/plugins/${panel.pluginId}`) && canOpen(`/admin/plugins/${panel.pluginId}/${panel.app}`),
   );
+  /** A card with a `visibility` route loads its app only once that route says there is something to show. */
+  const visible = usePluginVisibility(allowed.flatMap((panel) => panel.visibilityUrl ?? []));
+  const panels = allowed.filter((panel) => !panel.visibilityUrl || visible[panel.visibilityUrl] === true);
   const top = panels.filter(isTop).slice(0, MAX_HOME_CARDS);
   const numbers = panels.filter((panel) => !isTop(panel) && !isWide(panel)).slice(0, MAX_HOME_CARDS - top.length);
   const wide = panels.filter((panel) => !isTop(panel) && isWide(panel)).slice(0, MAX_HOME_CARDS - top.length - numbers.length);
