@@ -119,3 +119,27 @@ export function inboundThreadFields(input: {
   if (input.date instanceof Date && Number.isFinite(input.date.getTime())) out.date = input.date.toISOString();
   return out;
 }
+
+/**
+ * Where a site's incoming mail is read. `own`: its own mailbox. `main`: the
+ * main site's mailbox, which files mail addressed to this site here. `none`.
+ */
+export function inboundSource(input: { ownPolls: boolean; root: boolean; hasRoot: boolean; rootPolls: boolean }): "own" | "main" | "none" {
+  if (input.ownPolls) return "own";
+  if (input.root || !input.hasRoot) return "none";
+  return input.rootPolls ? "main" : "none";
+}
+
+/**
+ * Choose one page of an import from the mailbox's message ids: the newest
+ * `limit` ids below `before` (all ids when it is missing). `next` is the
+ * oldest id of the page while older mail remains, otherwise null.
+ */
+export function importPage(uids: number[], before: number | undefined, limit: number): { page: number[]; next: number | null } {
+  const size = Math.min(Math.max(Math.floor(Number.isFinite(limit) ? limit : 1), 1), 25);
+  const limitId = Number.isSafeInteger(before) && (before ?? 0) > 0 ? before! : Number.MAX_SAFE_INTEGER;
+  const older = [...new Set(uids.filter((uid) => Number.isSafeInteger(uid) && uid > 0 && uid < limitId))].sort((a, b) => b - a);
+  const page = older.slice(0, size);
+  const last = page[page.length - 1];
+  return { page, next: older.length > page.length && last !== undefined ? last : null };
+}

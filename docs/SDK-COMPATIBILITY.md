@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.10.0 | —           | the release after 1.2.0 (mailbox status and import)                |
 | 1.9.0 | —            | the release after 1.2.0 (mail thread headers)                      |
 | 1.8.0 | —            | the release after 1.2.0 (design per email send)                    |
 | 1.7.0 | —            | the release after 1.2.0 (mail list headers)                        |
@@ -146,6 +147,21 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.10.0 — mailbox status and import
+
+Additive and optional. Both need `mail:hook`, and older hosts do not have
+them, so call them as `ctx.mail.inboundStatus?.()` and
+`ctx.mail.importInbound?.()`:
+
+- `ctx.mail.inboundStatus()` says whether the site's mail is read from its own
+  mailbox, the main site's mailbox, or not at all, and when the mailbox was
+  last checked, with the error if it could not be read
+  (`PluginInboundMailStatus`).
+- `ctx.mail.importInbound({ before, limit })` reads mail that is already in
+  the site's own mailbox, newest first, 25 at most per call, without marking
+  anything read and without `email.received` (`PluginInboundMailImport`,
+  `PluginImportedInboundMail`). See [Email](EMAIL.md#reading-the-mailbox-from-a-plugin).
 
 ### SDK 1.9.0 — mail thread headers
 

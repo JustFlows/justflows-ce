@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   chooseInboundSite,
   imapMailboxName,
+  importPage,
+  inboundSource,
   inboundThreadFields,
   isMessageId,
   messageIdList,
@@ -92,5 +94,35 @@ describe("inbound thread fields", () => {
     const kept = messageIdList(many);
     expect(kept).toHaveLength(20);
     expect(kept[19]).toBe("<r29@example.test>");
+  });
+});
+
+describe("inboundSource", () => {
+  it("names the mailbox that reads a site's mail", () => {
+    expect(inboundSource({ ownPolls: true, root: false, hasRoot: true, rootPolls: true })).toBe("own");
+    expect(inboundSource({ ownPolls: false, root: false, hasRoot: true, rootPolls: true })).toBe("main");
+    expect(inboundSource({ ownPolls: false, root: false, hasRoot: true, rootPolls: false })).toBe("none");
+    expect(inboundSource({ ownPolls: false, root: true, hasRoot: true, rootPolls: true })).toBe("none");
+    expect(inboundSource({ ownPolls: false, root: false, hasRoot: false, rootPolls: false })).toBe("none");
+  });
+});
+
+describe("importPage", () => {
+  it("pages from the newest mail to the oldest", () => {
+    const uids = Array.from({ length: 30 }, (_, index) => index + 1);
+    const first = importPage(uids, undefined, 25);
+    expect(first.page[0]).toBe(30);
+    expect(first.page).toHaveLength(25);
+    expect(first.next).toBe(6);
+    const second = importPage(uids, first.next ?? undefined, 25);
+    expect(second.page).toEqual([5, 4, 3, 2, 1]);
+    expect(second.next).toBeNull();
+  });
+
+  it("bounds the page size and ignores ids that are not mailbox ids", () => {
+    expect(importPage([3, 2, 1], undefined, 0).page).toEqual([3]);
+    expect(importPage(Array.from({ length: 60 }, (_, index) => index + 1), undefined, 500).page).toHaveLength(25);
+    expect(importPage([0, -1, 2.5, 2, 2], undefined, 25)).toEqual({ page: [2], next: null });
+    expect(importPage([], undefined, 25)).toEqual({ page: [], next: null });
   });
 });

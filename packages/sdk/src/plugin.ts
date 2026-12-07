@@ -1542,6 +1542,64 @@ export interface PluginMailTransportApi {
   }): void;
   /** Register a namespaced system-email type. Requires `mail:templates`. */
   registerTemplate(template: PluginEmailTemplateDefinition): void;
+  /**
+   * Whether mail sent to this site is read, and how the last check of that
+   * mailbox went (SDK 1.10.0). Requires `mail:hook`. Never returns the
+   * mailbox address, host or credentials. Hosts before 1.10.0 do not
+   * provide it.
+   */
+  inboundStatus?(): Promise<PluginInboundMailStatus>;
+  /**
+   * Read mail already in this site's own mailbox, newest first, at most 25
+   * per call. Needs `mail:hook`. The mailbox is opened read-only, so nothing
+   * is marked read, and these messages do not reach `email.received`. Only
+   * mail that would be filed on this site is returned. Pass the previous
+   * page's `next` as `before`; `next` is null when there is no older mail.
+   * `available` is false when the site does not read its own mailbox.
+   * Hosts before 1.10.0 do not provide it.
+   */
+  importInbound?(options?: { before?: number; limit?: number }): Promise<PluginInboundMailImport>;
+}
+
+/** One page of mail read from the mailbox by `importInbound`. */
+export interface PluginInboundMailImport {
+  available: boolean;
+  messages: PluginImportedInboundMail[];
+  next: number | null;
+}
+
+/**
+ * A message from the mailbox. `uid` is its id in the mailbox, `seen` whether
+ * it was read there, `to` the To and Cc addresses joined, `date` its ISO
+ * date. The other fields match `email.received`.
+ */
+export interface PluginImportedInboundMail {
+  uid: number;
+  seen: boolean;
+  from: string;
+  fromName?: string;
+  to: string;
+  cc?: string[];
+  subject: string;
+  text: string;
+  messageId?: string;
+  inReplyTo?: string;
+  references?: string[];
+  date?: string;
+}
+
+/**
+ * Incoming mail for this site. `source` is `own` (the site's mailbox under
+ * Settings → General → Incoming mail), `main` (the main site's mailbox files
+ * mail addressed to this site), or `none` (no mail is read). After the first
+ * check, `checkedAt` is its ISO time, `read` how many messages it filed, and
+ * `error` why the mailbox could not be read, empty when it could.
+ */
+export interface PluginInboundMailStatus {
+  source: "own" | "main" | "none";
+  checkedAt?: string;
+  read?: number;
+  error?: string;
 }
 
 export interface PluginEmailVariableDefinition {

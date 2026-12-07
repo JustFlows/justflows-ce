@@ -455,6 +455,33 @@ export async function ensurePluginRuntime(): Promise<void> {
               return { ok: false, error: err instanceof Error ? err.message : String(err) };
             }
           },
+          inboundStatus: async () => {
+            if (!permissions.has("mail:hook"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:hook permission`);
+            const { getTenantContext } = await import("../tenancy/context.js");
+            const { getSiteId } = await import("../settings/site-settings.js");
+            const siteId = getTenantContext()?.siteId || (await getSiteId()) || "";
+            if (!siteId) return { source: "none" };
+            const { inboundMailStatus } = await import("../email/inbound-imap.js");
+            const status = await inboundMailStatus(siteId);
+            return {
+              source: status.source,
+              ...(status.check ? { checkedAt: status.check.checkedAt, read: status.check.read, error: status.check.error } : {}),
+            };
+          },
+          importInbound: async (options: { before?: number; limit?: number } = {}) => {
+            if (!permissions.has("mail:hook"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:hook permission`);
+            const { getTenantContext } = await import("../tenancy/context.js");
+            const { getSiteId } = await import("../settings/site-settings.js");
+            const siteId = getTenantContext()?.siteId || (await getSiteId()) || "";
+            if (!siteId) return { available: false, messages: [], next: null };
+            const { importInboundMail } = await import("../email/inbound-imap.js");
+            return importInboundMail(siteId, {
+              ...(options.before !== undefined ? { before: options.before } : {}),
+              ...(options.limit !== undefined ? { limit: options.limit } : {}),
+            });
+          },
           register: (transport) => {
             if (!permissions.has("mail:transport"))
               throw new Error(`Plugin "${pluginId}" requires the mail:transport permission`);

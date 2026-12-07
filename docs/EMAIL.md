@@ -153,6 +153,28 @@ sender, the To and Cc addresses, the subject, and the plain text. From SDK
 plugin can thread conversations. A field the message does not have, or has in
 an invalid form, is left out.
 
+The reader only takes unread messages, and marks each one read in the mailbox
+once it is filed. Mail that was already read before the mailbox was connected
+is not filed. A plugin can import it itself (see below).
+
+### Reading the mailbox from a plugin
+
+From SDK 1.10.0 a plugin with `mail:hook` has two more calls:
+
+- `ctx.mail.inboundStatus()` returns `source`: `own` (this site's mailbox),
+  `main` (the main site's mailbox files mail for this site), or `none`. After
+  the first check it also returns `checkedAt`, `read` (messages filed in that
+  check), and `error` (empty when the mailbox could be read). Use it to tell
+  the admin to connect a mailbox under **Settings → General → Incoming mail**.
+- `ctx.mail.importInbound({ before, limit })` reads mail already in this
+  site's own mailbox, newest first, at most 25 messages per call. It opens the
+  mailbox read-only, so nothing is marked read, and the messages are not sent
+  to `email.received`, so Helpdesk does not open tickets for old mail. Only
+  messages that would be filed on this site are returned. Each one has `uid`,
+  `seen`, and the `email.received` fields. Pass the previous `next` as
+  `before` for older mail; `next` is null at the end. `available` is false
+  when the site does not read its own mailbox.
+
 `POST /api/mail/inbound` remains available when `JUSTFLOWS_INBOUND_MAIL_SECRET`
 is set.
 
