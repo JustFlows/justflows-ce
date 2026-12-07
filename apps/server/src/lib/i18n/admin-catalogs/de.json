@@ -4319,7 +4319,7 @@
       "platformHint": "Sendet über den Mailserver und die Absenderadresse der Plattform. Dein Absendername gilt, und Antworten gehen an deine Antwortadresse oder die Administrator-E-Mail.",
       "platformOnlyHint": "Diese Website sendet E-Mails über die E-Mail-Einstellungen der Plattform. Dein Tarif enthält keine eigenen E-Mail-Einstellungen. Antworten werden aus dem Postfach der Hauptwebsite gelesen.",
       "incomingTitle": "Eingehende E-Mails",
-      "incomingHint": "Liest ungelesene Nachrichten aus diesem Postfach. Eine Antwort wird bei der Website abgelegt, die die beantwortete Nachricht gesendet hat. Eine Website ohne eigene E-Mail-Einstellungen wird aus dem Postfach der Hauptwebsite gelesen, und ihre Antworten werden dorthin gesendet.",
+      "incomingHint": "Liest neue E-Mails aus diesem Postfach, ohne es zu ändern: Nachrichten bleiben in Ihrem Mailprogramm ungelesen. Eine Antwort wird bei der Website abgelegt, die die beantwortete Nachricht gesendet hat. Eine Website ohne eigene E-Mail-Einstellungen wird aus dem Postfach der Hauptwebsite gelesen, und ihre Antworten werden dorthin gesendet.",
       "incomingEnable": "Dieses Postfach lesen",
       "imapHostLabel": "IMAP-Host",
       "imapMailboxLabel": "Postfach",

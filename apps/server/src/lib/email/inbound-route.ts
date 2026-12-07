@@ -143,3 +143,50 @@ export function importPage(uids: number[], before: number | undefined, limit: nu
   const last = page[page.length - 1];
   return { page, next: older.length > page.length && last !== undefined ? last : null };
 }
+
+/**
+ * Where the mailbox reader is in a mailbox: the last message id it handled.
+ * `mailbox` names the server, user and folder, and `validity` is the folder's
+ * UIDVALIDITY, so a different mailbox, or a folder whose ids were reset,
+ * starts again instead of skipping or repeating mail.
+ */
+export interface InboundCursor {
+  mailbox: string;
+  validity: string;
+  lastUid: number;
+}
+
+/** Read a stored cursor, or null when it is missing or malformed. */
+export function readCursor(value: unknown): InboundCursor | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const lastUid = Number(raw["lastUid"]);
+  if (typeof raw["mailbox"] !== "string" || typeof raw["validity"] !== "string" || !Number.isSafeInteger(lastUid) || lastUid < 0) return null;
+  return { mailbox: raw["mailbox"], validity: raw["validity"], lastUid };
+}
+
+/**
+ * The cursor to read from. A stored cursor for the same mailbox and validity
+ * is kept. Otherwise reading starts at new mail, except unread mail from the
+ * last day (`recentUnread`), so nothing that arrived while the reader was
+ * changed or reconnected is lost. Older mail is left for an import.
+ */
+export function cursorFor(input: {
+  stored: InboundCursor | null;
+  mailbox: string;
+  validity: string;
+  uidNext: number;
+  recentUnread: number[];
+}): InboundCursor {
+  const { stored, mailbox, validity } = input;
+  if (stored && stored.mailbox === mailbox && stored.validity === validity) return stored;
+  const unread = input.recentUnread.filter((uid) => Number.isSafeInteger(uid) && uid > 0);
+  const newest = Math.max(0, (Number.isSafeInteger(input.uidNext) ? input.uidNext : 1) - 1);
+  const lastUid = unread.length ? Math.min(...unread) - 1 : newest;
+  return { mailbox, validity, lastUid: Math.max(0, Math.min(lastUid, newest)) };
+}
+
+/** The next message ids to read after the cursor, oldest first. */
+export function uidsAfter(found: number[], lastUid: number, limit: number): number[] {
+  return [...new Set(found.filter((uid) => Number.isSafeInteger(uid) && uid > lastUid))].sort((a, b) => a - b).slice(0, Math.max(1, limit));
+}

@@ -140,7 +140,7 @@ mailbox. Justflows reads the main site's mailbox for it. While that mailbox
 is turned on, replies from that website are sent to the main site's reply-to
 address, or its From address, so they arrive in the mailbox that is read.
 
-Each unseen message is filed once. Helpdesk claims it when the reply token,
+Each new message is filed once. Helpdesk claims it when the reply token,
 or the ticket number, belongs to that site. Otherwise it is filed on the one
 website whose administration, reply-to, or from address is on the message.
 A subsite's IMAP server must be a public host on port 143 or 993, with
@@ -153,9 +153,14 @@ sender, the To and Cc addresses, the subject, and the plain text. From SDK
 plugin can thread conversations. A field the message does not have, or has in
 an invalid form, is left out.
 
-The reader only takes unread messages, and marks each one read in the mailbox
-once it is filed. Mail that was already read before the mailbox was connected
-is not filed. A plugin can import it itself (see below).
+The reader opens the mailbox read-only and changes nothing in it: messages
+stay unread in your mail app. It remembers the last message it handled (by
+IMAP UID, per server, user and folder) and reads what arrived after it, up to
+10 messages a check. When the mailbox is connected, changed, or its folder is
+reset (a new UIDVALIDITY), it starts at new mail, plus unread mail from the
+last day, so nothing that arrived while you set it up is lost. Older mail is
+not filed; a plugin can import it itself (see below). A message that fails is
+tried again on the next check.
 
 ### Reading the mailbox from a plugin
 

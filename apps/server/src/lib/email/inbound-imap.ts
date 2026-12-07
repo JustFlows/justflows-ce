@@ -8,14 +8,18 @@ import { getControlDb } from "../database/db.js";
 import { acceptInboundMessage, getMailConfig, siteMailScope } from "./mail.js";
 import {
   chooseInboundSite,
+  cursorFor,
   imapMailboxName,
   importPage,
   inboundSource,
   inboundThreadFields,
   normalizeMailAddress,
+  readCursor,
   rememberMessage,
   remembersMessage,
   shouldPollMailbox,
+  uidsAfter,
+  type InboundCursor,
   type InboundSiteAddress,
   type InboundThreadFields,
 } from "./inbound-route.js";
@@ -23,6 +27,7 @@ import type { MailConfig } from "./mail-config.js";
 
 const SEEN_KEY = "mail_inbound_seen";
 const STATUS_KEY = "mail_inbound_status";
+const CURSOR_KEY = "mail_inbound_cursor";
 
 /** The last check of a site's mailbox, kept so the admin can see that reading works. */
 export interface InboundMailCheck {
@@ -95,18 +100,37 @@ async function openMailbox(siteId: string, config: MailConfig): Promise<ImapFlow
   });
 }
 
+/**
+ * Read new mail after the stored cursor. The mailbox is opened read-only, so
+ * no flag changes: mail stays unread for whoever else reads the mailbox. The
+ * cursor moves past each message once it is handled, so a failure is retried
+ * from that message on the next check.
+ */
 async function readMailbox(siteId: string, config: MailConfig, sites: InboundSiteAddress[]): Promise<number> {
   const client = await openMailbox(siteId, config);
   let read = 0;
   await client.connect();
   try {
-    const lock = await client.getMailboxLock(imapMailboxName(config.imapMailbox));
+    const name = imapMailboxName(config.imapMailbox);
+    const lock = await client.getMailboxLock(name, { readOnly: true });
     try {
-      const found = await client.search({ seen: false }, { uid: true });
-      const uids = Array.isArray(found) ? found.slice(0, BATCH) : [];
-      for (const uid of uids) {
-        const filed = await fileUnseen(client, siteId, uid, sites);
+      const box = client.mailbox;
+      const validity = box && typeof box === "object" ? String(box.uidValidity ?? "") : "";
+      const uidNext = box && typeof box === "object" ? Number(box.uidNext ?? 1) : 1;
+      const mailbox = mailboxIdentity(config, name);
+      const stored = readCursor(await readSiteSetting(siteId, CURSOR_KEY));
+      const fresh = !stored || stored.mailbox !== mailbox || stored.validity !== validity;
+      const recent = fresh
+        ? await client.search({ seen: false, since: new Date(Date.now() - 86_400_000) }, { uid: true })
+        : [];
+      let cursor: InboundCursor = cursorFor({ stored, mailbox, validity, uidNext, recentUnread: Array.isArray(recent) ? recent : [] });
+      if (fresh) await writeSiteSetting(siteId, CURSOR_KEY, cursor);
+      const found = await client.search({ uid: `${cursor.lastUid + 1}:*` }, { uid: true });
+      for (const uid of uidsAfter(Array.isArray(found) ? found : [], cursor.lastUid, BATCH)) {
+        const filed = await fileMessage(client, siteId, uid, sites);
         if (filed) read += 1;
+        cursor = { ...cursor, lastUid: uid };
+        await writeSiteSetting(siteId, CURSOR_KEY, cursor);
       }
     } finally {
       lock.release();
@@ -117,7 +141,7 @@ async function readMailbox(siteId: string, config: MailConfig, sites: InboundSit
   return read;
 }
 
-async function fileUnseen(
+async function fileMessage(
   client: ImapFlow,
   mailboxSiteId: string,
   uid: number,
@@ -126,7 +150,6 @@ async function fileUnseen(
   const downloaded = await client.fetchOne(String(uid), { source: true, uid: true }, { uid: true });
   const source = downloaded && "source" in downloaded ? downloaded.source : undefined;
   if (!source || source.length > 1_000_000) {
-    await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true }).catch(() => undefined);
     return false;
   }
   const parsed = await simpleParser(source);
@@ -134,7 +157,6 @@ async function fileUnseen(
   const subject = (parsed.subject ?? "").replace(/[\r\n]/g, " ").trim().slice(0, 200);
   const text = (parsed.text ?? "").replace(/\0/g, "").slice(0, 20_000);
   if (!from.includes("@") || !text.trim()) {
-    await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true }).catch(() => undefined);
     return false;
   }
   const recipients = addressList(parsed.to).concat(addressList(parsed.cc));
@@ -142,7 +164,6 @@ async function fileUnseen(
   const rootId = sites[0]?.id && (await rootSiteId()) || mailboxSiteId;
   const seen = await readSeen(rootId);
   if (remembersMessage(seen, key)) {
-    await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true }).catch(() => undefined);
     return false;
   }
   const claimed = await claimSite(sites, { from, to: recipients[0] ?? "", subject, text });
@@ -170,7 +191,6 @@ async function fileUnseen(
     }),
   );
   await writeSeen(rootId, rememberMessage(seen, key));
-  await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true }).catch(() => undefined);
   return true;
 }
 
@@ -398,6 +418,22 @@ export async function inboundMailStatus(siteId: string): Promise<{ source: "own"
   if (source === "own") return { source, check: await readCheck(siteId) };
   if (source === "main" && rootId) return { source, check: await readCheck(rootId) };
   return { source: "none", check: null };
+}
+
+/** Which mailbox a cursor belongs to: server, user and folder, hashed. */
+function mailboxIdentity(config: MailConfig, name: string): string {
+  const basis = `${(config.imapHost ?? "").trim().toLowerCase()}|${config.imapPort || 993}|${(config.imapUser ?? "").trim().toLowerCase()}|${name}`;
+  return createHash("sha256").update(basis).digest("hex").slice(0, 32);
+}
+
+async function readSiteSetting(siteId: string, key: string): Promise<unknown> {
+  const { getSiteSetting } = await import("../settings/site-settings.js");
+  return getSiteSetting<unknown>(siteId, key).catch(() => null);
+}
+
+async function writeSiteSetting(siteId: string, key: string, value: unknown): Promise<void> {
+  const { setSiteSetting } = await import("../settings/site-settings.js");
+  await setSiteSetting(siteId, key, value);
 }
 
 async function readSeen(siteId: string): Promise<string[]> {

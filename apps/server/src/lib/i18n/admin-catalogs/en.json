@@ -4778,7 +4778,7 @@
       "platformHint": "Sends through the platform's mail server and sender address. Your sender name applies, and replies go to your reply-to address or the administration email.",
       "platformOnlyHint": "This website sends email through the platform's mail settings. Your plan does not include your own email settings. Replies are read from the main site's mailbox.",
       "incomingTitle": "Incoming mail",
-      "incomingHint": "Reads unseen messages from this mailbox. A reply is filed on the site that sent the message it answers. A website without its own mail settings is read from the main site's mailbox, and its replies are sent to that mailbox.",
+      "incomingHint": "Reads new mail from this mailbox without changing it: messages stay unread in your mail app. A reply is filed on the site that sent the message it answers. A website without its own mail settings is read from the main site's mailbox, and its replies are sent to that mailbox.",
       "incomingEnable": "Read this mailbox",
       "imapHostLabel": "IMAP host",
       "imapMailboxLabel": "Mailbox",

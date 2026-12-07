@@ -3,15 +3,18 @@
 import { describe, expect, it } from "vitest";
 import {
   chooseInboundSite,
+  cursorFor,
   imapMailboxName,
   importPage,
   inboundSource,
   inboundThreadFields,
   isMessageId,
   messageIdList,
+  readCursor,
   rememberMessage,
   remembersMessage,
   shouldPollMailbox,
+  uidsAfter,
 } from "../../../src/lib/email/inbound-route.js";
 
 const sites = [
@@ -124,5 +127,45 @@ describe("importPage", () => {
     expect(importPage(Array.from({ length: 60 }, (_, index) => index + 1), undefined, 500).page).toHaveLength(25);
     expect(importPage([0, -1, 2.5, 2, 2], undefined, 25)).toEqual({ page: [2], next: null });
     expect(importPage([], undefined, 25)).toEqual({ page: [], next: null });
+  });
+});
+
+describe("mailbox cursor", () => {
+  const base = { mailbox: "m1", validity: "7", uidNext: 101, recentUnread: [] as number[] };
+
+  it("starts at new mail when a mailbox is first connected", () => {
+    expect(cursorFor({ ...base, stored: null })).toEqual({ mailbox: "m1", validity: "7", lastUid: 100 });
+  });
+
+  it("also takes the last day's unread mail on a first connection", () => {
+    expect(cursorFor({ ...base, stored: null, recentUnread: [98, 95, 99] }).lastUid).toBe(94);
+  });
+
+  it("keeps the stored position for the same mailbox and validity", () => {
+    const stored = { mailbox: "m1", validity: "7", lastUid: 40 };
+    expect(cursorFor({ ...base, stored, recentUnread: [98] })).toBe(stored);
+  });
+
+  it("starts again for another mailbox or a reset folder", () => {
+    expect(cursorFor({ ...base, stored: { mailbox: "m2", validity: "7", lastUid: 40 } }).lastUid).toBe(100);
+    expect(cursorFor({ ...base, stored: { mailbox: "m1", validity: "8", lastUid: 40 } }).lastUid).toBe(100);
+  });
+
+  it("never points past the newest message or below zero", () => {
+    expect(cursorFor({ ...base, uidNext: 1, stored: null }).lastUid).toBe(0);
+    expect(cursorFor({ ...base, uidNext: 10, stored: null, recentUnread: [0, -3] }).lastUid).toBe(9);
+  });
+
+  it("reads only messages after the cursor, oldest first", () => {
+    expect(uidsAfter([12, 10, 11, 9, 11], 9, 10)).toEqual([10, 11, 12]);
+    expect(uidsAfter([9], 9, 10)).toEqual([]);
+    expect(uidsAfter([20, 15, 30, 25], 0, 2)).toEqual([15, 20]);
+  });
+
+  it("ignores a malformed stored cursor", () => {
+    expect(readCursor(null)).toBeNull();
+    expect(readCursor({ mailbox: "m1", validity: 7, lastUid: 3 })).toBeNull();
+    expect(readCursor({ mailbox: "m1", validity: "7", lastUid: -1 })).toBeNull();
+    expect(readCursor({ mailbox: "m1", validity: "7", lastUid: 3 })).toEqual({ mailbox: "m1", validity: "7", lastUid: 3 });
   });
 });
