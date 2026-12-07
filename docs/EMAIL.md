@@ -63,7 +63,18 @@ typed variables, safe synthetic fixture values, and built-in localized content.
 template through the published site design. It requires `mail:send`, and the
 key must start with the plugin id. `content` replaces the subject, preheader,
 HTML, or plain text for that send only and is still wrapped in the site
-design; it does not change the saved template. A template an administrator has
+design; it does not change the saved template. `content.design` (SDK 1.8.0)
+replaces parts of the site design for that send only: `accentColor`,
+`pageBackground`, `contentBackground`, `textColor` (`#rrggbb`), `fontFamily`
+(a font stack), `contentWidth` (320–800), `radius` (0–48), `alignment`
+(`left` or `center`), `logoUrl` and `darkLogoUrl` (https or `/uploads/`, empty
+for no logo), and `footerText`. A value outside those limits refuses the send.
+
+Template HTML keeps inline `style` attributes with layout, colour, border,
+spacing and font properties, and table attributes such as `width`, `align`,
+`bgcolor` and `cellpadding`, because mail apps only read styles written on
+the element. CSS that loads a URL, positioning, scripts, forms, frames and
+event handlers are removed. A template an administrator has
 turned off is not sent. Unknown variables in a one-off `content` block refuse
 the send. A published template with unknown variables falls back to its
 built-in copy.

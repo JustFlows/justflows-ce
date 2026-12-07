@@ -217,6 +217,7 @@ export type {
   PluginMailTransportApi,
   PluginTemplateMail,
   PluginTemplateMailContent,
+  PluginEmailDesignOverride,
   PluginMailMessage,
   PluginMailAttachment,
   PluginMailResult,

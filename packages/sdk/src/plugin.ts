@@ -1469,6 +1469,32 @@ export interface PluginTemplateMailContent {
   preheader?: string;
   html?: string;
   text?: string;
+  /**
+   * The look of this send only: colours, font, width, corners, alignment,
+   * logo and footer. Fields left out keep the site design from Admin →
+   * Emails → Design. A value outside those limits refuses the send. Hosts
+   * before SDK 1.8.0 ignore it and use the site design.
+   */
+  design?: PluginEmailDesignOverride;
+}
+
+/** One send's design. Colours are `#rrggbb`. See {@link PluginTemplateMailContent.design}. */
+export interface PluginEmailDesignOverride {
+  accentColor?: string;
+  pageBackground?: string;
+  contentBackground?: string;
+  textColor?: string;
+  /** A font stack: names, commas, spaces, quotes and hyphens. */
+  fontFamily?: string;
+  /** 320 to 800 pixels. */
+  contentWidth?: number;
+  /** Corner radius of the content card, 0 to 48 pixels. */
+  radius?: number;
+  alignment?: "left" | "center";
+  /** An https or `/uploads/` image; empty for no logo. */
+  logoUrl?: string;
+  darkLogoUrl?: string;
+  footerText?: string;
 }
 
 /** Send one registered template. `values` fills `{{tokens}}` declared on that template. */

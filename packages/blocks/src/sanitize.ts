@@ -235,3 +235,52 @@ const PLUGIN_PREVIEW_OPTIONS: sanitizeHtmlLib.IOptions = {
 export function sanitizePluginPreviewHtml(html: string): string {
   return sanitizeHtmlLib(html, PLUGIN_PREVIEW_OPTIONS);
 }
+
+/**
+ * Inline CSS an email layout may use. Mail apps ignore `<style>` blocks and
+ * classes, so the design has to live in `style` attributes. No positioning,
+ * nothing that loads a URL from CSS (the image goes in `<img src>`).
+ */
+const EMAIL_STYLE_PROPERTIES = [
+  "color", "background-color", "opacity",
+  "display", "width", "min-width", "max-width", "height", "min-height", "max-height", "box-sizing", "overflow", "object-fit",
+  "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
+  "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "border", "border-top", "border-right", "border-bottom", "border-left", "border-color", "border-width", "border-style", "border-radius", "border-collapse", "border-spacing",
+  "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-align", "text-decoration", "text-transform", "white-space", "vertical-align", "word-break",
+  "mso-line-height-rule", "mso-padding-alt",
+];
+
+/**
+ * The HTML of an email template (Admin → Emails, or a plugin's one-off
+ * content). Like an HTML block, plus what email layout needs: inline styles
+ * from {@link EMAIL_STYLE_PROPERTIES}, table layout attributes, and `h1`.
+ * Scripts, forms, frames, event handlers, and unsafe links are removed.
+ */
+const EMAIL_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
+  allowedTags: [
+    ...RICHTEXT_TAGS,
+    "h1", "div", "section", "center", "figure", "figcaption", "hr", "pre", "small",
+    "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col",
+  ],
+  allowedAttributes: {
+    "*": ["style", "class", "id", "dir", "lang", "role", "title", "align"],
+    a: ["href", "title", "target", "rel", "style"],
+    img: ["src", "alt", "width", "height", "border", "style"],
+    table: ["width", "height", "cellpadding", "cellspacing", "border", "bgcolor", "align", "role", "style"],
+    tr: ["bgcolor", "valign", "align", "style"],
+    td: ["colspan", "rowspan", "width", "height", "bgcolor", "valign", "align", "style"],
+    th: ["colspan", "rowspan", "width", "height", "bgcolor", "valign", "align", "scope", "style"],
+    col: ["span", "width"],
+    span: ["class", "lang", "style"],
+  },
+  allowedStyles: { "*": Object.fromEntries(EMAIL_STYLE_PROPERTIES.map((property) => [property, [SAFE_STYLE_VALUE]])) },
+  allowedSchemes: ["http", "https", "mailto", "tel"],
+  allowProtocolRelative: false,
+  allowedSchemesByTag: { img: ["http", "https"] },
+  transformTags: RICHTEXT_OPTIONS.transformTags,
+};
+
+export function sanitizeEmailHtml(html: string): string {
+  return sanitizeHtmlLib(html, EMAIL_HTML_OPTIONS);
+}

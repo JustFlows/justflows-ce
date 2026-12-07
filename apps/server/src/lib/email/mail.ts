@@ -747,7 +747,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   }
 }
 
-type TemplateMailContent = { subject?: string; preheader?: string; html?: string; text?: string };
+type TemplateMailContent = { subject?: string; preheader?: string; html?: string; text?: string; design?: unknown };
 
 /** Keep a one-off template inside the same limits as a saved template. */
 function clampTemplateContent(content?: TemplateMailContent): TemplateMailContent | undefined {
@@ -778,7 +778,13 @@ export async function sendTemplateMail(input: {
   if (!siteId) return { ok: false, error: "No site found" };
   const general = await getGeneralSettings();
   const content = clampTemplateContent(input.content);
-  const { renderEmailTemplate } = await import("./email-templates.js");
+  const { checkEmailDesignOverride, renderEmailTemplate } = await import("./email-templates.js");
+  let design: ReturnType<typeof checkEmailDesignOverride>;
+  try {
+    design = checkEmailDesignOverride(input.content?.design);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
   const rendered = await renderEmailTemplate({
     siteId,
     key: input.key,
@@ -791,6 +797,7 @@ export async function sendTemplateMail(input: {
     mode: "published",
     absoluteAssets: true,
     ...(content ? { source: content } : {}),
+    ...(design ? { design } : {}),
   });
   if (content && rendered.errors.length) return { ok: false, error: rendered.errors.join(" ") };
   if (!rendered.enabled) return { ok: false, error: "This email template is disabled" };

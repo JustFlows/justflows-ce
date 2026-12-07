@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.8.0 | —            | the release after 1.2.0 (design per email send)                    |
 | 1.7.0 | —            | the release after 1.2.0 (mail list headers)                        |
 | 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`, `holds.usedInWorkspace`) |
 | 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
@@ -144,6 +145,16 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.8.0 — design per email send
+
+Additive and optional; older hosts ignore the field and use the site design:
+
+- `ctx.mail.sendTemplate({ content: { design } })` replaces colours, font,
+  width, corners, alignment, logo and footer for that send only
+  (`PluginEmailDesignOverride`). See [Email](EMAIL.md).
+- Email template HTML keeps safe inline styles and table layout attributes on
+  every host from this release on.
 
 ### SDK 1.7.0 — mail list headers
 
