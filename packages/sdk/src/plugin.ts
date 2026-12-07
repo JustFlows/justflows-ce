@@ -1439,6 +1439,8 @@ export interface PluginMailTransportMessage {
   envelopeSender?: string;
   /** Files to send with the message. Transports written before attachments existed ignore them. */
   attachments?: PluginMailAttachment[];
+  /** Checked list headers, such as `List-Unsubscribe`. Transports written before SDK 1.7.0 ignore them. */
+  headers?: Record<string, string>;
 }
 export interface PluginMailMessage {
   to: string;
@@ -1447,6 +1449,13 @@ export interface PluginMailMessage {
   html?: string;
   replyTo?: string;
   attachments?: PluginMailAttachment[];
+  /**
+   * List headers, such as `List-Unsubscribe`, `List-Unsubscribe-Post`
+   * (`List-Unsubscribe=One-Click`), and `List-Id`. Other names are refused.
+   * A message with `List-Unsubscribe` is bulk mail: the site's suppression
+   * list applies to it. Hosts before SDK 1.7.0 ignore this field.
+   */
+  headers?: Record<string, string>;
 }
 export type PluginMailResult = { ok: true; messageId?: string } | { ok: false; error: string };
 
@@ -1472,6 +1481,13 @@ export interface PluginTemplateMail {
   replyTo?: string;
   /** This send only. Does not change the template saved under Admin → Emails. */
   content?: PluginTemplateMailContent;
+  /**
+   * List headers, such as `List-Unsubscribe`, `List-Unsubscribe-Post`
+   * (`List-Unsubscribe=One-Click`), and `List-Id`. Other names are refused.
+   * A message with `List-Unsubscribe` is bulk mail: the site's suppression
+   * list applies to it. Hosts before SDK 1.7.0 ignore this field.
+   */
+  headers?: Record<string, string>;
 }
 
 export interface PluginMailTransportApi {

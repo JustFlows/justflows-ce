@@ -175,3 +175,35 @@ await ctx.mail.send({
   hand from the admin goes out without them. Plugins that must not lose an
   attachment keep their own outbox and send again.
 - Hosts without this feature ignore `attachments` and send the text alone.
+
+### List headers (one-click unsubscribe)
+
+Bulk mail such as a newsletter sets `headers` so mail clients show an
+unsubscribe button. `ctx.mail.send` and `ctx.mail.sendTemplate` take the same
+field (SDK 1.7.0):
+
+```ts
+await ctx.mail.sendTemplate({
+  to: subscriber.email,
+  key: "acme.newsletter.issue",
+  values,
+  headers: {
+    "List-Unsubscribe": `<${unsubscribeUrl}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  },
+});
+```
+
+- Only `List-Unsubscribe`, `List-Unsubscribe-Post`, and `List-Id` are
+  accepted. Any other name, a value with a line break, or a value over 1,000
+  characters refuses the send with `{ ok: false, error }`.
+- `List-Unsubscribe` holds one or more `<https:…>` or `<mailto:…>` links.
+  `List-Unsubscribe-Post` must be `List-Unsubscribe=One-Click` (RFC 8058)
+  and needs an https link; mail clients then send a `POST` to that link
+  with the body `List-Unsubscribe=One-Click`, so the route must accept it
+  without a session or CSRF token.
+- A message with `List-Unsubscribe` is bulk mail: the site's suppression list
+  applies to it, as it does to other non-transactional mail.
+- SMTP and sendmail send the headers. Transports registered with
+  `ctx.mail.register()` receive them on `message.headers`.
+- Hosts before SDK 1.7.0 ignore `headers` and send the message without them.

@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.7.0 | —            | the release after 1.2.0 (mail list headers)                        |
 | 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`, `holds.usedInWorkspace`) |
 | 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
 | 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
@@ -143,6 +144,16 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.7.0 — mail list headers
+
+Additive and optional; older hosts ignore the field:
+
+- `ctx.mail.send` and `ctx.mail.sendTemplate` take `headers` with
+  `List-Unsubscribe`, `List-Unsubscribe-Post`, and `List-Id`, so bulk mail
+  gets one-click unsubscribe. Other names are refused. Transports registered
+  with `ctx.mail.register()` receive them on `message.headers`. See
+  [Email](EMAIL.md#list-headers-one-click-unsubscribe).
 
 ### SDK 1.6.0 — content type names
 
