@@ -10,6 +10,11 @@ can grant template editing per user without also exposing the mail log.
 
 The global design controls the logo, colours, safe fallback font stack, content
 width, radius, alignment, organization details, support contact, and footer.
+The default footer sentence, "You received this system notification because
+you have an account or administrative role.", only appears on the core's own
+system emails (account, security and administrator notices). Plugin emails,
+such as messages, newsletters and order emails, leave it out. A footer text
+the site wrote itself, and the address, appear on every email.
 Design and template changes remain drafts until explicitly published. Publishing
 creates an immutable version; restoring creates a new draft from the built-in
 safe default instead of deleting history.

@@ -113,7 +113,15 @@ export interface EmailDesign {
   footerText: string;
 }
 
-export const DEFAULT_EMAIL_DESIGN: EmailDesign = { logoUrl: "", darkLogoUrl: "", accentColor: "#2563eb", pageBackground: "#f3f4f6", contentBackground: "#ffffff", textColor: "#172033", fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", contentWidth: 600, radius: 12, alignment: "left", companyName: "", address: "", supportContact: "", footerText: "You received this system notification because you have an account or administrative role." };
+/**
+ * The default footer sentence. It is only true for the core's own system
+ * emails (account, security and administrator notices), so other emails, such
+ * as plugin messages, newsletters or order emails, leave it out. A footer text
+ * the site wrote itself is shown on every email.
+ */
+export const SYSTEM_FOOTER_TEXT = "You received this system notification because you have an account or administrative role.";
+
+export const DEFAULT_EMAIL_DESIGN: EmailDesign = { logoUrl: "", darkLogoUrl: "", accentColor: "#2563eb", pageBackground: "#f3f4f6", contentBackground: "#ffffff", textColor: "#172033", fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", contentWidth: 600, radius: 12, alignment: "left", companyName: "", address: "", supportContact: "", footerText: SYSTEM_FOOTER_TEXT };
 
 /** The design fields one send may replace. Identity (company, address, support) stays the site's. */
 export type EmailDesignOverride = Partial<Pick<EmailDesign, "logoUrl" | "darkLogoUrl" | "accentColor" | "pageBackground" | "contentBackground" | "textColor" | "fontFamily" | "contentWidth" | "radius" | "alignment" | "footerText">>;
@@ -239,12 +247,20 @@ function validateTemplate(definition: EmailTemplateDefinition, source: { subject
   return [...new Set(errors)];
 }
 
-function wrapHtml(content: string, preheader: string, design: EmailDesign): string {
+/** The footer text for this email: the default system sentence only on system emails. */
+export function footerTextFor(design: Pick<EmailDesign, "footerText">, system: boolean): string {
+  const text = design.footerText ?? "";
+  return !system && text.trim() === SYSTEM_FOOTER_TEXT ? "" : text;
+}
+
+function wrapHtml(content: string, preheader: string, design: EmailDesign, system: boolean): string {
   const image = design.logoUrl ? `<img src="${safeUrl(design.logoUrl)}" alt="${htmlEscape(design.companyName || "Site logo")}" style="max-width:180px;max-height:56px">` : "";
   /** Mail apps that follow the reader's dark mode and support `<picture>` show the dark logo; the rest show the light one (justflows-ce#317). */
   const darkSrc = image && design.darkLogoUrl ? safeUrl(design.darkLogoUrl).replaceAll(",", "%2C") : "#";
   const logo = darkSrc !== "#" ? `<picture><source srcset="${darkSrc}" media="(prefers-color-scheme: dark)">${image}</picture>` : image;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title></title></head><body style="margin:0;background:${design.pageBackground};color:${design.textColor};font-family:${design.fontFamily}"><div style="display:none;max-height:0;overflow:hidden">${htmlEscape(preheader)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${design.pageBackground}"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:${design.contentWidth}px;background:${design.contentBackground};border-radius:${design.radius}px"><tr><td style="padding:32px;text-align:${design.alignment}">${logo}<div style="line-height:1.6">${content}</div><hr style="border:0;border-top:1px solid #d8dce5;margin:28px 0"><div style="font-size:12px;line-height:1.5;color:#667085">${htmlEscape(design.footerText)}${design.address ? `<br>${htmlEscape(design.address)}` : ""}</div></td></tr></table></td></tr></table></body></html>`;
+  const footerLines = [footerTextFor(design, system), design.address].filter((line) => line && line.trim()).map(htmlEscape);
+  const footer = footerLines.length ? `<hr style="border:0;border-top:1px solid #d8dce5;margin:28px 0"><div style="font-size:12px;line-height:1.5;color:#667085">${footerLines.join("<br>")}</div>` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title></title></head><body style="margin:0;background:${design.pageBackground};color:${design.textColor};font-family:${design.fontFamily}"><div style="display:none;max-height:0;overflow:hidden">${htmlEscape(preheader)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${design.pageBackground}"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:${design.contentWidth}px;background:${design.contentBackground};border-radius:${design.radius}px"><tr><td style="padding:32px;text-align:${design.alignment}">${logo}<div style="line-height:1.6">${content}</div>${footer}</td></tr></table></td></tr></table></body></html>`;
 }
 
 /**
@@ -304,7 +320,7 @@ export function renderEmailSource(input: { key: string; values: Record<string, s
   const errors = validateTemplate(definition, input.source, input.values);
   const htmlContent = interpolate(sanitizeEmailHtml(input.source.html), definition, input.values, true);
   const preheader = interpolate(input.source.preheader, definition, input.values, false);
-  return { subject: interpolate(input.source.subject.replace(/[\r\n]/g, " "), definition, input.values, false), preheader, html: wrapHtml(htmlContent, preheader, input.design), text: interpolate(sanitizePlainText(input.source.text), definition, input.values, false), errors };
+  return { subject: interpolate(input.source.subject.replace(/[\r\n]/g, " "), definition, input.values, false), preheader, html: wrapHtml(htmlContent, preheader, input.design, definition.owner === "core"), text: interpolate(sanitizePlainText(input.source.text), definition, input.values, false), errors };
 }
 
 export function previewValues(definition: EmailTemplateDefinition): Record<string, string> { return Object.fromEntries(definition.variables.map((item) => [item.key, item.example])); }
