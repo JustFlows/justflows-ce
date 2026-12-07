@@ -68,3 +68,54 @@ export function rememberMessage(seen: readonly string[], id: string, limit = 500
   if (!id || seen.includes(id)) return [...seen];
   return [...seen, id].slice(-limit);
 }
+
+/**
+ * An RFC 5322 message id, `<left@right>`: no spaces, angle brackets, control
+ * characters or second `@`, so it is safe in a header and in a lookup.
+ */
+const MESSAGE_ID = /^<[^\s<>@\x00-\x1f\x7f]{1,250}@[^\s<>@\x00-\x1f\x7f]{1,250}>$/;
+const MAX_REFERENCES = 20;
+
+export function isMessageId(value: string): boolean {
+  return MESSAGE_ID.test(value);
+}
+
+/** Message ids from a header value or list, valid ones only, the newest {@link MAX_REFERENCES}. */
+export function messageIdList(value: string | readonly string[] | undefined): string[] {
+  const raw = Array.isArray(value) ? value.join(" ") : typeof value === "string" ? value : "";
+  const ids = raw.match(/<[^<>]*>/g) ?? [];
+  return [...new Set(ids.map((id) => id.trim()).filter(isMessageId))].slice(-MAX_REFERENCES);
+}
+
+/** The fields an inbox needs to thread a received message, checked and bounded. */
+export interface InboundThreadFields {
+  fromName?: string;
+  cc?: string[];
+  messageId?: string;
+  inReplyTo?: string;
+  references?: string[];
+  date?: string;
+}
+
+export function inboundThreadFields(input: {
+  fromName?: string | undefined;
+  cc?: readonly string[] | undefined;
+  messageId?: string | undefined;
+  inReplyTo?: string | undefined;
+  references?: string | readonly string[] | undefined;
+  date?: Date | undefined;
+}): InboundThreadFields {
+  const out: InboundThreadFields = {};
+  const name = (input.fromName ?? "").replace(/[\r\n\0]/g, " ").trim().slice(0, 200);
+  if (name) out.fromName = name;
+  const cc = [...new Set((input.cc ?? []).map(normalizeMailAddress).filter((item) => item.includes("@")))].slice(0, 50);
+  if (cc.length) out.cc = cc;
+  const messageId = (input.messageId ?? "").trim();
+  if (isMessageId(messageId)) out.messageId = messageId;
+  const inReplyTo = messageIdList(input.inReplyTo)[0];
+  if (inReplyTo) out.inReplyTo = inReplyTo;
+  const references = messageIdList(input.references);
+  if (references.length) out.references = references;
+  if (input.date instanceof Date && Number.isFinite(input.date.getTime())) out.date = input.date.toISOString();
+  return out;
+}

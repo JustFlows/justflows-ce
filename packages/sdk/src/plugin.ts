@@ -1454,6 +1454,10 @@ export interface PluginMailMessage {
    * (`List-Unsubscribe=One-Click`), and `List-Id`. Other names are refused.
    * A message with `List-Unsubscribe` is bulk mail: the site's suppression
    * list applies to it. Hosts before SDK 1.7.0 ignore this field.
+   *
+   * Thread headers (SDK 1.9.0): `Message-ID` and `In-Reply-To` take one
+   * `<id@domain>` message id, `References` up to 20 separated by spaces, so a
+   * reply threads in the recipient's mail app. Hosts before 1.9.0 refuse them.
    */
   headers?: Record<string, string>;
 }

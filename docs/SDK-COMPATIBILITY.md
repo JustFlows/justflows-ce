@@ -18,6 +18,7 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
+| 1.9.0 | —            | the release after 1.2.0 (mail thread headers)                      |
 | 1.8.0 | —            | the release after 1.2.0 (design per email send)                    |
 | 1.7.0 | —            | the release after 1.2.0 (mail list headers)                        |
 | 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`, `holds.usedInWorkspace`) |
@@ -145,6 +146,18 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.9.0 — mail thread headers
+
+Additive and optional:
+
+- `ctx.mail.send` and `ctx.mail.sendTemplate` take `Message-ID`,
+  `In-Reply-To`, and `References` in `headers`, each holding `<id@domain>`
+  message ids, so replies thread. Hosts before 1.9.0 refuse these names.
+- The `email.received` event carries `fromName`, `cc`, `messageId`,
+  `inReplyTo`, `references`, and `date` when the message has them. Older hosts
+  leave them out, so listeners must treat them as optional. See
+  [Email](EMAIL.md#thread-headers-replies).
 
 ### SDK 1.8.0 — design per email send
 

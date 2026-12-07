@@ -522,9 +522,23 @@ export interface EmailRouteContext {
 /** A message accepted by the site's inbound mail address. Text only; no attachments. */
 export interface EmailReceivedEvent {
   readonly from: string;
+  /** The To and Cc addresses, comma separated. */
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  /**
+   * Fields for threading (SDK 1.9.0). Each is left out when the message has
+   * none or it is not valid, and hosts before 1.9.0 never send them.
+   * `fromName` is the display name of the sender, `cc` the Cc addresses,
+   * `messageId`, `inReplyTo` and `references` hold `<id@domain>` message ids
+   * (at most 20 references), and `date` is the Date header as ISO 8601.
+   */
+  readonly fromName?: string;
+  readonly cc?: readonly string[];
+  readonly messageId?: string;
+  readonly inReplyTo?: string;
+  readonly references?: readonly string[];
+  readonly date?: string;
 }
 
 export interface EmailDeliveryEvent extends EmailDeliveryContext {

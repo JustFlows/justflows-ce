@@ -146,6 +146,13 @@ website whose administration, reply-to, or from address is on the message.
 A subsite's IMAP server must be a public host on port 143 or 993, with
 STARTTLS or SSL.
 
+The `email.received` hook (permission `mail:hook`) gives listeners the
+sender, the To and Cc addresses, the subject, and the plain text. From SDK
+1.9.0 a message read from the mailbox also carries `fromName`, `cc`,
+`messageId`, `inReplyTo`, `references` (up to 20), and `date` (ISO 8601), so a
+plugin can thread conversations. A field the message does not have, or has in
+an invalid form, is left out.
+
 `POST /api/mail/inbound` remains available when `JUSTFLOWS_INBOUND_MAIL_SECRET`
 is set.
 
@@ -210,8 +217,8 @@ await ctx.mail.sendTemplate({
 });
 ```
 
-- Only `List-Unsubscribe`, `List-Unsubscribe-Post`, and `List-Id` are
-  accepted. Any other name, a value with a line break, or a value over 1,000
+- Only `List-Unsubscribe`, `List-Unsubscribe-Post`, `List-Id`, and the thread
+  headers below are accepted. Any other name, a value with a line break, or a value over 1,000
   characters refuses the send with `{ ok: false, error }`.
 - `List-Unsubscribe` holds one or more `<https:…>` or `<mailto:…>` links.
   `List-Unsubscribe-Post` must be `List-Unsubscribe=One-Click` (RFC 8058)
@@ -223,3 +230,26 @@ await ctx.mail.sendTemplate({
 - SMTP and sendmail send the headers. Transports registered with
   `ctx.mail.register()` receive them on `message.headers`.
 - Hosts before SDK 1.7.0 ignore `headers` and send the message without them.
+
+### Thread headers (replies)
+
+From SDK 1.9.0, `headers` also takes `Message-ID`, `In-Reply-To`, and
+`References`, so a reply sent from a plugin threads in the recipient's mail
+app, and the next answer can be matched to it:
+
+```ts
+await ctx.mail.send({
+  to: "customer@example.com",
+  subject: "Re: Opening hours",
+  text: "We open at nine.",
+  headers: {
+    "Message-ID": `<${randomUUID()}@${hostname}>`,
+    "In-Reply-To": received.messageId,
+    References: [...received.references, received.messageId].join(" "),
+  },
+});
+```
+
+`Message-ID` and `In-Reply-To` hold one `<id@domain>` message id; `References`
+holds up to 20, separated by spaces. Anything else refuses the send. Thread
+headers do not make a message bulk mail. Hosts before 1.9.0 refuse them.

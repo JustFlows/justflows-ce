@@ -9,6 +9,7 @@ import { acceptInboundMessage, getMailConfig, siteMailScope } from "./mail.js";
 import {
   chooseInboundSite,
   imapMailboxName,
+  inboundThreadFields,
   normalizeMailAddress,
   rememberMessage,
   remembersMessage,
@@ -130,7 +131,21 @@ async function fileUnseen(
     sites,
   });
   await withPluginSite(siteId, () =>
-    acceptInboundMessage({ from, to: recipients.join(", "), subject, text, siteId }),
+    acceptInboundMessage({
+      from,
+      to: recipients.join(", "),
+      subject,
+      text,
+      siteId,
+      ...inboundThreadFields({
+        fromName: parsed.from?.value?.[0]?.name,
+        cc: addressList(parsed.cc),
+        messageId: parsed.messageId,
+        inReplyTo: parsed.inReplyTo,
+        references: parsed.references,
+        date: parsed.date,
+      }),
+    }),
   );
   await writeSeen(rootId, rememberMessage(seen, key));
   await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true }).catch(() => undefined);

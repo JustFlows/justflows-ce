@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   chooseInboundSite,
   imapMailboxName,
+  inboundThreadFields,
+  isMessageId,
+  messageIdList,
   rememberMessage,
   remembersMessage,
   shouldPollMailbox,
@@ -60,5 +63,34 @@ describe("inbound mail routing", () => {
     expect(remembersMessage(rememberMessage(["a"], "b"), "b")).toBe(true);
     expect(imapMailboxName("INBOX")).toBe("INBOX");
     expect(imapMailboxName("../etc")).toBe("INBOX");
+  });
+});
+
+describe("inbound thread fields", () => {
+  it("keeps valid message ids, the sender name, Cc and the date", () => {
+    expect(inboundThreadFields({
+      fromName: "Ada\r\nLovelace",
+      cc: ["B@Example.test", "not an address", "b@example.test"],
+      messageId: "<abc.1@mail.example.test>",
+      inReplyTo: "<out-1@site.example.test>",
+      references: ["<root@site.example.test>", "<out-1@site.example.test>"],
+      date: new Date("2026-12-07T10:00:00Z"),
+    })).toEqual({
+      fromName: "Ada  Lovelace",
+      cc: ["b@example.test"],
+      messageId: "<abc.1@mail.example.test>",
+      inReplyTo: "<out-1@site.example.test>",
+      references: ["<root@site.example.test>", "<out-1@site.example.test>"],
+      date: "2026-12-07T10:00:00.000Z",
+    });
+  });
+
+  it("leaves out ids that are not message ids, and bounds references", () => {
+    expect(inboundThreadFields({ messageId: "plain-id", inReplyTo: "<a b@c>", date: new Date("nope") })).toEqual({});
+    expect(isMessageId("<x@y>\r\nBcc: z@example.test")).toBe(false);
+    const many = Array.from({ length: 30 }, (_, i) => `<r${i}@example.test>`).join(" ");
+    const kept = messageIdList(many);
+    expect(kept).toHaveLength(20);
+    expect(kept[19]).toBe("<r29@example.test>");
   });
 });

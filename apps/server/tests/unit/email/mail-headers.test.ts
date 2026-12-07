@@ -47,6 +47,30 @@ describe("checkMailHeaders", () => {
   });
 });
 
+describe("thread headers", () => {
+  it("keeps message ids so a reply threads, and is not bulk mail", () => {
+    const headers = checkMailHeaders({
+      "message-id": "<reply-1@site.example.com>",
+      "In-Reply-To": "<CA+abc=x@mail.gmail.com>",
+      references: "<root@site.example.com>   <CA+abc=x@mail.gmail.com>",
+    });
+    expect(headers).toEqual({
+      "Message-ID": "<reply-1@site.example.com>",
+      "In-Reply-To": "<CA+abc=x@mail.gmail.com>",
+      References: "<root@site.example.com> <CA+abc=x@mail.gmail.com>",
+    });
+    expect(isBulkMail(headers)).toBe(false);
+  });
+
+  it("refuses anything but message ids", () => {
+    expect(() => checkMailHeaders({ "Message-ID": "reply-1@site.example.com" })).toThrow(/message id/);
+    expect(() => checkMailHeaders({ "In-Reply-To": "<a@b> <c@d>" })).toThrow(/message id/);
+    expect(() => checkMailHeaders({ References: "<a@b> nope" })).toThrow(/References/);
+    const many = Array.from({ length: 21 }, (_, i) => `<r${i}@b>`).join(" ");
+    expect(() => checkMailHeaders({ References: many })).toThrow(/20/);
+  });
+});
+
 describe("isBulkMail", () => {
   it("is true only when the message offers List-Unsubscribe", () => {
     expect(isBulkMail(undefined)).toBe(false);
