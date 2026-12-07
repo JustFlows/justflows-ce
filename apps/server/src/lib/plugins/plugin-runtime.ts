@@ -410,18 +410,22 @@ export async function ensurePluginRuntime(): Promise<void> {
           send: async (message) => {
             if (!permissions.has("mail:send"))
               throw new Error(`Plugin "${pluginId}" requires the mail:send permission`);
-            const { checkMailAttachments, sendMail } = await import("../email/mail.js");
+            const { checkMailAttachments, checkMailHeaders, isBulkMail, sendMail } = await import("../email/mail.js");
             let attachments: ReturnType<typeof checkMailAttachments>;
+            let headers: ReturnType<typeof checkMailHeaders>;
             try {
               attachments = checkMailAttachments(message.attachments);
+              headers = checkMailHeaders(message.headers);
             } catch (err) {
               return { ok: false, error: err instanceof Error ? err.message : String(err) };
             }
+            const { headers: _raw, ...rest } = message;
             const result = await sendMail({
-              ...message,
+              ...rest,
               ...(attachments ? { attachments } : {}),
+              ...(headers ? { headers } : {}),
               type: `plugin:${pluginId}`,
-              transactional: true,
+              transactional: !isBulkMail(headers),
             });
             return result.ok
               ? { ok: true, ...(result.messageId ? { messageId: result.messageId } : {}) }
@@ -433,7 +437,8 @@ export async function ensurePluginRuntime(): Promise<void> {
             if (!input.key.startsWith(`${pluginId}.`))
               return { ok: false, error: `Email template keys must start with "${pluginId}."` };
             try {
-              const { sendTemplateMail } = await import("../email/mail.js");
+              const { checkMailHeaders, sendTemplateMail } = await import("../email/mail.js");
+              const headers = checkMailHeaders(input.headers);
               const result = await sendTemplateMail({
                 to: input.to,
                 key: input.key,
@@ -441,6 +446,7 @@ export async function ensurePluginRuntime(): Promise<void> {
                 locale: input.locale,
                 replyTo: input.replyTo,
                 content: input.content,
+                ...(headers ? { headers } : {}),
               });
               return result.ok
                 ? { ok: true, ...(result.messageId ? { messageId: result.messageId } : {}) }
@@ -448,6 +454,33 @@ export async function ensurePluginRuntime(): Promise<void> {
             } catch (err) {
               return { ok: false, error: err instanceof Error ? err.message : String(err) };
             }
+          },
+          inboundStatus: async () => {
+            if (!permissions.has("mail:hook"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:hook permission`);
+            const { getTenantContext } = await import("../tenancy/context.js");
+            const { getSiteId } = await import("../settings/site-settings.js");
+            const siteId = getTenantContext()?.siteId || (await getSiteId()) || "";
+            if (!siteId) return { source: "none" };
+            const { inboundMailStatus } = await import("../email/inbound-imap.js");
+            const status = await inboundMailStatus(siteId);
+            return {
+              source: status.source,
+              ...(status.check ? { checkedAt: status.check.checkedAt, read: status.check.read, error: status.check.error } : {}),
+            };
+          },
+          importInbound: async (options: { before?: number; limit?: number } = {}) => {
+            if (!permissions.has("mail:hook"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:hook permission`);
+            const { getTenantContext } = await import("../tenancy/context.js");
+            const { getSiteId } = await import("../settings/site-settings.js");
+            const siteId = getTenantContext()?.siteId || (await getSiteId()) || "";
+            if (!siteId) return { available: false, messages: [], next: null };
+            const { importInboundMail } = await import("../email/inbound-imap.js");
+            return importInboundMail(siteId, {
+              ...(options.before !== undefined ? { before: options.before } : {}),
+              ...(options.limit !== undefined ? { limit: options.limit } : {}),
+            });
           },
           register: (transport) => {
             if (!permissions.has("mail:transport"))

@@ -18,7 +18,11 @@ version, separate from the Justflows version. See
 
 | SDK   | Admin bridge | First Justflows release                                            |
 | ----- | ------------ | ------------------------------------------------------------------ |
-| 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`)                      |
+| 1.10.0 | —           | the release after 1.2.0 (mailbox status and import)                |
+| 1.9.0 | —            | the release after 1.2.0 (mail thread headers)                      |
+| 1.8.0 | —            | the release after 1.2.0 (design per email send)                    |
+| 1.7.0 | —            | the release after 1.2.0 (mail list headers)                        |
+| 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`, `holds.usedInWorkspace`) |
 | 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
 | 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
 | 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
@@ -144,6 +148,53 @@ optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
 
+### SDK 1.10.0 — mailbox status and import
+
+Additive and optional. Both need `mail:hook`, and older hosts do not have
+them, so call them as `ctx.mail.inboundStatus?.()` and
+`ctx.mail.importInbound?.()`:
+
+- `ctx.mail.inboundStatus()` says whether the site's mail is read from its own
+  mailbox, the main site's mailbox, or not at all, and when the mailbox was
+  last checked, with the error if it could not be read
+  (`PluginInboundMailStatus`).
+- `ctx.mail.importInbound({ before, limit })` reads mail that is already in
+  the site's own mailbox, newest first, 25 at most per call, without marking
+  anything read and without `email.received` (`PluginInboundMailImport`,
+  `PluginImportedInboundMail`). See [Email](EMAIL.md#reading-the-mailbox-from-a-plugin).
+
+### SDK 1.9.0 — mail thread headers
+
+Additive and optional:
+
+- `ctx.mail.send` and `ctx.mail.sendTemplate` take `Message-ID`,
+  `In-Reply-To`, and `References` in `headers`, each holding `<id@domain>`
+  message ids, so replies thread. Hosts before 1.9.0 refuse these names.
+- The `email.received` event carries `fromName`, `cc`, `messageId`,
+  `inReplyTo`, `references`, and `date` when the message has them. Older hosts
+  leave them out, so listeners must treat them as optional. See
+  [Email](EMAIL.md#thread-headers-replies).
+
+### SDK 1.8.0 — design per email send
+
+Additive and optional; older hosts ignore the field and use the site design:
+
+- `ctx.mail.sendTemplate({ content: { design } })` replaces colours, font,
+  width, corners, alignment, logo and footer for that send only
+  (`PluginEmailDesignOverride`). See [Email](EMAIL.md).
+- Email template HTML keeps safe inline styles and table layout attributes on
+  every host from this release on.
+
+### SDK 1.7.0 — mail list headers
+
+Additive and optional; older hosts ignore the field:
+
+- `ctx.mail.send` and `ctx.mail.sendTemplate` take `headers` with
+  `List-Unsubscribe`, `List-Unsubscribe-Post`, and `List-Id`, so bulk mail
+  gets one-click unsubscribe. Other names are refused. Transports registered
+  with `ctx.mail.register()` receive them on `message.headers`. See
+  [Email](EMAIL.md#list-headers-one-click-unsubscribe).
+
 ### SDK 1.6.0 — content type names
 
 Additive and optional; older hosts leave it absent:
@@ -157,6 +208,9 @@ Additive and optional; older hosts leave it absent:
   saved or removed. Older hosts never fire them, so keep a cache TTL.
 - `PluginModule.activate` documents the 30-second start-up limit hosts now
   apply; see [Plugins](PLUGINS.md#keep-activate-short).
+- `ctx.holds.usedInWorkspace(tenantId, pluginId)` answers whether the plugin
+  is active on a site of that one workspace, without opening every site.
+  Call it as `ctx.holds?.usedInWorkspace?.(...)`.
 
 ### SDK 1.5.0 — workspace plugin holds, network routes and pages, audit
 

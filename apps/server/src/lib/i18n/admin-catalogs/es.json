@@ -4319,7 +4319,7 @@
       "platformHint": "Envía a través del servidor de correo y la dirección de remitente de la plataforma. Se usa tu nombre de remitente, y las respuestas van a tu dirección de respuesta o al correo de administración.",
       "platformOnlyHint": "Este sitio envía correo con los ajustes de correo de la plataforma. Tu plan no incluye ajustes de correo propios. Las respuestas se leen del buzón del sitio principal.",
       "incomingTitle": "Correo entrante",
-      "incomingHint": "Lee los mensajes no leídos de este buzón. Una respuesta se archiva en el sitio que envió el mensaje al que responde. Un sitio sin ajustes de correo propios se lee desde el buzón del sitio principal, y sus respuestas se envían a ese buzón.",
+      "incomingHint": "Lee el correo nuevo de este buzón sin modificarlo: los mensajes siguen sin leer en tu aplicación de correo. Una respuesta se archiva en el sitio que envió el mensaje al que responde. Un sitio sin ajustes de correo propios se lee desde el buzón del sitio principal, y sus respuestas se envían a ese buzón.",
       "incomingEnable": "Leer este buzón",
       "imapHostLabel": "Servidor IMAP",
       "imapMailboxLabel": "Buzón",

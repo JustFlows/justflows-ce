@@ -107,26 +107,51 @@ describe("deactivatePluginAdmin", () => {
     expect(mocks.clearAdminApp).toHaveBeenCalledOnce();
   });
 
-  it("deletes this site's plugin data when a sub-site turns the plugin off with delete settings on", async () => {
+  it("turns the plugin off first, then deletes this site's data for it when a sub-site has delete settings on", async () => {
     mocks.isRoot.mockResolvedValue(false);
     mocks.shouldPurgeData.mockResolvedValue(true);
     mocks.shouldPurgeContent.mockResolvedValue(true);
+    mocks.getPlugin.mockResolvedValue({ status: "inactive", manifest: { id: "shop" } });
+    mocks.runtimeDeleteData.mockImplementation(async () => {
+      expect(mocks.persistInactive).toHaveBeenCalledWith("site-1", "shop");
+    });
     expect(await deactivatePluginAdmin("shop", actor)).toEqual({ status: 200, body: { ok: true } });
+    await vi.waitFor(() => expect(mocks.purgeStorage).toHaveBeenCalledWith("site-1", "shop"));
     expect(mocks.runtimeDeleteData).toHaveBeenCalledWith("site-1", "shop");
     expect(mocks.purgeContent).toHaveBeenCalledWith("site-1", "shop", { id: "shop" });
-    expect(mocks.purgeStorage).toHaveBeenCalledWith("site-1", "shop");
-    expect(mocks.persistInactive).toHaveBeenCalledWith("site-1", "shop");
   });
 
-  it("refuses to deactivate a sub-site plugin when site data cannot be deleted", async () => {
+  it("answers before the data is deleted, so a long purge cannot time the request out", async () => {
     mocks.isRoot.mockResolvedValue(false);
     mocks.shouldPurgeData.mockResolvedValue(true);
+    mocks.getPlugin.mockResolvedValue({ status: "inactive", manifest: { id: "shop" } });
+    let finish: () => void = () => undefined;
+    mocks.purgeStorage.mockReturnValue(new Promise((resolve) => {
+      finish = () => resolve({ ok: true, tables: [] });
+    }));
+    expect(await deactivatePluginAdmin("shop", actor)).toEqual({ status: 200, body: { ok: true } });
+    finish();
+  });
+
+  it("keeps a sub-site plugin off when its data cannot be deleted, and logs why", async () => {
+    mocks.isRoot.mockResolvedValue(false);
+    mocks.shouldPurgeData.mockResolvedValue(true);
+    mocks.getPlugin.mockResolvedValue({ status: "inactive", manifest: { id: "shop" } });
     mocks.purgeStorage.mockResolvedValue({ ok: false, tables: [], error: "disk full" });
-    expect(await deactivatePluginAdmin("shop", actor)).toEqual({
-      status: 500,
-      body: { error: "disk full" },
-    });
-    expect(mocks.persistInactive).not.toHaveBeenCalled();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await deactivatePluginAdmin("shop", actor)).toEqual({ status: 200, body: { ok: true } });
+    expect(mocks.persistInactive).toHaveBeenCalledWith("site-1", "shop");
+    await vi.waitFor(() => expect(logged).toHaveBeenCalledWith("[justflows] plugin data purge failed:", expect.stringContaining("disk full")));
+    logged.mockRestore();
+  });
+
+  it("leaves the data alone when the plugin was turned on again before the purge started", async () => {
+    mocks.isRoot.mockResolvedValue(false);
+    mocks.shouldPurgeData.mockResolvedValue(true);
+    mocks.getPlugin.mockResolvedValue({ status: "active", manifest: { id: "shop" } });
+    expect(await deactivatePluginAdmin("shop", actor)).toEqual({ status: 200, body: { ok: true } });
+    await vi.waitFor(() => expect(mocks.getPlugin).toHaveBeenCalled());
+    expect(mocks.purgeStorage).not.toHaveBeenCalled();
   });
 });
 

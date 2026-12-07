@@ -16,6 +16,7 @@ import {
 import { getSiteId, getSiteSetting, parseSettingValue, setSiteSetting, settingsKeyColumn } from "../settings/site-settings.js";
 import { decryptSecret, encryptSecret } from "../security/secret-box.js";
 import { getRegisteredMailTransport, listRegisteredMailTransports } from "./mail-transports.js";
+import { isMessageId, type InboundThreadFields } from "./inbound-route.js";
 import { sanitizeHtmlBlock, sanitizePlainText } from "@justflows/blocks";
 import { currentRequestId } from "../runtime/diagnostics.js";
 import type { EmailDeliveryContext, EmailDeliveryEvent, EmailSender } from "@justflows/sdk";
@@ -83,9 +84,73 @@ export interface MailMessage {
   retryAttempt?: number;
   /** Files sent with the message. Checked by the caller (see `checkMailAttachments`); never written to the delivery log. */
   attachments?: MailAttachment[];
+  /** List headers such as `List-Unsubscribe`. Checked by the caller (see `checkMailHeaders`). */
+  headers?: Record<string, string>;
 }
 
 export type MailAttachment = { filename: string; content: Buffer; contentType: string };
+
+/**
+ * Headers a plugin may set, with their canonical spelling. Everything else
+ * (From, To, Subject, Reply-To, routing headers) stays under host control.
+ */
+const ALLOWED_HEADERS = new Map([
+  ["list-unsubscribe", "List-Unsubscribe"],
+  ["list-unsubscribe-post", "List-Unsubscribe-Post"],
+  ["list-id", "List-Id"],
+  ["message-id", "Message-ID"],
+  ["in-reply-to", "In-Reply-To"],
+  ["references", "References"],
+]);
+
+/**
+ * List and thread headers from an untrusted caller (a plugin), checked and
+ * spelled the standard way. `List-Unsubscribe` holds `<https:…>` or
+ * `<mailto:…>` links. `List-Unsubscribe-Post` must be RFC 8058 one-click and
+ * needs an https link. `Message-ID` and `In-Reply-To` hold one `<id@domain>`
+ * message id, `References` up to 20.
+ * Throws when a header is not allowed or a value is unsafe.
+ */
+export function checkMailHeaders(raw: unknown): Record<string, string> | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "object" || Array.isArray(raw)) throw new Error("headers must be an object");
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
+    const canonical = ALLOWED_HEADERS.get(name.trim().toLowerCase());
+    if (!canonical) throw new Error(`Header ${name.slice(0, 60)} is not allowed`);
+    if (typeof value !== "string" || !value.trim()) throw new Error(`Header ${canonical} needs a value`);
+    if (/[\r\n\0]/.test(value) || value.length > 1_000) throw new Error(`Header ${canonical} has an unsafe value`);
+    out[canonical] = value.trim();
+  }
+  const links = out["List-Unsubscribe"];
+  if (links !== undefined) {
+    const parts = links.split(",").map((part) => part.trim());
+    const valid = parts.every((part) => /^<(?:https:\/\/[^\s<>]+|mailto:[^\s<>]+)>$/i.test(part));
+    if (!valid) throw new Error("List-Unsubscribe takes <https:…> or <mailto:…> links");
+  }
+  const post = out["List-Unsubscribe-Post"];
+  if (post !== undefined) {
+    if (post !== "List-Unsubscribe=One-Click") throw new Error("List-Unsubscribe-Post must be List-Unsubscribe=One-Click");
+    if (!links || !/<https:\/\//i.test(links)) throw new Error("List-Unsubscribe-Post needs an https List-Unsubscribe link");
+  }
+  if (out["List-Id"] !== undefined && out["List-Id"].length > 255) throw new Error("List-Id is too long");
+  /** Thread headers hold message ids only, so a reply threads in the recipient's mail app. */
+  for (const name of ["Message-ID", "In-Reply-To"] as const) {
+    if (out[name] !== undefined && !isMessageId(out[name])) throw new Error(`${name} takes one <id@domain> message id`);
+  }
+  const references = out["References"];
+  if (references !== undefined) {
+    const ids = references.split(/\s+/).filter(Boolean);
+    if (ids.length === 0 || ids.length > 20 || !ids.every(isMessageId)) throw new Error("References takes up to 20 <id@domain> message ids");
+    out["References"] = ids.join(" ");
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A message that offers List-Unsubscribe is bulk mail, so the site's suppression list applies. */
+export function isBulkMail(headers: Record<string, string> | undefined): boolean {
+  return Boolean(headers?.["List-Unsubscribe"]);
+}
 
 const ATTACHMENT_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "text/csv", "text/plain", "text/calendar"]);
 const MAX_ATTACHMENTS = 5;
@@ -517,24 +582,35 @@ async function mailHooks() {
 }
 
 /** Accept one inbound message and tell plugins that listen for `email.received`. */
+/**
+ * Thread headers go through nodemailer's own options, so it does not also
+ * write a Message-ID of its own. List headers stay plain headers.
+ */
+function outgoingHeaders(headers: Record<string, string> | undefined): { headers?: Record<string, string>; messageId?: string; inReplyTo?: string; references?: string } {
+  if (!headers) return {};
+  const { "Message-ID": messageId, "In-Reply-To": inReplyTo, References: references, ...rest } = headers;
+  return {
+    ...(Object.keys(rest).length ? { headers: rest } : {}),
+    ...(messageId ? { messageId } : {}),
+    ...(inReplyTo ? { inReplyTo } : {}),
+    ...(references ? { references } : {}),
+  };
+}
+
 export async function acceptInboundMessage(message: {
   from: string;
   to: string;
   subject: string;
   text: string;
   siteId?: string;
-}): Promise<void> {
+} & InboundThreadFields): Promise<void> {
   const hooks = await mailHooks();
   if (!hooks) return;
   const { getSiteId } = await import("../settings/site-settings.js");
   const { getTenantContext } = await import("../tenancy/context.js");
   const siteId = message.siteId || getTenantContext()?.siteId || (await getSiteId()) || "";
-  await hooks.dispatchAction("email.received", {
-    from: message.from,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-  }, {
+  const { siteId: _site, from, to, subject, text, ...thread } = message;
+  await hooks.dispatchAction("email.received", { from, to, subject, text, ...thread }, {
     siteId,
     source: "http",
   });
@@ -638,6 +714,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
       replyTo: sender.replyTo,
       envelope: sender.envelopeSender ? { from: sender.envelopeSender, to: [to] } : undefined,
       ...(message.attachments?.length ? { attachments: message.attachments.map((item) => ({ ...item })) } : {}),
+      ...outgoingHeaders(message.headers),
     };
     if (config.transport.startsWith("plugin:")) {
       const plugin = getRegisteredMailTransport(config.transport);
@@ -697,7 +774,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   }
 }
 
-type TemplateMailContent = { subject?: string; preheader?: string; html?: string; text?: string };
+type TemplateMailContent = { subject?: string; preheader?: string; html?: string; text?: string; design?: unknown };
 
 /** Keep a one-off template inside the same limits as a saved template. */
 function clampTemplateContent(content?: TemplateMailContent): TemplateMailContent | undefined {
@@ -721,12 +798,20 @@ export async function sendTemplateMail(input: {
   replyTo?: string;
   /** Replaces the saved template for this send. Still wrapped in the site design. */
   content?: TemplateMailContent;
+  /** Checked list headers (see `checkMailHeaders`). */
+  headers?: Record<string, string>;
 }): Promise<MailResult> {
   const siteId = await getSiteId();
   if (!siteId) return { ok: false, error: "No site found" };
   const general = await getGeneralSettings();
   const content = clampTemplateContent(input.content);
-  const { renderEmailTemplate } = await import("./email-templates.js");
+  const { checkEmailDesignOverride, renderEmailTemplate } = await import("./email-templates.js");
+  let design: ReturnType<typeof checkEmailDesignOverride>;
+  try {
+    design = checkEmailDesignOverride(input.content?.design);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
   const rendered = await renderEmailTemplate({
     siteId,
     key: input.key,
@@ -739,6 +824,7 @@ export async function sendTemplateMail(input: {
     mode: "published",
     absoluteAssets: true,
     ...(content ? { source: content } : {}),
+    ...(design ? { design } : {}),
   });
   if (content && rendered.errors.length) return { ok: false, error: rendered.errors.join(" ") };
   if (!rendered.enabled) return { ok: false, error: "This email template is disabled" };
@@ -754,6 +840,8 @@ export async function sendTemplateMail(input: {
     templateKey: input.key,
     templateVersion: rendered.version,
     locale: rendered.locale,
+    ...(input.headers ? { headers: input.headers } : {}),
+    ...(isBulkMail(input.headers) ? { transactional: false } : {}),
   });
 }
 

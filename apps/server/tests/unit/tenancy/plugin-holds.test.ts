@@ -8,6 +8,8 @@ const state = vi.hoisted(() => ({
   tenants: new Set<string>(["ws-a", "ws-b", "ws-root"]),
   sites: new Map<string, string>([["site-a1", "ws-a"], ["site-a2", "ws-a"], ["site-b", "ws-b"], ["root-site", "ws-root"]]),
   runs: [] as Array<{ sql: string; params: unknown[] }>,
+  /** Active plugins per site, as each site's own `plugins` table holds them. */
+  activeBySite: new Map<string, string[]>([["site-a2", ["justflows.store"]], ["site-b", ["justflows.other"]]]),
 }));
 
 interface FakeDb {
@@ -61,7 +63,21 @@ const db: FakeDb = {
   },
 };
 
-vi.mock("../../../src/lib/database/db.js", () => ({ getControlDb: async () => db }));
+vi.mock("../../../src/lib/database/db.js", () => ({
+  getControlDb: async () => db,
+  getDb: async () => ({
+    query: async (_sql: string, params: unknown[] = []) =>
+      (state.activeBySite.get(String(params[0])) ?? []).includes(String(params[1])) ? [{ plugin_id: params[1] }] : [],
+  }),
+}));
+vi.mock("../../../src/lib/tenancy/connections.js", () => ({
+  eachActiveSite: async (fn: (siteId: string) => Promise<void>, options: { tenantId?: string } = {}) => {
+    for (const [siteId, tenantId] of state.sites) {
+      if (options.tenantId && tenantId !== options.tenantId) continue;
+      await fn(siteId);
+    }
+  },
+}));
 vi.mock("../../../src/lib/tenancy/multisite.js", () => ({ multisiteEnabled: () => state.multisite }));
 vi.mock("../../../src/lib/tenancy/registry.js", () => ({
   installationRootSiteId: async () => "root-site",
@@ -85,6 +101,7 @@ import {
   resolveHolds,
   safeActionPath,
   setHold,
+  pluginUsedInWorkspace,
   workspacesUsingPlugin,
 } from "../../../src/lib/tenancy/plugin-holds.js";
 
@@ -218,5 +235,18 @@ describe("workspacesUsingPlugin", () => {
   it("lists the workspaces where the plugin is active on a site", async () => {
     expect(await workspacesUsingPlugin("justflows.store")).toEqual(["ws-a"]);
     expect(await workspacesUsingPlugin("justflows.nothing")).toEqual([]);
+  });
+});
+
+describe("pluginUsedInWorkspace", () => {
+  it("is true only when a site of that workspace has the plugin active", async () => {
+    expect(await pluginUsedInWorkspace("ws-a", "justflows.store")).toBe(true);
+    expect(await pluginUsedInWorkspace("ws-b", "justflows.store")).toBe(false);
+    expect(await pluginUsedInWorkspace("ws-b", "justflows.other")).toBe(true);
+  });
+
+  it("refuses ids that are not valid", async () => {
+    await expect(pluginUsedInWorkspace("ws a", "justflows.store")).rejects.toThrow(/workspace id/);
+    await expect(pluginUsedInWorkspace("ws-a", "Not A Plugin")).rejects.toThrow(/plugin id/);
   });
 });

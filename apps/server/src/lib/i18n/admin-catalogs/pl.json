@@ -4926,7 +4926,7 @@
       "platformHint": "Wysyła przez serwer pocztowy i adres nadawcy platformy. Obowiązuje Twoja nazwa nadawcy, a odpowiedzi trafiają na Twój adres do odpowiedzi lub e-mail administratora.",
       "platformOnlyHint": "Ta witryna wysyła e-maile przez ustawienia poczty platformy. Twój plan nie obejmuje własnych ustawień e-mail. Odpowiedzi są odczytywane ze skrzynki pocztowej witryny głównej.",
       "incomingTitle": "Poczta przychodząca",
-      "incomingHint": "Odczytuje nieprzeczytane wiadomości z tej skrzynki. Odpowiedź jest zapisywana w witrynie, która wysłała wiadomość, na którą odpowiada. Witryna bez własnych ustawień poczty jest odczytywana ze skrzynki witryny głównej, a jej odpowiedzi są wysyłane do tej skrzynki.",
+      "incomingHint": "Odczytuje nową pocztę z tej skrzynki bez jej zmieniania: wiadomości pozostają nieprzeczytane w Twoim programie pocztowym. Odpowiedź jest zapisywana w witrynie, która wysłała wiadomość, na którą odpowiada. Witryna bez własnych ustawień poczty jest odczytywana ze skrzynki witryny głównej, a jej odpowiedzi są wysyłane do tej skrzynki.",
       "incomingEnable": "Czytaj tę skrzynkę",
       "imapHostLabel": "Host IMAP",
       "imapMailboxLabel": "Skrzynka",

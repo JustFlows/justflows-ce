@@ -4319,7 +4319,7 @@
       "platformHint": "Envoie via le serveur de messagerie et l'adresse d'expéditeur de la plateforme. Votre nom d'expéditeur s'applique, et les réponses vont à votre adresse de réponse ou à l'e-mail d'administration.",
       "platformOnlyHint": "Ce site envoie ses e-mails avec les paramètres de messagerie de la plateforme. Votre formule n'inclut pas de paramètres e-mail personnels. Les réponses sont lues dans la boîte aux lettres du site principal.",
       "incomingTitle": "E-mails entrants",
-      "incomingHint": "Lit les messages non lus de cette boîte aux lettres. Une réponse est classée sur le site qui a envoyé le message auquel elle répond. Un site sans ses propres paramètres e-mail est lu depuis la boîte aux lettres du site principal, et ses réponses y sont envoyées.",
+      "incomingHint": "Lit les nouveaux e-mails de cette boîte aux lettres sans la modifier : les messages restent non lus dans votre messagerie. Une réponse est classée sur le site qui a envoyé le message auquel elle répond. Un site sans ses propres paramètres e-mail est lu depuis la boîte aux lettres du site principal, et ses réponses y sont envoyées.",
       "incomingEnable": "Lire cette boîte aux lettres",
       "imapHostLabel": "Hôte IMAP",
       "imapMailboxLabel": "Boîte aux lettres",

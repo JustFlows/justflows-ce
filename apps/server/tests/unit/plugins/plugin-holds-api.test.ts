@@ -15,6 +15,7 @@ vi.mock("../../../src/lib/tenancy/plugin-holds.js", () => ({
   clearHold: mocks.clearHold,
   listHolds: mocks.listHolds,
   workspacesUsingPlugin: async () => ["ws-a"],
+  pluginUsedInWorkspace: async (tenantId: string) => tenantId === "ws-a",
 }));
 vi.mock("../../../src/lib/security/audit-log.js", () => ({
   auditLog: async (entry: Record<string, unknown>) => {
@@ -42,6 +43,7 @@ describe("ctx.holds", () => {
     await expect(holds.clear("ws-a", "justflows.store")).rejects.toThrow(/root site/);
     await expect(holds.list()).rejects.toThrow(/root site/);
     await expect(holds.workspacesUsing("justflows.store")).rejects.toThrow(/root site/);
+    await expect(holds.usedInWorkspace?.("ws-a", "justflows.store")).rejects.toThrow(/root site/);
     expect(mocks.setHold).not.toHaveBeenCalled();
     expect(mocks.clearHold).not.toHaveBeenCalled();
   });
@@ -51,6 +53,15 @@ describe("ctx.holds", () => {
     await runWithTenant(root, () => holds.set({ tenantId: "ws-a", pluginId: "justflows.store" }));
     expect(mocks.setHold).toHaveBeenCalledWith({ tenantId: "ws-a", pluginId: "justflows.store" }, "plugin:justflows.review");
     expect(mocks.audits[0]).toMatchObject({ siteId: "root-site", action: "plugin.hold_changed", target: "justflows.store" });
+  });
+});
+
+describe("ctx.holds.usedInWorkspace", () => {
+  it("answers for one workspace after the platform checks", async () => {
+    const holds = createPluginHoldsApi("justflows.review", new Set(["platform:tenancy"]));
+    expect(await holds.usedInWorkspace?.("ws-a", "justflows.store")).toBe(true);
+    expect(await holds.usedInWorkspace?.("ws-b", "justflows.store")).toBe(false);
+    expect(mocks.requireTenancy).toHaveBeenCalledTimes(2);
   });
 });
 
