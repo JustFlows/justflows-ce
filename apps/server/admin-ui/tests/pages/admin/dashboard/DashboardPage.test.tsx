@@ -29,6 +29,8 @@ function mockFetch(
     news?: Array<Record<string, unknown>>;
     /** News ids this administrator dismissed before the page loaded. */
     newsDismissed?: string[];
+    /** The session's site is the installation root (default true). */
+    installationRoot?: boolean;
     stepStatus?: Record<string, boolean>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
@@ -54,7 +56,7 @@ function mockFetch(
       if (opts.failing && [...opts.failing].some((prefix) => url.startsWith(prefix))) return jsonResponse({ error: "Server error" }, 500);
 
       if (url === "/api/auth/me") {
-        return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: true, displayName: opts.displayName });
+        return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: opts.installationRoot ?? true, displayName: opts.displayName });
       }
       if (url === "/api/preferences" || url.startsWith("/api/preferences/")) {
         if (opts.preferencesFails) return Promise.reject(new Error("offline"));
@@ -414,6 +416,20 @@ describe("News from Justflows", () => {
     expect(external).toHaveAttribute("rel", "noopener noreferrer");
     expect(external).toHaveTextContent("(opens in a new tab)");
     expect(within(card).getByRole("link", { name: /Read more: Shop 0.7 is out/ })).toHaveAttribute("href", "/admin/marketplace");
+  });
+
+  it("asks for news on a subsite too, where the server sends what is meant for it", async () => {
+    const { calls } = mockFetch({ news: NEWS, installationRoot: false });
+    renderDashboard();
+    await screen.findByRole("region", { name: "From Justflows" });
+    expect(calls.some((c) => c.url === "/api/dashboard/news")).toBe(true);
+  });
+
+  it("does not ask for news for an editor", async () => {
+    const { calls } = mockFetch({ news: NEWS, role: "editor" });
+    renderDashboard();
+    await screen.findByRole("heading", { level: 1 });
+    expect(calls.some((c) => c.url === "/api/dashboard/news")).toBe(false);
   });
 
   it("comes first on Home, above setup, attention and drafts", async () => {

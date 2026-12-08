@@ -4639,7 +4639,8 @@
       "integrity": "geänderte Dateien, Manipulation, Malware, Prüfsummen",
       "webServer": "nginx, apache, caddy, Serverkonfiguration",
       "deleteWebsite": "Website löschen, Website entfernen, Website schließen",
-      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News"
+      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News",
+      "justflowsNewsSubsites": "Justflows Neuigkeiten, Unterseiten, andere Websites, Multisite, Netzwerk-News"
     },
     "collapseMenu": "Einstellungsmenü einklappen",
     "expandMenu": "Einstellungsmenü ausklappen",
@@ -4647,7 +4648,10 @@
     "justflowsNews": {
       "title": "Neuigkeiten von Justflows",
       "label": "Neuigkeiten und Angebote von Justflows auf Home zeigen",
-      "hint": "Ankündigungen, neue Versionen, Veranstaltungen und Angebote für Website-Betreiber. Deine Website lädt sie von api.justflows.com und sendet nichts über diese Website."
+      "hint": "Ankündigungen, neue Versionen, Veranstaltungen und Angebote für Website-Betreiber. Deine Website lädt sie von api.justflows.com und sendet nichts über diese Website.",
+      "hintSubsite": "Neuigkeiten für diese Website, über die Hauptwebsite dieser Installation, die sie von api.justflows.com abruft.",
+      "subsitesLabel": "Neuigkeiten auf den anderen Websites dieser Installation anzeigen",
+      "subsitesHint": "Deren Administratoren sehen nur Beiträge, die Justflows für sie vorgesehen hat, etwa Angebote für Website-Betreiber. Jede Website kann Neuigkeiten für sich weiterhin ausschalten."
     }
   },
   "health": {

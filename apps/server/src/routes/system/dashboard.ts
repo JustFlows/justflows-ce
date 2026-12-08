@@ -81,15 +81,6 @@ router.put("/setup/theme-steps/:id", requireRole("administrator"), setupLimit, a
 const NEWS_DISMISSED_PREF = "justflows_news_dismissed";
 const MAX_DISMISSED = 100;
 
-/** Whether news shows for this request: the installation root, unless its owner turned it off. */
-async function newsOn(siteId: string): Promise<boolean> {
-  const { isInstallationRootRequest } = await import("../../lib/tenancy/access.js");
-  const { NEWS_ENABLED_KEY } = await import("../../lib/admin/justflows-news.js");
-  if (!isInstallationRootRequest()) return false;
-  const { getSiteSetting } = await import("../../lib/settings/site-settings.js");
-  return (await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) !== false;
-}
-
 /** The news item ids this administrator dismissed. */
 async function dismissedNews(userId: string): Promise<string[]> {
   const { getUserPreference } = await import("../../lib/auth/user-preferences.js");
@@ -97,29 +88,35 @@ async function dismissedNews(userId: string): Promise<string[]> {
   return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
 }
 
-/** The stored feed, and what decides which of it shows here now. */
+/**
+ * The stored feed this site reads, and what decides which of it shows here
+ * now; null when news is off here. Root: its own feed. Other sites: the root's
+ * items meant for every site (lib/admin/justflows-news.ts).
+ */
 async function storedNews(siteId: string) {
-  const { loadJustflowsNews } = await import("../../lib/admin/justflows-news.js");
+  const { newsForSite } = await import("../../lib/admin/justflows-news.js");
+  const { isInstallationRootRequest } = await import("../../lib/tenancy/access.js");
   const { getJustflowsVersion } = await import("../../lib/runtime/version.js");
-  return { items: await loadJustflowsNews(siteId), context: { now: new Date(), coreVersion: getJustflowsVersion() } };
+  const items = await newsForSite(siteId, isInstallationRootRequest());
+  return items ? { items, context: { now: new Date(), coreVersion: getJustflowsVersion() } } : null;
 }
 
 const NEWS_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * News from Justflows for Home: the root site's administrators only, from the
- * stored feed. `total` counts every item that may show here, dismissed ones
+ * News from Justflows for Home, for this site's administrators, from the
+ * stored feed (the root's, on other sites). `total` counts every item that may show here, dismissed ones
  * too, so Home can offer "All news".
  */
 router.get("/news", requireRole("administrator"), setupLimit, async (req, res) => {
   try {
-    const siteId = req.session!.siteId;
-    if (!(await newsOn(siteId))) {
+    const stored = await storedNews(req.session!.siteId);
+    if (!stored) {
       res.json({ enabled: false, items: [], total: 0 });
       return;
     }
     const { eligibleNews, visibleNews } = await import("../../lib/admin/justflows-news.js");
-    const { items, context } = await storedNews(siteId);
+    const { items, context } = stored;
     res.json({
       enabled: true,
       items: visibleNews(items, { ...context, dismissed: await dismissedNews(req.session!.userId) }),
@@ -133,13 +130,13 @@ router.get("/news", requireRole("administrator"), setupLimit, async (req, res) =
 /** All news: every item that may show here, in feed order, each marked when this administrator dismissed it. */
 router.get("/news/all", requireRole("administrator"), setupLimit, async (req, res) => {
   try {
-    const siteId = req.session!.siteId;
-    if (!(await newsOn(siteId))) {
+    const stored = await storedNews(req.session!.siteId);
+    if (!stored) {
       res.json({ enabled: false, items: [] });
       return;
     }
     const { eligibleNews } = await import("../../lib/admin/justflows-news.js");
-    const { items, context } = await storedNews(siteId);
+    const { items, context } = stored;
     const dismissed = new Set(await dismissedNews(req.session!.userId));
     res.json({ enabled: true, items: eligibleNews(items, context).map((item) => ({ ...item, dismissed: dismissed.has(item.id) })) });
   } catch (err) {

@@ -4639,7 +4639,8 @@
       "integrity": "fichiers modifiés, altération, logiciel malveillant, sommes de contrôle",
       "webServer": "nginx, apache, caddy, configuration du serveur",
       "deleteWebsite": "supprimer le site, fermer le site, retirer le site",
-      "justflowsNews": "actualités justflows, annonces, offres, marketing, actualités du tableau de bord"
+      "justflowsNews": "actualités justflows, annonces, offres, marketing, actualités du tableau de bord",
+      "justflowsNewsSubsites": "actualités justflows, sous-sites, autres sites, multisite, actualités du réseau"
     },
     "collapseMenu": "Réduire le menu des réglages",
     "expandMenu": "Développer le menu des réglages",
@@ -4647,7 +4648,10 @@
     "justflowsNews": {
       "title": "Actualités de Justflows",
       "label": "Afficher les actualités et offres de Justflows sur l’accueil",
-      "hint": "Annonces, nouvelles versions, événements et offres pour les propriétaires de sites. Votre site les récupère sur api.justflows.com et n’envoie rien sur ce site."
+      "hint": "Annonces, nouvelles versions, événements et offres pour les propriétaires de sites. Votre site les récupère sur api.justflows.com et n’envoie rien sur ce site.",
+      "hintSubsite": "Actualités pour ce site, via le site principal de cette installation, qui les récupère sur api.justflows.com.",
+      "subsitesLabel": "Afficher les actualités sur les autres sites de cette installation",
+      "subsitesHint": "Leurs administrateurs ne voient que les publications que Justflows leur destine, comme des offres pour les propriétaires de sites. Chaque site peut toujours désactiver les actualités pour lui-même."
     }
   },
   "health": {

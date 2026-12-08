@@ -7,7 +7,7 @@ vi.mock("../../../src/lib/settings/site-settings.js", () => ({
   setSiteSetting: async (siteId: string, key: string, value: unknown) => void settings.set(`${siteId}|${key}`, value),
 }));
 
-const { eligibleNews, isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
+const { eligibleNews, newsForAudience, isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
   "../../../src/lib/admin/justflows-news.js"
 );
 
@@ -60,6 +60,14 @@ describe("parsing the feed", () => {
     });
     expect(items?.map((entry) => entry.id)).toEqual(["ok", "extra"]);
     expect(items?.[1]).not.toHaveProperty("html");
+  });
+
+  it("keeps an item's audience, and leaves out an unknown one", () => {
+    const items = parseNewsFeed({ items: [item("all", { audience: "all" }), item("subs", { audience: "subsites" }), item("bad", { audience: "everyone" })] });
+    expect(items?.map((entry) => [entry.id, entry.audience])).toEqual([
+      ["all", "all"],
+      ["subs", "subsites"],
+    ]);
   });
 
   it("is not a feed without an items list", () => {
@@ -173,5 +181,15 @@ describe("refreshing", () => {
     const owner = respond({ items: [item("a")] });
     expect(await refreshJustflowsNews("root", owner.fetchImpl)).toBe("skipped");
     expect(owner.calls).toHaveLength(0);
+  });
+});
+
+describe("audience", () => {
+  it("shows the root items without an audience and for every site, and other sites those for subsites and every site", () => {
+    const rootOnly = {};
+    const subsites = { audience: "subsites" as const };
+    const all = { audience: "all" as const };
+    expect([rootOnly, subsites, all].map((entry) => newsForAudience(entry, true))).toEqual([true, false, true]);
+    expect([rootOnly, subsites, all].map((entry) => newsForAudience(entry, false))).toEqual([false, true, true]);
   });
 });
