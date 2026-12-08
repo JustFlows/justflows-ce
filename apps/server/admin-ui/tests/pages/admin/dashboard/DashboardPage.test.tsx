@@ -459,6 +459,10 @@ describe("News from Justflows", () => {
     expect(within(dialog).getByRole("link", { name: /Docs/ })).toHaveAttribute("target", "_blank");
     expect(within(dialog).getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("referrerpolicy", "no-referrer");
+    /** The card's cover waits until it is near the screen; images in an opened post load at once. */
+    expect(cover).toHaveAttribute("loading", "lazy");
+    expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("loading", "eager");
+    expect(within(dialog).getByRole("img", { name: "The new Home" })).toHaveAttribute("loading", "eager");
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(within(dialog).getByRole("link", { name: "Marketplace" })).toHaveAttribute("href", "/admin/marketplace");
     expect(within(dialog).getByRole("link", { name: "Update now" })).toHaveAttribute("href", "/admin/settings/updates");

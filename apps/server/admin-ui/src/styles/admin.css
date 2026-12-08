@@ -3434,9 +3434,11 @@ select.jf-input {
   text-decoration: underline;
   cursor: pointer;
 }
+/* A short banner on the card; the post shows the image in full. */
 .jf-news__image {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 9rem;
   object-fit: cover;
   border-radius: var(--jf-radius);
   background: var(--jf-surface-2, var(--jf-border));

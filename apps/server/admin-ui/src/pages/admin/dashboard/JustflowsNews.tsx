@@ -115,7 +115,7 @@ export function JustflowsNews({ enabled }: { enabled: boolean }) {
             </>
           }
         >
-          {reading.image ? <NewsImg className="jf-news__cover" src={reading.image.src} alt={localizedLabel(reading.image.alt, locale)} /> : null}
+          {reading.image ? <NewsImg className="jf-news__cover" loading="eager" src={reading.image.src} alt={localizedLabel(reading.image.alt, locale)} /> : null}
           <NewsPost blocks={localizedBody(reading.body, locale)} />
         </Dialog>
       ) : null}
