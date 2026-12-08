@@ -40,8 +40,9 @@ it("lists only counted subdomain homepages and keeps custom hosts out of the pag
   });
   const countSql = String(mocks.query.mock.calls[1]?.[0]);
   expect(countSql).toContain("d.kind = 'subdomain'");
+  expect(countSql).not.toContain("d.is_primary");
   expect(countSql).toContain("s.id <> ?");
-  expect(mocks.query.mock.calls[1]?.[1]).toEqual([true, "root", "%.justflows.com"]);
+  expect(mocks.query.mock.calls[1]?.[1]).toEqual(["root", "%.justflows.com"]);
 });
 
 it("asks for the next sitemap page after the first 10,000 sites", async () => {
@@ -53,7 +54,7 @@ it("asks for the next sitemap page after the first 10,000 sites", async () => {
   const page = await listPublicSubdomains(2);
   expect(page.pages).toBe(2);
   expect(page.urls).toEqual([{ loc: "https://zeta.justflows.com", lastmod: "2026-11-03" }]);
-  expect(mocks.query.mock.calls[2]?.[1]).toEqual([true, "root", "%.justflows.com", SUBDOMAIN_SITEMAP_PAGE_SIZE, SUBDOMAIN_SITEMAP_PAGE_SIZE]);
+  expect(mocks.query.mock.calls[2]?.[1]).toEqual(["root", "%.justflows.com", SUBDOMAIN_SITEMAP_PAGE_SIZE, SUBDOMAIN_SITEMAP_PAGE_SIZE]);
 });
 
 it("does not read a page when only the count is needed", async () => {

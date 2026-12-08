@@ -22,9 +22,9 @@ export interface PublicSubdomainPage {
 const EMPTY: PublicSubdomainPage = { page: 1, pages: 0, total: 0, urls: [] };
 
 /**
- * Active customer homepages whose primary address is a subdomain of the
- * platform base domain. Custom domains, the installation root, and any site
- * that is not active are left out. `summary` skips the URL page.
+ * Active `*.base` hostnames, including a site whose primary address is a
+ * custom domain. Custom domains themselves, the installation root, and any
+ * site that is not active are left out. `summary` skips the URL page.
  */
 export async function listPublicSubdomains(page: number, summary = false): Promise<PublicSubdomainPage> {
   const base = normalizeHostname(await platformBaseDomain());
@@ -38,8 +38,7 @@ export async function listPublicSubdomains(page: number, summary = false): Promi
   if (!rootId) return EMPTY;
 
   const pattern = `%.${base.replace(/[%_]/g, "")}`;
-  const where = `d.is_primary = ?
-     AND d.kind = 'subdomain'
+  const where = `d.kind = 'subdomain'
      AND d.status = 'active'
      AND s.status = 'active'
      AND t.status = 'active'
@@ -49,7 +48,7 @@ export async function listPublicSubdomains(page: number, summary = false): Promi
      JOIN sites s ON s.id = d.site_id
      JOIN tenants t ON t.id = s.tenant_id
      WHERE ${where}`;
-  const params = [true, rootId, pattern] as const;
+  const params = [rootId, pattern] as const;
 
   const counts = await db.query<{ total: number | string }>(`SELECT COUNT(*) AS total ${from}`, [...params]);
   let total = Number(counts[0]?.total ?? 0);
