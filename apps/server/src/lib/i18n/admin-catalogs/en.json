@@ -4886,7 +4886,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Allow installing beta plugins and themes from the Marketplace",
-      "allowBetaHint": "Beta listings are pre-release builds. They may be unstable or change before release. Each install still asks for confirmation."
+      "allowBetaHint": "Beta listings are pre-release builds. They may be unstable or change before release. Each install still asks for confirmation. It applies to every site of this installation."
     },
     "trash": {
       "title": "Trash retention",
@@ -5093,9 +5093,8 @@
       "title": "News from Justflows",
       "label": "Show news and offers from Justflows on Home",
       "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site.",
-      "hintSubsite": "News for this site, from the main site of this installation, which fetches it from api.justflows.com.",
       "subsitesLabel": "Show news on the other sites of this installation",
-      "subsitesHint": "Their administrators see only posts Justflows meant for them, such as offers for site owners. Each site can still turn news off for itself."
+      "subsitesHint": "Their administrators see only posts Justflows meant for them, such as offers for site owners. Only this main site can turn news on or off."
     }
   },
   "tools": {

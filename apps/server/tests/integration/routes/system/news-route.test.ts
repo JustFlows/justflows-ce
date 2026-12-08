@@ -166,13 +166,13 @@ describe("news from Justflows on the installation's other sites", () => {
     expect((await news()).items.map((entry) => entry.id)).toEqual(["subsites", "everyone"]);
   });
 
-  it("sends nothing when the subsite, the root, or the root's switch for other sites turned it off", async () => {
+  it("ignores a subsite's own switch: only the root turns news off, for itself or for other sites", async () => {
     const off = { enabled: false, items: [], total: 0 };
     settings.set(`shop|${NEWS_ENABLED_KEY}`, false);
+    expect((await news()).items.map((entry) => entry.id)).toEqual(["subsites", "everyone"]);
+    settings.set(`root|${NEWS_ENABLED_KEY}`, false);
     expect(await news()).toEqual(off);
     expect(await allNews()).toEqual({ enabled: false, items: [] });
-    settings.delete(`shop|${NEWS_ENABLED_KEY}`);
-    settings.set(`root|${NEWS_ENABLED_KEY}`, false);
     expect(await news()).toEqual(off);
     settings.delete(`root|${NEWS_ENABLED_KEY}`);
     settings.set(`root|${NEWS_SUBSITES_KEY}`, false);

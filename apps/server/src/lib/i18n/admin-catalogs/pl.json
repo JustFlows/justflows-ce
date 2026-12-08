@@ -5025,7 +5025,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Zezwalaj na instalowanie wtyczek i motywów beta z Marketplace",
-      "allowBetaHint": "Pozycje beta to wersje przedpremierowe. Mogą być niestabilne lub zmienić się przed wydaniem. Każda instalacja nadal wymaga potwierdzenia."
+      "allowBetaHint": "Pozycje beta to wersje przedpremierowe. Mogą być niestabilne lub zmienić się przed wydaniem. Każda instalacja nadal wymaga potwierdzenia. Dotyczy to każdej witryny tej instalacji."
     },
     "trash": {
       "title": "Zatrzymywanie śmieci",
@@ -5243,9 +5243,8 @@
       "title": "Aktualności od Justflows",
       "label": "Pokazuj aktualności i oferty Justflows na stronie głównej panelu",
       "hint": "Ogłoszenia, nowe wersje, wydarzenia i oferty dla właścicieli witryn. Witryna pobiera je z api.justflows.com i nie wysyła żadnych informacji o sobie.",
-      "hintSubsite": "Aktualności dla tej witryny, przez główną witrynę tej instalacji, która pobiera je z api.justflows.com.",
       "subsitesLabel": "Pokazuj aktualności na pozostałych witrynach tej instalacji",
-      "subsitesHint": "Ich administratorzy widzą tylko wpisy, które Justflows przygotował dla nich, np. oferty dla właścicieli witryn. Każda witryna nadal może wyłączyć aktualności u siebie."
+      "subsitesHint": "Ich administratorzy widzą tylko wpisy, które Justflows przygotował dla nich, np. oferty dla właścicieli witryn. Tylko ta główna witryna może włączać i wyłączać aktualności."
     }
   },
   "tools": {

@@ -47,7 +47,7 @@ export const SettingsSchema = z.object({
   site_public: z.boolean().optional(),
   public_api_enabled: z.boolean().optional(),
   discourage_search_engines: z.boolean().optional(),
-  /** Show news from Justflows on this site's Home. On unless turned off. */
+  /** Installation root only: show news from Justflows on Home (and fetch it). On unless turned off. */
   justflows_news: z.boolean().optional(),
   /** Installation root only: the other sites show news meant for them. On unless turned off. */
   justflows_news_subsites: z.boolean().optional(),
@@ -223,7 +223,10 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     // A sub-site whose plan does not allow its own email settings sends through the platform's.
     mail_platform_only: Boolean(mailScope && !mailScope.root && !mailScope.ownAllowed),
     favicon_url: await resolveFaviconUrl(),
-    marketplace_allow_beta: extras["marketplace_allow_beta"] === true,
+    /** The installation root's choice, which every site follows. */
+    marketplace_allow_beta: settingsSiteId
+      ? await (await import("../extensions/marketplace-beta.js")).installationAllowsBeta(settingsSiteId)
+      : false,
     home_page_id: siteId ? await getHomePageId(siteId) : null,
     blog_page_id: siteId ? await getBlogPageId(siteId) : null,
     privacy_page_id: siteId ? await getPrivacyPageId(siteId) : null,
@@ -298,10 +301,11 @@ export async function applySettingsChange(
     settingsToUpdate.push(["public_api_enabled", body.public_api_enabled]);
   if (body.discourage_search_engines !== undefined)
     settingsToUpdate.push(["discourage_search_engines", body.discourage_search_engines]);
-  if (body.justflows_news !== undefined) settingsToUpdate.push(["justflows_news", body.justflows_news]);
-  /** Only the installation root speaks for its other sites; elsewhere the field is ignored. */
+  /** Only the installation root decides about news, for itself and its other sites; elsewhere both fields are ignored. */
   const tenant = getTenantContext();
-  if (body.justflows_news_subsites !== undefined && (!tenant || tenant.rootSite === true))
+  const installationRoot = !tenant || tenant.rootSite === true;
+  if (installationRoot && body.justflows_news !== undefined) settingsToUpdate.push(["justflows_news", body.justflows_news]);
+  if (installationRoot && body.justflows_news_subsites !== undefined)
     settingsToUpdate.push(["justflows_news_subsites", body.justflows_news_subsites]);
   if (body.admin_email !== undefined) settingsToUpdate.push(["admin_email", body.admin_email]);
   if (body.users_can_register !== undefined)
@@ -321,7 +325,7 @@ export async function applySettingsChange(
   if (body.start_of_week !== undefined) settingsToUpdate.push(["start_of_week", body.start_of_week]);
   if (body.favicon_url !== undefined)
     settingsToUpdate.push(["favicon_url", sanitizeFaviconUrl(body.favicon_url)]);
-  if (body.marketplace_allow_beta !== undefined)
+  if (installationRoot && body.marketplace_allow_beta !== undefined)
     settingsToUpdate.push(["marketplace_allow_beta", body.marketplace_allow_beta]);
 
   const mailPatch = {

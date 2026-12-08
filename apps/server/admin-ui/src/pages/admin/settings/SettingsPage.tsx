@@ -378,8 +378,9 @@ export default function SettingsPage() {
           trash_retention_days: Number(general.trashRetentionDays),
           site_public: general.sitePublic,
           discourage_search_engines: general.discourageSearchEngines,
-          justflows_news: general.justflowsNews,
-          ...(session?.installationRoot ? { justflows_news_subsites: general.justflowsNewsSubsites } : {}),
+          ...(session?.installationRoot
+            ? { justflows_news: general.justflowsNews, justflows_news_subsites: general.justflowsNewsSubsites }
+            : {}),
           ...(mailPlatformOnly
             ? {}
             : {
@@ -404,7 +405,7 @@ export default function SettingsPage() {
                 mail_concurrency: Number(general.mailConcurrency),
               }),
           favicon_url: general.faviconUrl,
-          marketplace_allow_beta: general.allowBetaInstalls,
+          ...(session?.installationRoot ? { marketplace_allow_beta: general.allowBetaInstalls } : {}),
         }),
       });
       if (!res.ok) {
@@ -1099,34 +1100,30 @@ export default function SettingsPage() {
           </p>
         </Section>
 
-        <Section title={t("settings.justflowsNews.title")}>
-          <label className="jf-checkrow">
-            <input
-              id="jf-justflows-news"
-              type="checkbox"
-              checked={general.justflowsNews}
-              onChange={(e) => patch({ justflowsNews: e.target.checked })}
-            />
-            <span>{t("settings.justflowsNews.label")}</span>
-          </label>
-          <p className="jf-field__hint">
-            {t(session?.installationRoot ? "settings.justflowsNews.hint" : "settings.justflowsNews.hintSubsite")}
-          </p>
-          {session?.installationRoot ? (
-            <>
-              <label className="jf-checkrow">
-                <input
-                  id="jf-justflows-news-subsites"
-                  type="checkbox"
-                  checked={general.justflowsNewsSubsites}
-                  onChange={(e) => patch({ justflowsNewsSubsites: e.target.checked })}
-                />
-                <span>{t("settings.justflowsNews.subsitesLabel")}</span>
-              </label>
-              <p className="jf-field__hint">{t("settings.justflowsNews.subsitesHint")}</p>
-            </>
-          ) : null}
-        </Section>
+        {session?.installationRoot ? (
+          <Section title={t("settings.justflowsNews.title")}>
+            <label className="jf-checkrow">
+              <input
+                id="jf-justflows-news"
+                type="checkbox"
+                checked={general.justflowsNews}
+                onChange={(e) => patch({ justflowsNews: e.target.checked })}
+              />
+              <span>{t("settings.justflowsNews.label")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.justflowsNews.hint")}</p>
+            <label className="jf-checkrow">
+              <input
+                id="jf-justflows-news-subsites"
+                type="checkbox"
+                checked={general.justflowsNewsSubsites}
+                onChange={(e) => patch({ justflowsNewsSubsites: e.target.checked })}
+              />
+              <span>{t("settings.justflowsNews.subsitesLabel")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.justflowsNews.subsitesHint")}</p>
+          </Section>
+        ) : null}
 
         <Section title={t("settings.reading.title")}>
           <div className="jf-field" style={{ maxWidth: 200 }}>
@@ -1146,17 +1143,19 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section title={t("settings.marketplace.title")}>
-          <label className="jf-checkrow">
-            <input
-              type="checkbox"
-              checked={general.allowBetaInstalls}
-              onChange={(e) => patch({ allowBetaInstalls: e.target.checked })}
-            />
-            <span>{t("settings.marketplace.allowBetaLabel")}</span>
-          </label>
-          <p className="jf-field__hint">{t("settings.marketplace.allowBetaHint")}</p>
-        </Section>
+        {session?.installationRoot ? (
+          <Section title={t("settings.marketplace.title")}>
+            <label className="jf-checkrow">
+              <input
+                type="checkbox"
+                checked={general.allowBetaInstalls}
+                onChange={(e) => patch({ allowBetaInstalls: e.target.checked })}
+              />
+              <span>{t("settings.marketplace.allowBetaLabel")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.marketplace.allowBetaHint")}</p>
+          </Section>
+        ) : null}
 
         <Section title={t("settings.trash.title")}>
           <div className="jf-field" style={{ maxWidth: 240 }}>

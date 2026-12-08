@@ -4436,7 +4436,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Installation von Beta-Plugins und -Themes aus dem Marketplace erlauben",
-      "allowBetaHint": "Beta-Einträge sind Vorabversionen. Sie können instabil sein oder sich vor der Veröffentlichung ändern. Jede Installation fragt weiterhin nach einer Bestätigung."
+      "allowBetaHint": "Beta-Einträge sind Vorabversionen. Sie können instabil sein oder sich vor der Veröffentlichung ändern. Jede Installation fragt weiterhin nach einer Bestätigung. Das gilt für jede Website dieser Installation."
     },
     "trash": {
       "title": "Aufbewahrung im Papierkorb",
@@ -4649,9 +4649,8 @@
       "title": "Neuigkeiten von Justflows",
       "label": "Neuigkeiten und Angebote von Justflows auf Home zeigen",
       "hint": "Ankündigungen, neue Versionen, Veranstaltungen und Angebote für Website-Betreiber. Deine Website lädt sie von api.justflows.com und sendet nichts über diese Website.",
-      "hintSubsite": "Neuigkeiten für diese Website, über die Hauptwebsite dieser Installation, die sie von api.justflows.com abruft.",
       "subsitesLabel": "Neuigkeiten auf den anderen Websites dieser Installation anzeigen",
-      "subsitesHint": "Deren Administratoren sehen nur Beiträge, die Justflows für sie vorgesehen hat, etwa Angebote für Website-Betreiber. Jede Website kann Neuigkeiten für sich weiterhin ausschalten."
+      "subsitesHint": "Deren Administratoren sehen nur Beiträge, die Justflows für sie vorgesehen hat, etwa Angebote für Website-Betreiber. Nur diese Hauptwebsite kann Neuigkeiten ein- oder ausschalten."
     }
   },
   "health": {
