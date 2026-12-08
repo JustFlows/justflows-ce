@@ -4636,7 +4636,8 @@
       "integrity": "gewijzigde bestanden, manipulatie, malware, checksums",
       "webServer": "nginx, apache, caddy, serverconfiguratie",
       "deleteWebsite": "site verwijderen, website opheffen, website sluiten",
-      "justflowsNews": "justflows nieuws, aankondigingen, aanbiedingen, marketing, dashboard nieuws"
+      "justflowsNews": "justflows nieuws, aankondigingen, aanbiedingen, marketing, dashboard nieuws",
+      "justflowsNewsSubsites": "justflows nieuws, subsites, andere sites, multisite, netwerknieuws"
     },
     "collapseMenu": "Instellingenmenu inklappen",
     "expandMenu": "Instellingenmenu uitklappen",

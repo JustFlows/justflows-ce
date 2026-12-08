@@ -4639,7 +4639,8 @@
       "integrity": "archivos modificados, manipulación, malware, sumas de comprobación",
       "webServer": "nginx, apache, caddy, configuración del servidor",
       "deleteWebsite": "eliminar sitio, borrar web, cerrar sitio",
-      "justflowsNews": "noticias de justflows, anuncios, ofertas, marketing, noticias del panel"
+      "justflowsNews": "noticias de justflows, anuncios, ofertas, marketing, noticias del panel",
+      "justflowsNewsSubsites": "noticias de justflows, subsitios, otros sitios, multisitio, noticias de la red"
     },
     "collapseMenu": "Contraer el menú de ajustes",
     "expandMenu": "Expandir el menú de ajustes",

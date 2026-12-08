@@ -5233,7 +5233,8 @@
       "integrity": "zmienione pliki, manipulacja, złośliwe oprogramowanie, sumy kontrolne",
       "webServer": "nginx, apache, caddy, konfiguracja serwera",
       "deleteWebsite": "usuń witrynę, zamknij witrynę, likwidacja strony",
-      "justflowsNews": "aktualności justflows, ogłoszenia, oferty, marketing, wiadomości w panelu"
+      "justflowsNews": "aktualności justflows, ogłoszenia, oferty, marketing, wiadomości w panelu",
+      "justflowsNewsSubsites": "aktualności justflows, podwitryny, inne witryny, multisite, aktualności sieci"
     },
     "collapseMenu": "Zwiń menu ustawień",
     "expandMenu": "Rozwiń menu ustawień",

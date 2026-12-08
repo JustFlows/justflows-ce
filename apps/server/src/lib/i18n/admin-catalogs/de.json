@@ -4639,7 +4639,8 @@
       "integrity": "geänderte Dateien, Manipulation, Malware, Prüfsummen",
       "webServer": "nginx, apache, caddy, Serverkonfiguration",
       "deleteWebsite": "Website löschen, Website entfernen, Website schließen",
-      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News"
+      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News",
+      "justflowsNewsSubsites": "Justflows Neuigkeiten, Unterseiten, andere Websites, Multisite, Netzwerk-News"
     },
     "collapseMenu": "Einstellungsmenü einklappen",
     "expandMenu": "Einstellungsmenü ausklappen",

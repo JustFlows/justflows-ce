@@ -5083,7 +5083,8 @@
       "integrity": "file changes, tampering, malware, checksums",
       "webServer": "nginx, apache, caddy, server configuration",
       "deleteWebsite": "delete site, remove website, close website, shut down",
-      "justflowsNews": "justflows news, announcements, offers, marketing, dashboard news"
+      "justflowsNews": "justflows news, announcements, offers, marketing, dashboard news",
+      "justflowsNewsSubsites": "justflows news, subsites, other sites, multisite, network news"
     },
     "collapseMenu": "Collapse settings menu",
     "expandMenu": "Expand settings menu",
