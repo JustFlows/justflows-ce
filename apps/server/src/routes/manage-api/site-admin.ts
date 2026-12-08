@@ -2,6 +2,7 @@
 
 import { Router, type Request } from "express";
 import { z } from "zod";
+import { previewValuesSchema } from "../../lib/email/preview-values.js";
 import { getDefaultLocale, listLanguages } from "../../lib/i18n/languages-db.js";
 import {
   addRule,
@@ -440,7 +441,7 @@ router.post("/email-templates/:key/preview", async (req, res) => {
   const body = z
     .object({
       locale: localeSchema.optional(),
-      values: z.record(z.string(), z.string().max(4000)).optional(),
+      values: previewValuesSchema.optional(),
       mode: z.enum(["draft", "published"]).default("draft"),
     })
     .safeParse(req.body ?? {});
