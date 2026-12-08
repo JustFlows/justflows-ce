@@ -34,7 +34,8 @@ export const MAX_HOME_CARDS = 8;
 const HOME_CARD_MIN_HEIGHT = 96;
 
 /**
- * Home: what to do today. Plugins' `top` cards (things to act on) first, then
+ * Home: what to do today. News from Justflows (root site only) first, then
+ * plugins' `top` cards (things to act on), then
  * their number cards across the top, then setting
  * up the site beside what needs attention, then drafts to pick up, then any
  * wide plugin cards. The sidebar lists every section and the top bar creates
@@ -77,6 +78,9 @@ export default function AdminDashboard() {
         </div>
       </header>
 
+      {/** News from Justflows, first so a release or notice is seen: the installation root's administrators only. */}
+      <JustflowsNews enabled={isAdmin && session?.installationRoot === true} />
+
       <PluginPanelCards panels={top} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
 
       {numbers.length > 0 && (
@@ -95,9 +99,6 @@ export default function AdminDashboard() {
       <RecentDrafts />
 
       <PluginPanelCards panels={wide} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
-
-      {/** News from Justflows: the installation root's administrators only. */}
-      <JustflowsNews enabled={isAdmin && session?.installationRoot === true} />
 
       {isAdmin && setup.state.dismissed && setupOpen && (
         <p className="jf-home__restore">

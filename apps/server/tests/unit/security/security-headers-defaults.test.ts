@@ -104,3 +104,25 @@ describe("Permissions-Policy and passkeys (#105)", () => {
     expect(normalizeConfig(JSON.parse(JSON.stringify(stored))).headers.permissions_policy.value).toBe(edited);
   });
 });
+
+describe("admin CSP and News from Justflows images", () => {
+  const legacy =
+    "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:";
+
+  it("lets the admin load images, and only images, from api.justflows.com", () => {
+    const csp = header(resolveHeaders(defaultConfig(), adminCtx), "Content-Security-Policy")!;
+    const directive = (name: string) => csp.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? "";
+    expect(directive("img-src")).toContain("https://api.justflows.com");
+    for (const name of ["default-src", "script-src", "connect-src", "style-src", "font-src"]) expect(directive(name)).not.toContain("justflows.com");
+  });
+
+  it("upgrades a saved admin policy that is still the old shipped default, and leaves an edited one alone", () => {
+    const stored = defaultConfig();
+    stored.headers.content_security_policy_admin = { ...stored.headers.content_security_policy_admin, value: legacy };
+    expect(normalizeConfig(JSON.parse(JSON.stringify(stored))).headers.content_security_policy_admin.value).toContain("img-src 'self' data: blob: https://api.justflows.com");
+
+    const edited = legacy.replace("img-src 'self' data: blob:", "img-src 'self' data:");
+    stored.headers.content_security_policy_admin = { ...stored.headers.content_security_policy_admin, value: edited };
+    expect(normalizeConfig(JSON.parse(JSON.stringify(stored))).headers.content_security_policy_admin.value).toBe(edited);
+  });
+});

@@ -14,7 +14,11 @@ import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-c
  * reads the stored copy. The request carries no site, user or version data:
  * targeting (dates, core version) happens here, on the stored copy. Items are
  * plain text with links to justflows.com or into the admin, never HTML, so a
- * bad feed cannot put markup or foreign links in front of an owner.
+ * bad feed cannot put markup or foreign links in front of an owner. An item
+ * may carry a cover image and a full post (`body`): a small fixed set of
+ * blocks with inline text runs, rendered by the admin as React, and images
+ * only from {@link NEWS_MEDIA_PREFIX}. The browser loads those images from
+ * Justflows; nothing is copied onto this server.
  *
  * Administrators turn it off in Settings → General (`justflows_news`).
  */
@@ -28,8 +32,18 @@ export const NEWS_URL = "https://api.justflows.com/v1/admin/news";
 /** Hosts an item may never link to: the platform stays out of customers' sight. */
 const BLOCKED_LINK_HOSTS = new Set(["platform.justflows.com"]);
 const FETCH_TIMEOUT_MS = 10_000;
-/** Larger than any plausible feed; bounds what a bad gateway can make us store. */
-export const MAX_NEWS_BYTES = 128 * 1024;
+/** Larger than any plausible feed (full posts included); bounds what a bad gateway can make us store. */
+export const MAX_NEWS_BYTES = 512 * 1024;
+/**
+ * The only place news images load from: the gateway serves the images of
+ * published news there. The admin CSP allows this origin for images only.
+ */
+export const NEWS_MEDIA_ORIGIN = "https://api.justflows.com";
+export const NEWS_MEDIA_PREFIX = `${NEWS_MEDIA_ORIGIN}/v1/admin/news/media/`;
+const NEWS_MEDIA_RE = /^https:\/\/api\.justflows\.com\/v1\/admin\/news\/media\/[a-f0-9]{32}\.(?:png|jpe?g|webp|gif|avif)$/;
+/** Blocks in one language's post, and runs in one paragraph, list item or quote. */
+const MAX_BODY_BLOCKS = 60;
+const MAX_RUNS = 100;
 /** How many items the feed may carry, and how many Home shows. */
 const MAX_FEED_ITEMS = 20;
 export const MAX_SHOWN_ITEMS = 3;
@@ -42,11 +56,40 @@ export const NEWS_ENABLED_KEY = "justflows_news";
 export const NEWS_KINDS = ["news", "release", "event", "offer"] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
 
+/** A piece of inline text; `href` follows the same rule as an item's link. */
+export interface NewsRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  code?: boolean;
+  href?: string;
+}
+
+/** One block of a full post. */
+export type NewsBlock =
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "paragraph"; content: NewsRun[] }
+  | { type: "list"; ordered: boolean; items: NewsRun[][] }
+  | { type: "quote"; content: NewsRun[]; attribution?: string }
+  | { type: "image"; src: string; alt: string; caption?: string }
+  | { type: "buttons"; buttons: Array<{ label: string; href: string; primary: boolean }> }
+  | { type: "divider" };
+
+export interface NewsImage {
+  src: string;
+  /** Left out for a decorative image. */
+  alt?: LocalizedText;
+}
+
 export interface NewsItem {
   id: string;
   kind: NewsKind;
   title: LocalizedText;
   text: LocalizedText;
+  /** Shown on the card above the title. */
+  image?: NewsImage;
+  /** The full post per language (`en`, `nl`, …), opened from the card. */
+  body?: Record<string, NewsBlock[]>;
   /** `https://justflows.com/…` (or a subdomain) or an admin page such as `/admin/marketplace`. */
   link?: string;
   linkLabel?: LocalizedText;
@@ -79,6 +122,38 @@ const text = (max: number) =>
     (value) => (typeof value === "string" ? [value] : Object.values(value)).every((entry) => entry.trim().length > 0 && entry.length <= max),
     `at most ${max} characters`,
   );
+/** An image address the gateway serves for news, never anywhere else. */
+export function isAllowedNewsMedia(src: string): boolean {
+  return NEWS_MEDIA_RE.test(src);
+}
+
+const link = z.string().max(500).refine(isAllowedNewsLink, "a justflows.com or admin link");
+const media = z.string().max(200).refine(isAllowedNewsMedia, "a Justflows news image");
+const plain = (max: number) => z.string().max(max);
+const RunSchema = z
+  .object({ text: z.string().min(1).max(2000), bold: z.boolean().optional(), italic: z.boolean().optional(), code: z.boolean().optional(), href: link.optional() })
+  .strip();
+const runs = z.array(RunSchema).min(1).max(MAX_RUNS);
+const BlockSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("heading"), level: z.union([z.literal(2), z.literal(3)]), text: z.string().min(1).max(200) }).strip(),
+  z.object({ type: z.literal("paragraph"), content: runs }).strip(),
+  z.object({ type: z.literal("list"), ordered: z.boolean(), items: z.array(runs).min(1).max(50) }).strip(),
+  z.object({ type: z.literal("quote"), content: runs, attribution: plain(120).optional() }).strip(),
+  z.object({ type: z.literal("image"), src: media, alt: plain(300), caption: plain(300).optional() }).strip(),
+  z
+    .object({
+      type: z.literal("buttons"),
+      buttons: z.array(z.object({ label: z.string().min(1).max(40), href: link, primary: z.boolean() }).strip()).min(1).max(3),
+    })
+    .strip(),
+  z.object({ type: z.literal("divider") }).strip(),
+]);
+/** A post per language; a language whose post is not well formed makes the whole item fail, like any other bad field. */
+const BodySchema = z
+  .record(z.string().regex(/^[a-z]{2,3}(?:-[A-Z]{2})?$/), z.array(BlockSchema).min(1).max(MAX_BODY_BLOCKS))
+  .refine((value) => Object.keys(value).length > 0 && Object.keys(value).length <= 20, "1 to 20 languages");
+const ImageSchema = z.object({ src: media, alt: text(300).optional() }).strip();
+
 const version = z.string().refine((value) => parseCoreVersion(value) !== null, "a core version");
 const instant = z.string().refine((value) => !Number.isNaN(Date.parse(value)), "an ISO date");
 
@@ -88,7 +163,9 @@ const NewsItemSchema = z
     kind: z.enum(NEWS_KINDS),
     title: text(120),
     text: text(400),
-    link: z.string().max(500).refine(isAllowedNewsLink, "a justflows.com or admin link").optional(),
+    image: ImageSchema.optional(),
+    body: BodySchema.optional(),
+    link: link.optional(),
     linkLabel: text(40).optional(),
     startsAt: instant.optional(),
     endsAt: instant.optional(),

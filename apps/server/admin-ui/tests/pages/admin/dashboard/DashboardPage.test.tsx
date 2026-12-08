@@ -403,6 +403,17 @@ describe("News from Justflows", () => {
     expect(within(card).getByRole("link", { name: /Read more: Shop 0.7 is out/ })).toHaveAttribute("href", "/admin/marketplace");
   });
 
+  it("comes first on Home, above setup, attention and drafts", async () => {
+    mockFetch({ news: NEWS });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const attention = await screen.findByRole("region", { name: "Needs your attention" });
+    expect(card.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const header = document.querySelector(".jf-pagehead")!;
+    expect(header.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.nextElementSibling?.contains(card)).toBe(true);
+  });
+
   it("dismisses an item for this administrator", async () => {
     const { calls } = mockFetch({ news: NEWS });
     renderDashboard();
@@ -410,6 +421,51 @@ describe("News from Justflows", () => {
     await userEvent.setup().click(within(card).getByRole("button", { name: "Dismiss: Shop 0.7 is out" }));
     expect(within(card).queryByRole("heading", { name: "Shop 0.7 is out" })).toBeNull();
     expect(calls.some((c) => c.method === "POST" && c.url === "/api/dashboard/news/shop/dismiss")).toBe(true);
+  });
+
+  it("shows a cover image and opens the full post in the admin, drawn without HTML", async () => {
+    const IMG = "https://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png";
+    const rich = {
+      id: "release",
+      kind: "release",
+      title: { en: "Justflows 1.1.0", nl: "Justflows 1.1.0 NL" },
+      text: "A calmer admin.",
+      image: { src: IMG, alt: { en: "The new Home" } },
+      link: "/admin/settings/updates",
+      linkLabel: "Update now",
+      body: {
+        en: [
+          { type: "heading", level: 2, text: "What is new" },
+          { type: "paragraph", content: [{ text: "One editor for " }, { text: "every", bold: true }, { text: " type. " }, { text: "Docs", href: "https://justflows.com/docs" }] },
+          { type: "paragraph", content: [{ text: "<img src=x onerror=alert(1)>" }] },
+          { type: "image", src: IMG, alt: "Screenshot", caption: "Home" },
+          { type: "list", ordered: true, items: [[{ text: "Lighter" }], [{ text: "Faster" }]] },
+          { type: "buttons", buttons: [{ label: "Marketplace", href: "/admin/marketplace", primary: false }] },
+        ],
+      },
+    };
+    mockFetch({ news: [rich] });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const cover = within(card).getByRole("img", { name: "The new Home" });
+    expect(cover).toHaveAttribute("src", IMG);
+    expect(cover).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(within(card).queryByRole("link", { name: /Update now/ })).toBeNull();
+
+    await userEvent.setup().click(within(card).getByRole("button", { name: "Read more: Justflows 1.1.0" }));
+    const dialog = screen.getByRole("dialog", { name: "Justflows 1.1.0" });
+    expect(within(dialog).getByRole("heading", { name: "What is new" })).toBeInTheDocument();
+    expect(within(dialog).getByText("every").tagName).toBe("STRONG");
+    expect(within(dialog).getByRole("link", { name: /Docs/ })).toHaveAttribute("target", "_blank");
+    expect(within(dialog).getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+    expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(dialog).getByRole("link", { name: "Marketplace" })).toHaveAttribute("href", "/admin/marketplace");
+    expect(within(dialog).getByRole("link", { name: "Update now" })).toHaveAttribute("href", "/admin/settings/updates");
+    await expectNoCriticalAxe(document.body);
+
+    await userEvent.setup().click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("is left out when there is nothing to show, and never asked for by an editor", async () => {
