@@ -7,6 +7,7 @@ import { getDefaultLocale } from "../i18n/languages-db.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { isInstallationRootRequest } from "../tenancy/access.js";
 import { emailSiteOrigin, withAbsoluteLogos } from "./email-asset-url.js";
+import { applyConditions, replaceVariables, templateTags } from "./template-tags.js";
 import { sqlTimestamp as now } from "../database/sql-time.js";
 
 
@@ -228,22 +229,21 @@ function safeUrl(value: string): string { try { const url = new URL(value); retu
 
 function interpolate(source: string, definition: EmailTemplateDefinition, values: Record<string, string>, html: boolean): string {
   const allowed = new Map(definition.variables.map((variable) => [variable.key, variable]));
-  let rendered = source.replace(/{{#if\s+([a-z0-9_]+)}}([\s\S]*?){{\/if}}/gi, (_all, key: string, body: string) => allowed.has(key) && values[key] ? body : "");
-  rendered = rendered.replace(/{{\s*([a-z0-9_]+)\s*}}/gi, (_all, key: string) => {
+  const rendered = applyConditions(source, (key) => allowed.has(key) && Boolean(values[key]));
+  return replaceVariables(rendered, (key) => {
     const variable = allowed.get(key);
     if (!variable) return "";
     const value = String(values[key] ?? "");
     /** Multi-line text values keep their line breaks in HTML. */
     return html ? (variable.kind === "url" ? safeUrl(value) : htmlEscape(value).replace(/\r?\n/g, "<br>")) : value;
   });
-  return rendered;
 }
 
 function validateTemplate(definition: EmailTemplateDefinition, source: { subject: string; html: string; text: string }, values: Record<string, string>): string[] {
   const errors: string[] = [];
   for (const variable of definition.variables) if (variable.required && !values[variable.key]) errors.push(`Missing required variable: ${variable.key}`);
   const known = new Set(definition.variables.map((item) => item.key));
-  for (const match of `${source.subject}\n${source.html}\n${source.text}`.matchAll(/{{(?:#if\s+|\/if\s*)?([a-z0-9_]+)?\s*}}/gi)) if (match[1] && !known.has(match[1])) errors.push(`Unknown variable: ${match[1]}`);
+  for (const tag of templateTags(`${source.subject}\n${source.html}\n${source.text}`)) if (tag.key && !known.has(tag.key)) errors.push(`Unknown variable: ${tag.key}`);
   return [...new Set(errors)];
 }
 
