@@ -24,7 +24,9 @@
  * preview both set style attributes; that is a defacement risk, not a script
  * execution one. `connect-src 'self'` keeps an injected script from posting the
  * session anywhere. blob: and data: on img-src cover media previews and the
- * favicon editor.
+ * favicon editor. https://api.justflows.com on img-src is for the images of
+ * News from Justflows on Home (docs/JUSTFLOWS-NEWS.md): images only, so it can
+ * neither run script nor receive data the page sends.
  */
 const ADMIN_CSP = [
   "default-src 'self'",
@@ -34,7 +36,7 @@ const ADMIN_CSP = [
   "form-action 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://api.justflows.com",
   "font-src 'self' data:",
   "connect-src 'self'",
   "manifest-src 'self'",

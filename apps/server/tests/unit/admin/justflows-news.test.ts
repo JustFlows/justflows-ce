@@ -7,7 +7,7 @@ vi.mock("../../../src/lib/settings/site-settings.js", () => ({
   setSiteSetting: async (siteId: string, key: string, value: unknown) => void settings.set(`${siteId}|${key}`, value),
 }));
 
-const { isAllowedNewsLink, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
+const { isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
   "../../../src/lib/admin/justflows-news.js"
 );
 
@@ -65,6 +65,56 @@ describe("parsing the feed", () => {
   it("is not a feed without an items list", () => {
     expect(parseNewsFeed(null)).toBeNull();
     expect(parseNewsFeed({ items: "nope" })).toBeNull();
+  });
+});
+
+describe("cover images and full posts", () => {
+  const IMG = "https://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png";
+  const post = [
+    { type: "heading", level: 2, text: "What is new" },
+    { type: "paragraph", content: [{ text: "One editor for " }, { text: "every", bold: true }, { text: " type. " }, { text: "Read the docs", href: "https://justflows.com/docs" }] },
+    { type: "image", src: IMG, alt: "The new Home", caption: "Home in 1.1" },
+    { type: "list", ordered: false, items: [[{ text: "Lighter" }], [{ text: "Faster", italic: true }]] },
+    { type: "quote", content: [{ text: "Calmer." }], attribution: "Dirk" },
+    { type: "buttons", buttons: [{ label: "Update now", href: "/admin/settings/updates", primary: true }] },
+    { type: "divider" },
+  ];
+
+  it("only accepts images the gateway serves for news", () => {
+    expect(isAllowedNewsMedia(IMG)).toBe(true);
+    expect(isAllowedNewsMedia(IMG.replace(".png", ".jpg"))).toBe(true);
+    expect(isAllowedNewsMedia(IMG.replace(".png", ".svg"))).toBe(false);
+    expect(isAllowedNewsMedia("https://platform.justflows.com/uploads/a.png")).toBe(false);
+    expect(isAllowedNewsMedia("https://api.justflows.com/v1/admin/news/media/../../x.png")).toBe(false);
+    expect(isAllowedNewsMedia("http://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png")).toBe(false);
+    expect(isAllowedNewsMedia("https://api.justflows.com.evil.example/v1/admin/news/media/0123456789abcdef0123456789abcdef.png")).toBe(false);
+  });
+
+  it("keeps a cover image and a full post per language", () => {
+    const [parsed] = parseNewsFeed({ items: [item("rich", { image: { src: IMG, alt: { en: "Home", nl: "Start" } }, body: { en: post, nl: post } })] })!;
+    expect(parsed!.image).toEqual({ src: IMG, alt: { en: "Home", nl: "Start" } });
+    expect(parsed!.body?.en).toHaveLength(post.length);
+    expect(parsed!.body?.nl?.[1]).toEqual(post[1]);
+  });
+
+  it("leaves out an item whose post or image breaks the rules, and strips what it does not know", () => {
+    const bad = (body: unknown[]) => item("x", { body: { en: body } });
+    const items = parseNewsFeed({
+      items: [
+        bad([{ type: "html", html: "<script>alert(1)</script>" }]),
+        bad([{ type: "paragraph", content: [{ text: "x", href: "https://evil.example" }] }]),
+        bad([{ type: "paragraph", content: [{ text: "x", href: "javascript:alert(1)" }] }]),
+        bad([{ type: "image", src: "https://evil.example/a.png", alt: "" }]),
+        bad([{ type: "buttons", buttons: [{ label: "Go", href: "https://platform.justflows.com", primary: true }] }]),
+        bad([{ type: "heading", level: 1, text: "Too big" }]),
+        bad(Array.from({ length: 61 }, () => ({ type: "divider" }))),
+        bad([]),
+        item("bad-cover", { image: { src: "https://evil.example/a.png" } }),
+        item("ok", { body: { en: [{ type: "paragraph", content: [{ text: "Hi", onclick: "x" }], style: "x" }] } }),
+      ],
+    })!;
+    expect(items.map((entry) => entry.id)).toEqual(["ok"]);
+    expect(items[0]!.body?.en?.[0]).toEqual({ type: "paragraph", content: [{ text: "Hi" }] });
   });
 });
 
