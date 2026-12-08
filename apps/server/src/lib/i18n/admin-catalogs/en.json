@@ -6630,6 +6630,13 @@
       "dismiss": "Dismiss",
       "newTab": "(opens in a new tab)",
       "close": "Close",
+      "all": "All news",
+      "allTitle": "All news from Justflows",
+      "loading": "Loading…",
+      "dismissed": "Dismissed",
+      "restore": "Show again",
+      "back": "Back to all news",
+      "show": "Show news from Justflows",
       "kinds": {
         "news": "News",
         "release": "New release",

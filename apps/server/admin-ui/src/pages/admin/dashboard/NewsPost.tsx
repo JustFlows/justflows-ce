@@ -52,10 +52,12 @@ export function NewsLink({ href, className, children }: { href: string; classNam
 
 /**
  * An image Justflows serves for news. No referrer, so Justflows does not
- * learn which admin page or site showed it.
+ * learn which admin page or site showed it. Images in an opened post load at
+ * once (`eager`): lazy images inside the dialog's scroll area can stay half
+ * drawn until scrolled.
  */
-export function NewsImg({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  return <img className={className} src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" />;
+export function NewsImg({ src, alt, className, loading = "lazy" }: { src: string; alt: string; className?: string; loading?: "lazy" | "eager" }) {
+  return <img className={className} src={src} alt={alt} loading={loading} decoding="async" referrerPolicy="no-referrer" />;
 }
 
 function Runs({ runs }: { runs: NewsRun[] }) {
@@ -111,7 +113,7 @@ export function NewsPost({ blocks }: { blocks: NewsBlock[] }) {
           case "image":
             return (
               <figure key={index} className="jf-news-post__figure">
-                <NewsImg src={block.src} alt={block.alt} />
+                <NewsImg src={block.src} alt={block.alt} loading="eager" />
                 {block.caption ? <figcaption>{block.caption}</figcaption> : null}
               </figure>
             );

@@ -6816,6 +6816,13 @@
       "dismiss": "Ukryj",
       "newTab": "(otwiera się w nowej karcie)",
       "close": "Zamknij",
+      "all": "Wszystkie aktualności",
+      "allTitle": "Wszystkie aktualności od Justflows",
+      "loading": "Ładowanie…",
+      "dismissed": "Ukryta",
+      "restore": "Pokaż ponownie",
+      "back": "Wróć do wszystkich aktualności",
+      "show": "Pokaż aktualności od Justflows",
       "kinds": {
         "news": "Aktualność",
         "release": "Nowa wersja",

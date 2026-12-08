@@ -6635,6 +6635,13 @@
       "dismiss": "Ausblenden",
       "newTab": "(öffnet in einem neuen Tab)",
       "close": "Schließen",
+      "all": "Alle Neuigkeiten",
+      "allTitle": "Alle Neuigkeiten von Justflows",
+      "loading": "Wird geladen…",
+      "dismissed": "Ausgeblendet",
+      "restore": "Wieder anzeigen",
+      "back": "Zurück zu allen Neuigkeiten",
+      "show": "Neuigkeiten von Justflows anzeigen",
       "kinds": {
         "news": "Neuigkeit",
         "release": "Neue Version",

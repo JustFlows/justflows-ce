@@ -3434,9 +3434,11 @@ select.jf-input {
   text-decoration: underline;
   cursor: pointer;
 }
+/* A short banner on the card; the post shows the image in full. */
 .jf-news__image {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 9rem;
   object-fit: cover;
   border-radius: var(--jf-radius);
   background: var(--jf-surface-2, var(--jf-border));
@@ -3446,6 +3448,33 @@ select.jf-input {
   max-height: 22rem;
   object-fit: cover;
   border-radius: var(--jf-radius);
+}
+/* All news: every item, dismissed ones marked (pages/admin/dashboard/JustflowsNews) */
+.jf-news-all {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.jf-news-all__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--jf-border);
+}
+.jf-news-all__item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.jf-news-all__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.jf-news__loading {
+  margin: 0;
+  color: var(--jf-text-3);
 }
 /* The full post (pages/admin/dashboard/NewsPost) */
 .jf-news-post {

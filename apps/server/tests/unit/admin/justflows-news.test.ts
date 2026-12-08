@@ -7,7 +7,7 @@ vi.mock("../../../src/lib/settings/site-settings.js", () => ({
   setSiteSetting: async (siteId: string, key: string, value: unknown) => void settings.set(`${siteId}|${key}`, value),
 }));
 
-const { isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
+const { eligibleNews, isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
   "../../../src/lib/admin/justflows-news.js"
 );
 
@@ -137,6 +137,11 @@ describe("what Home shows", () => {
     const shown = visibleNews(items, { now, coreVersion: "1.1.0", dismissed: ["dismissed"] });
     expect(shown.map((entry) => entry.id)).toEqual(["this-core", "a", "b"]);
     expect(shown).toHaveLength(MAX_SHOWN_ITEMS);
+  });
+
+  it("lists dismissed items as eligible, without the limit Home has", () => {
+    const items = parseNewsFeed({ items: [item("a"), item("b"), item("c"), item("d"), item("past", { endsAt: "2026-12-01T00:00:00Z" })] })!;
+    expect(eligibleNews(items, { now, coreVersion: "1.1.0" }).map((entry) => entry.id)).toEqual(["a", "b", "c", "d"]);
   });
 
   it("shows only unversioned items when the core version is unknown", () => {

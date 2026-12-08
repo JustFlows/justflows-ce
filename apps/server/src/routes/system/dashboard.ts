@@ -90,24 +90,58 @@ async function newsOn(siteId: string): Promise<boolean> {
   return (await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) !== false;
 }
 
-/** News from Justflows for Home: the root site's administrators only, from the stored feed. */
+/** The news item ids this administrator dismissed. */
+async function dismissedNews(userId: string): Promise<string[]> {
+  const { getUserPreference } = await import("../../lib/auth/user-preferences.js");
+  const stored = await getUserPreference<unknown>(userId, NEWS_DISMISSED_PREF).catch(() => null);
+  return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
+}
+
+/** The stored feed, and what decides which of it shows here now. */
+async function storedNews(siteId: string) {
+  const { loadJustflowsNews } = await import("../../lib/admin/justflows-news.js");
+  const { getJustflowsVersion } = await import("../../lib/runtime/version.js");
+  return { items: await loadJustflowsNews(siteId), context: { now: new Date(), coreVersion: getJustflowsVersion() } };
+}
+
+const NEWS_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * News from Justflows for Home: the root site's administrators only, from the
+ * stored feed. `total` counts every item that may show here, dismissed ones
+ * too, so Home can offer "All news".
+ */
 router.get("/news", requireRole("administrator"), setupLimit, async (req, res) => {
+  try {
+    const siteId = req.session!.siteId;
+    if (!(await newsOn(siteId))) {
+      res.json({ enabled: false, items: [], total: 0 });
+      return;
+    }
+    const { eligibleNews, visibleNews } = await import("../../lib/admin/justflows-news.js");
+    const { items, context } = await storedNews(siteId);
+    res.json({
+      enabled: true,
+      items: visibleNews(items, { ...context, dismissed: await dismissedNews(req.session!.userId) }),
+      total: eligibleNews(items, context).length,
+    });
+  } catch (err) {
+    sendServerError(res, "dashboard", err);
+  }
+});
+
+/** All news: every item that may show here, in feed order, each marked when this administrator dismissed it. */
+router.get("/news/all", requireRole("administrator"), setupLimit, async (req, res) => {
   try {
     const siteId = req.session!.siteId;
     if (!(await newsOn(siteId))) {
       res.json({ enabled: false, items: [] });
       return;
     }
-    const { loadJustflowsNews, visibleNews } = await import("../../lib/admin/justflows-news.js");
-    const { getUserPreference } = await import("../../lib/auth/user-preferences.js");
-    const { getJustflowsVersion } = await import("../../lib/runtime/version.js");
-    const dismissed = await getUserPreference<unknown>(req.session!.userId, NEWS_DISMISSED_PREF).catch(() => null);
-    const items = visibleNews(await loadJustflowsNews(siteId), {
-      now: new Date(),
-      coreVersion: getJustflowsVersion(),
-      dismissed: Array.isArray(dismissed) ? dismissed.filter((id): id is string => typeof id === "string") : [],
-    });
-    res.json({ enabled: true, items });
+    const { eligibleNews } = await import("../../lib/admin/justflows-news.js");
+    const { items, context } = await storedNews(siteId);
+    const dismissed = new Set(await dismissedNews(req.session!.userId));
+    res.json({ enabled: true, items: eligibleNews(items, context).map((item) => ({ ...item, dismissed: dismissed.has(item.id) })) });
   } catch (err) {
     sendServerError(res, "dashboard", err);
   }
@@ -116,15 +150,30 @@ router.get("/news", requireRole("administrator"), setupLimit, async (req, res) =
 /** Hide one news item for this administrator. */
 router.post("/news/:id/dismiss", requireRole("administrator"), setupLimit, async (req, res) => {
   const id = String(req.params.id ?? "");
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 60) {
+  if (!NEWS_ID.test(id) || id.length > 60) {
     res.status(400).json({ error: "Invalid news item" });
     return;
   }
   try {
-    const { getUserPreference, setUserPreference } = await import("../../lib/auth/user-preferences.js");
-    const current = await getUserPreference<unknown>(req.session!.userId, NEWS_DISMISSED_PREF).catch(() => null);
-    const ids = (Array.isArray(current) ? current.filter((entry): entry is string => typeof entry === "string") : []).filter((entry) => entry !== id);
+    const { setUserPreference } = await import("../../lib/auth/user-preferences.js");
+    const ids = (await dismissedNews(req.session!.userId)).filter((entry) => entry !== id);
     await setUserPreference(req.session!.userId, NEWS_DISMISSED_PREF, [...ids, id].slice(-MAX_DISMISSED));
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, "dashboard", err);
+  }
+});
+
+/** Show a dismissed news item again for this administrator. */
+router.post("/news/:id/restore", requireRole("administrator"), setupLimit, async (req, res) => {
+  const id = String(req.params.id ?? "");
+  if (!NEWS_ID.test(id) || id.length > 60) {
+    res.status(400).json({ error: "Invalid news item" });
+    return;
+  }
+  try {
+    const { setUserPreference } = await import("../../lib/auth/user-preferences.js");
+    await setUserPreference(req.session!.userId, NEWS_DISMISSED_PREF, (await dismissedNews(req.session!.userId)).filter((entry) => entry !== id));
     res.json({ ok: true });
   } catch (err) {
     sendServerError(res, "dashboard", err);
