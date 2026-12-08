@@ -25,7 +25,10 @@ external `https://` addresses are accepted. The admin preview shows library
 logos from the admin's own address. Sent mail (including test emails) and the
 management API's preview use a full address on the site's primary domain,
 falling back to the address of the current request or `APP_URL`, because email
-clients cannot load relative images; any other address is dropped. Mail apps
+clients cannot load relative images; any other address is dropped. Public
+uploads are served with `Cross-Origin-Resource-Policy: cross-origin`, whatever
+the site's own resource policy is, so mail apps, webmail and the sandboxed
+preview can load them. Mail apps
 that follow dark mode and support `<picture>` show the dark logo; the others
 show the regular one.
 
