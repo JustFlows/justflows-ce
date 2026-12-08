@@ -27,6 +27,8 @@ function mockFetch(
     pluginSteps?: Array<Record<string, unknown>>;
     themeSteps?: Array<Record<string, unknown>>;
     news?: Array<Record<string, unknown>>;
+    /** News ids this administrator dismissed before the page loaded. */
+    newsDismissed?: string[];
     stepStatus?: Record<string, boolean>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
@@ -41,6 +43,7 @@ function mockFetch(
 ): { calls: Recorded[] } {
   const calls: Recorded[] = [];
   const role = opts.role ?? "administrator";
+  const newsDismissed = new Set(opts.newsDismissed ?? []);
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -62,8 +65,18 @@ function mockFetch(
         const id = decodeURIComponent(url.split("/").pop()!);
         return jsonResponse({ themeSteps: (opts.themeSteps ?? []).map((step) => (step.id === id ? { ...step, done: true } : step)) });
       }
-      if (url === "/api/dashboard/news") return jsonResponse({ enabled: true, items: opts.news ?? [] });
-      if (url.startsWith("/api/dashboard/news/") && method === "POST") return jsonResponse({ ok: true });
+      /** News remembers what was dismissed, like the server: Home shows three, All news shows everything. */
+      if (url === "/api/dashboard/news") {
+        const all = opts.news ?? [];
+        return jsonResponse({ enabled: true, items: all.filter((item) => !newsDismissed.has(String(item.id))).slice(0, 3), total: all.length });
+      }
+      if (url === "/api/dashboard/news/all") return jsonResponse({ enabled: true, items: (opts.news ?? []).map((item) => ({ ...item, dismissed: newsDismissed.has(String(item.id)) })) });
+      if (url.startsWith("/api/dashboard/news/") && method === "POST") {
+        const [, id, action] = /^\/api\/dashboard\/news\/([^/]+)\/(dismiss|restore)$/.exec(url) ?? [];
+        if (id && action === "dismiss") newsDismissed.add(decodeURIComponent(id));
+        if (id && action === "restore") newsDismissed.delete(decodeURIComponent(id));
+        return jsonResponse({ ok: true });
+      }
       if (url === "/api/dashboard/setup") {
         return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [], themeSteps: opts.themeSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
@@ -470,6 +483,64 @@ describe("News from Justflows", () => {
 
     await userEvent.setup().click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  const MANY = [
+    { id: "one", kind: "news", title: "One", text: "First." },
+    { id: "two", kind: "event", title: "Two", text: "Second.", body: { en: [{ type: "paragraph", content: [{ text: "Full post two." }] }] } },
+    { id: "three", kind: "offer", title: "Three", text: "Third." },
+    { id: "four", kind: "release", title: "Four", text: "Fourth." },
+  ];
+
+  it("lists all news with the dismissed ones marked, and shows one again", async () => {
+    const { calls } = mockFetch({ news: MANY, newsDismissed: ["one"] });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    expect(within(card).queryByRole("heading", { name: "One" })).toBeNull();
+    expect(within(card).getByRole("heading", { name: "Four" })).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole("button", { name: "All news" }));
+    const dialog = await screen.findByRole("dialog", { name: "All news from Justflows" });
+    await within(dialog).findByRole("heading", { name: "One" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(dialog).getAllByText("Dismissed")).toHaveLength(1);
+
+    await user.click(within(dialog).getByRole("button", { name: "Show again: One" }));
+    expect(calls.some((c) => c.method === "POST" && c.url === "/api/dashboard/news/one/restore")).toBe(true);
+    expect(within(dialog).queryByText("Dismissed")).toBeNull();
+    /** Home asks again, so the item is back on the card. */
+    await waitFor(() => expect(within(card.querySelector<HTMLElement>(".jf-news__list")!).getByRole("heading", { name: "One" })).toBeInTheDocument());
+  });
+
+  it("opens a post from All news, with a way back to the list", async () => {
+    mockFetch({ news: MANY });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole("button", { name: "All news" }));
+    const list = await screen.findByRole("dialog", { name: "All news from Justflows" });
+    await user.click(await within(list).findByRole("button", { name: "Read more: Two" }));
+    const post = screen.getByRole("dialog", { name: "Two" });
+    expect(within(post).getByText("Full post two.")).toBeInTheDocument();
+    await user.click(within(post).getByRole("button", { name: "Back to all news" }));
+    expect(await screen.findByRole("dialog", { name: "All news from Justflows" })).toBeInTheDocument();
+    await expectNoCriticalAxe(document.body);
+  });
+
+  it("moves the next item up after a dismiss, and keeps All news within reach when everything is dismissed", async () => {
+    mockFetch({ news: MANY });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole("button", { name: "Dismiss: One" }));
+    await within(card).findByRole("heading", { name: "Four" });
+
+    for (const name of ["Two", "Three", "Four"]) await user.click(await screen.findByRole("button", { name: `Dismiss: ${name}` }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "From Justflows" })).toBeNull());
+    await user.click(await screen.findByRole("button", { name: "Show news from Justflows" }));
+    const dialog = await screen.findByRole("dialog", { name: "All news from Justflows" });
+    await waitFor(() => expect(within(dialog).getAllByText("Dismissed")).toHaveLength(4));
   });
 
   it("is left out when there is nothing to show, and never asked for by an editor", async () => {

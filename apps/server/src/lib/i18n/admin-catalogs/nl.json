@@ -6632,6 +6632,13 @@
       "dismiss": "Verbergen",
       "newTab": "(opent in een nieuw tabblad)",
       "close": "Sluiten",
+      "all": "Alle nieuws",
+      "allTitle": "Al het nieuws van Justflows",
+      "loading": "Laden…",
+      "dismissed": "Verborgen",
+      "restore": "Weer tonen",
+      "back": "Terug naar al het nieuws",
+      "show": "Nieuws van Justflows tonen",
       "kinds": {
         "news": "Nieuws",
         "release": "Nieuwe versie",

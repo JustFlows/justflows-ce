@@ -32,6 +32,17 @@ or leave it out and the posts show without them.
 - **One item:** **Dismiss** hides it for that administrator; the next item moves
   up.
 
+## All news
+
+Home shows at most three items. **All news** on the card lists every item this
+installation may show now (inside its dates and meant for this core version),
+up to the 20 the feed carries, newest first. Items the administrator dismissed
+are marked **Dismissed** and have **Show again**, which puts them back on Home.
+**Read more** opens an item's post, with **Back to all news**. When every item
+is dismissed the card steps aside and a **Show news from Justflows** link takes
+its place, so the list stays one click away. Items outside their dates, for
+other core versions, or no longer published are not listed.
+
 ## What an item may contain
 
 Core accepts only well-formed items and leaves out the rest, so a bad feed

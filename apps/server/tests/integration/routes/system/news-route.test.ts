@@ -51,7 +51,8 @@ beforeAll(async () => {
 afterAll(() => new Promise((resolve) => server.close(() => resolve(null))));
 
 const item = (id: string) => ({ id, kind: "news", title: `Title ${id}`, text: "Text" });
-const news = async () => (await (await fetch(`${base}/api/dashboard/news`)).json()) as { enabled: boolean; items: Array<{ id: string }> };
+const news = async () => (await (await fetch(`${base}/api/dashboard/news`)).json()) as { enabled: boolean; items: Array<{ id: string }>; total: number };
+const allNews = async () => (await (await fetch(`${base}/api/dashboard/news/all`)).json()) as { enabled: boolean; items: Array<{ id: string; dismissed: boolean }> };
 
 beforeEach(() => {
   role = "administrator";
@@ -66,6 +67,7 @@ describe("news from Justflows on Home", () => {
     const body = await news();
     expect(body.enabled).toBe(true);
     expect(body.items.map((entry) => entry.id)).toEqual(["a", "b", "c"]);
+    expect(body.total).toBe(4);
   });
 
   it("dismisses an item for this administrator, and the next one moves up", async () => {
@@ -78,14 +80,45 @@ describe("news from Justflows on Home", () => {
 
   it("sends nothing on subsites, or when the owner turned it off", async () => {
     rootRequest = false;
-    expect(await news()).toEqual({ enabled: false, items: [] });
+    expect(await news()).toEqual({ enabled: false, items: [], total: 0 });
+    expect(await allNews()).toEqual({ enabled: false, items: [] });
     rootRequest = true;
     settings.set(NEWS_ENABLED_KEY, false);
-    expect(await news()).toEqual({ enabled: false, items: [] });
+    expect(await news()).toEqual({ enabled: false, items: [], total: 0 });
+    expect(await allNews()).toEqual({ enabled: false, items: [] });
   });
 
   it("answers only administrators", async () => {
     role = "editor";
     expect((await fetch(`${base}/api/dashboard/news`)).status).toBe(403);
+    expect((await fetch(`${base}/api/dashboard/news/all`)).status).toBe(403);
+    expect((await fetch(`${base}/api/dashboard/news/a/restore`, { method: "POST" })).status).toBe(403);
+  });
+
+  it("lists all news with the dismissed ones marked, and shows one again", async () => {
+    await fetch(`${base}/api/dashboard/news/a/dismiss`, { method: "POST" });
+    await fetch(`${base}/api/dashboard/news/b/dismiss`, { method: "POST" });
+    expect((await allNews()).items.map((entry) => [entry.id, entry.dismissed])).toEqual([
+      ["a", true],
+      ["b", true],
+      ["c", false],
+      ["d", false],
+    ]);
+    expect((await news()).total).toBe(4);
+
+    expect((await fetch(`${base}/api/dashboard/news/a/restore`, { method: "POST" })).status).toBe(200);
+    expect(prefs.get("u1|justflows_news_dismissed")).toEqual(["b"]);
+    expect((await news()).items.map((entry) => entry.id)).toEqual(["a", "c", "d"]);
+    expect((await fetch(`${base}/api/dashboard/news/Bad_Id/restore`, { method: "POST" })).status).toBe(400);
+  });
+
+  it("leaves out of All news what is outside its dates or meant for another core version, and keeps what is meant for this one", async () => {
+    settings.set(NEWS_STORE_KEY, {
+      items: [item("open"), { ...item("ended"), endsAt: "2020-01-01T00:00:00Z" }, { ...item("old-core"), maxVersion: "1.0.9" }, { ...item("this-core"), minVersion: "1.1.0" }],
+    });
+    expect((await allNews()).items.map((entry) => entry.id)).toEqual(["open", "this-core"]);
+    const home = await news();
+    expect(home.items.map((entry) => entry.id)).toEqual(["open", "this-core"]);
+    expect(home.total).toBe(2);
   });
 });

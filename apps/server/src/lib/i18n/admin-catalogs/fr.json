@@ -6635,6 +6635,13 @@
       "dismiss": "Masquer",
       "newTab": "(s’ouvre dans un nouvel onglet)",
       "close": "Fermer",
+      "all": "Toutes les actualités",
+      "allTitle": "Toutes les actualités de Justflows",
+      "loading": "Chargement…",
+      "dismissed": "Masquée",
+      "restore": "Afficher à nouveau",
+      "back": "Retour à toutes les actualités",
+      "show": "Afficher les actualités de Justflows",
       "kinds": {
         "news": "Actualité",
         "release": "Nouvelle version",

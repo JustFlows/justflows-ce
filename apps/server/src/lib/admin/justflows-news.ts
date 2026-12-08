@@ -189,14 +189,13 @@ export function parseNewsFeed(raw: unknown): NewsItem[] | null {
 }
 
 /**
- * The items to show now: inside their dates, meant for this core version, and
- * not dismissed by this viewer, at most {@link MAX_SHOWN_ITEMS}, in feed order.
+ * The items this installation may show now, dismissed or not: inside their
+ * dates and meant for this core version, in feed order. "All news" lists
+ * these; Home shows the first few that are not dismissed.
  */
-export function visibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string; dismissed: readonly string[] }): NewsItem[] {
+export function eligibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string }): NewsItem[] {
   const current = parseCoreVersion(context.coreVersion);
-  const dismissed = new Set(context.dismissed);
   return items
-    .filter((item) => !dismissed.has(item.id))
     .filter((item) => (!item.startsAt || Date.parse(item.startsAt) <= context.now.getTime()) && (!item.endsAt || Date.parse(item.endsAt) > context.now.getTime()))
     .filter((item) => {
       if (!item.minVersion && !item.maxVersion) return true;
@@ -205,7 +204,17 @@ export function visibleNews(items: readonly NewsItem[], context: { now: Date; co
       const min = item.minVersion ? parseCoreVersion(item.minVersion) : null;
       const max = item.maxVersion ? parseCoreVersion(item.maxVersion) : null;
       return (!min || compareCoreVersions(current, min) >= 0) && (!max || compareCoreVersions(current, max) <= 0);
-    })
+    });
+}
+
+/**
+ * The items to show on Home now: eligible ({@link eligibleNews}) and not
+ * dismissed by this viewer, at most {@link MAX_SHOWN_ITEMS}, in feed order.
+ */
+export function visibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string; dismissed: readonly string[] }): NewsItem[] {
+  const dismissed = new Set(context.dismissed);
+  return eligibleNews(items, context)
+    .filter((item) => !dismissed.has(item.id))
     .slice(0, MAX_SHOWN_ITEMS);
 }
 
