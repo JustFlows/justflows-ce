@@ -4436,7 +4436,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Permitir instalar plugins y temas beta desde el Marketplace",
-      "allowBetaHint": "Los listados beta son versiones preliminares. Pueden ser inestables o cambiar antes del lanzamiento. Cada instalación sigue pidiendo confirmación."
+      "allowBetaHint": "Los listados beta son versiones preliminares. Pueden ser inestables o cambiar antes del lanzamiento. Cada instalación sigue pidiendo confirmación. Se aplica a todos los sitios de esta instalación."
     },
     "trash": {
       "title": "Retención de la papelera",

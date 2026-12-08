@@ -1513,7 +1513,7 @@ one of those keys: add it only when `free` is false.
 - `commercialMarketplace` — internal: this plugin is live on the commercial Justflows marketplace.
 - `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Plugins → Get plugins unless this is also true.
 - `comingSoon` — the listing is visible so administrators know it is coming, but Install is disabled and `POST /api/marketplace/install` returns 403.
-- `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator turns on **Settings → Marketplace → Allow installing beta plugins and themes**. With that on, each install asks for confirmation with a warning first.
+- `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator of the installation's main site turns on **Settings → Marketplace → Allow installing beta plugins and themes**. That choice applies to every site of the installation; other sites have no such setting. With that on, each install asks for confirmation with a warning first.
 - `free` — set `false` and add `price`: `{ "amount": 49, "currency": "EUR", "interval": "year" }` for a paid listing.
 - `category` — the Marketplace group, such as `E-commerce` or `Developer tools`.
 - `tags` — search words for the listing.

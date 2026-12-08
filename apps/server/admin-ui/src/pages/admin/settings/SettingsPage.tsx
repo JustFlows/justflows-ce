@@ -405,7 +405,7 @@ export default function SettingsPage() {
                 mail_concurrency: Number(general.mailConcurrency),
               }),
           favicon_url: general.faviconUrl,
-          marketplace_allow_beta: general.allowBetaInstalls,
+          ...(session?.installationRoot ? { marketplace_allow_beta: general.allowBetaInstalls } : {}),
         }),
       });
       if (!res.ok) {
@@ -1143,17 +1143,19 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section title={t("settings.marketplace.title")}>
-          <label className="jf-checkrow">
-            <input
-              type="checkbox"
-              checked={general.allowBetaInstalls}
-              onChange={(e) => patch({ allowBetaInstalls: e.target.checked })}
-            />
-            <span>{t("settings.marketplace.allowBetaLabel")}</span>
-          </label>
-          <p className="jf-field__hint">{t("settings.marketplace.allowBetaHint")}</p>
-        </Section>
+        {session?.installationRoot ? (
+          <Section title={t("settings.marketplace.title")}>
+            <label className="jf-checkrow">
+              <input
+                type="checkbox"
+                checked={general.allowBetaInstalls}
+                onChange={(e) => patch({ allowBetaInstalls: e.target.checked })}
+              />
+              <span>{t("settings.marketplace.allowBetaLabel")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.marketplace.allowBetaHint")}</p>
+          </Section>
+        ) : null}
 
         <Section title={t("settings.trash.title")}>
           <div className="jf-field" style={{ maxWidth: 240 }}>

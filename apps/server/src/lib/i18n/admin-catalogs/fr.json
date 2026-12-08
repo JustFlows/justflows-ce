@@ -4436,7 +4436,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Autoriser l’installation d’extensions et de thèmes bêta depuis le Marketplace",
-      "allowBetaHint": "Les fiches bêta sont des préversions. Elles peuvent être instables ou changer avant leur sortie. Chaque installation demande toujours une confirmation."
+      "allowBetaHint": "Les fiches bêta sont des préversions. Elles peuvent être instables ou changer avant leur sortie. Chaque installation demande toujours une confirmation. Cela s'applique à tous les sites de cette installation."
     },
     "trash": {
       "title": "Conservation dans la corbeille",

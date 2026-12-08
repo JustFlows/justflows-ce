@@ -4442,7 +4442,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Installeren van bèta-plugins en -thema's uit de Marketplace toestaan",
-      "allowBetaHint": "Bèta-vermeldingen zijn pre-releaseversies. Ze kunnen instabiel zijn of nog veranderen vóór de release. Elke installatie vraagt nog om bevestiging."
+      "allowBetaHint": "Bèta-vermeldingen zijn pre-releaseversies. Ze kunnen instabiel zijn of nog veranderen vóór de release. Elke installatie vraagt nog om bevestiging. Dit geldt voor elke site van deze installatie."
     },
     "trash": {
       "title": "Bewaartermijn prullenbak",

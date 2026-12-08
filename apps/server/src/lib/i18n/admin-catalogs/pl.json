@@ -5025,7 +5025,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Zezwalaj na instalowanie wtyczek i motywów beta z Marketplace",
-      "allowBetaHint": "Pozycje beta to wersje przedpremierowe. Mogą być niestabilne lub zmienić się przed wydaniem. Każda instalacja nadal wymaga potwierdzenia."
+      "allowBetaHint": "Pozycje beta to wersje przedpremierowe. Mogą być niestabilne lub zmienić się przed wydaniem. Każda instalacja nadal wymaga potwierdzenia. Dotyczy to każdej witryny tej instalacji."
     },
     "trash": {
       "title": "Zatrzymywanie śmieci",

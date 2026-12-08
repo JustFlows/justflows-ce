@@ -4886,7 +4886,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Allow installing beta plugins and themes from the Marketplace",
-      "allowBetaHint": "Beta listings are pre-release builds. They may be unstable or change before release. Each install still asks for confirmation."
+      "allowBetaHint": "Beta listings are pre-release builds. They may be unstable or change before release. Each install still asks for confirmation. It applies to every site of this installation."
     },
     "trash": {
       "title": "Trash retention",

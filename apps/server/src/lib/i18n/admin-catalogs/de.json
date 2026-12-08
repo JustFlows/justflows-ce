@@ -4436,7 +4436,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Installation von Beta-Plugins und -Themes aus dem Marketplace erlauben",
-      "allowBetaHint": "Beta-Einträge sind Vorabversionen. Sie können instabil sein oder sich vor der Veröffentlichung ändern. Jede Installation fragt weiterhin nach einer Bestätigung."
+      "allowBetaHint": "Beta-Einträge sind Vorabversionen. Sie können instabil sein oder sich vor der Veröffentlichung ändern. Jede Installation fragt weiterhin nach einer Bestätigung. Das gilt für jede Website dieser Installation."
     },
     "trash": {
       "title": "Aufbewahrung im Papierkorb",

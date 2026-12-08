@@ -18,7 +18,6 @@ import {
   type MarketplacePackageType,
 } from "./marketplace-package.js";
 import {
-  MARKETPLACE_ALLOW_BETA_SETTING,
   marketplaceListingIsBeta,
   marketplaceListingIsComingSoon,
   marketplaceListingIsPaid,
@@ -221,7 +220,7 @@ export async function checkExtensionUpdates(
   const [installed, catalog, allowBeta] = await Promise.all([
     listInstalledExtensions(siteId),
     fetchCompatibleCatalog(),
-    getSiteSetting<boolean>(siteId, MARKETPLACE_ALLOW_BETA_SETTING),
+    import("./marketplace-beta.js").then(({ installationAllowsBeta }) => installationAllowsBeta(siteId)),
   ]);
   const updates = findExtensionUpdates(installed, catalog, autoUpdate, allowBeta === true);
   const at = Date.now();

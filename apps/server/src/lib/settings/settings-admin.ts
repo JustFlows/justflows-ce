@@ -223,7 +223,10 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     // A sub-site whose plan does not allow its own email settings sends through the platform's.
     mail_platform_only: Boolean(mailScope && !mailScope.root && !mailScope.ownAllowed),
     favicon_url: await resolveFaviconUrl(),
-    marketplace_allow_beta: extras["marketplace_allow_beta"] === true,
+    /** The installation root's choice, which every site follows. */
+    marketplace_allow_beta: settingsSiteId
+      ? await (await import("../extensions/marketplace-beta.js")).installationAllowsBeta(settingsSiteId)
+      : false,
     home_page_id: siteId ? await getHomePageId(siteId) : null,
     blog_page_id: siteId ? await getBlogPageId(siteId) : null,
     privacy_page_id: siteId ? await getPrivacyPageId(siteId) : null,
@@ -322,7 +325,7 @@ export async function applySettingsChange(
   if (body.start_of_week !== undefined) settingsToUpdate.push(["start_of_week", body.start_of_week]);
   if (body.favicon_url !== undefined)
     settingsToUpdate.push(["favicon_url", sanitizeFaviconUrl(body.favicon_url)]);
-  if (body.marketplace_allow_beta !== undefined)
+  if (installationRoot && body.marketplace_allow_beta !== undefined)
     settingsToUpdate.push(["marketplace_allow_beta", body.marketplace_allow_beta]);
 
   const mailPatch = {
