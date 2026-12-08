@@ -11,7 +11,7 @@ vi.mock("../../../src/lib/database/db.js", async (importOriginal) => ({
   getControlDb: async () => control,
 }));
 vi.mock("../../../src/lib/tenancy/registry.js", () => ({ installationRootSiteId: async () => "root-site" }));
-/** The real helper keeps the current scope when the main site has no separate database. */
+/** Stands in for the real helper; this file tests the caller's own control-database scope. */
 vi.mock("../../../src/lib/tenancy/provision.js", () => ({ runWithSiteDatabase: async <T>(_siteId: string, fn: () => Promise<T>) => fn() }));
 
 import type { DbClient } from "../../../src/lib/database/db.js";
