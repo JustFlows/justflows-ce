@@ -403,6 +403,17 @@ describe("News from Justflows", () => {
     expect(within(card).getByRole("link", { name: /Read more: Shop 0.7 is out/ })).toHaveAttribute("href", "/admin/marketplace");
   });
 
+  it("comes first on Home, above setup, attention and drafts", async () => {
+    mockFetch({ news: NEWS });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const attention = await screen.findByRole("region", { name: "Needs your attention" });
+    expect(card.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const header = document.querySelector(".jf-pagehead")!;
+    expect(header.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.nextElementSibling?.contains(card)).toBe(true);
+  });
+
   it("dismisses an item for this administrator", async () => {
     const { calls } = mockFetch({ news: NEWS });
     renderDashboard();

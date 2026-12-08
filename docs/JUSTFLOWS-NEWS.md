@@ -4,7 +4,7 @@ The installation root's **Home** can show a **From Justflows** card:
 announcements, new releases, events and offers that Justflows publishes for
 site owners, much like the news box on a WordPress dashboard. It shows only to
 administrators of the installation root, never on other sites of a multisite
-installation, and sits below the rest of Home.
+installation, and sits at the top of Home, above everything else.
 
 ## What is sent
 

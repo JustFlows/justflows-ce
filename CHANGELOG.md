@@ -32,6 +32,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **News from Justflows sits at the top of Home.** The From Justflows card on the installation root's Home now comes first, above plugin cards, setup and drafts, so a new release or notice is seen. See [News from Justflows](docs/JUSTFLOWS-NEWS.md).
+
 - **The mailbox reader no longer marks mail as read.** Settings → General → Incoming mail opens the mailbox read-only and reads mail that arrived after the last message it handled, so messages stay unread in your mail app and other people reading the same mailbox see them as new. Mail that is already read in the mailbox is now also filed when it is new. When a mailbox is first connected or changed, reading starts at new mail plus the last day's unread mail. See [Email](docs/EMAIL.md#incoming-mail).
 
 ### Fixed
