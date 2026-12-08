@@ -4646,9 +4646,8 @@
       "title": "Nieuws van Justflows",
       "label": "Nieuws en aanbiedingen van Justflows tonen op Home",
       "hint": "Aankondigingen, nieuwe versies, evenementen en aanbiedingen voor site-eigenaren. Je site haalt ze op bij api.justflows.com en stuurt niets over deze site mee.",
-      "hintSubsite": "Nieuws voor deze site, via de hoofdsite van deze installatie, die het ophaalt bij api.justflows.com.",
       "subsitesLabel": "Nieuws tonen op de andere sites van deze installatie",
-      "subsitesHint": "Hun beheerders zien alleen berichten die Justflows voor hen bedoeld heeft, zoals aanbiedingen voor site-eigenaren. Elke site kan nieuws voor zichzelf nog steeds uitzetten."
+      "subsitesHint": "Hun beheerders zien alleen berichten die Justflows voor hen bedoeld heeft, zoals aanbiedingen voor site-eigenaren. Alleen deze hoofdsite kan nieuws aan- of uitzetten."
     }
   },
   "health": {

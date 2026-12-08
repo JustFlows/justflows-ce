@@ -56,7 +56,7 @@ export const MAX_SHOWN_ITEMS = 3;
 
 /** Site setting (on the root site) holding the last good feed. */
 export const NEWS_STORE_KEY = "justflows.news_feed";
-/** General setting: whether Home shows news from Justflows. On unless turned off. On the root it also stops the fetch. */
+/** Root site setting: whether the root's Home shows news from Justflows and the root fetches it. On unless turned off. */
 export const NEWS_ENABLED_KEY = "justflows_news";
 /** Root site setting: whether the installation's other sites show news meant for every site. On unless turned off. */
 export const NEWS_SUBSITES_KEY = "justflows_news_subsites";
@@ -241,13 +241,13 @@ export function visibleNews(items: readonly NewsItem[], context: { now: Date; co
 /**
  * The stored items a site reads, before dates, versions and dismissals: on
  * the root, its feed minus subsite-only items; on another site, the items for
- * subsites or every site, read from the root (on its database), or null when news is off for
- * that site (its own switch, the root's switch, or the root's switch for
- * other sites).
+ * subsites or every site, read from the root (on its database). Null when the
+ * root turned news off, or (on another site) turned it off for other sites.
+ * Only the root decides: other sites have no switch of their own.
  */
 export async function newsForSite(siteId: string, isRoot: boolean): Promise<NewsItem[] | null> {
   const { getSiteSetting } = await import("../settings/site-settings.js");
-  if ((await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) === false) return null;
+  if (isRoot && (await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) === false) return null;
   if (isRoot) return (await loadJustflowsNews(siteId)).filter((item) => newsForAudience(item, true));
   const { installationRootSiteId } = await import("../tenancy/registry.js");
   const rootId = await installationRootSiteId().catch(() => null);

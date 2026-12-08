@@ -4649,9 +4649,8 @@
       "title": "Noticias de Justflows",
       "label": "Mostrar noticias y ofertas de Justflows en Inicio",
       "hint": "Anuncios, nuevas versiones, eventos y ofertas para propietarios de sitios. Tu sitio los obtiene de api.justflows.com y no envía nada sobre este sitio.",
-      "hintSubsite": "Noticias para este sitio, a través del sitio principal de esta instalación, que las obtiene de api.justflows.com.",
       "subsitesLabel": "Mostrar noticias en los demás sitios de esta instalación",
-      "subsitesHint": "Sus administradores solo ven las publicaciones que Justflows ha pensado para ellos, como ofertas para propietarios de sitios. Cada sitio puede seguir desactivando las noticias para sí mismo."
+      "subsitesHint": "Sus administradores solo ven las publicaciones que Justflows ha pensado para ellos, como ofertas para propietarios de sitios. Solo este sitio principal puede activar o desactivar las noticias."
     }
   },
   "health": {

@@ -378,8 +378,9 @@ export default function SettingsPage() {
           trash_retention_days: Number(general.trashRetentionDays),
           site_public: general.sitePublic,
           discourage_search_engines: general.discourageSearchEngines,
-          justflows_news: general.justflowsNews,
-          ...(session?.installationRoot ? { justflows_news_subsites: general.justflowsNewsSubsites } : {}),
+          ...(session?.installationRoot
+            ? { justflows_news: general.justflowsNews, justflows_news_subsites: general.justflowsNewsSubsites }
+            : {}),
           ...(mailPlatformOnly
             ? {}
             : {
@@ -1099,34 +1100,30 @@ export default function SettingsPage() {
           </p>
         </Section>
 
-        <Section title={t("settings.justflowsNews.title")}>
-          <label className="jf-checkrow">
-            <input
-              id="jf-justflows-news"
-              type="checkbox"
-              checked={general.justflowsNews}
-              onChange={(e) => patch({ justflowsNews: e.target.checked })}
-            />
-            <span>{t("settings.justflowsNews.label")}</span>
-          </label>
-          <p className="jf-field__hint">
-            {t(session?.installationRoot ? "settings.justflowsNews.hint" : "settings.justflowsNews.hintSubsite")}
-          </p>
-          {session?.installationRoot ? (
-            <>
-              <label className="jf-checkrow">
-                <input
-                  id="jf-justflows-news-subsites"
-                  type="checkbox"
-                  checked={general.justflowsNewsSubsites}
-                  onChange={(e) => patch({ justflowsNewsSubsites: e.target.checked })}
-                />
-                <span>{t("settings.justflowsNews.subsitesLabel")}</span>
-              </label>
-              <p className="jf-field__hint">{t("settings.justflowsNews.subsitesHint")}</p>
-            </>
-          ) : null}
-        </Section>
+        {session?.installationRoot ? (
+          <Section title={t("settings.justflowsNews.title")}>
+            <label className="jf-checkrow">
+              <input
+                id="jf-justflows-news"
+                type="checkbox"
+                checked={general.justflowsNews}
+                onChange={(e) => patch({ justflowsNews: e.target.checked })}
+              />
+              <span>{t("settings.justflowsNews.label")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.justflowsNews.hint")}</p>
+            <label className="jf-checkrow">
+              <input
+                id="jf-justflows-news-subsites"
+                type="checkbox"
+                checked={general.justflowsNewsSubsites}
+                onChange={(e) => patch({ justflowsNewsSubsites: e.target.checked })}
+              />
+              <span>{t("settings.justflowsNews.subsitesLabel")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.justflowsNews.subsitesHint")}</p>
+          </Section>
+        ) : null}
 
         <Section title={t("settings.reading.title")}>
           <div className="jf-field" style={{ maxWidth: 200 }}>

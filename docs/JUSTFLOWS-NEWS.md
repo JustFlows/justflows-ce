@@ -40,12 +40,14 @@ or leave it out and the posts show without them.
 
 ## Turning it off
 
-- **Site owners:** Settings → General → **News from Justflows**, on every site.
-  On the root, turning it off also stops the fetch, so no site of the
-  installation shows news.
-- **Other sites, all at once:** on the root, Settings → General → **Show news on
-  the other sites of this installation**. On unless turned off; the root keeps
-  its own news.
+Only the installation root decides; the other sites have no news setting.
+
+- **Everything:** on the root, Settings → General → **News from Justflows**.
+  Turning it off also stops the fetch, so no site of the installation shows
+  news.
+- **Other sites only:** on the root, Settings → General → **Show news on the
+  other sites of this installation**. On unless turned off; the root keeps its
+  own news.
 - **One item:** **Dismiss** hides it for that administrator; the next item moves
   up.
 

@@ -34,11 +34,11 @@ describe("News from Justflows setting", () => {
     expect(stored.get("justflows_news")).toBe(false);
   });
 
-  it("stores the switch for other sites on the installation root only", async () => {
+  it("stores both news switches on the installation root only", async () => {
     stored.clear();
     tenant = { rootSite: false };
-    await applySettingsChange({ justflows_news: true, justflows_news_subsites: false }, { siteId: "shop", userId: "u1", role: "administrator" });
-    expect(stored.get("justflows_news")).toBe(true);
+    await applySettingsChange({ justflows_news: false, justflows_news_subsites: false }, { siteId: "shop", userId: "u1", role: "administrator" });
+    expect(stored.has("justflows_news")).toBe(false);
     expect(stored.has("justflows_news_subsites")).toBe(false);
     tenant = { rootSite: true };
     await applySettingsChange({ justflows_news_subsites: false }, { siteId: "root", userId: "u1", role: "administrator" });

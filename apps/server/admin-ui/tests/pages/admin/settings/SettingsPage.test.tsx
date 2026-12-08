@@ -108,15 +108,14 @@ describe("News from Justflows switch", () => {
     );
   });
 
-  it("gives a subsite its own switch, but not the one for other sites", async () => {
+  it("is not offered on a subsite, and a subsite never sends either switch", async () => {
     mockFetch("administrator", false);
     renderPage();
-    const toggle = await screen.findByRole("checkbox", { name: "Show news and offers from Justflows on Home" });
-    expect(screen.getByText(/from the main site of this installation/)).toBeInTheDocument();
+    await screen.findByDisplayValue("My Site");
+    expect(screen.queryByRole("checkbox", { name: "Show news and offers from Justflows on Home" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Show news on the other sites of this installation" })).toBeNull();
-    fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
-    await waitFor(() => expect(saved.some((body) => (body as { justflows_news?: boolean }).justflows_news === false)).toBe(true));
-    expect(saved.every((body) => !("justflows_news_subsites" in (body as object)))).toBe(true);
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    expect(saved.every((body) => !("justflows_news" in (body as object)) && !("justflows_news_subsites" in (body as object)))).toBe(true);
   });
 });
