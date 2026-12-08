@@ -241,6 +241,15 @@ export function uploadsHandler(maxAgeMs: number): RequestHandler {
       denyUpload(res);
       return;
     }
+    /**
+     * Public media is meant to be embedded elsewhere: email logos and images
+     * load from a mail app or webmail on another site, and the admin email
+     * preview renders in a sandboxed frame with an opaque origin. The site's
+     * `same-site` / `same-origin` resource policy would make the browser drop
+     * those images, so public uploads opt out of it. Private files and trash
+     * were refused above and never reach this point.
+     */
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     let store;
     try {
       store = getUploadStore();
