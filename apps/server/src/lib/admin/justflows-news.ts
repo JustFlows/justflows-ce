@@ -21,6 +21,12 @@ import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-c
  * Justflows; nothing is copied onto this server.
  *
  * Administrators turn it off in Settings → General (`justflows_news`).
+ *
+ * Each item has an audience: left out, the installation root only (such as
+ * core updates, for whoever runs the installation); `subsites`, only the
+ * installation's other sites; `all`, every site. Other sites read the root
+ * site's stored copy (no fetch of their own). The root's `justflows_news_subsites` turns that off for
+ * every other site at once.
  */
 
 /**
@@ -50,8 +56,10 @@ export const MAX_SHOWN_ITEMS = 3;
 
 /** Site setting (on the root site) holding the last good feed. */
 export const NEWS_STORE_KEY = "justflows.news_feed";
-/** General setting: whether Home shows news from Justflows. On unless turned off. */
+/** General setting: whether Home shows news from Justflows. On unless turned off. On the root it also stops the fetch. */
 export const NEWS_ENABLED_KEY = "justflows_news";
+/** Root site setting: whether the installation's other sites show news meant for every site. On unless turned off. */
+export const NEWS_SUBSITES_KEY = "justflows_news_subsites";
 
 export const NEWS_KINDS = ["news", "release", "event", "offer"] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
@@ -98,6 +106,17 @@ export interface NewsItem {
   /** Core versions the item is for, inclusive. */
   minVersion?: string;
   maxVersion?: string;
+  /** Left out: the installation root only; `subsites`: only its other sites; `all`: every site. */
+  audience?: NewsAudience;
+}
+
+/** Which sites show an item beyond the root default: see `NewsItem.audience`. */
+export type NewsAudience = "subsites" | "all";
+
+/** Whether an item is for the root site (`true`) or for another site of the installation. */
+export function newsForAudience(item: { audience?: NewsAudience }, isRoot: boolean): boolean {
+  if (isRoot) return item.audience !== "subsites";
+  return item.audience === "subsites" || item.audience === "all";
 }
 
 /** Only justflows.com and its public subdomains over HTTPS (never the platform), or an admin page. */
@@ -171,6 +190,7 @@ const NewsItemSchema = z
     endsAt: instant.optional(),
     minVersion: version.optional(),
     maxVersion: version.optional(),
+    audience: z.enum(["subsites", "all"]).optional(),
   })
   .strip();
 
@@ -216,6 +236,29 @@ export function visibleNews(items: readonly NewsItem[], context: { now: Date; co
   return eligibleNews(items, context)
     .filter((item) => !dismissed.has(item.id))
     .slice(0, MAX_SHOWN_ITEMS);
+}
+
+/**
+ * The stored items a site reads, before dates, versions and dismissals: on
+ * the root, its feed minus subsite-only items; on another site, the items for
+ * subsites or every site, read from the root (on its database), or null when news is off for
+ * that site (its own switch, the root's switch, or the root's switch for
+ * other sites).
+ */
+export async function newsForSite(siteId: string, isRoot: boolean): Promise<NewsItem[] | null> {
+  const { getSiteSetting } = await import("../settings/site-settings.js");
+  if ((await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) === false) return null;
+  if (isRoot) return (await loadJustflowsNews(siteId)).filter((item) => newsForAudience(item, true));
+  const { installationRootSiteId } = await import("../tenancy/registry.js");
+  const rootId = await installationRootSiteId().catch(() => null);
+  if (!rootId || rootId === siteId) return null;
+  const { runWithSiteDatabase } = await import("../tenancy/provision.js");
+  const fromRoot = await runWithSiteDatabase(rootId, async () => {
+    if ((await getSiteSetting<unknown>(rootId, NEWS_ENABLED_KEY)) === false) return null;
+    if ((await getSiteSetting<unknown>(rootId, NEWS_SUBSITES_KEY)) === false) return null;
+    return loadJustflowsNews(rootId);
+  }).catch(() => null);
+  return fromRoot ? fromRoot.filter((item) => newsForAudience(item, false)) : null;
 }
 
 /** Fetch the feed; no query, cookies or identifying headers. */

@@ -5241,7 +5241,10 @@
     "justflowsNews": {
       "title": "Aktualności od Justflows",
       "label": "Pokazuj aktualności i oferty Justflows na stronie głównej panelu",
-      "hint": "Ogłoszenia, nowe wersje, wydarzenia i oferty dla właścicieli witryn. Witryna pobiera je z api.justflows.com i nie wysyła żadnych informacji o sobie."
+      "hint": "Ogłoszenia, nowe wersje, wydarzenia i oferty dla właścicieli witryn. Witryna pobiera je z api.justflows.com i nie wysyła żadnych informacji o sobie.",
+      "hintSubsite": "Aktualności dla tej witryny, przez główną witrynę tej instalacji, która pobiera je z api.justflows.com.",
+      "subsitesLabel": "Pokazuj aktualności na pozostałych witrynach tej instalacji",
+      "subsitesHint": "Ich administratorzy widzą tylko wpisy, które Justflows przygotował dla nich, np. oferty dla właścicieli witryn. Każda witryna nadal może wyłączyć aktualności u siebie."
     }
   },
   "tools": {

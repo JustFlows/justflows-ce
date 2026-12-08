@@ -1,10 +1,23 @@
 # News from Justflows
 
-The installation root's **Home** can show a **From Justflows** card:
-announcements, new releases, events and offers that Justflows publishes for
-site owners, much like the news box on a WordPress dashboard. It shows only to
-administrators of the installation root, never on other sites of a multisite
-installation, and sits at the top of Home, above everything else.
+**Home** can show a **From Justflows** card: announcements, new releases,
+events and offers that Justflows publishes for site owners, much like the news
+box on a WordPress dashboard. It shows to administrators and sits at the top of
+Home, above everything else.
+
+## Which sites show an item
+
+Every item has an audience:
+
+| `audience` | Shows on |
+| --- | --- |
+| left out | The installation root only, for whoever runs the installation (core updates, for example) |
+| `subsites` | Only the other sites of a multisite installation, such as the sites of Justflows Cloud customers |
+| `all` | Every site |
+
+A single-site installation is its own root, so it shows items without an
+audience and those for `all`. The other sites do not fetch anything: they read
+the root's stored copy.
 
 ## What is sent
 
@@ -27,8 +40,12 @@ or leave it out and the posts show without them.
 
 ## Turning it off
 
-- **Site owners:** Settings → General → **News from Justflows**. When it is off,
-  Home shows no news and the server stops fetching.
+- **Site owners:** Settings → General → **News from Justflows**, on every site.
+  On the root, turning it off also stops the fetch, so no site of the
+  installation shows news.
+- **Other sites, all at once:** on the root, Settings → General → **Show news on
+  the other sites of this installation**. On unless turned off; the root keeps
+  its own news.
 - **One item:** **Dismiss** hides it for that administrator; the next item moves
   up.
 
@@ -62,6 +79,7 @@ three.
 | `body` | Optional full post, one per language: `{ "en": [ blocks ], "nl": [ … ] }`, at most 60 blocks each (below) |
 | `startsAt`, `endsAt` | Optional ISO dates; the item shows from `startsAt` until before `endsAt` |
 | `minVersion`, `maxVersion` | Optional core versions (inclusive) the item is meant for |
+| `audience` | Optional. `subsites` or `all`; left out, the installation root only (see above) |
 
 Text is shown as written, never as HTML. Links to justflows.com open in a new
 tab; admin links stay in the admin.
@@ -97,6 +115,7 @@ field.
 Justflows writes the items on its own site, in the normal content editor, and
 `api.justflows.com` turns them into the feed: the entry's blocks become the
 post (headings, paragraphs, lists, quotes, images, buttons and dividers; other
-blocks are left out), and its images are served from the news image address
+blocks are left out), its **Audience** field (main site only, subsites only, or
+every site) becomes `audience`, and its images are served from the news image address
 above, only while a published item uses them. The address in core stays the
 same when that source changes.

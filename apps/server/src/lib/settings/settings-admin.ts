@@ -47,8 +47,10 @@ export const SettingsSchema = z.object({
   site_public: z.boolean().optional(),
   public_api_enabled: z.boolean().optional(),
   discourage_search_engines: z.boolean().optional(),
-  /** Show news from Justflows on Home (installation root only). On unless turned off. */
+  /** Show news from Justflows on this site's Home. On unless turned off. */
   justflows_news: z.boolean().optional(),
+  /** Installation root only: the other sites show news meant for them. On unless turned off. */
+  justflows_news_subsites: z.boolean().optional(),
   admin_email: z.string().email().optional(),
   users_can_register: z.boolean().optional(),
   default_role: z.string().regex(STORED_ROLE_ID).optional(),
@@ -179,6 +181,8 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     discourage_search_engines:
       "discourage_search_engines" in extras ? extras["discourage_search_engines"] === true : true,
     justflows_news: "justflows_news" in extras ? extras["justflows_news"] === true : true,
+    justflows_news_subsites:
+      "justflows_news_subsites" in extras ? extras["justflows_news_subsites"] === true : true,
     admin_email: general.adminEmail,
     users_can_register: general.usersCanRegister,
     default_role: general.defaultRole,
@@ -295,6 +299,10 @@ export async function applySettingsChange(
   if (body.discourage_search_engines !== undefined)
     settingsToUpdate.push(["discourage_search_engines", body.discourage_search_engines]);
   if (body.justflows_news !== undefined) settingsToUpdate.push(["justflows_news", body.justflows_news]);
+  /** Only the installation root speaks for its other sites; elsewhere the field is ignored. */
+  const tenant = getTenantContext();
+  if (body.justflows_news_subsites !== undefined && (!tenant || tenant.rootSite === true))
+    settingsToUpdate.push(["justflows_news_subsites", body.justflows_news_subsites]);
   if (body.admin_email !== undefined) settingsToUpdate.push(["admin_email", body.admin_email]);
   if (body.users_can_register !== undefined)
     settingsToUpdate.push(["users_can_register", body.users_can_register]);

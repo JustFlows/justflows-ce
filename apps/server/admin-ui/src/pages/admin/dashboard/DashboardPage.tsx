@@ -79,7 +79,7 @@ export default function AdminDashboard() {
       </header>
 
       {/** News from Justflows, first so a release or notice is seen: the installation root's administrators only. */}
-      <JustflowsNews enabled={isAdmin && session?.installationRoot === true} />
+      <JustflowsNews enabled={isAdmin} />
 
       <PluginPanelCards panels={top} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
 

@@ -5091,7 +5091,10 @@
     "justflowsNews": {
       "title": "News from Justflows",
       "label": "Show news and offers from Justflows on Home",
-      "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site."
+      "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site.",
+      "hintSubsite": "News for this site, from the main site of this installation, which fetches it from api.justflows.com.",
+      "subsitesLabel": "Show news on the other sites of this installation",
+      "subsitesHint": "Their administrators see only posts Justflows meant for them, such as offers for site owners. Each site can still turn news off for itself."
     }
   },
   "tools": {
