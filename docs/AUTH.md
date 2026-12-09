@@ -47,7 +47,8 @@ URL, and the member pages send nothing. A request counts as admin only when
   request must include a token that provider accepts. A script that posts the
   API directly, reuses a token, or fails the CAPTCHA is refused: no account is
   created and the new-user email is not sent. People still register at
-  `/register`.
+  `/register`, where the form asks for the password twice and stops before
+  sending when the two do not match.
 
 Unauthenticated visits to the admin redirect to `<admin path>/login`, never to
 `/login`. Signing out of the admin returns to the same page. Staff invitation

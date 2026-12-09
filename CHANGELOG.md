@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The register form asks for the password twice.** `/register` has a **Confirm password** field, like the reset-password form, and says "The passwords do not match." instead of creating an account with a mistyped password. See [Authentication](docs/AUTH.md).
+
 ## [1.3.0]
 
 ### Added

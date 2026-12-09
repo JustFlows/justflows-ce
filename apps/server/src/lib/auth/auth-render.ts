@@ -52,6 +52,7 @@ function body(kind: string, flags: Flags, registerInner = "", registerAttrs = ""
         + field("username", "Username", 'name="username" autocomplete="username" minlength="2" maxlength="60" pattern="[A-Za-z0-9._\\-]+" required')
         + field("email", "Email", 'name="email" type="email" autocomplete="email" required')
         + password("password", "Password", "new-password")
+        + password("password-confirm", "Confirm password", "new-password")
         + `<small>At least ${MIN_PASSWORD_LENGTH} characters.</small>`,
         "Create account",
         "",
