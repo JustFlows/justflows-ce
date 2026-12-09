@@ -97,7 +97,11 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
       /**
        * Custom code (justflows-ce#94): each live inline snippet is allowed by its
        * hash, external ones by the operator's allowlist. Public pages only.
+       * Hashes are applied again after plugins, because a plugin can add
+       * `script-src-elem` later and that directive, not `script-src`, governs
+       * `<script>` elements.
        */
+      let customCodePolicy: { hashes: readonly string[]; script: readonly string[] } | null = null;
       if (ctx.area === "public" && pageOnly) {
         try {
           const { getSiteId } = await import("../lib/settings/site-settings.js");
@@ -105,6 +109,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
           const { customCodeCsp, withCustomCodeHashes } = await import("../lib/custom-code/custom-code.js");
           const custom = siteId ? await customCodeCsp(siteId) : null;
           if (custom) {
+            customCodePolicy = custom;
             const { applyCspSources } = await import("../lib/security/csp-sources.js");
             rewriteCsp(res, (value) => withCustomCodeHashes(applyCspSources(value, {
               "script-src": custom.script,
@@ -154,6 +159,28 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
         }
       } catch {
         // The site can still be served with the policy the owner configured.
+      }
+      /**
+       * A plugin's `security.cspSources` can introduce `script-src-elem` after
+       * the hashes above were written. Browsers then ignore `script-src` for
+       * `<script>` elements, so the same hashes and allowlisted script origins
+       * have to be on `script-src-elem` or the snippet stays in the page and
+       * never runs.
+       */
+      if (customCodePolicy && (customCodePolicy.hashes.length > 0 || customCodePolicy.script.length > 0)) {
+        try {
+          const { applyCspSources } = await import("../lib/security/csp-sources.js");
+          const { withCustomCodeHashes } = await import("../lib/custom-code/custom-code.js");
+          const policy = customCodePolicy;
+          rewriteCsp(res, (value) => withCustomCodeHashes(
+            value.includes("script-src-elem")
+              ? applyCspSources(value, { "script-src-elem": [...policy.script] })
+              : value,
+            policy.hashes,
+          ));
+        } catch {
+          /** The policy already on the response keeps the earlier custom-code additions. */
+        }
       }
     })
     .catch(() => {
