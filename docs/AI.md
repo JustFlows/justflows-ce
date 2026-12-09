@@ -4,8 +4,8 @@ Justflows does not sell AI, host models, or bill for tokens. You bring your own,
 in one of two ways:
 
 1. **Connect your agent.** Justflows runs an [MCP](https://modelcontextprotocol.io)
-   server. Claude (claude.ai, Claude Desktop, Claude Code), ChatGPT, Cursor,
-   VS Code and other MCP clients can then work on your site with the
+   server. Claude (claude.ai, Claude Desktop, Claude Code), ChatGPT, Grok Bot,
+   Cursor, VS Code and other MCP clients can then work on your site with the
    permissions you give them, on your own subscription.
 2. **Bring your own key (BYOK).** Add an Anthropic, OpenAI, or
    OpenAI-compatible API key. It powers an assistant inside the admin.
@@ -41,9 +41,9 @@ There are two ways to authenticate:
 | Method | For | How |
 | --- | --- | --- |
 | API key | Cursor, Claude Code, Claude Desktop (config file), VS Code | `Authorization: Bearer jfk_…`. The same keys as the [management API](FEDERATED-API.md). |
-| OAuth 2.1 | claude.ai and ChatGPT connectors, Claude Desktop custom connectors | The app registers itself and sends you to a Justflows consent screen. |
+| OAuth 2.1 | claude.ai, ChatGPT and Grok Bot connectors, Claude Desktop custom connectors | The app registers itself and sends you to a Justflows consent screen. |
 
-**Hosted connectors need public HTTPS.** claude.ai and ChatGPT call your site
+**Hosted connectors need public HTTPS.** claude.ai, ChatGPT and Grok Bot call your site
 from the internet, so it must be reachable at a public `https://` address.
 The setup page warns when it is not. Local and development installs can still
 use API-key clients. The advertised URL comes from `APP_URL`, or from the
@@ -97,6 +97,12 @@ URL. You are sent to Justflows to sign in and approve.
 
 **ChatGPT** — **Settings → Apps & Connectors → Advanced settings**, turn on
 developer mode, create a connector with the URL and choose OAuth.
+
+**Grok Bot** — **Connect apps → Add a custom connector → Remote HTTPS**, paste
+the MCP server URL, and sign in. Leave the client id empty so Grok registers
+itself. The Justflows plugin in `integrations/grok-plugin` uses the connection
+hub at `https://mcp.justflows.com/api/mcp`: on connect it asks for your site
+address, then signs you in on that site.
 
 **VS Code** — `.vscode/mcp.json`:
 

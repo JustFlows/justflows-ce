@@ -388,6 +388,29 @@ describe("MCP connection hub", () => {
       body: JSON.stringify({ redirect_uris: ["http://evil.example/cb"] }),
     });
     expect(badRegistration.status).toBe(400);
+    const scriptRegistration = await fetch(`${base}/oauth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ redirect_uris: ["javascript:alert(1)"] }),
+    });
+    expect(scriptRegistration.status).toBe(400);
+  });
+
+  it("registers the redirect URIs Grok Bot sends together", async () => {
+    const redirectUris = [
+      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "https://www.cursor.com/agents/mcp/oauth/callback",
+      "http://localhost:8787/callback",
+    ];
+    const res = await fetch(`${base}/oauth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ client_name: "Grok Bot", redirect_uris: redirectUris }),
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { redirect_uris: string[]; token_endpoint_auth_method: string };
+    expect(body.redirect_uris).toEqual(redirectUris);
+    expect(body.token_endpoint_auth_method).toBe("none");
   });
 });
 
