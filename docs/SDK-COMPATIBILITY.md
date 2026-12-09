@@ -16,21 +16,21 @@ together with the host code that implements them. Each package has its own
 version, separate from the Justflows version. See
 [Plugins](PLUGINS.md#install-the-sdk) for the dependency setup.
 
-| SDK   | Admin bridge | First Justflows release                                            |
-| ----- | ------------ | ------------------------------------------------------------------ |
-| 1.10.0 | —           | the release after 1.2.0 (mailbox status and import)                |
-| 1.9.0 | —            | the release after 1.2.0 (mail thread headers)                      |
-| 1.8.0 | —            | the release after 1.2.0 (design per email send)                    |
-| 1.7.0 | —            | the release after 1.2.0 (mail list headers)                        |
-| 1.6.0 | —            | the release after 1.2.0 (`content.listTypes`, `holds.usedInWorkspace`) |
-| 1.5.0 | 0.3.0        | the release after 1.2.0 (holds, network routes, pages and Home cards) |
-| 1.4.1 | —            | the release after 1.2.0 (`tenancy.current().primaryHostname`)      |
-| 1.4.0 | —            | the release after 1.2.0 (sitemap and robots.txt hooks, `after`)    |
-| 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
-| 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
-| 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
-| 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
-| 1.0.0 | 0.1.0        | 1.0.0                                                              |
+| SDK    | Admin bridge | First Justflows release                                            |
+| ------ | ------------ | ------------------------------------------------------------------ |
+| 1.10.0 | —            | 1.3.0 (mailbox status and import)                                  |
+| 1.9.0  | —            | 1.3.0 (mail thread headers)                                        |
+| 1.8.0  | —            | 1.3.0 (design per email send)                                      |
+| 1.7.0  | —            | 1.3.0 (mail list headers)                                          |
+| 1.6.0  | —            | 1.3.0 (`content.listTypes`, `holds.usedInWorkspace`)               |
+| 1.5.0  | 0.3.0        | 1.3.0 (holds, network routes, pages and Home cards)                |
+| 1.4.1  | —            | 1.3.0 (`tenancy.current().primaryHostname`)                        |
+| 1.4.0  | —            | 1.3.0 (sitemap and robots.txt hooks, `after`)                      |
+| 1.3.0  | —            | 1.2.0 (`content.deleteReason`)                                     |
+| 1.2.1  | 0.2.1        | 1.2.0 (READMEs on npm only; no API change)                         |
+| 1.2.0  | 0.2.0        | 1.2.0                                                              |
+| 1.1.0  | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
+| 1.0.0  | 0.1.0        | 1.0.0                                                              |
 
 1.2.0 is the first published version. It covers every SDK addition up to and
 including the next Justflows release, such as `ctx.mail.sendTemplate` and
