@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Grok Bot can connect through the MCP hub.** The connection hub now accepts the redirect URIs Grok Bot registers in one request: HTTPS, loopback HTTP and a private-use scheme such as `cursor://`, the same rules as site OAuth. `javascript:`, `data:`, `file:` and similar schemes are still refused. [Bring your own AI](docs/AI.md) has Grok Bot setup steps.
+
 ### Changed
 
 - **The register form asks for the password twice.** `/register` has a **Confirm password** field, like the reset-password form, and says "The passwords do not match." instead of creating an account with a mistyped password. See [Authentication](docs/AUTH.md).
