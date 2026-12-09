@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0]
+
 ### Added
 
 - **News from Justflows on every site of an installation.** Each news item has an audience: the installation root only (the default, as before), the other sites only, or every site, so the sites of a multisite installation, such as Justflows Cloud customer sites, can get news meant for them. They read the root's stored copy and fetch nothing themselves. Only the root decides: next to Settings → General → **News from Justflows** it has **Show news on the other sites of this installation**, on by default; the other sites have no news setting. See [News from Justflows](docs/JUSTFLOWS-NEWS.md#which-sites-show-an-item).
