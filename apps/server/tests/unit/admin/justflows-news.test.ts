@@ -7,7 +7,7 @@ vi.mock("../../../src/lib/settings/site-settings.js", () => ({
   setSiteSetting: async (siteId: string, key: string, value: unknown) => void settings.set(`${siteId}|${key}`, value),
 }));
 
-const { isAllowedNewsLink, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
+const { eligibleNews, newsForAudience, isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
   "../../../src/lib/admin/justflows-news.js"
 );
 
@@ -62,9 +62,67 @@ describe("parsing the feed", () => {
     expect(items?.[1]).not.toHaveProperty("html");
   });
 
+  it("keeps an item's audience, and leaves out an unknown one", () => {
+    const items = parseNewsFeed({ items: [item("all", { audience: "all" }), item("subs", { audience: "subsites" }), item("bad", { audience: "everyone" })] });
+    expect(items?.map((entry) => [entry.id, entry.audience])).toEqual([
+      ["all", "all"],
+      ["subs", "subsites"],
+    ]);
+  });
+
   it("is not a feed without an items list", () => {
     expect(parseNewsFeed(null)).toBeNull();
     expect(parseNewsFeed({ items: "nope" })).toBeNull();
+  });
+});
+
+describe("cover images and full posts", () => {
+  const IMG = "https://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png";
+  const post = [
+    { type: "heading", level: 2, text: "What is new" },
+    { type: "paragraph", content: [{ text: "One editor for " }, { text: "every", bold: true }, { text: " type. " }, { text: "Read the docs", href: "https://justflows.com/docs" }] },
+    { type: "image", src: IMG, alt: "The new Home", caption: "Home in 1.1" },
+    { type: "list", ordered: false, items: [[{ text: "Lighter" }], [{ text: "Faster", italic: true }]] },
+    { type: "quote", content: [{ text: "Calmer." }], attribution: "Dirk" },
+    { type: "buttons", buttons: [{ label: "Update now", href: "/admin/settings/updates", primary: true }] },
+    { type: "divider" },
+  ];
+
+  it("only accepts images the gateway serves for news", () => {
+    expect(isAllowedNewsMedia(IMG)).toBe(true);
+    expect(isAllowedNewsMedia(IMG.replace(".png", ".jpg"))).toBe(true);
+    expect(isAllowedNewsMedia(IMG.replace(".png", ".svg"))).toBe(false);
+    expect(isAllowedNewsMedia("https://platform.justflows.com/uploads/a.png")).toBe(false);
+    expect(isAllowedNewsMedia("https://api.justflows.com/v1/admin/news/media/../../x.png")).toBe(false);
+    expect(isAllowedNewsMedia("http://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png")).toBe(false);
+    expect(isAllowedNewsMedia("https://api.justflows.com.evil.example/v1/admin/news/media/0123456789abcdef0123456789abcdef.png")).toBe(false);
+  });
+
+  it("keeps a cover image and a full post per language", () => {
+    const [parsed] = parseNewsFeed({ items: [item("rich", { image: { src: IMG, alt: { en: "Home", nl: "Start" } }, body: { en: post, nl: post } })] })!;
+    expect(parsed!.image).toEqual({ src: IMG, alt: { en: "Home", nl: "Start" } });
+    expect(parsed!.body?.en).toHaveLength(post.length);
+    expect(parsed!.body?.nl?.[1]).toEqual(post[1]);
+  });
+
+  it("leaves out an item whose post or image breaks the rules, and strips what it does not know", () => {
+    const bad = (body: unknown[]) => item("x", { body: { en: body } });
+    const items = parseNewsFeed({
+      items: [
+        bad([{ type: "html", html: "<script>alert(1)</script>" }]),
+        bad([{ type: "paragraph", content: [{ text: "x", href: "https://evil.example" }] }]),
+        bad([{ type: "paragraph", content: [{ text: "x", href: "javascript:alert(1)" }] }]),
+        bad([{ type: "image", src: "https://evil.example/a.png", alt: "" }]),
+        bad([{ type: "buttons", buttons: [{ label: "Go", href: "https://platform.justflows.com", primary: true }] }]),
+        bad([{ type: "heading", level: 1, text: "Too big" }]),
+        bad(Array.from({ length: 61 }, () => ({ type: "divider" }))),
+        bad([]),
+        item("bad-cover", { image: { src: "https://evil.example/a.png" } }),
+        item("ok", { body: { en: [{ type: "paragraph", content: [{ text: "Hi", onclick: "x" }], style: "x" }] } }),
+      ],
+    })!;
+    expect(items.map((entry) => entry.id)).toEqual(["ok"]);
+    expect(items[0]!.body?.en?.[0]).toEqual({ type: "paragraph", content: [{ text: "Hi" }] });
   });
 });
 
@@ -87,6 +145,11 @@ describe("what Home shows", () => {
     const shown = visibleNews(items, { now, coreVersion: "1.1.0", dismissed: ["dismissed"] });
     expect(shown.map((entry) => entry.id)).toEqual(["this-core", "a", "b"]);
     expect(shown).toHaveLength(MAX_SHOWN_ITEMS);
+  });
+
+  it("lists dismissed items as eligible, without the limit Home has", () => {
+    const items = parseNewsFeed({ items: [item("a"), item("b"), item("c"), item("d"), item("past", { endsAt: "2026-12-01T00:00:00Z" })] })!;
+    expect(eligibleNews(items, { now, coreVersion: "1.1.0" }).map((entry) => entry.id)).toEqual(["a", "b", "c", "d"]);
   });
 
   it("shows only unversioned items when the core version is unknown", () => {
@@ -118,5 +181,15 @@ describe("refreshing", () => {
     const owner = respond({ items: [item("a")] });
     expect(await refreshJustflowsNews("root", owner.fetchImpl)).toBe("skipped");
     expect(owner.calls).toHaveLength(0);
+  });
+});
+
+describe("audience", () => {
+  it("shows the root items without an audience and for every site, and other sites those for subsites and every site", () => {
+    const rootOnly = {};
+    const subsites = { audience: "subsites" as const };
+    const all = { audience: "all" as const };
+    expect([rootOnly, subsites, all].map((entry) => newsForAudience(entry, true))).toEqual([true, false, true]);
+    expect([rootOnly, subsites, all].map((entry) => newsForAudience(entry, false))).toEqual([false, true, true]);
   });
 });

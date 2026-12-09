@@ -16,6 +16,7 @@ interface MoveCounts {
   widgetOverrides: number;
   menus: number;
   accessScopes: number;
+  contentTypeNames: number;
 }
 
 interface MoveConflict {
@@ -43,6 +44,7 @@ const COUNT_KEYS: (keyof MoveCounts)[] = [
   "widgetOverrides",
   "menus",
   "accessScopes",
+  "contentTypeNames",
 ];
 
 /**

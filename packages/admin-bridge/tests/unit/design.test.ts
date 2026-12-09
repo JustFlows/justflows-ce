@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accordionSection, applySurface, createAccordionMemory, createAdminBridge, homeCard, homeCardMessage, inSidebar, syncHostDesign } from "../../src/index.js";
+import { accordionSection, applyAdminStyles, applySurface, createAccordionMemory, createAdminBridge, homeCard, homeCardMessage, inSidebar, syncHostDesign } from "../../src/index.js";
 
 afterEach(() => {
   document.documentElement.removeAttribute("data-jf-surface");
@@ -33,6 +33,40 @@ describe("surface and design", () => {
     expect(document.documentElement.getAttribute("data-jf-theme")).toBe("dark");
     syncHostDesign("");
     expect(document.documentElement.hasAttribute("data-jf-theme")).toBe(false);
+  });
+
+  /**
+   * "System" with a dark OS: the context theme is empty, but the admin resolves
+   * to `color-scheme: dark`. The frame must match it, or the browser paints an
+   * opaque white canvas behind the plugin's transparent body.
+   */
+  it("copies the admin's resolved colour scheme when following the system", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "parent");
+    const parentDoc = document.implementation.createHTMLDocument("admin");
+    Object.defineProperty(window, "parent", { configurable: true, value: { document: parentDoc } as unknown as Window });
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      colorScheme: "dark",
+      getPropertyValue: () => "",
+      fontFamily: "",
+      fontSize: "",
+      lineHeight: "",
+      color: "",
+    } as unknown as CSSStyleDeclaration);
+    try {
+      syncHostDesign("");
+      expect(document.documentElement.hasAttribute("data-jf-theme")).toBe(false);
+      expect(document.documentElement.style.colorScheme).toBe("dark");
+    } finally {
+      document.documentElement.style.removeProperty("color-scheme");
+      if (original) Object.defineProperty(window, "parent", original);
+    }
+  });
+
+  it("goes dark with the system when opened outside the admin", () => {
+    applyAdminStyles();
+    const css = document.getElementById("jf-admin-bridge-primitives")!.textContent ?? "";
+    expect(css).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:where\(:root:not\(\[data-jf-theme="light"\]\)\) \{[^}]*color-scheme: dark;/);
+    expect(css).toMatch(/:where\(:root\[data-jf-theme="dark"\]\) \{[^}]*color-scheme: dark;/);
   });
 });
 

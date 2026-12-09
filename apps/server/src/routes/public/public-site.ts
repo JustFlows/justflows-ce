@@ -5,7 +5,8 @@ import { getContentTypeSettings } from "../../lib/content/content-types-db.js";
 import { verifyContentPreview } from "../../lib/content/content-preview.js";
 import { serializeContentRow } from "../../lib/content/content-api.js";
 import { rateLimit } from "express-rate-limit";
-import { SearchQuerySchema } from "@justflows/content";
+import { resolveEntryIndexing, SearchQuerySchema } from "@justflows/content";
+import { errorPageMatcher } from "../../lib/rendering/error-pages.js";
 import { searchContent } from "../../lib/search/search-db.js";
 import { renderSearchPage } from "../../lib/search/search-render.js";
 import { esc } from "@justflows/blocks";
@@ -111,6 +112,7 @@ import { getPluginLoader, getRuntimeHooks } from "../../lib/plugins/plugin-runti
 import type { HtmlAlternate, PublicPageContext } from "@justflows/sdk";
 import { buildSitemapXml } from "../../lib/rendering/sitemap.js";
 import { SITEMAP_FILE_ROUTE } from "../../lib/rendering/sitemap-route.js";
+import { SITEMAP_XSL, SITEMAP_XSL_PATH, SITEMAP_XSL_TYPE } from "../../lib/rendering/sitemap-xsl.js";
 import { siteOrigin } from "../../lib/rendering/site-origin.js";
 import {
   CSS_PROVIDER_PREFIX,
@@ -1223,9 +1225,15 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
   const hooks = getRuntimeHooks();
   const siteId = (await getSiteId()) ?? "";
   const content = data.content as
-    { id?: string; type?: string; title?: string; excerpt?: string | null; fields?: Record<string, unknown> } | undefined;
+    { id?: string; type?: string; title?: string; excerpt?: string | null; fields?: Record<string, unknown>; translationGroupId?: string | null } | undefined;
   const typeSettings = siteId && content?.type ? await getContentTypeSettings(siteId, content.type) : null;
   const indexable = typeSettings?.seo !== false;
+  /** The entry's own "Search engine indexing", or its type's (justflows-ce: per-page noindex); always for an error page. */
+  const noindex = Boolean(
+    content &&
+      (resolveEntryIndexing(typeSettings, content.fields) === "noindex" ||
+        (siteId && content.id && (await errorPageMatcher(siteId))({ id: String(content.id), translationGroupId: content.translationGroupId }))),
+  );
   const pageTitle = String(content?.title ?? "").trim() || String(data.title ?? "");
   let headExtra = "";
   let documentTitle = pageTitle;
@@ -1246,6 +1254,7 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
     canonical: `${origin}${canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`}`,
     origin,
     indexable,
+    ...(noindex ? { noindex: true } : {}),
   };
   if (siteId && hooks.has("html.head")) page.image = await shareImageFor(siteId, identity?.logoUrl);
   if (siteId && indexable) {
@@ -1341,7 +1350,8 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
           : [],
       )
     : [];
-  const hreflangAllowed = view !== "404" && data.discourageSearchEngines !== true;
+  /** A noindex page is not advertised as any language's version either. */
+  const hreflangAllowed = view !== "404" && data.discourageSearchEngines !== true && !noindex;
   let hreflangLinks: HtmlAlternate[] =
     !hreflangAllowed ||
     /**
@@ -1379,6 +1389,7 @@ async function renderPage(view: string, data: Record<string, unknown>): Promise<
     analyticsHead,
     pwaBody,
     hreflangLinks,
+    noindex,
     title: documentTitle,
     themeCssHref,
   });
@@ -2087,12 +2098,12 @@ router.get("/favicon.ico", async (_req, res) => {
 
 router.get("/robots.txt", async (_req, res) => {
   try {
-    const noindex = await shouldDiscourageSearchEngines();
-    const origin = siteOrigin();
-    const sitemapLine = origin ? `Sitemap: ${origin}/sitemap.xml\n` : "";
-    const body = noindex
-      ? "User-agent: *\nDisallow: /\n"
-      : `User-agent: *\nAllow: /\n${sitemapLine}`;
+    const { buildRobotsTxt } = await import("../../lib/rendering/robots-txt.js");
+    const body = await buildRobotsTxt({
+      siteId: (await getSiteId()) ?? null,
+      origin: siteOrigin(),
+      discouraged: await shouldDiscourageSearchEngines(),
+    });
     res.type("text/plain").send(body);
   } catch {
     res.type("text/plain").send("User-agent: *\nDisallow: /\n");
@@ -2114,11 +2125,16 @@ router.get("/sitemap.xml", async (_req, res, next) => {
   }
 });
 
-/** Numbered files of a sitemap index, listed by /sitemap.xml above 50,000 URLs. */
+/** The stylesheet sitemaps name, so a browser shows them as a table. */
+router.get(SITEMAP_XSL_PATH, (_req, res) => {
+  res.type(SITEMAP_XSL_TYPE).set("Cache-Control", "public, max-age=3600").send(SITEMAP_XSL);
+});
+
+/** Files of a sitemap index: numbered above 50,000 URLs, or one per language or type when split. */
 router.get(SITEMAP_FILE_ROUTE, async (req, res, next) => {
   try {
     const siteId = await getSiteId();
-    const xml = siteId ? await buildSitemapXml(siteId, Number(req.params[0])) : null;
+    const xml = siteId ? await buildSitemapXml(siteId, String(req.params[0])) : null;
     if (xml === null) {
       next();
       return;

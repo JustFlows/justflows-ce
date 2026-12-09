@@ -124,6 +124,8 @@ export default function UpdatesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollFailures = useRef(0);
+  /** The plugin the restarting app last said it waits on, so each is logged once. */
+  const lastBootPlugin = useRef("");
 
   function phaseLabelFor(p: string): string {
     const key = PHASE_LABEL_KEYS[p];
@@ -175,6 +177,25 @@ export default function UpdatesPage() {
     setLog((l) => [...l, line]);
   }
 
+  /**
+   * While the app restarts, `/api/updates/status` answers 503 with `boot`:
+   * the plugin whose start it is waiting on. Log each such plugin once.
+   */
+  async function noteBootProgress(res?: Response) {
+    try {
+      const reply = res ?? (await fetchWithTimeout("/api/updates/status", { cache: "no-store" }, 3000));
+      if (reply.status !== 503) return;
+      const body = (await reply.json()) as { boot?: { pluginId?: unknown; seconds?: unknown } };
+      const plugin = typeof body.boot?.pluginId === "string" ? body.boot.pluginId : "";
+      if (!plugin || plugin === lastBootPlugin.current) return;
+      lastBootPlugin.current = plugin;
+      const seconds = typeof body.boot?.seconds === "number" ? body.boot.seconds : 0;
+      addLog(`… ${t("updates.log.stillStartingPlugin", { plugin, seconds })}`);
+    } catch {
+      /** Nothing to add while the server cannot answer at all. */
+    }
+  }
+
   function sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
@@ -212,7 +233,10 @@ export default function UpdatesPage() {
   async function pollOnce() {
     try {
       const res = await fetchWithTimeout("/api/updates/status", { cache: "no-store" }, 15_000);
-      if (!res.ok) throw new Error(`status ${res.status}`);
+      if (!res.ok) {
+        await noteBootProgress(res);
+        throw new Error(`status ${res.status}`);
+      }
       const status = (await res.json()) as UpdateStatus;
       pollFailures.current = 0;
       applyStatus(status);
@@ -284,6 +308,7 @@ export default function UpdatesPage() {
       } catch {
         // expected while Passenger restarts
       }
+      await noteBootProgress();
       await sleep(2000);
     }
 

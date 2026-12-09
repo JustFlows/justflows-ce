@@ -88,6 +88,29 @@ export async function getErrorPageConfig(siteId: string): Promise<ErrorPageConfi
   return parsed.success ? parsed.data : {};
 }
 
+/**
+ * Whether an entry is a page chosen as an error page (404, 403, 410, 429 or
+ * website not found), or a translation of one. Such pages are system pages:
+ * the sitemap, llms.txt and search engines must never list them, so callers
+ * treat them as "Don't index" whatever the page itself says.
+ */
+export async function errorPageMatcher(
+  siteId: string,
+): Promise<(entry: { id: string; translationGroupId?: string | null }) => boolean> {
+  const config = await getErrorPageConfig(siteId);
+  const ids = [...PICKER_ERROR_CLASSES.map((errorClass) => config[errorClass]), config.websiteNotFound]
+    .flatMap((source) => (source?.source === "page" && source.pageId ? [source.pageId] : []));
+  if (ids.length === 0) return () => false;
+  const db = await getDb();
+  const rows = await db.query<{ id: string; translation_group_id: string | null }>(
+    `SELECT id, translation_group_id FROM content WHERE site_id = ? AND id IN (${ids.map(() => "?").join(", ")})`,
+    [siteId, ...ids],
+  );
+  const pages = new Set(ids);
+  const groups = new Set(rows.flatMap((row) => (row.translation_group_id ? [row.translation_group_id] : [])));
+  return (entry) => pages.has(entry.id) || (!!entry.translationGroupId && groups.has(entry.translationGroupId));
+}
+
 export async function getErrorPageSource(
   siteId: string,
   errorClass: PickerErrorClass,

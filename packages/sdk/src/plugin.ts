@@ -97,6 +97,12 @@ export const ADMIN_MENU_DOMAINS = [
   "tools",
   "security",
   "system",
+  /**
+   * The Platform group on the installation's main site. Listed only to
+   * platform operators there; on any other site such an item is dropped.
+   * An older host falls back to `extensions`.
+   */
+  "platform",
 ] as const;
 
 export type AdminMenuDomain = (typeof ADMIN_MENU_DOMAINS)[number];
@@ -201,6 +207,13 @@ export const AdminMenuItemSchema = z.object({
   /** Match the path exactly instead of as a prefix. */
   end: z.boolean().optional(),
   /**
+   * List this page in the admin of every site while the plugin is active on
+   * the main site, also where a site has not activated it. Needs
+   * `platform:network`; without it the flag is ignored. The page's admin app
+   * talks to the plugin's `{ network: true }` routes. Absent on older hosts.
+   */
+  network: z.literal(true).optional(),
+  /**
    * When false, the page stays reachable but is left out of the admin nav.
    * Use it for a screen opened by a button on another plugin page.
    */
@@ -227,6 +240,20 @@ export const AdminMenuItemSchema = z.object({
     .string()
     .max(100)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Badge must be a relative route path like orders/new-count")
+    .optional(),
+  /**
+   * Show this page's sidebar row only when one of this plugin's own GET
+   * routes says so, such as a page a site needs only until a task is done.
+   * Name the route like `badge` (`"owner/menu"`); the admin calls it with the
+   * signed-in user's session on each page change. Answer `{ visible: true }`
+   * to list the row; any other answer, an error, or no answer yet leaves it
+   * out. The page itself stays reachable by its address. Absent on older
+   * hosts, which always list the row.
+   */
+  visibility: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Visibility must be a relative route path like owner/menu")
     .optional(),
   /**
    * CMS type slug. When set, the generic plugin host lists every content row
@@ -356,6 +383,33 @@ export type PluginWorkspacePanel = z.infer<typeof WorkspacePanelSchema>;
 export const DashboardPanelSchema = WorkspacePanelSchema.extend({
   /** `wide` spans the full width of Home; `small` (the default) shares a row. */
   size: z.enum(["small", "wide"]).optional(),
+  /**
+   * `top` puts the card above every other card on Home, full width, for
+   * something the viewer has to act on. It stays hidden until its app calls
+   * `bridge.setVisible(true)`, so it shows only when there is something to
+   * say. Absent on older hosts, which show it as an ordinary card.
+   */
+  placement: z.literal("top").optional(),
+  /**
+   * With `platform:network`, the card is also on Home of every other site
+   * while the plugin is active on the main site, like a `network: true` admin
+   * page; without the permission the flag is ignored. Its app talks to the
+   * plugin's `{ network: true }` routes. Absent on older hosts.
+   */
+  network: z.literal(true).optional(),
+  /**
+   * One of this plugin's own GET routes, named like a menu item's `badge`
+   * (`"owner/summary"`), that says whether the card has anything to show.
+   * The admin asks it first with the viewer's session and loads the card's
+   * app only on `{ visible: true }`, so a card with nothing to say costs one
+   * small request instead of a frame. Absent on older hosts, which always
+   * load the card.
+   */
+  visibility: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/, "Visibility must be a relative route path like owner/summary")
+    .optional(),
 });
 
 export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;
@@ -368,7 +422,7 @@ export type PluginDashboardPanel = z.infer<typeof DashboardPanelSchema>;
  * (relative like `ctx.http` paths) that answers `{ done: boolean }`; the
  * admin calls it with the administrator's session.
  */
-const SetupStepSchema = z.object({
+export const SetupStepSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Setup step id must be lowercase kebab-case"),
   label: LocalizedTextSchema,
   path: RelativeAdminPathSchema.optional(),
@@ -1057,6 +1111,12 @@ export interface PluginHttpSession {
   capabilities: readonly UserCapability[];
   /** Resource constraints the host enforces for scoped operations. */
   scopes: AccessPolicy["scopes"];
+  /**
+   * True when this person operates the platform (multisite only) and the
+   * request is on the installation's main site. Absent otherwise, and on
+   * older hosts.
+   */
+  platformOperator?: true;
 }
 
 /** The Discussion CAPTCHA, without the secret. Null when no provider is configured. */
@@ -1147,6 +1207,12 @@ export interface PluginHttpRequest {
    * at this one. Absent on older hosts.
    */
   trustedOrigin?: boolean;
+  /**
+   * The site the request arrived on, and its workspace. Set on `{ network: true }`
+   * routes, whose handler runs with the main site's storage. Absent otherwise
+   * and on older hosts.
+   */
+  site?: { siteId: string; tenantId: string; rootSite: boolean };
   /**
    * The visitor's language: the locale of the site page that made the request
    * (`/nl-NL/shop` → `nl-NL`), otherwise the site default. Pass it to
@@ -1261,6 +1327,15 @@ export interface PluginHttpRouteOptions {
    * chooses which of its functions agents may use. See `PluginHttpMcpTool`.
    */
   mcp?: PluginHttpMcpTool;
+  /**
+   * Serve this route on every site while the plugin is active on the main
+   * site, also where a site has not activated it. Needs `platform:network`.
+   * The handler runs with the main site's storage (`ctx.databases`,
+   * `ctx.data`, `ctx.settings`, `ctx.secrets`, `ctx.files`); `req.site`
+   * names the calling site and `req.session` is the caller there. Not
+   * offered to agents (`mcp`). Absent on older hosts.
+   */
+  network?: true;
 }
 
 /**
@@ -1364,6 +1439,8 @@ export interface PluginMailTransportMessage {
   envelopeSender?: string;
   /** Files to send with the message. Transports written before attachments existed ignore them. */
   attachments?: PluginMailAttachment[];
+  /** Checked list headers, such as `List-Unsubscribe`. Transports written before SDK 1.7.0 ignore them. */
+  headers?: Record<string, string>;
 }
 export interface PluginMailMessage {
   to: string;
@@ -1372,6 +1449,17 @@ export interface PluginMailMessage {
   html?: string;
   replyTo?: string;
   attachments?: PluginMailAttachment[];
+  /**
+   * List headers, such as `List-Unsubscribe`, `List-Unsubscribe-Post`
+   * (`List-Unsubscribe=One-Click`), and `List-Id`. Other names are refused.
+   * A message with `List-Unsubscribe` is bulk mail: the site's suppression
+   * list applies to it. Hosts before SDK 1.7.0 ignore this field.
+   *
+   * Thread headers (SDK 1.9.0): `Message-ID` and `In-Reply-To` take one
+   * `<id@domain>` message id, `References` up to 20 separated by spaces, so a
+   * reply threads in the recipient's mail app. Hosts before 1.9.0 refuse them.
+   */
+  headers?: Record<string, string>;
 }
 export type PluginMailResult = { ok: true; messageId?: string } | { ok: false; error: string };
 
@@ -1385,6 +1473,32 @@ export interface PluginTemplateMailContent {
   preheader?: string;
   html?: string;
   text?: string;
+  /**
+   * The look of this send only: colours, font, width, corners, alignment,
+   * logo and footer. Fields left out keep the site design from Admin →
+   * Emails → Design. A value outside those limits refuses the send. Hosts
+   * before SDK 1.8.0 ignore it and use the site design.
+   */
+  design?: PluginEmailDesignOverride;
+}
+
+/** One send's design. Colours are `#rrggbb`. See {@link PluginTemplateMailContent.design}. */
+export interface PluginEmailDesignOverride {
+  accentColor?: string;
+  pageBackground?: string;
+  contentBackground?: string;
+  textColor?: string;
+  /** A font stack: names, commas, spaces, quotes and hyphens. */
+  fontFamily?: string;
+  /** 320 to 800 pixels. */
+  contentWidth?: number;
+  /** Corner radius of the content card, 0 to 48 pixels. */
+  radius?: number;
+  alignment?: "left" | "center";
+  /** An https or `/uploads/` image; empty for no logo. */
+  logoUrl?: string;
+  darkLogoUrl?: string;
+  footerText?: string;
 }
 
 /** Send one registered template. `values` fills `{{tokens}}` declared on that template. */
@@ -1397,6 +1511,13 @@ export interface PluginTemplateMail {
   replyTo?: string;
   /** This send only. Does not change the template saved under Admin → Emails. */
   content?: PluginTemplateMailContent;
+  /**
+   * List headers, such as `List-Unsubscribe`, `List-Unsubscribe-Post`
+   * (`List-Unsubscribe=One-Click`), and `List-Id`. Other names are refused.
+   * A message with `List-Unsubscribe` is bulk mail: the site's suppression
+   * list applies to it. Hosts before SDK 1.7.0 ignore this field.
+   */
+  headers?: Record<string, string>;
 }
 
 export interface PluginMailTransportApi {
@@ -1421,6 +1542,64 @@ export interface PluginMailTransportApi {
   }): void;
   /** Register a namespaced system-email type. Requires `mail:templates`. */
   registerTemplate(template: PluginEmailTemplateDefinition): void;
+  /**
+   * Whether mail sent to this site is read, and how the last check of that
+   * mailbox went (SDK 1.10.0). Requires `mail:hook`. Never returns the
+   * mailbox address, host or credentials. Hosts before 1.10.0 do not
+   * provide it.
+   */
+  inboundStatus?(): Promise<PluginInboundMailStatus>;
+  /**
+   * Read mail already in this site's own mailbox, newest first, at most 25
+   * per call. Needs `mail:hook`. The mailbox is opened read-only, so nothing
+   * is marked read, and these messages do not reach `email.received`. Only
+   * mail that would be filed on this site is returned. Pass the previous
+   * page's `next` as `before`; `next` is null when there is no older mail.
+   * `available` is false when the site does not read its own mailbox.
+   * Hosts before 1.10.0 do not provide it.
+   */
+  importInbound?(options?: { before?: number; limit?: number }): Promise<PluginInboundMailImport>;
+}
+
+/** One page of mail read from the mailbox by `importInbound`. */
+export interface PluginInboundMailImport {
+  available: boolean;
+  messages: PluginImportedInboundMail[];
+  next: number | null;
+}
+
+/**
+ * A message from the mailbox. `uid` is its id in the mailbox, `seen` whether
+ * it was read there, `to` the To and Cc addresses joined, `date` its ISO
+ * date. The other fields match `email.received`.
+ */
+export interface PluginImportedInboundMail {
+  uid: number;
+  seen: boolean;
+  from: string;
+  fromName?: string;
+  to: string;
+  cc?: string[];
+  subject: string;
+  text: string;
+  messageId?: string;
+  inReplyTo?: string;
+  references?: string[];
+  date?: string;
+}
+
+/**
+ * Incoming mail for this site. `source` is `own` (the site's mailbox under
+ * Settings → General → Incoming mail), `main` (the main site's mailbox files
+ * mail addressed to this site), or `none` (no mail is read). After the first
+ * check, `checkedAt` is its ISO time, `read` how many messages it filed, and
+ * `error` why the mailbox could not be read, empty when it could.
+ */
+export interface PluginInboundMailStatus {
+  source: "own" | "main" | "none";
+  checkedAt?: string;
+  read?: number;
+  error?: string;
 }
 
 export interface PluginEmailVariableDefinition {
@@ -1626,6 +1805,22 @@ export type PluginDeleteCreatedByResult =
   | { ok: false; error: string };
 
 /** One published content entry as returned by {@link PluginContentApi.listPublished}. */
+/** One content type of the site, as {@link PluginContentApi.listTypes} returns it. */
+export interface PluginContentTypeSummary {
+  /** Content-type slug, such as `post` or `artikel`. */
+  slug: string;
+  /** The type's name, such as "Article". */
+  label: string;
+  /** The name for several entries, such as "Articles". Empty when the owner did not set one. */
+  pluralLabel: string;
+  /**
+   * The names visitors read per site language, keyed by language code, as
+   * the owner set them under Content → Content types. A language without an
+   * entry, or with an empty name, uses `label` and `pluralLabel`.
+   */
+  labels?: Record<string, { label: string; pluralLabel: string }>;
+}
+
 export interface PluginPublishedEntry {
   id: string;
   type: string;
@@ -1647,6 +1842,18 @@ export interface PluginPublishedEntry {
   publishedAt: string | null;
   updatedAt: string;
   createdAt: string;
+  /**
+   * The entry's public permalink as a site-root path, language prefix and
+   * permalink structure included (`/nl/blog/hello`, `/` for a home page).
+   * Prefix the site origin for an absolute URL. Absent on hosts before SDK 1.4.0.
+   */
+  path?: string;
+  /**
+   * True when the entry is set to Don't index, by itself or by its content
+   * type. Leave it out of anything meant for search engines or crawlers.
+   * Absent on hosts before SDK 1.4.0.
+   */
+  noindex?: true;
 }
 
 export interface PluginListPublishedQuery {
@@ -1664,6 +1871,15 @@ export interface PluginListPublishedQuery {
   authorUsername?: string;
   /** Newest first. Default 20, hard cap 200. */
   limit?: number;
+  /** Only these entries (at most 200 ids), for example the one a `content.published` event names. */
+  ids?: string[];
+  /**
+   * The `id` of the last entry of the previous page, to read the next page.
+   * A page shorter than `limit` is the last one. An id this site does not have
+   * throws. With `fallback`, a translation can show up again on a later page
+   * in the other language.
+   */
+  after?: string;
   /** Include entries whose `publishedAt` is in the future. Default false. */
   includeScheduled?: boolean;
 }
@@ -1725,8 +1941,18 @@ export interface PluginContentApi {
    * with visibility rules that exclude anonymous visitors is left out.
    * Scheduled (future `publishedAt`) and expired entries are excluded unless
    * `includeScheduled` is set.
+   *
+   * Each entry's `path` depends on every active plugin. Called from `activate`
+   * while the site starts, the answer only reflects the plugins active so far;
+   * read content in a job or route handler instead.
    */
   listPublished(query?: PluginListPublishedQuery): Promise<PluginPublishedEntry[]>;
+
+  /**
+   * The site's content types with their names, for headings such as a section
+   * per type. Requires the `content:read` permission. Absent on older hosts.
+   */
+  listTypes?(): Promise<PluginContentTypeSummary[]>;
 
   /** Create a content type if this site does not already have that slug. */
   ensureType(input: {
@@ -1760,6 +1986,14 @@ export interface PluginContentApi {
      * out of shared caches. Ignored when the row already exists.
      */
     cacheControl?: string;
+    /**
+     * The page's search engine indexing, such as `noindex` for a page that is
+     * only reached after a form. Stored on insert, and on an existing row
+     * whose owner has not chosen Index or Don't index yet, so an owner's
+     * choice is never overwritten. A `noindex` page gets a robots noindex tag
+     * and stays out of the sitemap.
+     */
+    indexing?: "index" | "noindex";
     /**
      * Trash entries of these types that use the same slug. A signed-in page
      * that moves from `page` to `account` passes `["page"]` so the public
@@ -1861,6 +2095,97 @@ export interface PluginWorkspace {
   status: "active" | "suspended" | "provisioning" | "deleted";
   userMode: "isolated" | "shared";
   databaseMode: "current" | "separate";
+  /** When the workspace was created, as an ISO 8601 time. Absent on older hosts. */
+  createdAt?: string;
+  /** True for the workspace of the installation's main site. Absent on older hosts. */
+  root?: boolean;
+}
+
+/** `*` in a hold's `tenantId`: the hold applies to every workspace. */
+export const EVERY_WORKSPACE = "*";
+
+/**
+ * One stored workspace plugin hold, as `ctx.holds.list()` returns it.
+ * `tenantId` is a workspace id or `*` (every workspace). A row for one
+ * workspace wins over the `*` row; `release` lifts a `*` hold there.
+ */
+export interface PluginHold {
+  tenantId: string;
+  pluginId: string;
+  effect: "hold" | "release";
+  /** The hold is not in effect before this ISO 8601 time. Null means now. */
+  startsAt: string | null;
+  /** Plain text shown to the workspace's administrators. */
+  reason: string | null;
+  /** A path on the same site where they resolve the hold, such as `/admin/plugins/acme.review`. */
+  actionPath: string | null;
+  /** `plugin:<id>` or `operator:<user id>`. */
+  setBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PluginHoldInput {
+  /** A workspace id, or `*` for every workspace (a hold only). */
+  tenantId: string;
+  pluginId: string;
+  /** Default `hold`. */
+  effect?: "hold" | "release";
+  startsAt?: Date | string | null;
+  /** At most 500 characters of plain text. */
+  reason?: string | null;
+  /** A path on the same site, starting with `/`. Anything else is refused. */
+  actionPath?: string | null;
+}
+
+/**
+ * Workspace plugin holds. While a hold is in effect for a workspace, the host
+ * treats that plugin as off on every site in it, next to `<plugin id>.enabled`:
+ * activation is refused with code `plugin_held`, its routes and webhooks
+ * answer 403, and its hooks, per-site jobs, and agent tools do not run. Data
+ * stays. Holds never apply to the main site's workspace, and do nothing with
+ * multisite off.
+ *
+ * Every call requires `platform:tenancy`, runs only on the installation's
+ * main site, and is refused on behalf of an AI agent or API key. A hold
+ * outlives the plugin that wrote it: stopping that plugin does not lift it.
+ * Absent on older hosts.
+ */
+export interface PluginHoldsApi {
+  list(filter?: { tenantId?: string; pluginId?: string }): Promise<PluginHold[]>;
+  /** Write a hold or a release, replacing the row for that workspace and plugin. */
+  set(input: PluginHoldInput): Promise<PluginHold>;
+  /** Remove the row for that workspace (or `*`) and plugin. True when one existed. */
+  clear(tenantId: string, pluginId: string): Promise<boolean>;
+  /** Workspaces (main site's left out) where the plugin is active on at least one site. */
+  workspacesUsing(pluginId: string): Promise<string[]>;
+  /**
+   * True when the plugin is active on at least one site of this workspace.
+   * Reads only that workspace's sites, so a route may call it per request.
+   * SDK 1.6.0; absent on older hosts.
+   */
+  usedInWorkspace?(tenantId: string, pluginId: string): Promise<boolean>;
+}
+
+/** One entry for the host audit log. Never put document contents or secrets in it. */
+export interface PluginAuditEntry {
+  /** Lowercase dotted event name, such as `case.approved`. Stored as `<plugin id>:<event>`. */
+  event: string;
+  /** What was acted on: an id or a short key. */
+  target?: string | null;
+  /** Short context, such as the reason an operator gave. At most 500 characters. */
+  detail?: string | null;
+  /** The user who acted, such as `req.session.userId`. Anything that is not a user id is dropped. */
+  actorId?: string | null;
+  outcome?: "success" | "failure";
+}
+
+/**
+ * The host's administrative audit log, on the site handling the call.
+ * Writes never throw into the plugin. Absent on older hosts.
+ */
+export interface PluginAuditApi {
+  log(entry: PluginAuditEntry): Promise<void>;
 }
 
 export interface PluginWorkspaceSite {
@@ -1876,7 +2201,15 @@ export interface PluginWorkspaceSite {
 export interface PluginWorkspaceContext {
   tenantId: string;
   siteId: string;
+  /** The host this request arrived on: the site's subdomain or one of its custom domains. */
   hostname: string;
+  /**
+   * The site's primary address as stored, when it has an active one. Use it
+   * for addresses sent elsewhere (search engine pings, feeds, email), so they
+   * name the site's chosen domain whichever host the request used. Absent on
+   * older hosts and on sites without a primary address.
+   */
+  primaryHostname?: string;
   userMode: "isolated" | "shared";
   databaseMode: "current" | "separate";
   /** True on the site created with the installation. */
@@ -2462,6 +2795,15 @@ export interface PluginContext {
   outbound?: PluginOutboundApi;
 
   /**
+   * Workspace plugin holds. Requires `platform:tenancy`; absent without it
+   * and on older hosts. See `PluginHoldsApi`.
+   */
+  holds?: PluginHoldsApi;
+
+  /** The host audit log. Absent on older hosts. See `PluginAuditApi`. */
+  audit?: PluginAuditApi;
+
+  /**
    * Workspace and site ceilings. Register a meter, then `check` it before
    * creating a record the host does not count itself. `set` requires
    * `platform:tenancy`.
@@ -2525,6 +2867,14 @@ export interface PluginContext {
      * default locale), sorted by name. The same list core and plugin settings use.
      */
     countries(locale?: string): Promise<{ code: string; name: string }[]>;
+    /**
+     * The page the site marked as its privacy policy, in `locale` (default:
+     * the site's default locale): that language's published translation, or
+     * the published original. `url` is absolute when the site has a public
+     * origin. Null when no page is marked or it is not public. Link it next to
+     * a consent checkbox. Absent on hosts before SDK 1.4.0.
+     */
+    privacyPolicy?(locale?: string): Promise<{ url: string; path: string; title: string; locale: string } | null>;
   };
 
   /**
@@ -2591,6 +2941,12 @@ export async function pluginShouldDeleteContent(
  */
 export interface PluginModule {
   manifest: PluginManifest;
+  /**
+   * Register hooks, routes, blocks and jobs. The site starts only after every
+   * plugin's `activate` has finished, and one that takes longer than 30
+   * seconds is skipped and marked as failed. Do slow work, such as reading
+   * content, in a job or on the first request.
+   */
   activate(ctx: PluginContext): void | Promise<void>;
   /**
    * Called when a site activates the plugin and the module is already running

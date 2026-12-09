@@ -116,7 +116,7 @@ describe("PluginHostPage", () => {
       render(ui, { container, hydrate: true });
       await waitFor(() => expect(post).toHaveBeenCalledWith({
         source: "justflows-admin-host", type: "context",
-        context: { locale: "nl", adminBase: "/admin", routePath: path, theme: "", catalogs },
+        context: { locale: "nl", adminBase: "/admin", routePath: path, theme: "light", catalogs },
       }, window.location.origin));
       expect(container.querySelector("iframe")).toBe(frame);
     },

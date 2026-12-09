@@ -7,6 +7,7 @@ import { eachActiveSite } from "../tenancy/connections.js";
 import { DurableJobQueue } from "../jobs/job-queue.js";
 import { getTenantContext, runWithTenant, type TenantRequestContext } from "../tenancy/context.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
+import { primarySiteHostname, siteHostname } from "../tenancy/primary-hostname.js";
 import { pluginsTurnedOff } from "../tenancy/site-features.js";
 
 let scheduler: JobScheduler | null = null;
@@ -67,10 +68,17 @@ async function pluginSiteContext(pluginId: string, siteId: string): Promise<Tena
       .catch(() => [])
   )[0];
   const root = await installationRootSiteId(control).catch(() => null);
+  /**
+   * A job has no request to name a host, so it runs on the site's primary
+   * address, else its oldest active domain. A site with neither is
+   * unreachable; building one of its URLs then throws (`siteOrigin`).
+   */
+  const [primary, hostname] = await Promise.all([primarySiteHostname(siteId), siteHostname(siteId)]);
   return {
     tenantId: site ? String(site.tenant_id) : "",
     siteId,
-    hostname: "",
+    hostname: hostname ?? "",
+    ...(primary ? { primaryHostname: primary } : {}),
     userMode: site?.user_mode === "shared" ? "shared" : "isolated",
     databaseMode: site?.database_mode === "separate" ? "separate" : "current",
     rootSite: root === null || root === siteId,

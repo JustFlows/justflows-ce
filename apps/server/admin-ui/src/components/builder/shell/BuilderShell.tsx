@@ -6,6 +6,7 @@ import {
   BREAKPOINT_WIDTH,
   BUILDER_BREAKPOINTS,
   BUILDER_ZOOM_LEVELS,
+  DESKTOP_MIN_WIDTH,
   PREVIEW_WIDTH_MAX,
   PREVIEW_WIDTH_MIN,
   clampPreviewWidth,
@@ -353,6 +354,7 @@ export default function BuilderShell({
             data-breakpoint={prefs.previewWidth ? "custom" : prefs.breakpoint}
             style={{
               maxWidth: frameWidth ? `calc(${frameWidth}px + 2rem)` : undefined,
+              minWidth: frameWidth ? undefined : `calc(${DESKTOP_MIN_WIDTH}px + 2rem)`,
               zoom: prefs.zoom === 100 ? undefined : prefs.zoom / 100,
             }}
             onClick={(e) => e.stopPropagation()}

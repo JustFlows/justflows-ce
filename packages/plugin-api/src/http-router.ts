@@ -23,6 +23,8 @@ export interface RegisteredPluginRoute {
   rawBody?: true;
   binaryBody?: { maxBytes: number };
   mcp?: PluginHttpMcpTool;
+  /** Served on every site while the plugin is active on the main site. */
+  network?: true;
 }
 
 /** The largest upload a plugin route may accept with `binaryBody`. */
@@ -32,7 +34,7 @@ const RATE_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
 /** Same rule as core agent tool names. */
 const MCP_TOOL_NAME = /^[a-z][a-z0-9_]{2,63}$/;
 
-type NormalizedRouteOptions = Pick<RegisteredPluginRoute, "csrf" | "rateLimit" | "rawBody" | "binaryBody" | "structuredErrors" | "mcp">;
+type NormalizedRouteOptions = Pick<RegisteredPluginRoute, "csrf" | "rateLimit" | "rawBody" | "binaryBody" | "structuredErrors" | "mcp" | "network">;
 
 function normalizeMcpTool(pluginId: string, tool: PluginHttpMcpTool, binaryBody: boolean): PluginHttpMcpTool {
   if (!tool || typeof tool !== "object") throw new Error(`Plugin "${pluginId}" mcp must be an object`);
@@ -107,6 +109,11 @@ export function normalizePluginHttpRouteOptions(
     normalized.rateLimit = key === undefined ? { limit, windowMs } : { limit, windowMs, key };
   }
   if (options.mcp !== undefined) normalized.mcp = normalizeMcpTool(pluginId, options.mcp, normalized.binaryBody !== undefined);
+  if (options.network !== undefined && options.network !== true) throw new Error(`Plugin "${pluginId}" can only set network to true`);
+  if (options.network === true) {
+    if (normalized.mcp) throw new Error(`Plugin "${pluginId}" cannot offer a network route to agents`);
+    normalized.network = true;
+  }
   return normalized;
 }
 

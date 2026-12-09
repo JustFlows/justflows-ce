@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { getTenantContext } from "../tenancy/context.js";
 import { allowPluginHook } from "../tenancy/site-features.js";
 import { App, loadConfig } from "@justflows/core";
-import { PluginLoader } from "@justflows/plugin-api";
+import { PluginLoader, activatingPluginId } from "@justflows/plugin-api";
 import type { PluginModule } from "@justflows/sdk";
 import { getDb } from "../database/db.js";
 import { withRootPluginManifests } from "./plugin-root-manifest.js";
@@ -24,6 +24,7 @@ import { createPluginDatabasesApi } from "./plugin-databases.js";
 import { createPluginCaptchaApi } from "./plugin-captcha.js";
 import { createPluginAiApi } from "./plugin-ai.js";
 import { createPluginTenancyApi } from "./plugin-tenancy.js";
+import { createPluginAuditApi, createPluginHoldsApi } from "./plugin-holds-api.js";
 import { createPluginNetworkApi } from "./plugin-network.js";
 import { createPluginOutboundApi } from "./plugin-outbound.js";
 import { createPluginQuotasApi } from "./plugin-quotas.js";
@@ -39,10 +40,15 @@ import { registerMailTransport, unregisterMailTransports } from "../email/mail-t
 import { unregisterCacheStores } from "../cache/cache-stores.js";
 import { registerEmailTemplate } from "../email/email-templates.js";
 import { resolvePlaceholderSync } from "../media/placeholders.js";
+import { notePluginActivating, notePluginsReady, notePluginsRestarting } from "./boot-progress.js";
 
 let app: App | null = null;
 let loader: PluginLoader | null = null;
 let initPromise: Promise<void> | null = null;
+/** True once every plugin has had its turn to activate at start. */
+let runtimeReady = false;
+/** Plugins already warned about reading before the runtime was ready. */
+const warnedEarlyCallers = new Set<string>();
 const pluginEmailTemplateCleanup = new Map<string, Array<() => void>>();
 
 function unregisterPluginMail(pluginId: string): void {
@@ -266,6 +272,7 @@ async function activateActivePlugins(): Promise<void> {
         ? JSON.parse(row.manifest) as Record<string, unknown>
         : (row.manifest ?? {}) as Record<string, unknown>;
       if (await refuseUnverifiedPlugin(manifest)) continue;
+      if (!runtimeReady) notePluginActivating(row.plugin_id);
       await loader.activate(row.plugin_id, siteId);
     } catch (err) {
       console.error("[plugins] activation failed", JSON.stringify(row.plugin_id), err);
@@ -305,12 +312,37 @@ async function activateOtherSitePlugins(onlyPluginId?: string): Promise<void> {
           }
           loader.register(pluginModule);
         }
+        if (!runtimeReady) notePluginActivating(pluginId);
         await loader.activate(pluginId, siteId);
       } catch (err) {
         console.error("[plugins] activation failed", JSON.stringify(pluginId), err);
       }
     }
   }
+}
+
+/**
+ * `JF_PLUGIN_ACTIVATE_TIMEOUT_SECONDS` raises or lowers the 30-second limit on
+ * a plugin's `activate`, for a plugin that migrates a large site there.
+ */
+export function activateTimeoutFromEnv(env: NodeJS.ProcessEnv = process.env): number | undefined {
+  const seconds = Number(env.JF_PLUGIN_ACTIVATE_TIMEOUT_SECONDS);
+  if (!Number.isFinite(seconds) || seconds <= 0) return undefined;
+  return Math.min(Math.round(seconds * 1000), 60 * 60 * 1000);
+}
+
+/**
+ * Say once per plugin that it read something during `activate` while other
+ * plugins were still starting, so its answer may lack what they add.
+ */
+function warnEarlyCaller(pluginId: string): void {
+  if (warnedEarlyCallers.has(pluginId)) return;
+  warnedEarlyCallers.add(pluginId);
+  console.warn(
+    `[plugins] ${JSON.stringify(pluginId)} called the host from activate before every plugin was active. ` +
+      "It got an answer without the plugins that start after it (their permalinks, visibility rules and layout targets). " +
+      "Read content in a job or on the first request instead.",
+  );
 }
 
 /**
@@ -325,7 +357,20 @@ export async function activatePluginsKeptOnOtherSites(pluginId?: string): Promis
 
 /** Bootstrap App + PluginLoader and activate plugins that are marked active in the DB. */
 export async function ensurePluginRuntime(): Promise<void> {
-  if (initPromise) return initPromise;
+  if (initPromise) {
+    /**
+     * A plugin's own `activate` (or `provision`) asks for something that waits
+     * on the runtime, such as `ctx.content.listPublished`. The runtime waits on
+     * that `activate`, so waiting here would hang the whole site. Answer with
+     * the plugins that are active so far instead.
+     */
+    const caller = runtimeReady ? undefined : activatingPluginId();
+    if (caller && loader) {
+      warnEarlyCaller(caller);
+      return;
+    }
+    return initPromise;
+  }
 
   initPromise = (async () => {
     if (loader) return;
@@ -365,18 +410,22 @@ export async function ensurePluginRuntime(): Promise<void> {
           send: async (message) => {
             if (!permissions.has("mail:send"))
               throw new Error(`Plugin "${pluginId}" requires the mail:send permission`);
-            const { checkMailAttachments, sendMail } = await import("../email/mail.js");
+            const { checkMailAttachments, checkMailHeaders, isBulkMail, sendMail } = await import("../email/mail.js");
             let attachments: ReturnType<typeof checkMailAttachments>;
+            let headers: ReturnType<typeof checkMailHeaders>;
             try {
               attachments = checkMailAttachments(message.attachments);
+              headers = checkMailHeaders(message.headers);
             } catch (err) {
               return { ok: false, error: err instanceof Error ? err.message : String(err) };
             }
+            const { headers: _raw, ...rest } = message;
             const result = await sendMail({
-              ...message,
+              ...rest,
               ...(attachments ? { attachments } : {}),
+              ...(headers ? { headers } : {}),
               type: `plugin:${pluginId}`,
-              transactional: true,
+              transactional: !isBulkMail(headers),
             });
             return result.ok
               ? { ok: true, ...(result.messageId ? { messageId: result.messageId } : {}) }
@@ -388,7 +437,8 @@ export async function ensurePluginRuntime(): Promise<void> {
             if (!input.key.startsWith(`${pluginId}.`))
               return { ok: false, error: `Email template keys must start with "${pluginId}."` };
             try {
-              const { sendTemplateMail } = await import("../email/mail.js");
+              const { checkMailHeaders, sendTemplateMail } = await import("../email/mail.js");
+              const headers = checkMailHeaders(input.headers);
               const result = await sendTemplateMail({
                 to: input.to,
                 key: input.key,
@@ -396,6 +446,7 @@ export async function ensurePluginRuntime(): Promise<void> {
                 locale: input.locale,
                 replyTo: input.replyTo,
                 content: input.content,
+                ...(headers ? { headers } : {}),
               });
               return result.ok
                 ? { ok: true, ...(result.messageId ? { messageId: result.messageId } : {}) }
@@ -403,6 +454,33 @@ export async function ensurePluginRuntime(): Promise<void> {
             } catch (err) {
               return { ok: false, error: err instanceof Error ? err.message : String(err) };
             }
+          },
+          inboundStatus: async () => {
+            if (!permissions.has("mail:hook"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:hook permission`);
+            const { getTenantContext } = await import("../tenancy/context.js");
+            const { getSiteId } = await import("../settings/site-settings.js");
+            const siteId = getTenantContext()?.siteId || (await getSiteId()) || "";
+            if (!siteId) return { source: "none" };
+            const { inboundMailStatus } = await import("../email/inbound-imap.js");
+            const status = await inboundMailStatus(siteId);
+            return {
+              source: status.source,
+              ...(status.check ? { checkedAt: status.check.checkedAt, read: status.check.read, error: status.check.error } : {}),
+            };
+          },
+          importInbound: async (options: { before?: number; limit?: number } = {}) => {
+            if (!permissions.has("mail:hook"))
+              throw new Error(`Plugin "${pluginId}" requires the mail:hook permission`);
+            const { getTenantContext } = await import("../tenancy/context.js");
+            const { getSiteId } = await import("../settings/site-settings.js");
+            const siteId = getTenantContext()?.siteId || (await getSiteId()) || "";
+            if (!siteId) return { available: false, messages: [], next: null };
+            const { importInboundMail } = await import("../email/inbound-imap.js");
+            return importInboundMail(siteId, {
+              ...(options.before !== undefined ? { before: options.before } : {}),
+              ...(options.limit !== undefined ? { limit: options.limit } : {}),
+            });
           },
           register: (transport) => {
             if (!permissions.has("mail:transport"))
@@ -435,6 +513,8 @@ export async function ensurePluginRuntime(): Promise<void> {
         tenancyFactory: (pluginId, permissions) => createPluginTenancyApi(pluginId, permissions),
         networkFactory: (pluginId) => createPluginNetworkApi(pluginId),
         outboundFactory: (pluginId) => createPluginOutboundApi(pluginId),
+        holdsFactory: (pluginId, permissions) => createPluginHoldsApi(pluginId, permissions),
+        auditFactory: (pluginId) => createPluginAuditApi(pluginId),
         runForSite: async (siteId, fn) => {
           const { runPluginCallForSite } = await import("./plugin-call-site.js");
           return runPluginCallForSite(siteId, fn);
@@ -473,6 +553,14 @@ export async function ensurePluginRuntime(): Promise<void> {
             const { getDefaultLocale } = await import("../i18n/languages-db.js");
             return listCountries(await getDefaultLocale(pluginCallSiteId(siteId)));
           },
+          privacyPolicy: async (locale?: string) => {
+            const { pluginCallSiteId } = await import("./request-site.js");
+            const { resolvePrivacyPolicy } = await import("../content/privacy-page.js");
+            const { siteOrigin } = await import("../rendering/site-origin.js");
+            const site = pluginCallSiteId(siteId);
+            const language = locale || (await (await import("../i18n/languages-db.js")).getDefaultLocale(site));
+            return resolvePrivacyPolicy(site, language, siteOrigin());
+          },
         }),
         blockRegistry: pluginBlockAdapter(),
         coreCookies: async () => (await import("../security/cookie-registry.js")).getCoreCookies(),
@@ -501,6 +589,7 @@ export async function ensurePluginRuntime(): Promise<void> {
         },
         captchaFactory: (pluginId) => createPluginCaptchaApi(pluginId),
         aiFactory: () => createPluginAiApi(),
+        activateTimeoutMs: activateTimeoutFromEnv(),
       });
       setLivePluginSettingsSchemaLookup((pluginId) => {
         const schema = loader?.getPlugin(pluginId)?.manifest.settingsSchema;
@@ -511,14 +600,18 @@ export async function ensurePluginRuntime(): Promise<void> {
       // Installed sites without full env can still serve pages; hooks use the fallback registry.
       console.error("[plugins] runtime failed to start:", err);
       initPromise = null;
+      notePluginsRestarting();
       return;
     }
 
     if (isInstalled()) {
+      notePluginActivating(null);
       await registerKnownPlugins();
       await activateActivePlugins();
       await activateOtherSitePlugins();
     }
+    runtimeReady = true;
+    notePluginsReady();
   })();
 
   return initPromise;

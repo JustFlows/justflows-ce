@@ -204,7 +204,10 @@
     "listError": "Не вдалося завантажити {section}.",
     "edit": "Редагувати",
     "status": "Статус",
-    "updated": "Оновлено"
+    "updated": "Оновлено",
+    "heldTitle": "Цей плагін призупинено",
+    "heldBody": "Його сторінки адміністрування, публічні сторінки та фонові завдання залишаються вимкненими, доки питання не вирішено. Нічого не видаляється.",
+    "heldAction": "Продовжити"
   },
   "pluginSetup": {
     "next": "Продовжити",
@@ -327,7 +330,8 @@
       "loading": "Завантаження: {name}…",
       "failed": "Не вдалося завантажити: {name}.",
       "retry": "Спробувати ще раз"
-    }
+    },
+    "held": "Призупинено"
   },
   "content": {
     "accountNotice": "Сторінки облікового запису потребують входу. Justflows виключає їх із кешів, експорту, публічного пошуку та карт сайту.",
@@ -498,7 +502,10 @@
       "slugHint": "Створюється з назви, доки ви її не відредагуєте.",
       "excerptHint": "Використовується як метаопис, доки ви не встановите спеціальний опис SEO."
     },
-    "pluginDataSaveFailed": "Не вдалося зберегти поля цього плагіна."
+    "pluginDataSaveFailed": "Не вдалося зберегти поля цього плагіна.",
+    "setAsPrivacyPage": "Використовувати як політику конфіденційності",
+    "stopUsingAsPrivacyPage": "Більше не використовувати як політику конфіденційності",
+    "privacyPageNotice": "Це сторінка політики конфіденційності. Плагіни посилаються на неї мовою відвідувача поруч із прапорцями згоди."
   },
   "languages": {
     "title": "Мови",
@@ -534,7 +541,8 @@
         "headerOverrides": "Переклади заголовка",
         "widgetOverrides": "Переклади областей віджетів",
         "menus": "Меню з мовними правилами",
-        "accessScopes": "Користувачі та ключі API, обмежені цією мовою"
+        "accessScopes": "Користувачі та ключі API, обмежені цією мовою",
+        "contentTypeNames": "Назви типів контенту"
       },
       "conflictsTitle": "Залишається в {from}: {count}",
       "conflictsHint": "{to} вже має власну версію цих елементів. Перенесіть або видаліть їх вручну, а потім запустіть перенесення знову.",
@@ -2858,6 +2866,12 @@
     "saveFields": "Зберегти поля",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "мова за замовчуванням",
+    "localeHasNames": "назви задано",
+    "localeLabel": "Назва",
+    "localeNames": "Назви за мовами",
+    "localeNamesHint": "Назви, які відвідувачі та ШІ-пошуковики бачать кожною мовою, наприклад розділи llms.txt. Порожньо — використовується мітка вище.",
+    "localePluralLabel": "У множині",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {
@@ -2873,7 +2887,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Індексування пошуковими системами"
     },
     "settingsHints": {
       "quickAction": "Показувати цей тип першим у меню «Створити» вгорі адмінки.",
@@ -2881,7 +2896,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "«Не індексувати» додає записам цього типу тег robots noindex і вилучає їх із карти сайту. Запис може змінити це у розділі «Розширені налаштування»."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2933,7 +2949,13 @@
       "patterns": "Обмежити шаблони",
       "patternsHint": "Редактор пропонує шаблони лише з позначених категорій.",
       "patternsList": "Запропоновані категорії шаблонів"
-    }
+    },
+    "indexingModes": {
+      "index": "Індексувати",
+      "noindex": "Не індексувати"
+    },
+    "indexingInheritType": "Як у типі контенту",
+    "indexingPostHint": "«Не індексувати» додає цьому запису тег robots noindex і вилучає його з карти сайту. Зручно для незавершених сторінок або сторінок, що відкриваються лише після форми."
   },
   "trash": {
     "loadFailed": "Не вдалося завантажити кошик",
@@ -4904,7 +4926,7 @@
       "platformHint": "Надсилає через поштовий сервер і адресу відправника платформи. Діє ваше ім'я відправника, а відповіді надходять на вашу адресу для відповіді або email адміністратора.",
       "platformOnlyHint": "Цей сайт надсилає пошту через поштові налаштування платформи. Ваш тариф не містить власних налаштувань пошти. Відповіді читаються з поштової скриньки головного сайту.",
       "incomingTitle": "Вхідна пошта",
-      "incomingHint": "Читає непрочитані повідомлення з цієї скриньки. Відповідь зберігається на сайті, який надіслав початкове повідомлення. Сайт без власних налаштувань пошти читається зі скриньки головного сайту, а його відповіді надсилаються до цієї скриньки.",
+      "incomingHint": "Читає нову пошту з цієї скриньки, нічого в ній не змінюючи: листи залишаються непрочитаними у вашому поштовому клієнті. Відповідь зберігається на сайті, який надіслав початкове повідомлення. Сайт без власних налаштувань пошти читається зі скриньки головного сайту, а його відповіді надсилаються до цієї скриньки.",
       "incomingEnable": "Читати цю скриньку",
       "imapHostLabel": "Хост IMAP",
       "imapMailboxLabel": "Скринька",
@@ -5003,7 +5025,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Дозволити встановлення бета-плагінів і тем із Marketplace",
-      "allowBetaHint": "Бета-позиції — це попередні версії. Вони можуть бути нестабільними або змінитися до релізу. Кожне встановлення й надалі потребує підтвердження."
+      "allowBetaHint": "Бета-позиції — це попередні версії. Вони можуть бути нестабільними або змінитися до релізу. Кожне встановлення й надалі потребує підтвердження. Це діє для всіх сайтів цієї інсталяції."
     },
     "trash": {
       "title": "Утримання сміття",
@@ -5211,7 +5233,8 @@
       "integrity": "змінені файли, підміна, шкідливе ПЗ, контрольні суми",
       "webServer": "nginx, apache, caddy, налаштування сервера",
       "deleteWebsite": "видалити сайт, закрити сайт, прибрати сайт",
-      "justflowsNews": "новини justflows, оголошення, пропозиції, маркетинг, новини панелі"
+      "justflowsNews": "новини justflows, оголошення, пропозиції, маркетинг, новини панелі",
+      "justflowsNewsSubsites": "новини justflows, підсайти, інші сайти, мультисайт, новини мережі"
     },
     "collapseMenu": "Згорнути меню налаштувань",
     "expandMenu": "Розгорнути меню налаштувань",
@@ -5219,7 +5242,9 @@
     "justflowsNews": {
       "title": "Новини Justflows",
       "label": "Показувати новини та пропозиції Justflows на головній панелі",
-      "hint": "Оголошення, нові версії, події та пропозиції для власників сайтів. Сайт отримує їх з api.justflows.com і нічого не повідомляє про себе."
+      "hint": "Оголошення, нові версії, події та пропозиції для власників сайтів. Сайт отримує їх з api.justflows.com і нічого не повідомляє про себе.",
+      "subsitesLabel": "Показувати новини на інших сайтах цієї інсталяції",
+      "subsitesHint": "Їхні адміністратори бачать лише публікації, які Justflows призначив для них, наприклад пропозиції для власників сайтів. Вмикати й вимикати новини може лише цей головний сайт."
     }
   },
   "tools": {
@@ -5702,6 +5727,7 @@
       "runningInBackground": "Оновлення працює у фоновому режимі…",
       "siteBack": "Сайт знову в мережі — перезавантаження…",
       "startingUpdate": "Початок оновлення до Justflows v{version}…",
+      "stillStartingPlugin": "Запуск ще триває: очікування плагіна {plugin} ({seconds} с)",
       "upToDate": "Все в актуальному стані",
       "updateFailed": "Помилка оновлення",
       "uploading": "Завантаження {file}…"
@@ -6328,7 +6354,24 @@
     "featureManagedDns": "DNS-хостинг",
     "featureOwnMail": "Власні налаштування пошти",
     "meterCustomDomains": "Підключені домени",
-    "featureCustomCode": "Власний код"
+    "featureCustomCode": "Власний код",
+    "holds": {
+      "title": "Блокування плагінів",
+      "intro": "Заблоковані тут плагіни вимкнені на всіх сайтах цього робочого простору. Блокування ставить і знімає плагін, якому належить правило.",
+      "none": "У цьому робочому просторі немає заблокованих плагінів.",
+      "root": "Це власний робочий простір платформи. Блокування тут ніколи не діють.",
+      "plugin": "Плагін",
+      "state": "Стан",
+      "scope": "Застосовується до",
+      "setBy": "Ким встановлено",
+      "reason": "Причина",
+      "everyWorkspace": "Усі робочі простори",
+      "thisWorkspace": "Цей робочий простір",
+      "heldNow": "Заблоковано",
+      "released": "Розблоковано",
+      "notYet": "Ще не діє",
+      "startsAt": "З {date}"
+    }
   },
   "signup": {
     "title": "Створіть свій сайт",
@@ -6775,6 +6818,14 @@
       "more": "Докладніше",
       "dismiss": "Сховати",
       "newTab": "(відкриється в новій вкладці)",
+      "close": "Закрити",
+      "all": "Усі новини",
+      "allTitle": "Усі новини від Justflows",
+      "loading": "Завантаження…",
+      "dismissed": "Приховано",
+      "restore": "Показати знову",
+      "back": "Назад до всіх новин",
+      "show": "Показати новини від Justflows",
       "kinds": {
         "news": "Новина",
         "release": "Нова версія",

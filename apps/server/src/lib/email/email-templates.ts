@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 import { randomUUID } from "node:crypto";
-import { sanitizeHtmlBlock, sanitizePlainText } from "@justflows/blocks";
+import { sanitizeEmailHtml, sanitizePlainText } from "@justflows/blocks";
 import { getDb } from "../database/db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { isInstallationRootRequest } from "../tenancy/access.js";
 import { emailSiteOrigin, withAbsoluteLogos } from "./email-asset-url.js";
+import { applyConditions, replaceVariables, templateTags } from "./template-tags.js";
 import { sqlTimestamp as now } from "../database/sql-time.js";
 
 
@@ -113,7 +114,70 @@ export interface EmailDesign {
   footerText: string;
 }
 
-export const DEFAULT_EMAIL_DESIGN: EmailDesign = { logoUrl: "", darkLogoUrl: "", accentColor: "#2563eb", pageBackground: "#f3f4f6", contentBackground: "#ffffff", textColor: "#172033", fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", contentWidth: 600, radius: 12, alignment: "left", companyName: "", address: "", supportContact: "", footerText: "You received this system notification because you have an account or administrative role." };
+/**
+ * The default footer sentence. It is only true for the core's own system
+ * emails (account, security and administrator notices), so other emails, such
+ * as plugin messages, newsletters or order emails, leave it out. A footer text
+ * the site wrote itself is shown on every email.
+ */
+export const SYSTEM_FOOTER_TEXT = "You received this system notification because you have an account or administrative role.";
+
+export const DEFAULT_EMAIL_DESIGN: EmailDesign = { logoUrl: "", darkLogoUrl: "", accentColor: "#2563eb", pageBackground: "#f3f4f6", contentBackground: "#ffffff", textColor: "#172033", fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", contentWidth: 600, radius: 12, alignment: "left", companyName: "", address: "", supportContact: "", footerText: SYSTEM_FOOTER_TEXT };
+
+/** The design fields one send may replace. Identity (company, address, support) stays the site's. */
+export type EmailDesignOverride = Partial<Pick<EmailDesign, "logoUrl" | "darkLogoUrl" | "accentColor" | "pageBackground" | "contentBackground" | "textColor" | "fontFamily" | "contentWidth" | "radius" | "alignment" | "footerText">>;
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+/** Font stacks: names, commas, spaces, quotes and hyphens only, so a value cannot leave its `style` attribute. */
+const FONT_STACK = /^[A-Za-z0-9 ,'\-]{1,300}$/;
+
+function assetOk(value: string): boolean {
+  return value === "" || value.startsWith("/uploads/") || /^https:\/\/[^\s"'<>]+$/i.test(value);
+}
+
+/**
+ * A one-off design from an untrusted caller (a plugin), checked with the same
+ * limits as Admin → Emails → Design. Throws on a value that is not allowed.
+ */
+export function checkEmailDesignOverride(raw: unknown): EmailDesignOverride | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "object" || Array.isArray(raw)) throw new Error("design must be an object");
+  const input = raw as Record<string, unknown>;
+  const out: EmailDesignOverride = {};
+  for (const key of ["accentColor", "pageBackground", "contentBackground", "textColor"] as const) {
+    if (input[key] === undefined) continue;
+    if (typeof input[key] !== "string" || !HEX_COLOR.test(input[key] as string)) throw new Error(`design.${key} must be a colour like #1a2b3c`);
+    out[key] = input[key] as string;
+  }
+  if (input["fontFamily"] !== undefined) {
+    if (typeof input["fontFamily"] !== "string" || !FONT_STACK.test(input["fontFamily"])) throw new Error("design.fontFamily is not a font stack");
+    out.fontFamily = input["fontFamily"];
+  }
+  if (input["contentWidth"] !== undefined) {
+    const width = Number(input["contentWidth"]);
+    if (!Number.isInteger(width) || width < 320 || width > 800) throw new Error("design.contentWidth must be 320 to 800");
+    out.contentWidth = width;
+  }
+  if (input["radius"] !== undefined) {
+    const radius = Number(input["radius"]);
+    if (!Number.isInteger(radius) || radius < 0 || radius > 48) throw new Error("design.radius must be 0 to 48");
+    out.radius = radius;
+  }
+  if (input["alignment"] !== undefined) {
+    if (input["alignment"] !== "left" && input["alignment"] !== "center") throw new Error("design.alignment must be left or center");
+    out.alignment = input["alignment"];
+  }
+  for (const key of ["logoUrl", "darkLogoUrl"] as const) {
+    if (input[key] === undefined) continue;
+    if (typeof input[key] !== "string" || (input[key] as string).length > 2048 || !assetOk(input[key] as string)) throw new Error(`design.${key} must be an https or uploaded image`);
+    out[key] = input[key] as string;
+  }
+  if (input["footerText"] !== undefined) {
+    if (typeof input["footerText"] !== "string" || input["footerText"].length > 1000) throw new Error("design.footerText is too long");
+    out.footerText = input["footerText"];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 type TemplateRow = { id: string; template_key: string; owner: string; locale: string; version: number; status: string; enabled: boolean | number; sender_name: string | null; reply_to_policy: string; subject: string; preheader: string; html_content: string; text_content: string; created_at: string; published_at: string | null };
 
@@ -156,7 +220,7 @@ export async function saveEmailTemplate(siteId: string, key: string, locale: str
   await db.run("UPDATE email_template_versions SET status = 'archived' WHERE site_id = ? AND template_key = ? AND locale = ? AND status = ?", [siteId, key, locale, publish ? "published" : "draft"]);
   if (publish) await db.run("UPDATE email_template_versions SET status = 'archived' WHERE site_id = ? AND template_key = ? AND locale = ? AND status = 'draft'", [siteId, key, locale]);
   const timestamp = now();
-  await db.run("INSERT INTO email_template_versions (id, site_id, template_key, owner, locale, version, status, enabled, sender_name, reply_to_policy, subject, preheader, html_content, text_content, created_by, created_at, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [randomUUID(), siteId, key, definition.owner, locale, version, publish ? "published" : "draft", input.enabled, input.senderName || null, input.replyToPolicy, input.subject, input.preheader, sanitizeHtmlBlock(input.html), sanitizePlainText(input.text), userId, timestamp, publish ? timestamp : null]);
+  await db.run("INSERT INTO email_template_versions (id, site_id, template_key, owner, locale, version, status, enabled, sender_name, reply_to_policy, subject, preheader, html_content, text_content, created_by, created_at, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [randomUUID(), siteId, key, definition.owner, locale, version, publish ? "published" : "draft", input.enabled, input.senderName || null, input.replyToPolicy, input.subject, input.preheader, sanitizeEmailHtml(input.html), sanitizePlainText(input.text), userId, timestamp, publish ? timestamp : null]);
   return version;
 }
 
@@ -165,31 +229,38 @@ function safeUrl(value: string): string { try { const url = new URL(value); retu
 
 function interpolate(source: string, definition: EmailTemplateDefinition, values: Record<string, string>, html: boolean): string {
   const allowed = new Map(definition.variables.map((variable) => [variable.key, variable]));
-  let rendered = source.replace(/{{#if\s+([a-z0-9_]+)}}([\s\S]*?){{\/if}}/gi, (_all, key: string, body: string) => allowed.has(key) && values[key] ? body : "");
-  rendered = rendered.replace(/{{\s*([a-z0-9_]+)\s*}}/gi, (_all, key: string) => {
+  const rendered = applyConditions(source, (key) => allowed.has(key) && Boolean(values[key]));
+  return replaceVariables(rendered, (key) => {
     const variable = allowed.get(key);
     if (!variable) return "";
     const value = String(values[key] ?? "");
     /** Multi-line text values keep their line breaks in HTML. */
     return html ? (variable.kind === "url" ? safeUrl(value) : htmlEscape(value).replace(/\r?\n/g, "<br>")) : value;
   });
-  return rendered;
 }
 
 function validateTemplate(definition: EmailTemplateDefinition, source: { subject: string; html: string; text: string }, values: Record<string, string>): string[] {
   const errors: string[] = [];
   for (const variable of definition.variables) if (variable.required && !values[variable.key]) errors.push(`Missing required variable: ${variable.key}`);
   const known = new Set(definition.variables.map((item) => item.key));
-  for (const match of `${source.subject}\n${source.html}\n${source.text}`.matchAll(/{{(?:#if\s+|\/if\s*)?([a-z0-9_]+)?\s*}}/gi)) if (match[1] && !known.has(match[1])) errors.push(`Unknown variable: ${match[1]}`);
+  for (const tag of templateTags(`${source.subject}\n${source.html}\n${source.text}`)) if (tag.key && !known.has(tag.key)) errors.push(`Unknown variable: ${tag.key}`);
   return [...new Set(errors)];
 }
 
-function wrapHtml(content: string, preheader: string, design: EmailDesign): string {
+/** The footer text for this email: the default system sentence only on system emails. */
+export function footerTextFor(design: Pick<EmailDesign, "footerText">, system: boolean): string {
+  const text = design.footerText ?? "";
+  return !system && text.trim() === SYSTEM_FOOTER_TEXT ? "" : text;
+}
+
+function wrapHtml(content: string, preheader: string, design: EmailDesign, system: boolean): string {
   const image = design.logoUrl ? `<img src="${safeUrl(design.logoUrl)}" alt="${htmlEscape(design.companyName || "Site logo")}" style="max-width:180px;max-height:56px">` : "";
   /** Mail apps that follow the reader's dark mode and support `<picture>` show the dark logo; the rest show the light one (justflows-ce#317). */
   const darkSrc = image && design.darkLogoUrl ? safeUrl(design.darkLogoUrl).replaceAll(",", "%2C") : "#";
   const logo = darkSrc !== "#" ? `<picture><source srcset="${darkSrc}" media="(prefers-color-scheme: dark)">${image}</picture>` : image;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title></title></head><body style="margin:0;background:${design.pageBackground};color:${design.textColor};font-family:${design.fontFamily}"><div style="display:none;max-height:0;overflow:hidden">${htmlEscape(preheader)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${design.pageBackground}"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:${design.contentWidth}px;background:${design.contentBackground};border-radius:${design.radius}px"><tr><td style="padding:32px;text-align:${design.alignment}">${logo}<div style="line-height:1.6">${content}</div><hr style="border:0;border-top:1px solid #d8dce5;margin:28px 0"><div style="font-size:12px;line-height:1.5;color:#667085">${htmlEscape(design.footerText)}${design.address ? `<br>${htmlEscape(design.address)}` : ""}</div></td></tr></table></td></tr></table></body></html>`;
+  const footerLines = [footerTextFor(design, system), design.address].filter((line) => line && line.trim()).map(htmlEscape);
+  const footer = footerLines.length ? `<hr style="border:0;border-top:1px solid #d8dce5;margin:28px 0"><div style="font-size:12px;line-height:1.5;color:#667085">${footerLines.join("<br>")}</div>` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title></title></head><body style="margin:0;background:${design.pageBackground};color:${design.textColor};font-family:${design.fontFamily}"><div style="display:none;max-height:0;overflow:hidden">${htmlEscape(preheader)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${design.pageBackground}"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:${design.contentWidth}px;background:${design.contentBackground};border-radius:${design.radius}px"><tr><td style="padding:32px;text-align:${design.alignment}">${logo}<div style="line-height:1.6">${content}</div>${footer}</td></tr></table></td></tr></table></body></html>`;
 }
 
 /**
@@ -215,7 +286,7 @@ function applyTemplateSource(base: EmailTemplateSource, override?: Partial<Email
   return { source, override: replaced };
 }
 
-export async function renderEmailTemplate(input: { siteId?: string; key: string; locale?: string; values: Record<string, string>; mode?: "draft" | "published"; absoluteAssets?: boolean; source?: Partial<EmailTemplateSource> }): Promise<{ subject: string; preheader: string; html: string; text: string; version: number; locale: string; fallback: boolean; enabled: boolean; senderName: string; replyToPolicy: string; errors: string[] }> {
+export async function renderEmailTemplate(input: { siteId?: string; key: string; locale?: string; values: Record<string, string>; mode?: "draft" | "published"; absoluteAssets?: boolean; source?: Partial<EmailTemplateSource>; design?: EmailDesignOverride }): Promise<{ subject: string; preheader: string; html: string; text: string; version: number; locale: string; fallback: boolean; enabled: boolean; senderName: string; replyToPolicy: string; errors: string[] }> {
   const definition = definitions.get(input.key);
   if (!definition) throw new Error("Unknown email template");
   const siteId = input.siteId ?? await getSiteId();
@@ -228,7 +299,8 @@ export async function renderEmailTemplate(input: { siteId?: string; key: string;
   const builtIn = defaultEmailTemplateContent(definition, locale);
   const stored = fallbackRow ? { subject: fallbackRow.subject, preheader: fallbackRow.preheader, html: fallbackRow.html_content, text: fallbackRow.text_content } : builtIn;
   const applied = applyTemplateSource(stored, input.source);
-  const storedDesign = (await getEmailDesign(siteId, mode)).design;
+  /** A one-off design replaces only the fields it sets, for this render. */
+  const storedDesign = { ...(await getEmailDesign(siteId, mode)).design, ...input.design };
   const design = input.absoluteAssets ? withAbsoluteLogos(storedDesign, await emailSiteOrigin(siteId)) : storedDesign;
   const rendered = renderEmailSource({ key: input.key, values: input.values, source: applied.source, design });
   const errors = rendered.errors;
@@ -246,9 +318,9 @@ export function renderEmailSource(input: { key: string; values: Record<string, s
   const definition = definitions.get(input.key);
   if (!definition) throw new Error("Unknown email template");
   const errors = validateTemplate(definition, input.source, input.values);
-  const htmlContent = interpolate(sanitizeHtmlBlock(input.source.html), definition, input.values, true);
+  const htmlContent = interpolate(sanitizeEmailHtml(input.source.html), definition, input.values, true);
   const preheader = interpolate(input.source.preheader, definition, input.values, false);
-  return { subject: interpolate(input.source.subject.replace(/[\r\n]/g, " "), definition, input.values, false), preheader, html: wrapHtml(htmlContent, preheader, input.design), text: interpolate(sanitizePlainText(input.source.text), definition, input.values, false), errors };
+  return { subject: interpolate(input.source.subject.replace(/[\r\n]/g, " "), definition, input.values, false), preheader, html: wrapHtml(htmlContent, preheader, input.design, definition.owner === "core"), text: interpolate(sanitizePlainText(input.source.text), definition, input.values, false), errors };
 }
 
 export function previewValues(definition: EmailTemplateDefinition): Record<string, string> { return Object.fromEntries(definition.variables.map((item) => [item.key, item.example])); }

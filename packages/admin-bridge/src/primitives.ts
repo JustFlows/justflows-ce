@@ -13,9 +13,27 @@ import { icon as lineIcon, type AdminIconName } from "./icons.js";
 const PRIMITIVES_STYLE_ID = "jf-admin-bridge-primitives";
 
 /**
- * Light defaults, and dark under `data-jf-theme="dark"`, for an app opened
+ * The dark token values, shared by the explicit Dark choice and by "System"
+ * when the operating system is dark.
+ */
+const DARK_TOKENS = `
+  --jf-bg: #0d0f13; --jf-surface: #15181e; --jf-surface-2: #1a1e25; --jf-surface-3: #20242c;
+  --jf-border: #262b34; --jf-border-strong: #353c48; --jf-control-border: #6a7180;
+  --jf-text: #e8eaf0; --jf-text-2: #a7aebc; --jf-text-3: #8a91a0;
+  --jf-accent: #8e90fa; --jf-accent-hover: #a9abfc; --jf-accent-soft: #1f2142; --jf-accent-contrast: #0d0f13;
+  --jf-success: #4cc785; --jf-success-soft: #12291d; --jf-warning: #e6a74a; --jf-warning-soft: #2d2210;
+  --jf-danger: #f07a74; --jf-danger-soft: #301615; --jf-danger-border: #5a2422;
+  --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
+  color-scheme: dark;
+`;
+
+/**
+ * Light defaults, and dark under `data-jf-theme="dark"` or, with no choice
+ * set, when the system is dark (as the admin itself does), for an app opened
  * outside the admin. Inside it, `syncHostDesign` copies the admin's live
- * values onto the root element, which win over these.
+ * values and colour scheme onto the root element, which win over these.
  */
 const TOKENS_CSS = `
 :where(:root) {
@@ -31,19 +49,12 @@ const TOKENS_CSS = `
   --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 22%, transparent);
   --jf-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --jf-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
 }
-:where(:root[data-jf-theme="dark"]) {
-  --jf-bg: #0d0f13; --jf-surface: #15181e; --jf-surface-2: #1a1e25; --jf-surface-3: #20242c;
-  --jf-border: #262b34; --jf-border-strong: #353c48; --jf-control-border: #6a7180;
-  --jf-text: #e8eaf0; --jf-text-2: #a7aebc; --jf-text-3: #8a91a0;
-  --jf-accent: #8e90fa; --jf-accent-hover: #a9abfc; --jf-accent-soft: #1f2142; --jf-accent-contrast: #0d0f13;
-  --jf-success: #4cc785; --jf-success-soft: #12291d; --jf-warning: #e6a74a; --jf-warning-soft: #2d2210;
-  --jf-danger: #f07a74; --jf-danger-soft: #301615; --jf-danger-border: #5a2422;
-  --jf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --jf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
-  --jf-ring: 0 0 0 3px color-mix(in srgb, var(--jf-accent) 30%, transparent);
-  color-scheme: dark;
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-jf-theme="light"])) {${DARK_TOKENS}}
 }
+:where(:root[data-jf-theme="dark"]) {${DARK_TOKENS}}
 `;
 
 /** Copied from the admin's own stylesheet (apps/server/admin-ui/src/styles/admin.css); keep in step. */

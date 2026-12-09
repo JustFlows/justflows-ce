@@ -2,20 +2,26 @@
 import type { ContentTypeSettings } from "@justflows/content";
 import { useT } from "../i18n/I18nProvider";
 import ContentVisibilityFields from "./ContentVisibilityFields";
+import ContentTypeLocaleNames from "./ContentTypeLocaleNames";
+import { useActiveLanguages } from "./entry/entry-data";
 import TypeEditorLimitsFields from "./TypeEditorLimitsFields";
 
 export type TypeSettings = Partial<ContentTypeSettings>;
 
 export default function ContentTypeSettingsFields({
   slug,
+  label = "",
   settings = {},
   onChange,
 }: {
   slug: string;
+  /** The type's label, shown as the fallback for its names per language. */
+  label?: string;
   settings?: TypeSettings;
   onChange: (settings: TypeSettings) => void;
 }) {
   const { t } = useT();
+  const { languages } = useActiveLanguages();
   const protectedType = slug === "account" || slug === "auth";
   const update = (patch: TypeSettings) => onChange({ ...settings, ...patch });
   return (
@@ -33,6 +39,13 @@ export default function ContentTypeSettingsFields({
         />
         <span className="jf-field__hint">{t("contentTypes.pluralHint")}</span>
       </div>
+      <ContentTypeLocaleNames
+        languages={languages}
+        typeLabel={label}
+        pluralLabel={settings.pluralLabel ?? ""}
+        value={settings.localeLabels}
+        onChange={(localeLabels) => update({ localeLabels })}
+      />
       <div className="jf-field">
         <label className="jf-field__label" htmlFor="ct-editor">
           {t("contentTypes.editorLabel")}
@@ -77,6 +90,25 @@ export default function ContentTypeSettingsFields({
           </span>
         </label>
       ))}
+      <div className="jf-field">
+        <label className="jf-field__label" htmlFor="ct-indexing">
+          {t("contentTypes.settingsLabels.indexing")}
+        </label>
+        <select
+          id="ct-indexing"
+          className="jf-input"
+          disabled={protectedType}
+          value={protectedType ? "noindex" : (settings.indexing ?? "index")}
+          onChange={(e) => update({ indexing: e.target.value as ContentTypeSettings["indexing"] })}
+        >
+          {(["index", "noindex"] as const).map((value) => (
+            <option key={value} value={value}>
+              {t(`contentTypes.indexingModes.${value}`)}
+            </option>
+          ))}
+        </select>
+        <span className="jf-field__hint">{t("contentTypes.settingsHints.indexing")}</span>
+      </div>
       <div className="jf-field">
         <label className="jf-field__label" htmlFor="ct-search">
           {t("contentTypes.settingsLabels.search")}

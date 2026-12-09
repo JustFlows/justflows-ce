@@ -204,7 +204,10 @@
     "listError": "Nie można załadować {section}.",
     "edit": "Edytuj",
     "status": "Stan",
-    "updated": "Zaktualizowano"
+    "updated": "Zaktualizowano",
+    "heldTitle": "Ta wtyczka jest wstrzymana",
+    "heldBody": "Jej strony administracyjne, strony publiczne i zadania w tle pozostają wyłączone, dopóki sprawa nie zostanie rozwiązana. Nic nie jest usuwane.",
+    "heldAction": "Dalej"
   },
   "pluginSetup": {
     "next": "Kontynuuj",
@@ -327,7 +330,8 @@
       "loading": "Wczytywanie: {name}…",
       "failed": "Nie udało się wczytać: {name}.",
       "retry": "Spróbuj ponownie"
-    }
+    },
+    "held": "Wstrzymana"
   },
   "content": {
     "accountNotice": "Strony konta wymagają logowania. Justflows wyklucza je z pamięci podręcznej, eksportów, wyszukiwania publicznego i map witryny.",
@@ -498,7 +502,10 @@
       "slugHint": "Generowane na podstawie tytułu, dopóki go nie edytujesz.",
       "excerptHint": "Używany jako metaopis, dopóki nie ustawisz dedykowanego opisu SEO."
     },
-    "pluginDataSaveFailed": "Nie można zapisać pól tej wtyczki."
+    "pluginDataSaveFailed": "Nie można zapisać pól tej wtyczki.",
+    "setAsPrivacyPage": "Użyj jako polityki prywatności",
+    "stopUsingAsPrivacyPage": "Przestań używać jako polityki prywatności",
+    "privacyPageNotice": "To jest strona polityki prywatności. Wtyczki linkują do niej, w języku odwiedzającego, obok pól zgody."
   },
   "languages": {
     "title": "Języki",
@@ -534,7 +541,8 @@
         "headerOverrides": "Tłumaczenia nagłówka",
         "widgetOverrides": "Tłumaczenia obszarów widżetów",
         "menus": "Menu z regułami językowymi",
-        "accessScopes": "Użytkownicy i klucze API ograniczeni do tego języka"
+        "accessScopes": "Użytkownicy i klucze API ograniczeni do tego języka",
+        "contentTypeNames": "Nazwy typów treści"
       },
       "conflictsTitle": "Zostaje w {from}: {count}",
       "conflictsHint": "{to} ma już własną wersję tych elementów. Przenieś je lub usuń ręcznie, a potem uruchom przenoszenie ponownie.",
@@ -2858,6 +2866,12 @@
     "saveFields": "Zapisz pola",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "język domyślny",
+    "localeHasNames": "nazwy ustawione",
+    "localeLabel": "Nazwa",
+    "localeNames": "Nazwy w językach",
+    "localeNamesHint": "Nazwy, które odwiedzający i wyszukiwarki AI czytają w każdym języku, np. sekcje llms.txt. Puste pole oznacza etykietę powyżej.",
+    "localePluralLabel": "Liczba mnoga",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {
@@ -2873,7 +2887,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Indeksowanie przez wyszukiwarki"
     },
     "settingsHints": {
       "quickAction": "Pokazuj ten typ jako pierwszy w menu Utwórz u góry panelu.",
@@ -2881,7 +2896,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "„Nie indeksuj” dodaje do wpisów tego typu znacznik robots noindex i pomija je w mapie witryny. Wpis może to zmienić w sekcji Zaawansowane."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2933,7 +2949,13 @@
       "patterns": "Ogranicz wzorce",
       "patternsHint": "Edytor proponuje tylko wzorce z zaznaczonych kategorii.",
       "patternsList": "Proponowane kategorie wzorców"
-    }
+    },
+    "indexingModes": {
+      "index": "Indeksuj",
+      "noindex": "Nie indeksuj"
+    },
+    "indexingInheritType": "Domyślne ustawienie typu treści",
+    "indexingPostHint": "„Nie indeksuj” dodaje do tego wpisu znacznik robots noindex i pomija go w mapie witryny. Przydatne dla stron, które nie są jeszcze gotowe lub pojawiają się dopiero po wysłaniu formularza."
   },
   "trash": {
     "loadFailed": "Nie udało się załadować kosza",
@@ -4904,7 +4926,7 @@
       "platformHint": "Wysyła przez serwer pocztowy i adres nadawcy platformy. Obowiązuje Twoja nazwa nadawcy, a odpowiedzi trafiają na Twój adres do odpowiedzi lub e-mail administratora.",
       "platformOnlyHint": "Ta witryna wysyła e-maile przez ustawienia poczty platformy. Twój plan nie obejmuje własnych ustawień e-mail. Odpowiedzi są odczytywane ze skrzynki pocztowej witryny głównej.",
       "incomingTitle": "Poczta przychodząca",
-      "incomingHint": "Odczytuje nieprzeczytane wiadomości z tej skrzynki. Odpowiedź jest zapisywana w witrynie, która wysłała wiadomość, na którą odpowiada. Witryna bez własnych ustawień poczty jest odczytywana ze skrzynki witryny głównej, a jej odpowiedzi są wysyłane do tej skrzynki.",
+      "incomingHint": "Odczytuje nową pocztę z tej skrzynki bez jej zmieniania: wiadomości pozostają nieprzeczytane w Twoim programie pocztowym. Odpowiedź jest zapisywana w witrynie, która wysłała wiadomość, na którą odpowiada. Witryna bez własnych ustawień poczty jest odczytywana ze skrzynki witryny głównej, a jej odpowiedzi są wysyłane do tej skrzynki.",
       "incomingEnable": "Czytaj tę skrzynkę",
       "imapHostLabel": "Host IMAP",
       "imapMailboxLabel": "Skrzynka",
@@ -5003,7 +5025,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Zezwalaj na instalowanie wtyczek i motywów beta z Marketplace",
-      "allowBetaHint": "Pozycje beta to wersje przedpremierowe. Mogą być niestabilne lub zmienić się przed wydaniem. Każda instalacja nadal wymaga potwierdzenia."
+      "allowBetaHint": "Pozycje beta to wersje przedpremierowe. Mogą być niestabilne lub zmienić się przed wydaniem. Każda instalacja nadal wymaga potwierdzenia. Dotyczy to każdej witryny tej instalacji."
     },
     "trash": {
       "title": "Zatrzymywanie śmieci",
@@ -5211,7 +5233,8 @@
       "integrity": "zmienione pliki, manipulacja, złośliwe oprogramowanie, sumy kontrolne",
       "webServer": "nginx, apache, caddy, konfiguracja serwera",
       "deleteWebsite": "usuń witrynę, zamknij witrynę, likwidacja strony",
-      "justflowsNews": "aktualności justflows, ogłoszenia, oferty, marketing, wiadomości w panelu"
+      "justflowsNews": "aktualności justflows, ogłoszenia, oferty, marketing, wiadomości w panelu",
+      "justflowsNewsSubsites": "aktualności justflows, podwitryny, inne witryny, multisite, aktualności sieci"
     },
     "collapseMenu": "Zwiń menu ustawień",
     "expandMenu": "Rozwiń menu ustawień",
@@ -5219,7 +5242,9 @@
     "justflowsNews": {
       "title": "Aktualności od Justflows",
       "label": "Pokazuj aktualności i oferty Justflows na stronie głównej panelu",
-      "hint": "Ogłoszenia, nowe wersje, wydarzenia i oferty dla właścicieli witryn. Witryna pobiera je z api.justflows.com i nie wysyła żadnych informacji o sobie."
+      "hint": "Ogłoszenia, nowe wersje, wydarzenia i oferty dla właścicieli witryn. Witryna pobiera je z api.justflows.com i nie wysyła żadnych informacji o sobie.",
+      "subsitesLabel": "Pokazuj aktualności na pozostałych witrynach tej instalacji",
+      "subsitesHint": "Ich administratorzy widzą tylko wpisy, które Justflows przygotował dla nich, np. oferty dla właścicieli witryn. Tylko ta główna witryna może włączać i wyłączać aktualności."
     }
   },
   "tools": {
@@ -5702,6 +5727,7 @@
       "runningInBackground": "Aktualizacja działająca w tle…",
       "siteBack": "Strona wróciła do trybu online — ładuję ponownie…",
       "startingUpdate": "Rozpoczynam aktualizację do Justflows v{version}…",
+      "stillStartingPlugin": "Wciąż się uruchamia: czeka na wtyczkę {plugin} ({seconds} s)",
       "upToDate": "Wszystko jest aktualne",
       "updateFailed": "Aktualizacja nie powiodła się",
       "uploading": "Przesyłanie {file}…"
@@ -6328,7 +6354,24 @@
     "featureManagedDns": "Hosting DNS",
     "featureOwnMail": "Własne ustawienia e-mail",
     "meterCustomDomains": "Podłączone domeny",
-    "featureCustomCode": "Własny kod"
+    "featureCustomCode": "Własny kod",
+    "holds": {
+      "title": "Blokady wtyczek",
+      "intro": "Zablokowane tu wtyczki są wyłączone we wszystkich witrynach tego obszaru roboczego. Blokady nakłada i zdejmuje wtyczka, do której należy ta zasada.",
+      "none": "W tym obszarze roboczym żadna wtyczka nie jest zablokowana.",
+      "root": "To własny obszar roboczy platformy. Blokady nigdy tu nie obowiązują.",
+      "plugin": "Wtyczka",
+      "state": "Stan",
+      "scope": "Dotyczy",
+      "setBy": "Ustawione przez",
+      "reason": "Powód",
+      "everyWorkspace": "Wszystkie obszary robocze",
+      "thisWorkspace": "Ten obszar roboczy",
+      "heldNow": "Zablokowana",
+      "released": "Zwolniona",
+      "notYet": "Jeszcze nie obowiązuje",
+      "startsAt": "Od {date}"
+    }
   },
   "signup": {
     "title": "Utwórz swoją witrynę",
@@ -6775,6 +6818,14 @@
       "more": "Czytaj więcej",
       "dismiss": "Ukryj",
       "newTab": "(otwiera się w nowej karcie)",
+      "close": "Zamknij",
+      "all": "Wszystkie aktualności",
+      "allTitle": "Wszystkie aktualności od Justflows",
+      "loading": "Ładowanie…",
+      "dismissed": "Ukryta",
+      "restore": "Pokaż ponownie",
+      "back": "Wróć do wszystkich aktualności",
+      "show": "Pokaż aktualności od Justflows",
       "kinds": {
         "news": "Aktualność",
         "release": "Nowa wersja",

@@ -44,6 +44,7 @@ const EXTENSIONS: Record<string, string> = {
   "application/json": ".json",
   "application/feed+json": ".json",
   "text/plain": ".txt",
+  "text/xsl": ".xsl",
 };
 
 /**

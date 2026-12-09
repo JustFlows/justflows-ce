@@ -42,6 +42,10 @@ beforeEach(() => {
               ? { count: 3, label: "3 new" }
               : url.split("?")[0] === "/api/forms/inbox/count"
                 ? { count: 0 }
+                : url.split("?")[0] === "/api/kyc/owner/menu"
+                  ? { visible: true }
+                  : url.split("?")[0] === "/api/review/owner/menu"
+                    ? { visible: false }
           : url === "/api/auth/me"
             ? { id: "u1", email: "sam.kerr@bakery.test", role: "administrator" }
             : { siteTitle: "Northside Bakery" };
@@ -177,6 +181,29 @@ describe("ShellSidebar", () => {
     expect(screen.getByRole("link", { name: "Forms" })).toBeInTheDocument();
     /** The admin language goes along, so the plugin can answer in it. */
     expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/forms\/inbox\/count\?locale=[a-z]/), expect.anything());
+  });
+
+  it("lists a page with a visibility route only once the plugin says it is visible", async () => {
+    const extensions = ADMIN_NAV_DOMAINS.find((domain) => domain.slug === "extensions")!;
+    const verify = { key: "v", label: "Verification", to: "/admin/plugins/justflows.kyc/verify", icon: "shield", visibilityUrl: "/api/kyc/owner/menu" };
+    const review = { key: "r", label: "Review", to: "/admin/plugins/acme.review/verify", icon: "shield", visibilityUrl: "/api/review/owner/menu" };
+    const section = {
+      key: "plugin.acme.review.section",
+      label: "Review section",
+      slug: "plugin:acme.review",
+      icon: "shield",
+      items: [{ ...review, key: "rs" }],
+    };
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ShellSidebar domains={[section, { ...extensions, items: [verify, review, ...extensions.items] }]} open={false} onLogout={vi.fn()} version="1.0.1" />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("link", { name: "Verification" })).toBeInTheDocument();
+    /** `{ visible: false }` keeps the row out, and a section with no listed rows is left out too. */
+    expect(screen.queryByRole("link", { name: "Review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Review section" })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/kyc\/owner\/menu\?locale=[a-z]/), expect.anything());
   });
 
   it("lists plugin pages before Manage plugins and Get plugins", () => {

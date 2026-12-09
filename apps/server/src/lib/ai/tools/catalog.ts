@@ -838,7 +838,7 @@ export const CORE_TOOLS: AgentTool[] = [
   manageTool({
     name: "content_types_update",
     title: "Update a content type",
-    description: "Change a content type's label, description or field definitions (send the complete fields array).",
+    description: "Change a content type's label, description, field definitions (send the complete fields array) or its names per site language.",
     method: "PATCH",
     path: "/content-types/{slug}",
     input: object(
@@ -846,6 +846,17 @@ export const CORE_TOOLS: AgentTool[] = [
         slug: str("Content type slug."),
         label: str("Display name."),
         description: str("Description."),
+        localeLabels: {
+          type: "object",
+          description:
+            "Names visitors read per site language, keyed by language code, such as { \"en\": { \"label\": \"Article\", \"pluralLabel\": \"Articles\" } }. Merged into the stored names; null removes a language.",
+          additionalProperties: {
+            anyOf: [
+              { type: "object", properties: { label: { type: "string" }, pluralLabel: { type: "string" } }, additionalProperties: false },
+              { type: "null" },
+            ],
+          },
+        },
         fields: { type: "array", items: { type: "object" }, description: "Complete list of field definitions." },
       },
       ["slug"],

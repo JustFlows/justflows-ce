@@ -53,9 +53,12 @@ crawlers do not need to execute React or wait for an API request to discover
 page content.
 
 The public renderer also owns localized URLs, redirects to canonical paths,
-`robots.txt`, a basic `sitemap.xml` (plugins add paths through
-`seo.sitemapPaths`; above 50,000 URLs it becomes a sitemap index of
-`/sitemap-<n>.xml` files), theme CSS, page caching, and preview authorization. Do not
+`robots.txt` (plugins add rules through `seo.robotsTxt`), `sitemap.xml` with
+`lastmod` and hreflang links per entry (plugins change it through
+`seo.sitemapPaths` and `seo.sitemapEntries`; above 50,000 URLs, or when
+`seo.sitemapSplit` asks for files per language or type, it becomes a sitemap
+index of `/sitemap-<name>.xml` files; every sitemap names `/sitemap.xsl`, so a
+browser shows it as a table), theme CSS, page caching, and preview authorization. Do not
 move public content or SEO metadata into the admin React bundle.
 
 ### Syndication feeds
@@ -72,7 +75,7 @@ public SDK surfaces only:
 
 The site can still be **crawled to static files** for object-storage / CDN
 hosting: `apps/server/src/lib/static-export/` fetches every published route over
-loopback and writes the HTML, assets, `sitemap.xml`, `robots.txt`, the
+loopback and writes the HTML, assets, `sitemap.xml`, `sitemap.xsl`, `robots.txt`, the
 syndication feeds (via the plugin's `staticExport.routes` seeds), and
 `theme.css` to a folder, with a manifest and optional publish-triggered
 rebuilds. See [Static / edge export](STATIC-EXPORT.md).
@@ -90,7 +93,12 @@ For an authenticated `/admin/*` navigation, Express validates the session,
 prefetches the shared shell data and the current route's initial read requests,
 renders the React tree, and embeds an escaped JSON snapshot in the document.
 The hydration client serves those initial GETs from the snapshot, so it does not
-repeat them as browser Fetch/XHR traffic. The cache expires after hydration;
+repeat them as browser Fetch/XHR traffic. A second round asks what the first
+answers point to: the plugin badge and visibility routes from the admin menu on
+every page, and on Home the plugin setup steps' status routes and the Home
+cards' visibility routes, each with the admin language as `?locale=` (at most
+24 per page). This works under a custom admin path too, since the prefetch reads
+the page as its `/admin/...` address. The cache expires after hydration;
 saves, deletes, uploads, explicit refreshes, and later navigation continue to use
 the authenticated API.
 
@@ -117,9 +125,13 @@ apps/server/admin-ui/dist/server/         Node SSR bundle (entry-server.js)
 The updater and first-run bootstrap consider the application built only when
 the Express output, client HTML, and SSR entry all exist. Docker copies both
 admin outputs into the runtime image. `scripts/make-zip.sh` builds them before
-creating an official shared-hosting archive. The archive excludes dedicated
-`tests/` folders, `tsconfig.tests.json`, and Vitest configurations. Production
-TypeScript builds do not emit test files.
+creating an official shared-hosting archive. The archive holds only the files
+git tracks plus the build output (`dist/` folders beside tracked sources,
+`public/js/`, `public/vendor/`) and the generated `package-lock.json`, SBOM,
+and `core-integrity.json`; `scripts/zip-file-list.mjs` builds that list.
+Untracked files in the checkout, such as local plugin checkouts, never ship.
+The archive also excludes dedicated `tests/` folders, `tsconfig.tests.json`,
+and Vitest configurations. Production TypeScript builds do not emit test files.
 
 Consequently:
 

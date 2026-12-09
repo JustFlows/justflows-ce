@@ -75,4 +75,31 @@ describe("UpdatesPage", () => {
     expect(screen.queryByText("Upload Justflows update")).not.toBeInTheDocument();
     expect(screen.queryByText("Automatic updates")).not.toBeInTheDocument();
   });
+
+  /** While the app restarts after an update, the log names the plugin it is still waiting on. */
+  it("logs the plugin a restarting app is waiting on", async () => {
+    let statusCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const path = String(input);
+        if (path === "/api/auth/me")
+          return jsonResponse({ id: "self", email: "self@example.com", role: "administrator" });
+        if (path === "/api/updates/status") {
+          statusCalls += 1;
+          if (statusCalls === 1) return jsonResponse({ running: true, phase: "applying", steps: [], log: [] });
+          return Promise.resolve({
+            ok: false,
+            status: 503,
+            json: async () => ({ ok: false, error: "starting", boot: { phase: "plugins", pluginId: "acme.reader", seconds: 7 } }),
+          } as Response);
+        }
+        return jsonResponse({ currentVersion: "1.0.0", updates: [], autoUpdate: { enabled: false, available: true, maxScope: "minor" }, coreUpdates: { mode: "app" } });
+      }),
+    );
+    renderPage();
+    expect(
+      await screen.findByText(/Still starting: waiting for plugin acme\.reader \(7s\)/, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+  });
 });

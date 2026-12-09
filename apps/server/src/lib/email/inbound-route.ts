@@ -68,3 +68,125 @@ export function rememberMessage(seen: readonly string[], id: string, limit = 500
   if (!id || seen.includes(id)) return [...seen];
   return [...seen, id].slice(-limit);
 }
+
+/**
+ * An RFC 5322 message id, `<left@right>`: no spaces, angle brackets, control
+ * characters or second `@`, so it is safe in a header and in a lookup.
+ */
+const MESSAGE_ID = /^<[^\s<>@\x00-\x1f\x7f]{1,250}@[^\s<>@\x00-\x1f\x7f]{1,250}>$/;
+const MAX_REFERENCES = 20;
+
+export function isMessageId(value: string): boolean {
+  return MESSAGE_ID.test(value);
+}
+
+/** Message ids from a header value or list, valid ones only, the newest {@link MAX_REFERENCES}. */
+export function messageIdList(value: string | readonly string[] | undefined): string[] {
+  const raw = Array.isArray(value) ? value.join(" ") : typeof value === "string" ? value : "";
+  const ids = raw.match(/<[^<>]*>/g) ?? [];
+  return [...new Set(ids.map((id) => id.trim()).filter(isMessageId))].slice(-MAX_REFERENCES);
+}
+
+/** The fields an inbox needs to thread a received message, checked and bounded. */
+export interface InboundThreadFields {
+  fromName?: string;
+  cc?: string[];
+  messageId?: string;
+  inReplyTo?: string;
+  references?: string[];
+  date?: string;
+}
+
+export function inboundThreadFields(input: {
+  fromName?: string | undefined;
+  cc?: readonly string[] | undefined;
+  messageId?: string | undefined;
+  inReplyTo?: string | undefined;
+  references?: string | readonly string[] | undefined;
+  date?: Date | undefined;
+}): InboundThreadFields {
+  const out: InboundThreadFields = {};
+  const name = (input.fromName ?? "").replace(/[\r\n\0]/g, " ").trim().slice(0, 200);
+  if (name) out.fromName = name;
+  const cc = [...new Set((input.cc ?? []).map(normalizeMailAddress).filter((item) => item.includes("@")))].slice(0, 50);
+  if (cc.length) out.cc = cc;
+  const messageId = (input.messageId ?? "").trim();
+  if (isMessageId(messageId)) out.messageId = messageId;
+  const inReplyTo = messageIdList(input.inReplyTo)[0];
+  if (inReplyTo) out.inReplyTo = inReplyTo;
+  const references = messageIdList(input.references);
+  if (references.length) out.references = references;
+  if (input.date instanceof Date && Number.isFinite(input.date.getTime())) out.date = input.date.toISOString();
+  return out;
+}
+
+/**
+ * Where a site's incoming mail is read. `own`: its own mailbox. `main`: the
+ * main site's mailbox, which files mail addressed to this site here. `none`.
+ */
+export function inboundSource(input: { ownPolls: boolean; root: boolean; hasRoot: boolean; rootPolls: boolean }): "own" | "main" | "none" {
+  if (input.ownPolls) return "own";
+  if (input.root || !input.hasRoot) return "none";
+  return input.rootPolls ? "main" : "none";
+}
+
+/**
+ * Choose one page of an import from the mailbox's message ids: the newest
+ * `limit` ids below `before` (all ids when it is missing). `next` is the
+ * oldest id of the page while older mail remains, otherwise null.
+ */
+export function importPage(uids: number[], before: number | undefined, limit: number): { page: number[]; next: number | null } {
+  const size = Math.min(Math.max(Math.floor(Number.isFinite(limit) ? limit : 1), 1), 25);
+  const limitId = Number.isSafeInteger(before) && (before ?? 0) > 0 ? before! : Number.MAX_SAFE_INTEGER;
+  const older = [...new Set(uids.filter((uid) => Number.isSafeInteger(uid) && uid > 0 && uid < limitId))].sort((a, b) => b - a);
+  const page = older.slice(0, size);
+  const last = page[page.length - 1];
+  return { page, next: older.length > page.length && last !== undefined ? last : null };
+}
+
+/**
+ * Where the mailbox reader is in a mailbox: the last message id it handled.
+ * `mailbox` names the server, user and folder, and `validity` is the folder's
+ * UIDVALIDITY, so a different mailbox, or a folder whose ids were reset,
+ * starts again instead of skipping or repeating mail.
+ */
+export interface InboundCursor {
+  mailbox: string;
+  validity: string;
+  lastUid: number;
+}
+
+/** Read a stored cursor, or null when it is missing or malformed. */
+export function readCursor(value: unknown): InboundCursor | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const lastUid = Number(raw["lastUid"]);
+  if (typeof raw["mailbox"] !== "string" || typeof raw["validity"] !== "string" || !Number.isSafeInteger(lastUid) || lastUid < 0) return null;
+  return { mailbox: raw["mailbox"], validity: raw["validity"], lastUid };
+}
+
+/**
+ * The cursor to read from. A stored cursor for the same mailbox and validity
+ * is kept. Otherwise reading starts at new mail, except unread mail from the
+ * last day (`recentUnread`), so nothing that arrived while the reader was
+ * changed or reconnected is lost. Older mail is left for an import.
+ */
+export function cursorFor(input: {
+  stored: InboundCursor | null;
+  mailbox: string;
+  validity: string;
+  uidNext: number;
+  recentUnread: number[];
+}): InboundCursor {
+  const { stored, mailbox, validity } = input;
+  if (stored && stored.mailbox === mailbox && stored.validity === validity) return stored;
+  const unread = input.recentUnread.filter((uid) => Number.isSafeInteger(uid) && uid > 0);
+  const newest = Math.max(0, (Number.isSafeInteger(input.uidNext) ? input.uidNext : 1) - 1);
+  const lastUid = unread.length ? Math.min(...unread) - 1 : newest;
+  return { mailbox, validity, lastUid: Math.max(0, Math.min(lastUid, newest)) };
+}
+
+/** The next message ids to read after the cursor, oldest first. */
+export function uidsAfter(found: number[], lastUid: number, limit: number): number[] {
+  return [...new Set(found.filter((uid) => Number.isSafeInteger(uid) && uid > lastUid))].sort((a, b) => a - b).slice(0, Math.max(1, limit));
+}

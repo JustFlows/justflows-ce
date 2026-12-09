@@ -14,6 +14,7 @@ vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
 }));
 vi.mock("../../../src/lib/navigation/permalinks-db.js", () => ({
   contentPermalinks: async (rows: Array<{ slug: string }>) => rows.map((row) => `/${row.slug}`),
+  contentPermalink: async (row: { slug: string }) => `/${row.slug}`,
 }));
 vi.mock("../../../src/lib/content/visibility-viewer.js", () => ({
   currentVisibilityViewer: async () => viewer.current,

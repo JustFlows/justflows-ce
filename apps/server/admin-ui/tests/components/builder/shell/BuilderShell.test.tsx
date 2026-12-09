@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../../../src/i18n/I18nProvider";
 import PageBuilder from "../../../../src/components/builder/PageBuilder";
+import { DESKTOP_MIN_WIDTH } from "../../../../src/components/builder/shell/builder-prefs";
+import { DEVICE_MAX_TABLET, breakpointForWidth } from "@justflows/blocks";
 import type { BlockCatalogEntry, BlockDocument } from "../../../../src/components/builder/types";
 
 const CATALOG: BlockCatalogEntry[] = [
@@ -54,6 +56,27 @@ describe("BuilderShell", () => {
     );
     expect(await screen.findByText("Global footer", { selector: ".jf-shell__context" })).toBeInTheDocument();
     expect(screen.getByText("Changes appear on every page.")).toBeInTheDocument();
+  });
+
+  it("keeps the Desktop canvas at least desktop-wide, so it never counts as a tablet", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <I18nProvider>
+        <Controlled isPage />
+      </I18nProvider>,
+    );
+    await screen.findByRole("button", { name: "Desktop" });
+    const frame = container.querySelector<HTMLElement>(".jf-shell__frame")!;
+    expect(frame.dataset.breakpoint).toBe("desktop");
+    expect(DESKTOP_MIN_WIDTH).toBe(DEVICE_MAX_TABLET + 1);
+    expect(breakpointForWidth(DESKTOP_MIN_WIDTH)).toBe("desktop");
+    /** The content box gets the floor; the frame adds its own padding around it. */
+    expect(frame.style.minWidth).toBe(`calc(${DESKTOP_MIN_WIDTH}px + 2rem)`);
+
+    /** A device preset sets its own width, without the desktop floor. */
+    await user.click(screen.getByRole("button", { name: "Tablet" }));
+    expect(frame.style.minWidth).toBe("");
+    expect(frame.style.maxWidth).toBe("calc(768px + 2rem)");
   });
 
   it("previews at a breakpoint width and zoom, and remembers them", async () => {

@@ -7,6 +7,8 @@
   <meta name="generator" content="Justflows <%= justflowsVersion %>">
   <% if (typeof discourageSearchEngines !=='undefined' && discourageSearchEngines) { %>
     <meta name="robots" content="noindex, nofollow">
+    <% } else if (typeof noindex !=='undefined' && noindex) { %>
+    <meta name="robots" content="noindex, follow">
     <% } %>
       <title>
         <%= title %>
@@ -19,13 +21,15 @@
           <% }); %>
           <% } %>
                   <!--jf:head-styles-->
-                  <link rel="stylesheet"
-                    href="<%= typeof themeCssHref === 'string' && themeCssHref ? themeCssHref : '/theme.css' %>">
+                  <%# CSS providers load before the theme: a provider's base reset (Tailwind Preflight's
+                      h1-h6 { font-size: inherit }) must not override the theme's element rules. %>
                   <% if (typeof cssProviderStylesheets !=='undefined' && cssProviderStylesheets.length) { %>
                     <% cssProviderStylesheets.forEach(function(sheet) { %>
                       <link rel="stylesheet" href="<%= sheet.href %>">
                       <% }); %>
                         <% } %>
+                  <link rel="stylesheet"
+                    href="<%= typeof themeCssHref === 'string' && themeCssHref ? themeCssHref : '/theme.css' %>">
                           <!--jf:head-scripts-->
 </head>
 

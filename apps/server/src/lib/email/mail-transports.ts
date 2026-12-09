@@ -8,6 +8,8 @@ export interface RegisteredMailMessage {
   html: string;
   replyTo?: string;
   envelopeSender?: string;
+  /** Allowlisted list headers, such as `List-Unsubscribe`. Older transports ignore them. */
+  headers?: Record<string, string>;
 }
 
 export interface RegisteredMailResult {

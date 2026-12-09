@@ -19,7 +19,7 @@ import {
   parseAdminAppSpec,
   safeAdminRel,
 } from "../../../src/lib/plugins/plugin-admin-app.js";
-import { stampAdminAppUrls, type AdminMenuEntry } from "../../../src/lib/admin/admin-menu.js";
+import { routesForMenu, stampAdminAppUrls, type AdminMenuEntry } from "../../../src/lib/admin/admin-menu.js";
 
 describe("safeAdminRel", () => {
   it("accepts relative build files with known extensions", () => {
@@ -251,5 +251,26 @@ describe("getPluginAdminRoutes", () => {
     await getPluginAdminRoutes("site-other");
     await getPluginAdminRoutes("site-root");
     expect(queriedSites).toEqual(["site-root", "site-other"]);
+  });
+});
+
+describe("routesForMenu", () => {
+  const route = (pluginId: string, leaf: string) => ({
+    pluginId,
+    path: `/admin/plugins/${pluginId}/${leaf}`,
+    entryUrl: `/ext/${pluginId}/admin/index.html`,
+  });
+  const menu = [{ pluginId: "acme.shop", path: "/admin/plugins/acme.shop/orders" }];
+  const routes = [route("acme.shop", "orders"), route("acme.shop", "returns"), route("acme.forms", "inbox")];
+
+  it("keeps every route when no plugin is held", () => {
+    expect(routesForMenu(routes, menu, new Set())).toBe(routes);
+  });
+
+  it("gives a held plugin no sidebar entries for the pages its admin.menu hook would add", () => {
+    const kept = routesForMenu(routes, menu, new Set(["acme.shop"]));
+    expect(kept.map((entry) => entry.path)).toEqual(["/admin/plugins/acme.shop/orders", "/admin/plugins/acme.forms/inbox"]);
+    const nav = stampAdminAppUrls(menu.map((item) => ({ ...item, id: "orders", label: "Orders", icon: "", domain: "commerce" })), kept);
+    expect(nav.map((item) => item.path)).toEqual(["/admin/plugins/acme.shop/orders", "/admin/plugins/acme.forms/inbox"]);
   });
 });

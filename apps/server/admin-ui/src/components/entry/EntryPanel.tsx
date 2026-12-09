@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "../../admin-router";
 import CacheControlField from "../CacheControlField";
+import IndexingField from "../IndexingField";
 import ContentTermsPanel, { type ContentTermsPanelHandle } from "../ContentTermsPanel";
 import ContentVisibilityPanel from "../ContentVisibilityPanel";
 import { useDeveloperMode } from "../DeveloperModeProvider";
@@ -271,6 +272,15 @@ export function EntryPanel({
               inheritLabelKey="contentTypes.cacheInheritType"
               hintKey="contentTypes.cachePostHint"
               onChange={(value) => patchField("cacheControl", value)}
+            />
+          )}
+          {item.type !== "account" && item.type !== "auth" && (
+            <IndexingField
+              id="jf-entry-indexing"
+              value={item.fields?.indexing === "index" || item.fields?.indexing === "noindex" ? item.fields.indexing : null}
+              typeDefault={settings.indexing === "noindex" ? "noindex" : "index"}
+              disabled={draft.saving !== "idle"}
+              onChange={(value) => patchField("indexing", value ?? undefined)}
             />
           )}
           <dl className="jf-entry__details">
