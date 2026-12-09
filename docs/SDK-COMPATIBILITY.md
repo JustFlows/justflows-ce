@@ -16,13 +16,21 @@ together with the host code that implements them. Each package has its own
 version, separate from the Justflows version. See
 [Plugins](PLUGINS.md#install-the-sdk) for the dependency setup.
 
-| SDK   | Admin bridge | First Justflows release                                            |
-| ----- | ------------ | ------------------------------------------------------------------ |
-| 1.3.0 | —            | the release after 1.1.0 (`content.deleteReason`)                   |
-| 1.2.1 | 0.2.1        | the release after 1.1.0 (READMEs on npm only; no API change)       |
-| 1.2.0 | 0.2.0        | the release after 1.1.0                                            |
-| 1.1.0 | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
-| 1.0.0 | 0.1.0        | 1.0.0                                                              |
+| SDK    | Admin bridge | First Justflows release                                            |
+| ------ | ------------ | ------------------------------------------------------------------ |
+| 1.10.0 | —            | 1.3.0 (mailbox status and import)                                  |
+| 1.9.0  | —            | 1.3.0 (mail thread headers)                                        |
+| 1.8.0  | —            | 1.3.0 (design per email send)                                      |
+| 1.7.0  | —            | 1.3.0 (mail list headers)                                          |
+| 1.6.0  | —            | 1.3.0 (`content.listTypes`, `holds.usedInWorkspace`)               |
+| 1.5.0  | 0.3.0        | 1.3.0 (holds, network routes, pages and Home cards)                |
+| 1.4.1  | —            | 1.3.0 (`tenancy.current().primaryHostname`)                        |
+| 1.4.0  | —            | 1.3.0 (sitemap and robots.txt hooks, `after`)                      |
+| 1.3.0  | —            | 1.2.0 (`content.deleteReason`)                                     |
+| 1.2.1  | 0.2.1        | 1.2.0 (READMEs on npm only; no API change)                         |
+| 1.2.0  | 0.2.0        | 1.2.0                                                              |
+| 1.1.0  | —            | 1.1.0 (never published; hosts report `ctx.runtime.sdk` as `1.0.0`) |
+| 1.0.0  | 0.1.0        | 1.0.0                                                              |
 
 1.2.0 is the first published version. It covers every SDK addition up to and
 including the next Justflows release, such as `ctx.mail.sendTemplate` and
@@ -139,6 +147,138 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.10.0 — mailbox status and import
+
+Additive and optional. Both need `mail:hook`, and older hosts do not have
+them, so call them as `ctx.mail.inboundStatus?.()` and
+`ctx.mail.importInbound?.()`:
+
+- `ctx.mail.inboundStatus()` says whether the site's mail is read from its own
+  mailbox, the main site's mailbox, or not at all, and when the mailbox was
+  last checked, with the error if it could not be read
+  (`PluginInboundMailStatus`).
+- `ctx.mail.importInbound({ before, limit })` reads mail that is already in
+  the site's own mailbox, newest first, 25 at most per call, without marking
+  anything read and without `email.received` (`PluginInboundMailImport`,
+  `PluginImportedInboundMail`). See [Email](EMAIL.md#reading-the-mailbox-from-a-plugin).
+
+### SDK 1.9.0 — mail thread headers
+
+Additive and optional:
+
+- `ctx.mail.send` and `ctx.mail.sendTemplate` take `Message-ID`,
+  `In-Reply-To`, and `References` in `headers`, each holding `<id@domain>`
+  message ids, so replies thread. Hosts before 1.9.0 refuse these names.
+- The `email.received` event carries `fromName`, `cc`, `messageId`,
+  `inReplyTo`, `references`, and `date` when the message has them. Older hosts
+  leave them out, so listeners must treat them as optional. See
+  [Email](EMAIL.md#thread-headers-replies).
+
+### SDK 1.8.0 — design per email send
+
+Additive and optional; older hosts ignore the field and use the site design:
+
+- `ctx.mail.sendTemplate({ content: { design } })` replaces colours, font,
+  width, corners, alignment, logo and footer for that send only
+  (`PluginEmailDesignOverride`). See [Email](EMAIL.md).
+- Email template HTML keeps safe inline styles and table layout attributes on
+  every host from this release on.
+
+### SDK 1.7.0 — mail list headers
+
+Additive and optional; older hosts ignore the field:
+
+- `ctx.mail.send` and `ctx.mail.sendTemplate` take `headers` with
+  `List-Unsubscribe`, `List-Unsubscribe-Post`, and `List-Id`, so bulk mail
+  gets one-click unsubscribe. Other names are refused. Transports registered
+  with `ctx.mail.register()` receive them on `message.headers`. See
+  [Email](EMAIL.md#list-headers-one-click-unsubscribe).
+
+### SDK 1.6.0 — content type names
+
+Additive and optional; older hosts leave it absent:
+
+- `ctx.content.listTypes()` returns `{ slug, label, pluralLabel, labels }` for
+  each content type of the site (`PluginContentTypeSummary`); `labels` holds
+  the names per site language. Requires
+  `content:read`. Call it as `ctx.content.listTypes?.()`.
+- `contentType.created`, `contentType.updated` and `contentType.deleted`
+  actions (`ContentTypeEvent`, `{ siteId, slug }`) fire after a type is
+  saved or removed. Older hosts never fire them, so keep a cache TTL.
+- `PluginModule.activate` documents the 30-second start-up limit hosts now
+  apply; see [Plugins](PLUGINS.md#keep-activate-short).
+- `ctx.holds.usedInWorkspace(tenantId, pluginId)` answers whether the plugin
+  is active on a site of that one workspace, without opening every site.
+  Call it as `ctx.holds?.usedInWorkspace?.(...)`.
+
+### SDK 1.5.0 — workspace plugin holds, network routes and pages, audit
+
+All additive and optional; older hosts ignore them and leave the new context
+members absent:
+
+- `ctx.holds` (`PluginHoldsApi`: `list`, `set`, `clear`, `workspacesUsing`;
+  `PluginHold`, `PluginHoldInput`, `EVERY_WORKSPACE`). Requires
+  `platform:tenancy`, runs only on the main site, and is refused for agents
+  and API keys.
+- `ctx.audit.log({ event, target, detail, actorId, outcome })`
+  (`PluginAuditApi`) writes a `plugin.event` row to the host audit log.
+- `PluginHttpRouteOptions.network` (needs `platform:network`; cannot be
+  combined with `mcp`) and `PluginHttpRequest.site` on such routes.
+- `adminMenu[].network` (needs `platform:network`) and the `platform` menu
+  domain. An older host files a `platform` item under `extensions`.
+- `dashboardPanels[].network` (needs `platform:network`): the Home card is
+  also on every other site. `dashboardPanels[].placement: "top"`: the card
+  leads Home and stays hidden until its app shows it with
+  `bridge.setVisible(true)` (admin bridge 0.3.0). An older host shows it as an
+  ordinary card on the main site only.
+- `PluginHttpSession.platformOperator`, true only for a platform operator on
+  the main site.
+- `PluginWorkspace.createdAt` and `PluginWorkspace.root` on
+  `ctx.tenancy.listWorkspaces()`.
+
+See [Multisite](MULTISITE.md#workspace-plugin-holds).
+
+### SDK 1.4.1 — the site's primary address
+
+Additive: `ctx.tenancy.current()` carries `primaryHostname`, the site's
+primary address as stored, when it has an active one. `hostname` stays the
+host the request arrived on (a subdomain or a custom domain). Build addresses
+that leave the site, such as search engine pings, feeds and email links, from
+`primaryHostname`, else `hostname`; never from `APP_URL`, the installation's
+own address. Optional on the type, absent on older hosts. See
+[Multisite](MULTISITE.md).
+
+### SDK 1.4.0 — sitemap, robots.txt, noindex and paging
+
+All additive:
+
+- `seo.sitemapEntries` (`SitemapEntry[]`: `path`, `lastmod`, `alternates`,
+  `locale`, `type`), `seo.sitemapSplit` (`SitemapSplit`: `"none"`,
+  `"locale"`, `"type"`) and `seo.robotsTxt` (the body of `/robots.txt`).
+  `seo.sitemapPaths` keeps its `string[]` shape, so existing handlers work as
+  before. `SitemapEntry` and `SitemapSplit` are exported.
+- `PublicPageContext.noindex` is true on an entry set to **Don't index**, by
+  itself or by its content type.
+- `ctx.content.listPublished({ after })` reads the next page: pass the `id` of
+  the last entry of the previous page. A page shorter than `limit` is the last
+  one. The 200-entry cap per call stays.
+- Entries from `ctx.content.listPublished` and `getPublished` carry `path`,
+  the public permalink as a site-root path (language prefix and permalink
+  structure included). Use it instead of building `/<slug>` yourself. They
+  also carry `noindex: true` when the entry is set to Don't index, by itself
+  or by its type, and `listPublished({ ids })` reads just the entries named,
+  such as the one a `content.published` event gives.
+- `ctx.i18n.privacyPolicy(locale?)` returns the page the site marked as its
+  privacy policy, in that language, so a plugin can link it next to a consent
+  checkbox (justflows-ce#371). Optional on the type.
+- `ctx.content.ensurePage({ indexing })` sets a plugin page to `index` or
+  `noindex`, on insert and on an existing page whose owner made no choice
+  yet. Use `noindex` for pages only reached through a form or a link in email.
+
+Hosts before this version do not call the new filters and ignore `after`, so
+a plugin that pages should stop when a page repeats the previous one. See
+[Hooks](HOOKS.md).
 
 ### SDK 1.3.0 — refuse a content delete
 

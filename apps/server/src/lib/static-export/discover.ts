@@ -56,6 +56,8 @@ export async function discoverRoutes(
 
   // Always exported, whatever the crawl finds.
   paths.add("/sitemap.xml");
+  /** The sitemaps name it, so an exported site needs it too. */
+  paths.add("/sitemap.xsl");
   paths.add("/robots.txt");
 
   try {

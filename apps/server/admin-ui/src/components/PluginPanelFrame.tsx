@@ -36,6 +36,7 @@ export default function PluginPanelFrame({
   title,
   surface,
   minHeight = 220,
+  onVisible,
 }: {
   pluginId: string;
   app: string;
@@ -46,11 +47,16 @@ export default function PluginPanelFrame({
   surface?: "card";
   /** Smallest frame height in pixels; Home cards are compact. */
   minHeight?: number;
+  /** The app asked to show or hide its card (`bridge.setVisible`). */
+  onVisible?: (visible: boolean) => void;
 }) {
   const { contentId, workspaceId } = target;
   const { t, locale } = useT();
   const navigate = useNavigate();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
+  /** Kept in a ref so a new callback each render does not re-register the message listener. */
+  const onVisibleRef = useRef(onVisible);
+  onVisibleRef.current = onVisible;
   const [height, setHeight] = useState(Math.max(minHeight, surface === "card" ? minHeight : 280));
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   /** Bumped by Try again: a new frame and a new wait. */
@@ -96,6 +102,10 @@ export default function PluginPanelFrame({
       if (data.type === "resize") {
         const next = Number(data.height);
         if (Number.isFinite(next)) setHeight(Math.min(720, Math.max(minHeight, Math.ceil(next))));
+        return;
+      }
+      if (data.type === "visibility") {
+        onVisibleRef.current?.(data.visible === true);
         return;
       }
       if (data.type === "navigate") {

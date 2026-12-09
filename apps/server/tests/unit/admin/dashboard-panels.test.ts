@@ -22,6 +22,16 @@ describe("dashboardPanelsFromManifest", () => {
     ).toEqual([{ ...panel, pluginId: "justflows.shop", catalogs: { en: "/ext/justflows.shop/admin/locales/en.json" } }]);
   });
 
+  it("points a card's visibility route at the plugin's API namespace", () => {
+    const [card] = dashboardPanelsFromManifest(
+      { permissions: ["admin:extend"], apiNamespace: "kyc", dashboardPanels: [{ ...panel, visibility: "owner/summary" }] },
+      "justflows.kyc",
+    );
+    expect(card?.visibilityUrl).toBe("/api/kyc/owner/summary");
+    const [bad] = dashboardPanelsFromManifest({ permissions: ["admin:extend"], dashboardPanels: [{ ...panel, visibility: "../users" }] }, "justflows.kyc");
+    expect(bad).toBeUndefined();
+  });
+
   it("adds nothing without admin:extend and drops invalid or extra cards", () => {
     expect(dashboardPanelsFromManifest({ permissions: [], dashboardPanels: [panel] }, "justflows.shop")).toEqual([]);
     const cards = [{ ...panel, app: "../platform" }, ...Array.from({ length: 4 }, (_, i) => ({ ...panel, id: `p${i}` }))];

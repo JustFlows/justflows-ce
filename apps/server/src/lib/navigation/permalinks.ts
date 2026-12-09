@@ -31,6 +31,7 @@ export const RESERVED_PERMALINK_SEGMENTS = new Set([
   "favicon.ico",
   "robots.txt",
   "sitemap.xml",
+  "sitemap.xsl",
   "security.txt",
   ".well-known",
   "justflows-comments",

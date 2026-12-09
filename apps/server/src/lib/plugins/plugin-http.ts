@@ -147,6 +147,27 @@ export function pluginActiveForRequest(pluginId: string): boolean {
   return ctx.activePluginIds !== null && ctx.activePluginIds.has(pluginId);
 }
 
+/**
+ * A `{ network: true }` route runs on this request's site when the plugin
+ * holds `platform:network`, multisite is on, and the plugin is active on the
+ * main site. Without a site context there is nothing to widen.
+ */
+export function networkRouteAllowed(pluginId: string, permissions: readonly string[] | undefined): boolean {
+  const ctx = getTenantContext();
+  if (!ctx || !permissions?.includes("platform:network")) return false;
+  return ctx.networkPluginIds?.has(pluginId) === true;
+}
+
+/** True only on the main site for a platform operator; any failure reads as no. */
+async function platformOperatorOnMainSite(userId: string): Promise<boolean> {
+  try {
+    const access = await import("../tenancy/access.js");
+    return access.isInstallationRootRequest() && (await access.isPlatformOperator(userId));
+  } catch {
+    return false;
+  }
+}
+
 /** Shared API guard envelope, opt-in so legacy plugin clients keep their contract. */
 export function pluginHttpErrorBody(structured: boolean | undefined, status: number, message: string, requestId?: string | null): Record<string, unknown> {
   if (!structured) return { error: message, ...(requestId ? { requestId } : {}) };
@@ -204,8 +225,10 @@ export async function dispatchPluginHttp(
   const { route: match, params } = matched;
 
   // The router is process-wide; a route only exists on sites where its plugin
-  // is active. An unknown allowlist fails closed.
-  if (!pluginActiveForRequest(match.pluginId)) {
+  // is active. An unknown allowlist fails closed. A `{ network: true }` route
+  // also exists wherever the plugin is active on the main site.
+  const network = match.network === true && networkRouteAllowed(match.pluginId, loader.getPlugin(match.pluginId)?.manifest.permissions);
+  if (!network && !pluginActiveForRequest(match.pluginId)) {
     next();
     return;
   }
@@ -221,6 +244,14 @@ export async function dispatchPluginHttp(
         res.status(block.status).json(pluginHttpErrorBody(match.structuredErrors, block.status, block.error));
         return;
       }
+    }
+    /** A workspace hold stops every route the plugin owns, webhooks included. */
+    const { pluginHoldForSite, heldResponseBody } = await import("../tenancy/plugin-holds.js");
+    const hold = await pluginHoldForSite(context.siteId, match.pluginId);
+    if (hold) {
+      const body = heldResponseBody(hold);
+      res.status(403).json(match.structuredErrors ? { error: { code: body.code, message: body.error, actionPath: body.actionPath } } : body);
+      return;
     }
   }
 
@@ -265,6 +296,7 @@ export async function dispatchPluginHttp(
     if (!passed) return;
   }
 
+  const requestContext = getTenantContext();
   try {
     const query: Record<string, string> = {};
     for (const [key, value] of Object.entries(req.query)) {
@@ -288,6 +320,8 @@ export async function dispatchPluginHttp(
         )
       : null;
     const displayName = cookieSession ? await sessionDisplayName(cookieSession.userId, cookieSession.siteId) : "";
+    /** Platform operators are only recognised on the main site, with a cookie and not a key. */
+    const operator = cookieSession ? await platformOperatorOnMainSite(cookieSession.userId) : false;
     const session = keyed.kind === "ok"
       ? keyed.session
       : cookieSession
@@ -300,6 +334,7 @@ export async function dispatchPluginHttp(
             ...(displayName ? { displayName } : {}),
             capabilities: access?.capabilities ?? [],
             scopes: access?.policy.scopes ?? {},
+            ...(operator ? { platformOperator: true as const } : {}),
           }
         : null;
 
@@ -331,11 +366,15 @@ export async function dispatchPluginHttp(
         : {}),
       headers,
       session,
+      ...(network && requestContext ? { site: { siteId: requestContext.siteId, tenantId: requestContext.tenantId, rootSite: requestContext.rootSite === true } } : {}),
     };
+    /** A network route's handler works with the main site's storage. */
+    const { runAsMainSite } = await import("./plugin-call-site.js");
+    const invoke = () => (network ? runAsMainSite(async () => match.handler(request)) : match.handler(request));
     // A key request is delegated work: platform operations the handler tries are refused.
     const result = keyed.kind === "ok"
-      ? await runAsDelegate({ kind: "api-key", client: keyed.client }, () => match.handler(request))
-      : await match.handler(request);
+      ? await runAsDelegate({ kind: "api-key", client: keyed.client }, invoke)
+      : await invoke();
 
     const redirect = safePluginRedirect(result.redirect);
     if (redirect) {
@@ -383,7 +422,9 @@ export async function dispatchPluginHttp(
 
     if (result.file && typeof result.file.key === "string") {
       const { sendPrivateFile } = await import("../files/private-file-response.js");
-      await sendPrivateFile(req, res, match.pluginId, result.file);
+      const file = result.file;
+      if (network) await runAsMainSite(() => sendPrivateFile(req, res, match.pluginId, file));
+      else await sendPrivateFile(req, res, match.pluginId, file);
       return;
     }
 

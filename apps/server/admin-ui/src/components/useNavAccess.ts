@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { useCallback, useMemo } from "react";
-import { canAccessPath, pluginCapabilities, pluginPageRoles, type NavAudience } from "../config/admin-nav";
+import { canAccessPath, operatorPluginPages, pluginCapabilities, pluginPageRoles, type NavAudience } from "../config/admin-nav";
 import { usePluginMenuItems } from "./PluginMenuProvider";
 import { useOptionalSession } from "./SessionProvider";
 
@@ -25,6 +25,7 @@ export function useNavAccess(): {
             disabledPaths: session.disabledPaths,
             pluginPageRoles: pluginPageRoles(pluginItems),
             pluginCapabilities: pluginCapabilities(pluginItems),
+            operatorPages: operatorPluginPages(pluginItems),
             capabilities: session.capabilities,
           }
         : undefined,

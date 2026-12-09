@@ -183,7 +183,8 @@ export async function listPublishedContentRefs(siteId: string): Promise<ContentR
   const items = await getJfCache().remember(cacheKey, await contentCacheTtl(), async () => {
     const db = await getDb();
     const rows = await db.query<Record<string, unknown>>(
-      `SELECT ${CONTENT_SUMMARY_COLUMNS}
+      /** `fields` carries an entry's own search engine indexing choice, which the sitemap needs. */
+      `SELECT ${CONTENT_SUMMARY_COLUMNS}, fields
        FROM content WHERE site_id = ? AND status = 'published' AND ${publicContentTypeSql()} ORDER BY updated_at DESC`,
       [siteId],
     );

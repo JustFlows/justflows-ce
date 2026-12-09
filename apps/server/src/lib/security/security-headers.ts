@@ -28,7 +28,7 @@ const ADMIN_CSP: string = (() => {
       "form-action 'self'",
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://api.justflows.com",
       "font-src 'self' data:",
       "connect-src 'self'",
       "manifest-src 'self'",
@@ -119,6 +119,13 @@ const PERMISSIONS_POLICY_DEFAULT =
  */
 const LEGACY_PERMISSIONS_POLICY_DEFAULT =
   "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), usb=(), xr-spatial-tracking=()";
+
+/**
+ * The admin policy shipped before News from Justflows showed images. A saved
+ * policy that is still exactly this was never edited, so it is read as the
+ * current default; an edited policy is left as the administrator wrote it.
+ */
+const LEGACY_ADMIN_CSP_DEFAULT = ADMIN_CSP.replace(" https://api.justflows.com", "");
 
 export const SECURITY_HEADER_DEFS: SecurityHeaderDef[] = [
   {
@@ -676,6 +683,9 @@ export function normalizeConfig(raw: unknown): SecurityHeadersConfig {
     };
     if (def.id === "permissions_policy" && entry.value === LEGACY_PERMISSIONS_POLICY_DEFAULT) {
       entry.value = PERMISSIONS_POLICY_DEFAULT;
+    }
+    if (def.id === "content_security_policy_admin" && entry.value === LEGACY_ADMIN_CSP_DEFAULT) {
+      entry.value = ADMIN_CSP;
     }
     if (isCspId(def.id)) {
       entry.mode = stored.mode === "report-only" ? "report-only" : "enforce";

@@ -27,4 +27,13 @@ describe("type-based account export exclusions", () => {
     const result = await discoverRoutes(async (path) => (files[path] ? { ok: true, body: files[path]! } : { ok: false, body: "" }));
     expect(result.paths).toEqual(expect.arrayContaining(["/sitemap.xml", "/sitemap-1.xml", "/sitemap-2.xml", "/first", "/second"]));
   });
+  /** Sitemaps are indented, one element per line, and name /sitemap.xsl, which the export must carry too. */
+  it("reads an indented sitemap with a stylesheet and exports the stylesheet", async () => {
+    const files: Record<string, string> = {
+      "/sitemap.xml": '<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n<sitemapindex>\n  <sitemap>\n    <loc>https://example.test/sitemap-nl.xml</loc>\n  </sitemap>\n</sitemapindex>\n',
+      "/sitemap-nl.xml": "<urlset>\n  <url>\n    <loc>https://example.test/nl/over</loc>\n    <lastmod>2026-12-01</lastmod>\n  </url>\n</urlset>\n",
+    };
+    const result = await discoverRoutes(async (path) => (files[path] ? { ok: true, body: files[path]! } : { ok: false, body: "" }));
+    expect(result.paths).toEqual(expect.arrayContaining(["/sitemap.xsl", "/sitemap-nl.xml", "/nl/over"]));
+  });
 });

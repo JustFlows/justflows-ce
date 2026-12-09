@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import {
   ContentTypeCacheControlSchema,
   ContentTypeSettingsSchema,
+  LocaleCodeSchema,
   resolveContentTypeSettings,
   type ContentTypeSettings,
   NEVER_CACHE_CONTROL,
@@ -167,6 +168,24 @@ export async function getContentTypeBySlug(
   return rows[0] ? serialize(rows[0]) : null;
 }
 
+/**
+ * Tells plugins a content type changed, so anything built from its names or
+ * settings (llms.txt sections, sitemaps, caches) can refresh. A failing
+ * listener never undoes the save.
+ */
+async function emitContentTypeEvent(
+  event: "contentType.created" | "contentType.updated" | "contentType.deleted",
+  siteId: string,
+  slug: string,
+): Promise<void> {
+  try {
+    const { getRuntimeHooks } = await import("../plugins/plugin-runtime.js");
+    await getRuntimeHooks().dispatchAction(event, { siteId, slug }, { siteId, source: "system" });
+  } catch {
+    /** Listeners are best-effort; the type is already stored. */
+  }
+}
+
 export async function createContentType(
   siteId: string,
   input: { slug: string; label: string; description?: string; fields?: ContentFieldDefinition[]; cacheControl?: string | null; settings?: ContentTypeSettings },
@@ -201,16 +220,40 @@ export async function createContentType(
 
   const created = await getContentTypeBySlug(input.slug, siteId);
   if (!created) throw new Error("Failed to create content type");
+  await emitContentTypeEvent("contentType.created", siteId, input.slug);
   return created;
 }
 
 export async function updateContentType(
   siteId: string,
   slug: string,
-  patch: { label?: string; description?: string; fields?: ContentFieldDefinition[]; cacheControl?: string | null; settings?: ContentTypeSettings },
+  patch: {
+    label?: string;
+    description?: string;
+    fields?: ContentFieldDefinition[];
+    cacheControl?: string | null;
+    settings?: ContentTypeSettings;
+    /**
+     * Names per site language, merged into the stored settings so a caller can
+     * set them without sending every other setting. A language set to null is
+     * removed.
+     */
+    localeLabels?: Record<string, { label?: string; pluralLabel?: string } | null>;
+  },
 ): Promise<ContentTypeDefinition> {
   const existing = await getContentTypeBySlug(slug, siteId);
   if (!existing) throw new Error("Content type not found");
+  if (patch.localeLabels !== undefined) {
+    const base = patch.settings ?? existing.settings;
+    /** A Map, and only real language codes as keys, so a request cannot write `__proto__` or similar. */
+    const merged = new Map<string, unknown>(Object.entries(base.localeLabels ?? {}));
+    for (const [code, names] of Object.entries(patch.localeLabels ?? {})) {
+      LocaleCodeSchema.parse(code);
+      if (names === null) merged.delete(code);
+      else merged.set(code, { label: names.label ?? "", pluralLabel: names.pluralLabel ?? "" });
+    }
+    patch = { ...patch, settings: { ...base, localeLabels: Object.fromEntries(merged) } as ContentTypeSettings };
+  }
 
   const db = await getDb();
   const fields: string[] = [];
@@ -263,6 +306,7 @@ export async function updateContentType(
 
   const updated = await getContentTypeBySlug(slug, siteId);
   if (!updated) throw new Error("Content type not found");
+  await emitContentTypeEvent("contentType.updated", siteId, slug);
   return updated;
 }
 
@@ -281,6 +325,7 @@ export async function deleteContentType(siteId: string, slug: string): Promise<v
   }
 
   await db.run("DELETE FROM content_types WHERE site_id = ? AND slug = ?", [siteId, slug]);
+  await emitContentTypeEvent("contentType.deleted", siteId, slug);
 }
 
 /** Drivers return JSON as objects, strings, or buffers. */

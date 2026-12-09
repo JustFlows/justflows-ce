@@ -161,11 +161,14 @@ describe("S3 driver", () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get("content-type")).toBe("image/png");
     expect(ok.headers.get("cache-control")).toBe("public, max-age=60");
+    /** Email logos load from mail apps and the sandboxed admin preview. */
+    expect(ok.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
     expect(await ok.text()).toBe("png");
 
     const hidden = await serve(`/uploads/${SITE}/.trash/b.png`);
     expect(hidden.status).toBe(404);
     expect(hidden.headers.get("cache-control")).toBe("private, no-store");
+    expect(hidden.headers.get("cross-origin-resource-policy")).toBeNull();
     expect((await serve(`/uploads/${SITE}/missing.png`)).status).toBe(404);
   });
 

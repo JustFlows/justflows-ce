@@ -10,6 +10,11 @@ can grant template editing per user without also exposing the mail log.
 
 The global design controls the logo, colours, safe fallback font stack, content
 width, radius, alignment, organization details, support contact, and footer.
+The default footer sentence, "You received this system notification because
+you have an account or administrative role.", only appears on the core's own
+system emails (account, security and administrator notices). Plugin emails,
+such as messages, newsletters and order emails, leave it out. A footer text
+the site wrote itself, and the address, appear on every email.
 Design and template changes remain drafts until explicitly published. Publishing
 creates an immutable version; restoring creates a new draft from the built-in
 safe default instead of deleting history.
@@ -20,7 +25,10 @@ external `https://` addresses are accepted. The admin preview shows library
 logos from the admin's own address. Sent mail (including test emails) and the
 management API's preview use a full address on the site's primary domain,
 falling back to the address of the current request or `APP_URL`, because email
-clients cannot load relative images; any other address is dropped. Mail apps
+clients cannot load relative images; any other address is dropped. Public
+uploads are served with `Cross-Origin-Resource-Policy: cross-origin`, whatever
+the site's own resource policy is, so mail apps, webmail and the sandboxed
+preview can load them. Mail apps
 that follow dark mode and support `<picture>` show the dark logo; the others
 show the regular one.
 
@@ -63,7 +71,18 @@ typed variables, safe synthetic fixture values, and built-in localized content.
 template through the published site design. It requires `mail:send`, and the
 key must start with the plugin id. `content` replaces the subject, preheader,
 HTML, or plain text for that send only and is still wrapped in the site
-design; it does not change the saved template. A template an administrator has
+design; it does not change the saved template. `content.design` (SDK 1.8.0)
+replaces parts of the site design for that send only: `accentColor`,
+`pageBackground`, `contentBackground`, `textColor` (`#rrggbb`), `fontFamily`
+(a font stack), `contentWidth` (320–800), `radius` (0–48), `alignment`
+(`left` or `center`), `logoUrl` and `darkLogoUrl` (https or `/uploads/`, empty
+for no logo), and `footerText`. A value outside those limits refuses the send.
+
+Template HTML keeps inline `style` attributes with layout, colour, border,
+spacing and font properties, and table attributes such as `width`, `align`,
+`bgcolor` and `cellpadding`, because mail apps only read styles written on
+the element. CSS that loads a URL, positioning, scripts, forms, frames and
+event handlers are removed. A template an administrator has
 turned off is not sent. Unknown variables in a one-off `content` block refuse
 the send. A published template with unknown variables falls back to its
 built-in copy.
@@ -124,11 +143,45 @@ mailbox. Justflows reads the main site's mailbox for it. While that mailbox
 is turned on, replies from that website are sent to the main site's reply-to
 address, or its From address, so they arrive in the mailbox that is read.
 
-Each unseen message is filed once. Helpdesk claims it when the reply token,
+Each new message is filed once. Helpdesk claims it when the reply token,
 or the ticket number, belongs to that site. Otherwise it is filed on the one
 website whose administration, reply-to, or from address is on the message.
 A subsite's IMAP server must be a public host on port 143 or 993, with
 STARTTLS or SSL.
+
+The `email.received` hook (permission `mail:hook`) gives listeners the
+sender, the To and Cc addresses, the subject, and the plain text. From SDK
+1.9.0 a message read from the mailbox also carries `fromName`, `cc`,
+`messageId`, `inReplyTo`, `references` (up to 20), and `date` (ISO 8601), so a
+plugin can thread conversations. A field the message does not have, or has in
+an invalid form, is left out.
+
+The reader opens the mailbox read-only and changes nothing in it: messages
+stay unread in your mail app. It remembers the last message it handled (by
+IMAP UID, per server, user and folder) and reads what arrived after it, up to
+10 messages a check. When the mailbox is connected, changed, or its folder is
+reset (a new UIDVALIDITY), it starts at new mail, plus unread mail from the
+last day, so nothing that arrived while you set it up is lost. Older mail is
+not filed; a plugin can import it itself (see below). A message that fails is
+tried again on the next check.
+
+### Reading the mailbox from a plugin
+
+From SDK 1.10.0 a plugin with `mail:hook` has two more calls:
+
+- `ctx.mail.inboundStatus()` returns `source`: `own` (this site's mailbox),
+  `main` (the main site's mailbox files mail for this site), or `none`. After
+  the first check it also returns `checkedAt`, `read` (messages filed in that
+  check), and `error` (empty when the mailbox could be read). Use it to tell
+  the admin to connect a mailbox under **Settings → General → Incoming mail**.
+- `ctx.mail.importInbound({ before, limit })` reads mail already in this
+  site's own mailbox, newest first, at most 25 messages per call. It opens the
+  mailbox read-only, so nothing is marked read, and the messages are not sent
+  to `email.received`, so Helpdesk does not open tickets for old mail. Only
+  messages that would be filed on this site are returned. Each one has `uid`,
+  `seen`, and the `email.received` fields. Pass the previous `next` as
+  `before` for older mail; `next` is null at the end. `available` is false
+  when the site does not read its own mailbox.
 
 `POST /api/mail/inbound` remains available when `JUSTFLOWS_INBOUND_MAIL_SECRET`
 is set.
@@ -175,3 +228,58 @@ await ctx.mail.send({
   hand from the admin goes out without them. Plugins that must not lose an
   attachment keep their own outbox and send again.
 - Hosts without this feature ignore `attachments` and send the text alone.
+
+### List headers (one-click unsubscribe)
+
+Bulk mail such as a newsletter sets `headers` so mail clients show an
+unsubscribe button. `ctx.mail.send` and `ctx.mail.sendTemplate` take the same
+field (SDK 1.7.0):
+
+```ts
+await ctx.mail.sendTemplate({
+  to: subscriber.email,
+  key: "acme.newsletter.issue",
+  values,
+  headers: {
+    "List-Unsubscribe": `<${unsubscribeUrl}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  },
+});
+```
+
+- Only `List-Unsubscribe`, `List-Unsubscribe-Post`, `List-Id`, and the thread
+  headers below are accepted. Any other name, a value with a line break, or a value over 1,000
+  characters refuses the send with `{ ok: false, error }`.
+- `List-Unsubscribe` holds one or more `<https:…>` or `<mailto:…>` links.
+  `List-Unsubscribe-Post` must be `List-Unsubscribe=One-Click` (RFC 8058)
+  and needs an https link; mail clients then send a `POST` to that link
+  with the body `List-Unsubscribe=One-Click`, so the route must accept it
+  without a session or CSRF token.
+- A message with `List-Unsubscribe` is bulk mail: the site's suppression list
+  applies to it, as it does to other non-transactional mail.
+- SMTP and sendmail send the headers. Transports registered with
+  `ctx.mail.register()` receive them on `message.headers`.
+- Hosts before SDK 1.7.0 ignore `headers` and send the message without them.
+
+### Thread headers (replies)
+
+From SDK 1.9.0, `headers` also takes `Message-ID`, `In-Reply-To`, and
+`References`, so a reply sent from a plugin threads in the recipient's mail
+app, and the next answer can be matched to it:
+
+```ts
+await ctx.mail.send({
+  to: "customer@example.com",
+  subject: "Re: Opening hours",
+  text: "We open at nine.",
+  headers: {
+    "Message-ID": `<${randomUUID()}@${hostname}>`,
+    "In-Reply-To": received.messageId,
+    References: [...received.references, received.messageId].join(" "),
+  },
+});
+```
+
+`Message-ID` and `In-Reply-To` hold one `<id@domain>` message id; `References`
+holds up to 20, separated by spaces. Anything else refuses the send. Thread
+headers do not make a message bulk mail. Hosts before 1.9.0 refuse them.

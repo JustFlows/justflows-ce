@@ -8,12 +8,14 @@ import { installCsrfFetch } from "./fetch-client";
 import "@fontsource-variable/inter";
 import "./styles/admin.css";
 import { installAdminPathNavigation } from "./admin-path";
+import { followSystemTheme } from "./lib/admin-theme";
 
 const payload = readAdminSsrPayload();
 setAdminSsrPayload(payload);
 installSsrFetchCache(payload);
 installCsrfFetch();
 installAdminPathNavigation();
+followSystemTheme();
 
 const tree = (
   <StrictMode>

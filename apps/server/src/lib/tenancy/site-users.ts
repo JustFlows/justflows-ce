@@ -23,6 +23,7 @@ import { effectiveDatabaseMode } from "./choice.js";
 import { borrowSeparateDatabase, separateDatabaseForSite } from "./connections.js";
 import { runWithTenant, type DatabaseChoice, type DatabaseMode, type TenantRequestContext, type UserMode } from "./context.js";
 import { sqlTimestamp as now } from "../database/sql-time.js";
+import { primarySiteHostname, siteHostname } from "./primary-hostname.js";
 
 /**
  * User administration for one website, run by a platform operator from the
@@ -123,10 +124,13 @@ export async function withSiteUsers<T>(siteId: string, fn: (scope: SiteUsersScop
     databaseMode,
     separateDatabase: separate,
   };
+  /** The site's own host, so links built here never name the installation's address. */
+  const [primary, hostname] = await Promise.all([primarySiteHostname(siteId), siteHostname(siteId)]);
   const context: TenantRequestContext = {
     tenantId: String(site.tenant_id),
     siteId,
-    hostname: "",
+    hostname: hostname ?? "",
+    ...(primary ? { primaryHostname: primary } : {}),
     userMode: scope.userMode,
     databaseMode,
     rootSite: false,

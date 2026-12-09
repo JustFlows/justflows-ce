@@ -122,6 +122,10 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
     "/api/preferences",
     /** Entry counts beside each content type in the sidebar. */
     "/api/content/counts",
+    /** Every content type, listed under Content in the sidebar. */
+    "/api/content-types",
+    /** The dot beside Comments in the sidebar; refused for viewers who may not moderate. */
+    "/api/comments?status=pending&limit=1",
     ...ADMIN_LOCALES.map((locale) => `/api/i18n/${locale}`),
   ]);
   if (url.searchParams.get("preview") === "1") paths.add("/api/site/identity?preview=1");
@@ -132,6 +136,9 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
     paths.add("/api/content?status=draft&limit=5");
     paths.add("/api/content?status=scheduled&limit=5");
     paths.add("/api/plugins/dashboard-panels");
+    /** "Needs your attention" and "From Justflows"; both refuse viewers who may not see them. */
+    paths.add("/api/security/center");
+    paths.add("/api/dashboard/news");
     return [...paths];
   }
   if (pathname === "/admin/content") {
@@ -302,21 +309,67 @@ async function fetchOne(
   });
 }
 
+/**
+ * A plugin route URL the server built: the plugin's own API namespace or
+ * `/ext/<id>/…`, plain segments only. Same rule the admin applies before it
+ * asks one (`PLUGIN_BADGE_URL` in `admin-ui/src/config/admin-nav.ts`).
+ */
+const PLUGIN_ROUTE_URL = /^\/(?:api\/[a-z][a-z0-9-]{0,39}|ext\/[a-z0-9.-]+)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
+
+/** At most this many plugin routes asked per page render, however many plugins are active. */
+export const MAX_PLUGIN_ROUTE_PREFETCHES = 24;
+
+/** Reads one prefetched body as JSON; a missing, failed or malformed answer reads as `undefined`. */
+type ReadPrefetched = <T>(key: string) => T | undefined;
+
+/**
+ * Plugin routes the admin asks right after it loads, as the browser will ask
+ * them (`withLocale` in `admin-ui/src/lib/use-plugin-route-answers.ts`):
+ * sidebar badges and visibility on every page, and on Home the plugin setup
+ * steps' status and the Home cards' visibility. Answering them in the server
+ * render saves a round of requests after hydration and shows the result on
+ * first paint.
+ */
+export function pluginRouteAnswerPaths(pathname: string, read: ReadPrefetched, locale: string): string[] {
+  const urls: unknown[] = [];
+  const menu = read<{ items?: Array<{ badgeUrl?: unknown; visibilityUrl?: unknown }> }>("/api/plugins/admin-menu");
+  for (const item of Array.isArray(menu?.items) ? menu.items : []) urls.push(item?.badgeUrl, item?.visibilityUrl);
+  if (pathname === "/admin") {
+    const setup = read<{ pluginSteps?: Array<{ statusUrl?: unknown }> }>("/api/dashboard/setup");
+    for (const step of Array.isArray(setup?.pluginSteps) ? setup.pluginSteps : []) urls.push(step?.statusUrl);
+    const panels = read<{ panels?: Array<{ visibilityUrl?: unknown }> }>("/api/plugins/dashboard-panels");
+    for (const panel of Array.isArray(panels?.panels) ? panels.panels : []) urls.push(panel?.visibilityUrl);
+  }
+  const valid = urls.filter((url): url is string => typeof url === "string" && PLUGIN_ROUTE_URL.test(url));
+  return [...new Set(valid)]
+    .slice(0, MAX_PLUGIN_ROUTE_PREFETCHES)
+    .map((url) => `${url}?locale=${encodeURIComponent(locale)}`);
+}
+
+/**
+ * Requests that depend on what the first prefetch answered. `internalUrl` is
+ * the page under `/admin`, whatever admin path this site uses.
+ */
 async function addDerivedResponses(
   req: Request,
+  internalUrl: string,
   origin: string,
   host: string,
+  locale: string,
   responses: Record<string, SerializedResponse>,
 ): Promise<void> {
-  const pathname = new URL(req.originalUrl, "http://justflows.local").pathname;
+  const pathname = new URL(internalUrl, "http://justflows.local").pathname.replace(/\/$/, "") || "/";
   const derived = new Set<string>();
-  const read = <T>(key: string): T | undefined => {
+  const read: ReadPrefetched = <T>(key: string): T | undefined => {
+    const response = responses[key];
+    if (!response || response.status < 200 || response.status >= 300) return undefined;
     try {
-      return JSON.parse(responses[key]?.body ?? "") as T;
+      return JSON.parse(response.body) as T;
     } catch {
       return undefined;
     }
   };
+  for (const requestPath of pluginRouteAnswerPaths(pathname, read, locale)) derived.add(requestPath);
 
   if (pathname === "/admin/content") {
     // Admin content list spans every language; the site's default
@@ -362,6 +415,20 @@ async function addDerivedResponses(
   );
 }
 
+/**
+ * The page under `/admin`, with its query (`?type=`, `?preview=1`), whatever
+ * admin path this site uses; a URL outside the admin path is returned as is.
+ */
+export function internalAdminUrl(
+  publicUrl: string,
+  adminPath: string,
+  toInternal: (pathname: string, base: string) => string | null,
+): string {
+  const url = new URL(publicUrl, "http://justflows.local");
+  const internalPath = toInternal(url.pathname, adminPath);
+  return internalPath ? `${internalPath}${url.search}` : publicUrl;
+}
+
 async function buildPayload(req: Request): Promise<AdminSsrPayload> {
   const { getAdminPathConfig, toInternalAdminPath, toPublicAdminPath } =
     await import("./admin-path.js");
@@ -386,13 +453,9 @@ async function buildPayload(req: Request): Promise<AdminSsrPayload> {
   }
   const cookie = req.get("cookie") ?? "";
   const host = ssrPrefetchHost(req.hostname, req.get("host"));
+  const internalUrl = internalAdminUrl(payload.url, adminConfig.path, toInternalAdminPath);
   await Promise.all(
-    adminPrefetchPaths(
-      toInternalAdminPath(
-        new URL(payload.url, "http://justflows.local").pathname,
-        adminConfig.path,
-      ) ?? payload.url,
-    ).map(async (requestPath) => {
+    adminPrefetchPaths(internalUrl).map(async (requestPath) => {
       try {
         payload.responses[requestPath] = await fetchOne(origin, requestPath, cookie, host);
       } catch {
@@ -400,7 +463,7 @@ async function buildPayload(req: Request): Promise<AdminSsrPayload> {
       }
     }),
   );
-  await addDerivedResponses(req, origin, host, payload.responses);
+  await addDerivedResponses(req, internalUrl, origin, host, payload.locale, payload.responses);
   return payload;
 }
 

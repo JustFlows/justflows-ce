@@ -21,6 +21,8 @@ import {
   type PluginTenancyApi,
   type PluginNetworkApi,
   type PluginOutboundApi,
+  type PluginHoldsApi,
+  type PluginAuditApi,
   type PluginQuotasApi,
   type PluginUsersApi,
   type PluginBlockDefinition,
@@ -83,6 +85,10 @@ export type PluginTenancyFactory = (
 export type PluginNetworkFactory = (pluginId: string) => PluginNetworkApi;
 /** `ctx.outbound` for a plugin holding `network:outbound`. */
 export type PluginOutboundFactory = (pluginId: string) => PluginOutboundApi;
+/** `ctx.holds` for a plugin holding `platform:tenancy`. */
+export type PluginHoldsFactory = (pluginId: string, permissions: ReadonlySet<PluginPermission>) => PluginHoldsApi;
+/** `ctx.audit` for every plugin. */
+export type PluginAuditFactory = (pluginId: string) => PluginAuditApi;
 export type PluginQuotasFactory = (
   pluginId: string,
   permissions: ReadonlySet<PluginPermission>,
@@ -101,6 +107,7 @@ export type PluginI18nProvider = (siteId: string) => {
   locales(): Promise<string[]>;
   timeZone(): Promise<string>;
   countries(locale?: string): Promise<{ code: string; name: string }[]>;
+  privacyPolicy?(locale?: string): Promise<{ url: string; path: string; title: string; locale: string } | null>;
 };
 export interface PluginSettingsAdapter {
   get<T = unknown>(siteId: string, pluginId: string, key: string): Promise<T | undefined>;
@@ -198,6 +205,31 @@ const NULL_AI: PluginAiApi = {
 
 const pluginCallDepth = new AsyncLocalStorage<number>();
 
+const activatingPlugin = new AsyncLocalStorage<string>();
+
+/**
+ * The plugin whose `activate` or `provision` the calling code runs inside, if
+ * any. The host uses it to answer such a call without waiting for every
+ * plugin to be active, since that wait would include the caller itself.
+ */
+export function activatingPluginId(): string | undefined {
+  return activatingPlugin.getStore();
+}
+
+/** How long a plugin's `activate` may run before the loader skips the plugin. */
+export const DEFAULT_ACTIVATE_TIMEOUT_MS = 30_000;
+
+/** Thrown when a plugin's `activate` does not finish in time. */
+export class PluginActivateTimeoutError extends Error {
+  constructor(pluginId: string, timeoutMs: number) {
+    super(
+      `Plugin "${pluginId}" did not finish activate within ${Math.round(timeoutMs / 1000)} seconds and was skipped. ` +
+        "Keep activate short: register hooks, routes and jobs there, and do slow work such as reading content in a job or on the first request.",
+    );
+    this.name = "PluginActivateTimeoutError";
+  }
+}
+
 const NULL_QUOTAS: PluginQuotasApi = {
   register: () => () => undefined,
   check: async () => ({ ok: true, limit: null, used: 0, remaining: null }),
@@ -281,6 +313,8 @@ export class PluginLoader {
   private readonly tenancyFactory: PluginTenancyFactory;
   private readonly networkFactory: PluginNetworkFactory | undefined;
   private readonly outboundFactory: PluginOutboundFactory | undefined;
+  private readonly holdsFactory: PluginHoldsFactory | undefined;
+  private readonly auditFactory: PluginAuditFactory | undefined;
   private readonly quotasFactory: PluginQuotasFactory;
   private readonly quotasCleanup: ((pluginId: string) => void) | undefined;
   private readonly contentFactory: PluginContentFactory;
@@ -313,6 +347,7 @@ export class PluginLoader {
     | undefined;
   private readonly captchaFactory: (pluginId: string) => PluginCaptchaApi;
   private readonly aiFactory: () => PluginAiApi;
+  private readonly activateTimeoutMs: number;
 
   constructor(
     private readonly app: App,
@@ -326,6 +361,8 @@ export class PluginLoader {
       tenancyFactory?: PluginTenancyFactory;
       networkFactory?: PluginNetworkFactory;
       outboundFactory?: PluginOutboundFactory;
+      holdsFactory?: PluginHoldsFactory;
+      auditFactory?: PluginAuditFactory;
       quotasFactory?: PluginQuotasFactory;
       quotasCleanup?: (pluginId: string) => void;
       contentFactory?: PluginContentFactory;
@@ -377,8 +414,15 @@ export class PluginLoader {
       /** Builds `ctx.captcha` for one plugin, so its default action can follow the plugin id. */
       captchaFactory?: (pluginId: string) => PluginCaptchaApi;
       aiFactory?: () => PluginAiApi;
+      /**
+       * How long a plugin's `activate` may take before the loader gives up on
+       * it, marks it as failed, and lets the rest of the site start.
+       * Defaults to {@link DEFAULT_ACTIVATE_TIMEOUT_MS}.
+       */
+      activateTimeoutMs?: number;
     },
   ) {
+    this.activateTimeoutMs = options?.activateTimeoutMs ?? DEFAULT_ACTIVATE_TIMEOUT_MS;
     this.currentSiteId = options?.currentSiteId;
     this.runForSite = options?.runForSite;
     this.captchaFactory = options?.captchaFactory ?? (() => NULL_CAPTCHA);
@@ -409,6 +453,8 @@ export class PluginLoader {
     this.tenancyFactory = options?.tenancyFactory ?? (() => NULL_TENANCY);
     this.networkFactory = options?.networkFactory;
     this.outboundFactory = options?.outboundFactory;
+    this.holdsFactory = options?.holdsFactory;
+    this.auditFactory = options?.auditFactory;
     this.quotasFactory = options?.quotasFactory ?? (() => NULL_QUOTAS);
     this.quotasCleanup = options?.quotasCleanup;
     this.contentFactory = options?.contentFactory ?? (() => NULL_CONTENT);
@@ -528,13 +574,26 @@ export class PluginLoader {
     // Another site may already have loaded the module. The main site still
     // needs `provision` so its tables are created in every site database.
     if (entry.state === "active") {
-      await entry.module.provision?.(ctx);
+      await activatingPlugin.run(pluginId, async () => entry.module.provision?.(ctx));
       return;
     }
 
+    let running: Promise<unknown> | null = null;
+    const deadline = { passed: false };
     try {
       if (entry.manifest.apiNamespace) this.httpRouter.setApiNamespace(pluginId, entry.manifest.apiNamespace);
-      await entry.module.activate(ctx);
+      running = activatingPlugin.run(pluginId, () => Promise.resolve().then(() => entry.module.activate(ctx)));
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          deadline.passed = true;
+          reject(new PluginActivateTimeoutError(pluginId, this.activateTimeoutMs));
+        }, this.activateTimeoutMs);
+        timer.unref?.();
+        running!.then(
+          () => { clearTimeout(timer); resolve(); },
+          (err: unknown) => { clearTimeout(timer); reject(err); },
+        );
+      });
       entry.state = "active";
       this.app.logger.info("Plugin activated", { pluginId, version: entry.manifest.version });
       await this.app.hooks.dispatchAction(
@@ -547,8 +606,20 @@ export class PluginLoader {
       entry.state = "error";
       entry.error = err instanceof Error ? err : new Error(String(err));
       this.app.logger.error("Plugin activation failed", { pluginId, error: String(err) });
+      if (deadline.passed && running) this.dropLateActivation(pluginId, entry, running);
       throw err;
     }
+  }
+
+  /**
+   * An `activate` that timed out keeps running. Whatever it registers once it
+   * does finish is removed again, so a skipped plugin never ends up half on.
+   */
+  private dropLateActivation(pluginId: string, entry: LoadedPlugin, running: Promise<unknown>): void {
+    const drop = (): void => {
+      if (this.plugins.get(pluginId) === entry && entry.state === "error") this.cleanupPlugin(pluginId);
+    };
+    running.then(drop, drop);
   }
 
   async deactivate(pluginId: string, siteId: string): Promise<void> {
@@ -684,6 +755,14 @@ export class PluginLoader {
         `Plugin "${pluginId}" cannot register on "${hook}" without the ` +
           `"${required}" permission. Add it to the plugin manifest.`,
       );
+    };
+
+    /** A route served on every site needs `platform:network`. */
+    const networkChecked = <T extends { network?: true } | undefined>(options: T): T => {
+      if (options?.network === true && !permissions.has("platform:network")) {
+        throw new Error(`Plugin "${pluginId}" needs the "platform:network" permission for a network route`);
+      }
+      return options;
     };
 
     /** A plugin may only emit hooks inside its own namespace. */
@@ -913,11 +992,11 @@ export class PluginLoader {
       },
       http: {
         url: (path = "") => this.httpRouter.url(pluginId, path),
-        get: (path, handler, options) => { this.httpRouter.register(pluginId, "GET", path, handler, options); },
-        post: (path, handler, options) => { this.httpRouter.register(pluginId, "POST", path, handler, options); },
-        put: (path, handler, options) => { this.httpRouter.register(pluginId, "PUT", path, handler, options); },
-        patch: (path, handler, options) => { this.httpRouter.register(pluginId, "PATCH", path, handler, options); },
-        delete: (path, handler, options) => { this.httpRouter.register(pluginId, "DELETE", path, handler, options); },
+        get: (path, handler, options) => { this.httpRouter.register(pluginId, "GET", path, handler, networkChecked(options)); },
+        post: (path, handler, options) => { this.httpRouter.register(pluginId, "POST", path, handler, networkChecked(options)); },
+        put: (path, handler, options) => { this.httpRouter.register(pluginId, "PUT", path, handler, networkChecked(options)); },
+        patch: (path, handler, options) => { this.httpRouter.register(pluginId, "PATCH", path, handler, networkChecked(options)); },
+        delete: (path, handler, options) => { this.httpRouter.register(pluginId, "DELETE", path, handler, networkChecked(options)); },
       },
       captcha: this.captchaFactory(pluginId),
       plugins: {
@@ -936,6 +1015,10 @@ export class PluginLoader {
       ...(this.outboundFactory && permissions.has("network:outbound")
         ? { outbound: this.outboundFactory(pluginId) }
         : {}),
+      ...(this.holdsFactory && permissions.has("platform:tenancy")
+        ? { holds: this.holdsFactory(pluginId, permissions) }
+        : {}),
+      ...(this.auditFactory ? { audit: this.auditFactory(pluginId) } : {}),
       quotas: this.quotasFactory(pluginId, permissions, siteId),
       files: this.scopedFiles(pluginId, siteId, permissions),
       cookies: {
@@ -1089,7 +1172,16 @@ export class PluginLoader {
       );
     };
     const getPublished = inner.getPublished?.bind(inner);
+    const listTypes = inner.listTypes?.bind(inner);
     return {
+      ...(listTypes
+        ? {
+            listTypes: () => {
+              assertRead();
+              return listTypes();
+            },
+          }
+        : {}),
       listPublished: (query) => {
         assertRead();
         return inner.listPublished(query);

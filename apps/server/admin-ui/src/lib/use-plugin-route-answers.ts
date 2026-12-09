@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useT } from "../i18n/I18nProvider";
+import { initialJson } from "../ssr-data";
 
 /**
  * Ask plugins' own GET routes (sidebar badges, setup step status) with the
@@ -9,11 +10,13 @@ import { useT } from "../i18n/I18nProvider";
  * `?locale=` (such as `nl`) so a plugin can answer in it. `read` turns an answer into
  * what the admin shows, or `null` to show nothing; a refused or failing
  * route gives no entry, so the plugin's checks decide what this user sees.
+ * Answers the server render already asked (see `pluginRouteAnswerPaths` in
+ * `src/lib/admin/admin-ssr.ts`) show on first paint.
  */
 export function usePluginRouteAnswers<T>(urls: readonly string[], read: (body: unknown) => T | null): Record<string, T> {
   const { pathname } = useLocation();
   const { locale } = useT();
-  const [answers, setAnswers] = useState<Record<string, T>>({});
+  const [answers, setAnswers] = useState<Record<string, T>>(() => prefetchedAnswers(urls, locale, read));
   /** The latest `read`; the URLs and the page decide when to ask again, not a new function each render. */
   const readRef = useRef(read);
   readRef.current = read;
@@ -48,4 +51,15 @@ export function usePluginRouteAnswers<T>(urls: readonly string[], read: (body: u
 /** The URL with the admin language added as `locale`, keeping any query it has. */
 export function withLocale(url: string, locale: string): string {
   return `${url}${url.includes("?") ? "&" : "?"}locale=${encodeURIComponent(locale)}`;
+}
+
+/** What the server render already asked for these URLs, read the way the admin shows it. */
+export function prefetchedAnswers<T>(urls: readonly string[], locale: string, read: (body: unknown) => T | null): Record<string, T> {
+  const answers: Record<string, T> = {};
+  for (const url of new Set(urls)) {
+    const body = initialJson<unknown>(withLocale(url, locale));
+    const value = body === undefined ? null : read(body);
+    if (value !== null) answers[url] = value;
+  }
+  return answers;
 }

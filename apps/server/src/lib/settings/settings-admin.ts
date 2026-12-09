@@ -11,6 +11,7 @@ import { isAssignableRole, listAssignableRoles } from "../auth/assignable-roles.
 import { STORED_ROLE_ID, USER_ROLE_VALUES } from "../auth/rbac.js";
 import { getHomePageId } from "../content/home-page.js";
 import { getBlogPageId } from "../content/blog-page.js";
+import { getPrivacyPageId } from "../content/privacy-page.js";
 import {
   getMailConfig,
   PLATFORM_MAIL_TRANSPORT,
@@ -46,8 +47,10 @@ export const SettingsSchema = z.object({
   site_public: z.boolean().optional(),
   public_api_enabled: z.boolean().optional(),
   discourage_search_engines: z.boolean().optional(),
-  /** Show news from Justflows on Home (installation root only). On unless turned off. */
+  /** Installation root only: show news from Justflows on Home (and fetch it). On unless turned off. */
   justflows_news: z.boolean().optional(),
+  /** Installation root only: the other sites show news meant for them. On unless turned off. */
+  justflows_news_subsites: z.boolean().optional(),
   admin_email: z.string().email().optional(),
   users_can_register: z.boolean().optional(),
   default_role: z.string().regex(STORED_ROLE_ID).optional(),
@@ -110,6 +113,7 @@ export const SESSION_READABLE_KEYS = new Set([
   "favicon_url",
   "home_page_id",
   "blog_page_id",
+  "privacy_page_id",
 ]);
 
 export interface SettingsActor {
@@ -177,6 +181,8 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     discourage_search_engines:
       "discourage_search_engines" in extras ? extras["discourage_search_engines"] === true : true,
     justflows_news: "justflows_news" in extras ? extras["justflows_news"] === true : true,
+    justflows_news_subsites:
+      "justflows_news_subsites" in extras ? extras["justflows_news_subsites"] === true : true,
     admin_email: general.adminEmail,
     users_can_register: general.usersCanRegister,
     default_role: general.defaultRole,
@@ -217,9 +223,13 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     // A sub-site whose plan does not allow its own email settings sends through the platform's.
     mail_platform_only: Boolean(mailScope && !mailScope.root && !mailScope.ownAllowed),
     favicon_url: await resolveFaviconUrl(),
-    marketplace_allow_beta: extras["marketplace_allow_beta"] === true,
+    /** The installation root's choice, which every site follows. */
+    marketplace_allow_beta: settingsSiteId
+      ? await (await import("../extensions/marketplace-beta.js")).installationAllowsBeta(settingsSiteId)
+      : false,
     home_page_id: siteId ? await getHomePageId(siteId) : null,
     blog_page_id: siteId ? await getBlogPageId(siteId) : null,
+    privacy_page_id: siteId ? await getPrivacyPageId(siteId) : null,
   };
 
   if (opts.isAdmin) return payload;
@@ -291,7 +301,12 @@ export async function applySettingsChange(
     settingsToUpdate.push(["public_api_enabled", body.public_api_enabled]);
   if (body.discourage_search_engines !== undefined)
     settingsToUpdate.push(["discourage_search_engines", body.discourage_search_engines]);
-  if (body.justflows_news !== undefined) settingsToUpdate.push(["justflows_news", body.justflows_news]);
+  /** Only the installation root decides about news, for itself and its other sites; elsewhere both fields are ignored. */
+  const tenant = getTenantContext();
+  const installationRoot = !tenant || tenant.rootSite === true;
+  if (installationRoot && body.justflows_news !== undefined) settingsToUpdate.push(["justflows_news", body.justflows_news]);
+  if (installationRoot && body.justflows_news_subsites !== undefined)
+    settingsToUpdate.push(["justflows_news_subsites", body.justflows_news_subsites]);
   if (body.admin_email !== undefined) settingsToUpdate.push(["admin_email", body.admin_email]);
   if (body.users_can_register !== undefined)
     settingsToUpdate.push(["users_can_register", body.users_can_register]);
@@ -310,7 +325,7 @@ export async function applySettingsChange(
   if (body.start_of_week !== undefined) settingsToUpdate.push(["start_of_week", body.start_of_week]);
   if (body.favicon_url !== undefined)
     settingsToUpdate.push(["favicon_url", sanitizeFaviconUrl(body.favicon_url)]);
-  if (body.marketplace_allow_beta !== undefined)
+  if (installationRoot && body.marketplace_allow_beta !== undefined)
     settingsToUpdate.push(["marketplace_allow_beta", body.marketplace_allow_beta]);
 
   const mailPatch = {

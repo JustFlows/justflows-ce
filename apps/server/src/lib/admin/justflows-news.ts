@@ -14,9 +14,19 @@ import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-c
  * reads the stored copy. The request carries no site, user or version data:
  * targeting (dates, core version) happens here, on the stored copy. Items are
  * plain text with links to justflows.com or into the admin, never HTML, so a
- * bad feed cannot put markup or foreign links in front of an owner.
+ * bad feed cannot put markup or foreign links in front of an owner. An item
+ * may carry a cover image and a full post (`body`): a small fixed set of
+ * blocks with inline text runs, rendered by the admin as React, and images
+ * only from {@link NEWS_MEDIA_PREFIX}. The browser loads those images from
+ * Justflows; nothing is copied onto this server.
  *
  * Administrators turn it off in Settings → General (`justflows_news`).
+ *
+ * Each item has an audience: left out, the installation root only (such as
+ * core updates, for whoever runs the installation); `subsites`, only the
+ * installation's other sites; `all`, every site. Other sites read the root
+ * site's stored copy (no fetch of their own). The root's `justflows_news_subsites` turns that off for
+ * every other site at once.
  */
 
 /**
@@ -28,25 +38,66 @@ export const NEWS_URL = "https://api.justflows.com/v1/admin/news";
 /** Hosts an item may never link to: the platform stays out of customers' sight. */
 const BLOCKED_LINK_HOSTS = new Set(["platform.justflows.com"]);
 const FETCH_TIMEOUT_MS = 10_000;
-/** Larger than any plausible feed; bounds what a bad gateway can make us store. */
-export const MAX_NEWS_BYTES = 128 * 1024;
+/** Larger than any plausible feed (full posts included); bounds what a bad gateway can make us store. */
+export const MAX_NEWS_BYTES = 512 * 1024;
+/**
+ * The only place news images load from: the gateway serves the images of
+ * published news there. The admin CSP allows this origin for images only.
+ */
+export const NEWS_MEDIA_ORIGIN = "https://api.justflows.com";
+export const NEWS_MEDIA_PREFIX = `${NEWS_MEDIA_ORIGIN}/v1/admin/news/media/`;
+const NEWS_MEDIA_RE = /^https:\/\/api\.justflows\.com\/v1\/admin\/news\/media\/[a-f0-9]{32}\.(?:png|jpe?g|webp|gif|avif)$/;
+/** Blocks in one language's post, and runs in one paragraph, list item or quote. */
+const MAX_BODY_BLOCKS = 60;
+const MAX_RUNS = 100;
 /** How many items the feed may carry, and how many Home shows. */
 const MAX_FEED_ITEMS = 20;
 export const MAX_SHOWN_ITEMS = 3;
 
 /** Site setting (on the root site) holding the last good feed. */
 export const NEWS_STORE_KEY = "justflows.news_feed";
-/** General setting: whether Home shows news from Justflows. On unless turned off. */
+/** Root site setting: whether the root's Home shows news from Justflows and the root fetches it. On unless turned off. */
 export const NEWS_ENABLED_KEY = "justflows_news";
+/** Root site setting: whether the installation's other sites show news meant for every site. On unless turned off. */
+export const NEWS_SUBSITES_KEY = "justflows_news_subsites";
 
 export const NEWS_KINDS = ["news", "release", "event", "offer"] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
+
+/** A piece of inline text; `href` follows the same rule as an item's link. */
+export interface NewsRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  code?: boolean;
+  href?: string;
+}
+
+/** One block of a full post. */
+export type NewsBlock =
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "paragraph"; content: NewsRun[] }
+  | { type: "list"; ordered: boolean; items: NewsRun[][] }
+  | { type: "quote"; content: NewsRun[]; attribution?: string }
+  | { type: "image"; src: string; alt: string; caption?: string }
+  | { type: "buttons"; buttons: Array<{ label: string; href: string; primary: boolean }> }
+  | { type: "divider" };
+
+export interface NewsImage {
+  src: string;
+  /** Left out for a decorative image. */
+  alt?: LocalizedText;
+}
 
 export interface NewsItem {
   id: string;
   kind: NewsKind;
   title: LocalizedText;
   text: LocalizedText;
+  /** Shown on the card above the title. */
+  image?: NewsImage;
+  /** The full post per language (`en`, `nl`, …), opened from the card. */
+  body?: Record<string, NewsBlock[]>;
   /** `https://justflows.com/…` (or a subdomain) or an admin page such as `/admin/marketplace`. */
   link?: string;
   linkLabel?: LocalizedText;
@@ -55,6 +106,17 @@ export interface NewsItem {
   /** Core versions the item is for, inclusive. */
   minVersion?: string;
   maxVersion?: string;
+  /** Left out: the installation root only; `subsites`: only its other sites; `all`: every site. */
+  audience?: NewsAudience;
+}
+
+/** Which sites show an item beyond the root default: see `NewsItem.audience`. */
+export type NewsAudience = "subsites" | "all";
+
+/** Whether an item is for the root site (`true`) or for another site of the installation. */
+export function newsForAudience(item: { audience?: NewsAudience }, isRoot: boolean): boolean {
+  if (isRoot) return item.audience !== "subsites";
+  return item.audience === "subsites" || item.audience === "all";
 }
 
 /** Only justflows.com and its public subdomains over HTTPS (never the platform), or an admin page. */
@@ -79,6 +141,38 @@ const text = (max: number) =>
     (value) => (typeof value === "string" ? [value] : Object.values(value)).every((entry) => entry.trim().length > 0 && entry.length <= max),
     `at most ${max} characters`,
   );
+/** An image address the gateway serves for news, never anywhere else. */
+export function isAllowedNewsMedia(src: string): boolean {
+  return NEWS_MEDIA_RE.test(src);
+}
+
+const link = z.string().max(500).refine(isAllowedNewsLink, "a justflows.com or admin link");
+const media = z.string().max(200).refine(isAllowedNewsMedia, "a Justflows news image");
+const plain = (max: number) => z.string().max(max);
+const RunSchema = z
+  .object({ text: z.string().min(1).max(2000), bold: z.boolean().optional(), italic: z.boolean().optional(), code: z.boolean().optional(), href: link.optional() })
+  .strip();
+const runs = z.array(RunSchema).min(1).max(MAX_RUNS);
+const BlockSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("heading"), level: z.union([z.literal(2), z.literal(3)]), text: z.string().min(1).max(200) }).strip(),
+  z.object({ type: z.literal("paragraph"), content: runs }).strip(),
+  z.object({ type: z.literal("list"), ordered: z.boolean(), items: z.array(runs).min(1).max(50) }).strip(),
+  z.object({ type: z.literal("quote"), content: runs, attribution: plain(120).optional() }).strip(),
+  z.object({ type: z.literal("image"), src: media, alt: plain(300), caption: plain(300).optional() }).strip(),
+  z
+    .object({
+      type: z.literal("buttons"),
+      buttons: z.array(z.object({ label: z.string().min(1).max(40), href: link, primary: z.boolean() }).strip()).min(1).max(3),
+    })
+    .strip(),
+  z.object({ type: z.literal("divider") }).strip(),
+]);
+/** A post per language; a language whose post is not well formed makes the whole item fail, like any other bad field. */
+const BodySchema = z
+  .record(z.string().regex(/^[a-z]{2,3}(?:-[A-Z]{2})?$/), z.array(BlockSchema).min(1).max(MAX_BODY_BLOCKS))
+  .refine((value) => Object.keys(value).length > 0 && Object.keys(value).length <= 20, "1 to 20 languages");
+const ImageSchema = z.object({ src: media, alt: text(300).optional() }).strip();
+
 const version = z.string().refine((value) => parseCoreVersion(value) !== null, "a core version");
 const instant = z.string().refine((value) => !Number.isNaN(Date.parse(value)), "an ISO date");
 
@@ -88,12 +182,15 @@ const NewsItemSchema = z
     kind: z.enum(NEWS_KINDS),
     title: text(120),
     text: text(400),
-    link: z.string().max(500).refine(isAllowedNewsLink, "a justflows.com or admin link").optional(),
+    image: ImageSchema.optional(),
+    body: BodySchema.optional(),
+    link: link.optional(),
     linkLabel: text(40).optional(),
     startsAt: instant.optional(),
     endsAt: instant.optional(),
     minVersion: version.optional(),
     maxVersion: version.optional(),
+    audience: z.enum(["subsites", "all"]).optional(),
   })
   .strip();
 
@@ -112,14 +209,13 @@ export function parseNewsFeed(raw: unknown): NewsItem[] | null {
 }
 
 /**
- * The items to show now: inside their dates, meant for this core version, and
- * not dismissed by this viewer, at most {@link MAX_SHOWN_ITEMS}, in feed order.
+ * The items this installation may show now, dismissed or not: inside their
+ * dates and meant for this core version, in feed order. "All news" lists
+ * these; Home shows the first few that are not dismissed.
  */
-export function visibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string; dismissed: readonly string[] }): NewsItem[] {
+export function eligibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string }): NewsItem[] {
   const current = parseCoreVersion(context.coreVersion);
-  const dismissed = new Set(context.dismissed);
   return items
-    .filter((item) => !dismissed.has(item.id))
     .filter((item) => (!item.startsAt || Date.parse(item.startsAt) <= context.now.getTime()) && (!item.endsAt || Date.parse(item.endsAt) > context.now.getTime()))
     .filter((item) => {
       if (!item.minVersion && !item.maxVersion) return true;
@@ -128,8 +224,41 @@ export function visibleNews(items: readonly NewsItem[], context: { now: Date; co
       const min = item.minVersion ? parseCoreVersion(item.minVersion) : null;
       const max = item.maxVersion ? parseCoreVersion(item.maxVersion) : null;
       return (!min || compareCoreVersions(current, min) >= 0) && (!max || compareCoreVersions(current, max) <= 0);
-    })
+    });
+}
+
+/**
+ * The items to show on Home now: eligible ({@link eligibleNews}) and not
+ * dismissed by this viewer, at most {@link MAX_SHOWN_ITEMS}, in feed order.
+ */
+export function visibleNews(items: readonly NewsItem[], context: { now: Date; coreVersion: string; dismissed: readonly string[] }): NewsItem[] {
+  const dismissed = new Set(context.dismissed);
+  return eligibleNews(items, context)
+    .filter((item) => !dismissed.has(item.id))
     .slice(0, MAX_SHOWN_ITEMS);
+}
+
+/**
+ * The stored items a site reads, before dates, versions and dismissals: on
+ * the root, its feed minus subsite-only items; on another site, the items for
+ * subsites or every site, read from the root (on its database). Null when the
+ * root turned news off, or (on another site) turned it off for other sites.
+ * Only the root decides: other sites have no switch of their own.
+ */
+export async function newsForSite(siteId: string, isRoot: boolean): Promise<NewsItem[] | null> {
+  const { getSiteSetting } = await import("../settings/site-settings.js");
+  if (isRoot && (await getSiteSetting<unknown>(siteId, NEWS_ENABLED_KEY)) === false) return null;
+  if (isRoot) return (await loadJustflowsNews(siteId)).filter((item) => newsForAudience(item, true));
+  const { installationRootSiteId } = await import("../tenancy/registry.js");
+  const rootId = await installationRootSiteId().catch(() => null);
+  if (!rootId || rootId === siteId) return null;
+  const { runWithSiteDatabase } = await import("../tenancy/provision.js");
+  const fromRoot = await runWithSiteDatabase(rootId, async () => {
+    if ((await getSiteSetting<unknown>(rootId, NEWS_ENABLED_KEY)) === false) return null;
+    if ((await getSiteSetting<unknown>(rootId, NEWS_SUBSITES_KEY)) === false) return null;
+    return loadJustflowsNews(rootId);
+  }).catch(() => null);
+  return fromRoot ? fromRoot.filter((item) => newsForAudience(item, false)) : null;
 }
 
 /** Fetch the feed; no query, cookies or identifying headers. */

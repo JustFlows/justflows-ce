@@ -96,13 +96,30 @@ describe("News from Justflows switch", () => {
     await waitFor(() => expect(saved.some((body) => (body as { justflows_news?: boolean }).justflows_news === false)).toBe(true));
   });
 
-  it("is not offered on a subsite, and a subsite never sends it", async () => {
+  it("offers the root a switch for the installation's other sites, on by default", async () => {
+    mockFetch("administrator", true);
+    renderPage();
+    expect(await screen.findByRole("checkbox", { name: "Allow installing beta plugins and themes from the Marketplace" })).toBeInTheDocument();
+    const toggle = await screen.findByRole("checkbox", { name: "Show news on the other sites of this installation" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() =>
+      expect(saved.some((body) => (body as { justflows_news_subsites?: boolean }).justflows_news_subsites === false)).toBe(true),
+    );
+  });
+
+  it("is not offered on a subsite, and a subsite never sends either switch", async () => {
     mockFetch("administrator", false);
     renderPage();
     await screen.findByDisplayValue("My Site");
     expect(screen.queryByRole("checkbox", { name: "Show news and offers from Justflows on Home" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Show news on the other sites of this installation" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Allow installing beta plugins and themes from the Marketplace" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     await waitFor(() => expect(saved.length).toBeGreaterThan(0));
-    expect(saved.every((body) => !("justflows_news" in (body as object)))).toBe(true);
+    for (const key of ["justflows_news", "justflows_news_subsites", "marketplace_allow_beta"]) {
+      expect(saved.every((body) => !(key in (body as object))), key).toBe(true);
+    }
   });
 });

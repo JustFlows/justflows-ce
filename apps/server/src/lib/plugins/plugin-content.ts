@@ -8,13 +8,16 @@ import {
   ContentTypeSlugSchema,
   isBuiltinContentTypeSlug,
   normalizeContentTypeSlug,
+  resolveEntryIndexing,
 } from "@justflows/content";
 import { sanitizeBlockDocument } from "@justflows/blocks";
 import { getDb } from "../database/db.js";
 import { pluginCallSiteId } from "./request-site.js";
-import { serializeContentRow } from "../content/content-api.js";
+import { contentPermalink, contentPermalinks } from "../navigation/permalinks-db.js";
+import { normalizeFields, serializeContentRow } from "../content/content-api.js";
 import { getAnonymousVisibilityScope } from "../content/visibility-scope.js";
-import { createContentType, getContentTypeBySlug } from "../content/content-types-db.js";
+import { errorPageMatcher } from "../rendering/error-pages.js";
+import { createContentType, getContentTypeBySlug, getContentTypeSettingsMap, listContentTypes } from "../content/content-types-db.js";
 import { getDefaultLocale } from "../i18n/languages-db.js";
 import { clearHomePagesIfMatch } from "../content/home-page.js";
 import { clearBlogPagesIfMatch } from "../content/blog-page.js";
@@ -29,10 +32,46 @@ import {
 import { sqlTimestamp as now } from "../database/sql-time.js";
 
 /** Cache policy stored on a new page. An empty value inherits the type default. */
-function pageFields(cacheControl: string | undefined): Record<string, string> {
-  if (cacheControl === undefined) return {};
+/** "Don't index" by the entry's own choice or its type's, and always for a page chosen as an error page. */
+async function isNoindexEntry(
+  siteId: string,
+  typeSettings: Parameters<typeof resolveEntryIndexing>[0],
+  entry: { id: string; translationGroupId?: string | null; fields?: Record<string, unknown> | null },
+): Promise<boolean> {
+  if (resolveEntryIndexing(typeSettings, entry.fields) === "noindex") return true;
+  return (await errorPageMatcher(siteId))(entry);
+}
+
+function pageFields(cacheControl: string | undefined, indexing?: "index" | "noindex"): Record<string, string> {
+  const fields: Record<string, string> = indexing === "index" || indexing === "noindex" ? { indexing } : {};
+  if (cacheControl === undefined) return fields;
   const parsed = ContentTypeCacheControlSchema.parse(cacheControl);
-  return parsed ? { cacheControl: parsed } : {};
+  return parsed ? { ...fields, cacheControl: parsed } : fields;
+}
+
+/**
+ * Give an existing plugin page, and its translations, the plugin's indexing
+ * choice where the owner has not made one, so pages created before the option
+ * still get it in every language.
+ */
+async function adoptIndexing(
+  db: Awaited<ReturnType<typeof getDb>>,
+  siteId: string,
+  id: string,
+  indexing: "index" | "noindex" | undefined,
+): Promise<void> {
+  if (indexing !== "index" && indexing !== "noindex") return;
+  const rows = await db.query<{ id: string; fields: unknown }>(
+    `SELECT id, fields FROM content
+     WHERE site_id = ? AND (id = ? OR translation_group_id = (SELECT COALESCE(translation_group_id, id) FROM content WHERE id = ? AND site_id = ?))
+     LIMIT 100`,
+    [siteId, id, id, siteId],
+  );
+  for (const row of rows) {
+    const fields = normalizeFields(row.fields);
+    if (fields.indexing === "index" || fields.indexing === "noindex") continue;
+    await db.run("UPDATE content SET fields = ? WHERE id = ? AND site_id = ?", [JSON.stringify({ ...fields, indexing }), row.id, siteId]);
+  }
 }
 
 /**
@@ -95,7 +134,9 @@ function preferLocale<T extends { id: string; locale: string; translationGroupId
     const current = chosen.get(group);
     if (!current || (current.locale !== locale && entry.locale === locale)) chosen.set(group, entry);
   }
-  return [...chosen.values()];
+  /** Keep the listing order, so the last entry of a page is a valid `after` cursor. */
+  const order = new Map(entries.map((entry, index) => [entry, index]));
+  return [...chosen.values()].sort((a, b) => order.get(a)! - order.get(b)!);
 }
 
 /** Optional expiry timestamp a plugin or import may have stored on a content row. */
@@ -188,9 +229,21 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         publishedAt: entry.publishedAt,
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
+        path: await contentPermalink(entry),
+        ...((await isNoindexEntry(siteId, (await getContentTypeSettingsMap(siteId)).get(entry.type), entry)) ? { noindex: true as const } : {}),
         blocks: Array.isArray(entry.blocks?.blocks) ? entry.blocks.blocks : [],
       };
       return page;
+    },
+
+    async listTypes() {
+      const siteId = pluginCallSiteId(activatedSiteId);
+      return (await listContentTypes(siteId)).map((type) => ({
+        slug: type.slug,
+        label: type.label,
+        pluralLabel: type.settings.pluralLabel ?? "",
+        labels: { ...(type.settings.localeLabels ?? {}) },
+      }));
     },
 
     async listPublished(query = {}) {
@@ -222,22 +275,54 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         sql += " AND author_id = ?";
         params.push(authorId);
       }
-      // Over-fetch so scheduled/expired rows dropped in JS still leave a full page.
-      sql += " ORDER BY COALESCE(published_at, created_at) DESC LIMIT ?";
-      params.push(Math.min(limit * 3, 600));
-
-      const rows = await db.query<Record<string, unknown>>(sql, params);
+      const ids = [...new Set((query.ids ?? []).map((id) => String(id).trim()).filter(Boolean))].slice(0, 200);
+      if (query.ids !== undefined) {
+        if (!ids.length) return [];
+        sql += ` AND id IN (${ids.map(() => "?").join(", ")})`;
+        params.push(...ids);
+      }
+      /**
+       * Keyset paging on the listing order, so a page never skips or repeats
+       * an entry when new ones are published in between. `after` names the
+       * last entry of the previous page; its sort key is read back here.
+       */
+      const sortKey = "COALESCE(published_at, created_at)";
+      let cursor: { key: unknown; id: string } | null = null;
+      if (query.after !== undefined) {
+        const [row] = await db.query<{ k: unknown; id: string }>(
+          `SELECT ${sortKey} AS k, id FROM content WHERE site_id = ? AND id = ?`,
+          [siteId, String(query.after)],
+        );
+        if (!row) throw new Error("listPublished: unknown `after` entry");
+        cursor = { key: row.k, id: String(row.id) };
+      }
+      /** Over-fetch, and read on while scheduled or expired rows dropped in JS leave the page short. */
+      const batch = Math.min(limit * 3, 600);
       const now = Date.now();
-      const visible = rows
-        .map((row) => serializeContentRow(row))
-        .filter((entry) => {
+      const visible: ReturnType<typeof serializeContentRow>[] = [];
+      for (let round = 0; round < 10 && (defaultLocale ? preferLocale(visible, query.locale!) : visible).length < limit; round++) {
+        let pageSql = sql;
+        const pageParams = [...params];
+        if (cursor) {
+          pageSql += ` AND (${sortKey} < ? OR (${sortKey} = ? AND id < ?))`;
+          pageParams.push(cursor.key as string, cursor.key as string, cursor.id);
+        }
+        pageSql += ` ORDER BY ${sortKey} DESC, id DESC LIMIT ?`;
+        pageParams.push(batch);
+        const rows = await db.query<Record<string, unknown>>(pageSql, pageParams);
+        for (const row of rows) {
+          const entry = serializeContentRow(row);
           if (!query.includeScheduled && entry.publishedAt) {
             const published = Date.parse(entry.publishedAt);
-            if (!Number.isNaN(published) && published > now) return false;
+            if (!Number.isNaN(published) && published > now) continue;
           }
           const expiry = expiryTimestamp(entry.fields);
-          return expiry === null || expiry > now;
-        });
+          if (expiry === null || expiry > now) visible.push(entry);
+        }
+        if (rows.length < batch) break;
+        const last = rows[rows.length - 1]!;
+        cursor = { key: last.published_at ?? last.created_at, id: String(last.id) };
+      }
       const entries = (defaultLocale ? preferLocale(visible, query.locale!) : visible).slice(0, limit);
 
       const names = await authorNames(
@@ -245,7 +330,10 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         entries.map((entry) => entry.authorId ?? ""),
       );
 
-      return entries.map<PluginPublishedEntry>((entry) => ({
+      const paths = await contentPermalinks(entries);
+      const typeSettings = entries.length ? await getContentTypeSettingsMap(siteId) : new Map();
+      const isErrorPage = entries.length ? await errorPageMatcher(siteId) : () => false;
+      return entries.map<PluginPublishedEntry>((entry, index) => ({
         id: entry.id,
         type: entry.type,
         title: entry.title,
@@ -259,6 +347,8 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
         publishedAt: entry.publishedAt,
         updatedAt: entry.updatedAt,
         createdAt: entry.createdAt,
+        ...(paths[index] ? { path: paths[index] } : {}),
+        ...(isErrorPage(entry) || resolveEntryIndexing(typeSettings.get(entry.type), entry.fields) === "noindex" ? { noindex: true as const } : {}),
       }));
     },
 
@@ -336,10 +426,12 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
             "UPDATE content SET title = ?, excerpt = ?, updated_at = ? WHERE id = ? AND site_id = ?",
             [input.title, input.excerpt ?? null, timestamp, existingId, siteId],
           );
+          await adoptIndexing(db, siteId, existingId, input.indexing);
           await invalidateContentCache();
           await retireSameSlug(db, siteId, slug, locale, type, input.retireTypes);
           return { created: false, id: existingId, slug };
         }
+        await adoptIndexing(db, siteId, existingId, input.indexing);
         await invalidateContentCache();
         await retireSameSlug(db, siteId, slug, locale, type, input.retireTypes);
         return { created: false, id: existingId, slug };
@@ -370,7 +462,7 @@ export function createPluginContentApi(pluginId: string, activatedSiteId: string
             id,
             input.excerpt ?? null,
             JSON.stringify(sanitizeBlockDocument(input.blocks ?? { version: 1, blocks: [] })),
-            JSON.stringify(pageFields(input.cacheControl)),
+            JSON.stringify(pageFields(input.cacheControl, input.indexing)),
             status,
             null,
             status === "published" ? timestamp : null,

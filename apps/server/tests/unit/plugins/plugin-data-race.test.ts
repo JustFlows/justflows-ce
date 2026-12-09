@@ -41,4 +41,22 @@ describe("plugin data concurrent writes", () => {
       createPinnedPluginDataApi("justflows.analytics", "site-1").cas("daily", "2026-11-04", "missing", { views: 2 }),
     ).resolves.toBe(false);
   });
+
+  it("returns a driver Date as the UTC timestamp cas writes back", async () => {
+    const stored = new Date("2026-12-04T16:13:41.000Z");
+    query.mockResolvedValueOnce([
+      {
+        item_id: "open",
+        payload: JSON.stringify({ count: 1 }),
+        created_at: stored,
+        updated_at: stored,
+      },
+    ]);
+
+    const row = await createPinnedPluginDataApi("brayne.whatsapp-connect", "site-1").get("analytics", "open");
+
+    expect(row?.updatedAt).toBe("2026-12-04 16:13:41");
+    expect(row?.createdAt).toBe("2026-12-04 16:13:41");
+    expect(String(stored)).not.toBe(row?.updatedAt);
+  });
 });

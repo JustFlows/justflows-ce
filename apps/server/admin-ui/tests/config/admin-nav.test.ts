@@ -525,3 +525,28 @@ describe("plugin badge URLs", () => {
     expect(urlOf("/api/shop/../users")).toBeUndefined();
   });
 });
+
+describe("plugin visibility URLs", () => {
+  const page = (visibilityUrl: string) => ({ pluginId: "justflows.kyc", id: "verify", label: "Verification", path: "/admin/plugins/justflows.kyc/verify", icon: "🛡", domain: "extensions", visibilityUrl });
+
+  it("keeps a visibility URL the server built and drops anything else", () => {
+    const urlOf = (visibilityUrl: string) => buildNavDomains([page(visibilityUrl)]).find((domain) => domain.slug === "extensions")?.items.find((item) => item.label === "Verification")?.visibilityUrl;
+    expect(urlOf("/api/kyc/owner/menu")).toBe("/api/kyc/owner/menu");
+    expect(urlOf("https://evil.test/menu")).toBeUndefined();
+    expect(urlOf("/api/kyc/../users")).toBeUndefined();
+  });
+});
+
+describe("plugin pages in the Platform group", () => {
+  it("open only for platform operators", async () => {
+    const { canAccessPath, operatorPluginPages } = await import("../../src/config/admin-nav");
+    const pages = operatorPluginPages([
+      { pluginId: "justflows.kyc", id: "queue", label: "KYC", path: "/admin/plugins/justflows.kyc/queue", icon: "🪪", domain: "platform" },
+      { pluginId: "justflows.kyc", id: "verify", label: "Verify", path: "/admin/plugins/justflows.kyc/verify", icon: "🪪", domain: "extensions" },
+    ]);
+    expect(pages).toEqual(["/admin/plugins/justflows.kyc/queue"]);
+    expect(canAccessPath("administrator", "/admin/plugins/justflows.kyc/queue", { platformOperator: false, operatorPages: pages })).toBe(false);
+    expect(canAccessPath("administrator", "/admin/plugins/justflows.kyc/queue", { platformOperator: true, operatorPages: pages })).toBe(true);
+    expect(canAccessPath("administrator", "/admin/plugins/justflows.kyc/verify", { platformOperator: false, operatorPages: pages })).toBe(true);
+  });
+});

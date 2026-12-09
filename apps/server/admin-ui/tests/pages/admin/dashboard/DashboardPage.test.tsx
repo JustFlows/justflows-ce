@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@components/SessionProvider";
+import { PluginMenuProvider } from "../../../../src/components/PluginMenuProvider";
 import { I18nProvider } from "../../../../src/i18n/I18nProvider";
 import { expectNoCriticalAxe } from "../../../helpers/a11y";
 import DashboardPage, { firstName, MAX_HOME_CARDS } from "../../../../src/pages/admin/dashboard/DashboardPage";
@@ -26,17 +27,25 @@ function mockFetch(
     pluginSteps?: Array<Record<string, unknown>>;
     themeSteps?: Array<Record<string, unknown>>;
     news?: Array<Record<string, unknown>>;
+    /** News ids this administrator dismissed before the page loaded. */
+    newsDismissed?: string[];
+    /** The session's site is the installation root (default true). */
+    installationRoot?: boolean;
     stepStatus?: Record<string, boolean>;
     pendingComments?: number;
     drafts?: Array<Record<string, unknown>>;
     displayName?: string;
     panels?: Array<Record<string, unknown>>;
+    menu?: Array<Record<string, unknown>>;
+    /** Plugin routes by path (query left off), such as a card's visibility route. */
+    routes?: Record<string, unknown>;
     /** URL prefixes that answer 500 until `failing.clear()`. */
     failing?: Set<string>;
   } = {},
 ): { calls: Recorded[] } {
   const calls: Recorded[] = [];
   const role = opts.role ?? "administrator";
+  const newsDismissed = new Set(opts.newsDismissed ?? []);
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -47,7 +56,7 @@ function mockFetch(
       if (opts.failing && [...opts.failing].some((prefix) => url.startsWith(prefix))) return jsonResponse({ error: "Server error" }, 500);
 
       if (url === "/api/auth/me") {
-        return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: true, displayName: opts.displayName });
+        return jsonResponse({ id: "self", email: "self@example.com", role, installationRoot: opts.installationRoot ?? true, displayName: opts.displayName });
       }
       if (url === "/api/preferences" || url.startsWith("/api/preferences/")) {
         if (opts.preferencesFails) return Promise.reject(new Error("offline"));
@@ -58,13 +67,25 @@ function mockFetch(
         const id = decodeURIComponent(url.split("/").pop()!);
         return jsonResponse({ themeSteps: (opts.themeSteps ?? []).map((step) => (step.id === id ? { ...step, done: true } : step)) });
       }
-      if (url === "/api/dashboard/news") return jsonResponse({ enabled: true, items: opts.news ?? [] });
-      if (url.startsWith("/api/dashboard/news/") && method === "POST") return jsonResponse({ ok: true });
+      /** News remembers what was dismissed, like the server: Home shows three, All news shows everything. */
+      if (url === "/api/dashboard/news") {
+        const all = opts.news ?? [];
+        return jsonResponse({ enabled: true, items: all.filter((item) => !newsDismissed.has(String(item.id))).slice(0, 3), total: all.length });
+      }
+      if (url === "/api/dashboard/news/all") return jsonResponse({ enabled: true, items: (opts.news ?? []).map((item) => ({ ...item, dismissed: newsDismissed.has(String(item.id)) })) });
+      if (url.startsWith("/api/dashboard/news/") && method === "POST") {
+        const [, id, action] = /^\/api\/dashboard\/news\/([^/]+)\/(dismiss|restore)$/.exec(url) ?? [];
+        if (id && action === "dismiss") newsDismissed.add(decodeURIComponent(id));
+        if (id && action === "restore") newsDismissed.delete(decodeURIComponent(id));
+        return jsonResponse({ ok: true });
+      }
       if (url === "/api/dashboard/setup") {
         return role === "administrator" ? jsonResponse({ steps: opts.setup ?? [], pluginSteps: opts.pluginSteps ?? [], themeSteps: opts.themeSteps ?? [] }) : jsonResponse({ error: "Forbidden" }, 403);
       }
       if (opts.stepStatus && url.split("?")[0]! in opts.stepStatus) return jsonResponse({ done: opts.stepStatus[url.split("?")[0]!] });
+      if (opts.routes && url.split("?")[0]! in opts.routes) return jsonResponse(opts.routes[url.split("?")[0]!]);
       if (url === "/api/plugins/dashboard-panels") return jsonResponse({ panels: opts.panels ?? [] });
+      if (url === "/api/plugins/admin-menu") return jsonResponse({ items: opts.menu ?? [] });
       if (url.startsWith("/api/comments")) return jsonResponse({ comments: [], total: opts.pendingComments ?? 0 });
       if (url === "/api/content?status=draft&limit=5") return jsonResponse({ items: opts.drafts ?? [] });
       if (url.startsWith("/api/content")) return jsonResponse({ items: [] });
@@ -78,9 +99,11 @@ function renderDashboard() {
   return render(
     <MemoryRouter>
       <SessionProvider>
-        <I18nProvider>
-          <DashboardPage />
-        </I18nProvider>
+        <PluginMenuProvider>
+          <I18nProvider>
+            <DashboardPage />
+          </I18nProvider>
+        </PluginMenuProvider>
       </SessionProvider>
     </MemoryRouter>,
   );
@@ -137,6 +160,52 @@ describe("Home layout", () => {
     expect(row.contains(week)).toBe(false);
     const drafts = screen.getByRole("region", { name: "Continue where you left off" });
     expect(drafts.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts a plugin's top card first, hidden until its app shows it", async () => {
+    mockFetch({
+      panels: [
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders" },
+        { pluginId: "acme.review", id: "verify", title: "Verify your workspace", app: "verify", placement: "top" },
+      ],
+    });
+    const { container } = renderDashboard();
+    const top = await screen.findByRole("region", { name: "Verify your workspace" });
+    expect(top).toHaveClass("jf-plugin-panel--hidden");
+    const row = container.querySelector(".jf-home__stats")!;
+    expect(row.contains(top)).toBe(false);
+    expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("loads a card with a visibility route only once the plugin says it has something to show", async () => {
+    const { calls } = mockFetch({
+      panels: [
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders" },
+        { pluginId: "acme.review", id: "verify", title: "Verify your workspace", app: "verify", placement: "top", visibilityUrl: "/api/review/owner/summary" },
+        { pluginId: "acme.quotes", id: "open", title: "Open quotes", app: "open", visibilityUrl: "/api/quotes/summary" },
+      ],
+      routes: { "/api/review/owner/summary": { visible: false }, "/api/quotes/summary": { visible: true } },
+    });
+    const { container } = renderDashboard();
+    await screen.findByRole("region", { name: "Open quotes" });
+    expect(screen.queryByRole("region", { name: "Verify your workspace" })).toBeNull();
+    /** No frame for the card that has nothing to show: one small request instead. */
+    expect(container.querySelectorAll("iframe.jf-plugin-frame")).toHaveLength(2);
+    expect(calls.some((call) => call.url.startsWith("/api/review/owner/summary?locale="))).toBe(true);
+  });
+
+  it("leaves out a card drawn from a page the viewer may not open", async () => {
+    mockFetch({
+      role: "editor",
+      menu: [{ pluginId: "acme.review", id: "verify", label: "Verification", path: "/admin/plugins/acme.review/verify", roles: ["administrator"] }],
+      panels: [
+        { pluginId: "acme.review", id: "verify", title: "Verify your workspace", app: "verify", placement: "top" },
+        { pluginId: "justflows.shop", id: "orders", title: "Orders", app: "orders" },
+      ],
+    });
+    renderDashboard();
+    await screen.findByRole("region", { name: "Orders" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Verify your workspace" })).toBeNull());
   });
 
   it("leaves out the number row when no plugin adds a card", async () => {
@@ -349,6 +418,31 @@ describe("News from Justflows", () => {
     expect(within(card).getByRole("link", { name: /Read more: Shop 0.7 is out/ })).toHaveAttribute("href", "/admin/marketplace");
   });
 
+  it("asks for news on a subsite too, where the server sends what is meant for it", async () => {
+    const { calls } = mockFetch({ news: NEWS, installationRoot: false });
+    renderDashboard();
+    await screen.findByRole("region", { name: "From Justflows" });
+    expect(calls.some((c) => c.url === "/api/dashboard/news")).toBe(true);
+  });
+
+  it("does not ask for news for an editor", async () => {
+    const { calls } = mockFetch({ news: NEWS, role: "editor" });
+    renderDashboard();
+    await screen.findByRole("heading", { level: 1 });
+    expect(calls.some((c) => c.url === "/api/dashboard/news")).toBe(false);
+  });
+
+  it("comes first on Home, above setup, attention and drafts", async () => {
+    mockFetch({ news: NEWS });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const attention = await screen.findByRole("region", { name: "Needs your attention" });
+    expect(card.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const header = document.querySelector(".jf-pagehead")!;
+    expect(header.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.nextElementSibling?.contains(card)).toBe(true);
+  });
+
   it("dismisses an item for this administrator", async () => {
     const { calls } = mockFetch({ news: NEWS });
     renderDashboard();
@@ -356,6 +450,113 @@ describe("News from Justflows", () => {
     await userEvent.setup().click(within(card).getByRole("button", { name: "Dismiss: Shop 0.7 is out" }));
     expect(within(card).queryByRole("heading", { name: "Shop 0.7 is out" })).toBeNull();
     expect(calls.some((c) => c.method === "POST" && c.url === "/api/dashboard/news/shop/dismiss")).toBe(true);
+  });
+
+  it("shows a cover image and opens the full post in the admin, drawn without HTML", async () => {
+    const IMG = "https://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png";
+    const rich = {
+      id: "release",
+      kind: "release",
+      title: { en: "Justflows 1.1.0", nl: "Justflows 1.1.0 NL" },
+      text: "A calmer admin.",
+      image: { src: IMG, alt: { en: "The new Home" } },
+      link: "/admin/settings/updates",
+      linkLabel: "Update now",
+      body: {
+        en: [
+          { type: "heading", level: 2, text: "What is new" },
+          { type: "paragraph", content: [{ text: "One editor for " }, { text: "every", bold: true }, { text: " type. " }, { text: "Docs", href: "https://justflows.com/docs" }] },
+          { type: "paragraph", content: [{ text: "<img src=x onerror=alert(1)>" }] },
+          { type: "image", src: IMG, alt: "Screenshot", caption: "Home" },
+          { type: "list", ordered: true, items: [[{ text: "Lighter" }], [{ text: "Faster" }]] },
+          { type: "buttons", buttons: [{ label: "Marketplace", href: "/admin/marketplace", primary: false }] },
+        ],
+      },
+    };
+    mockFetch({ news: [rich] });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const cover = within(card).getByRole("img", { name: "The new Home" });
+    expect(cover).toHaveAttribute("src", IMG);
+    expect(cover).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(within(card).queryByRole("link", { name: /Update now/ })).toBeNull();
+
+    await userEvent.setup().click(within(card).getByRole("button", { name: "Read more: Justflows 1.1.0" }));
+    const dialog = screen.getByRole("dialog", { name: "Justflows 1.1.0" });
+    expect(within(dialog).getByRole("heading", { name: "What is new" })).toBeInTheDocument();
+    expect(within(dialog).getByText("every").tagName).toBe("STRONG");
+    expect(within(dialog).getByRole("link", { name: /Docs/ })).toHaveAttribute("target", "_blank");
+    expect(within(dialog).getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+    expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("referrerpolicy", "no-referrer");
+    /** The card's cover waits until it is near the screen; images in an opened post load at once. */
+    expect(cover).toHaveAttribute("loading", "lazy");
+    expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("loading", "eager");
+    expect(within(dialog).getByRole("img", { name: "The new Home" })).toHaveAttribute("loading", "eager");
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(dialog).getByRole("link", { name: "Marketplace" })).toHaveAttribute("href", "/admin/marketplace");
+    expect(within(dialog).getByRole("link", { name: "Update now" })).toHaveAttribute("href", "/admin/settings/updates");
+    await expectNoCriticalAxe(document.body);
+
+    await userEvent.setup().click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  const MANY = [
+    { id: "one", kind: "news", title: "One", text: "First." },
+    { id: "two", kind: "event", title: "Two", text: "Second.", body: { en: [{ type: "paragraph", content: [{ text: "Full post two." }] }] } },
+    { id: "three", kind: "offer", title: "Three", text: "Third." },
+    { id: "four", kind: "release", title: "Four", text: "Fourth." },
+  ];
+
+  it("lists all news with the dismissed ones marked, and shows one again", async () => {
+    const { calls } = mockFetch({ news: MANY, newsDismissed: ["one"] });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    expect(within(card).queryByRole("heading", { name: "One" })).toBeNull();
+    expect(within(card).getByRole("heading", { name: "Four" })).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole("button", { name: "All news" }));
+    const dialog = await screen.findByRole("dialog", { name: "All news from Justflows" });
+    await within(dialog).findByRole("heading", { name: "One" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(dialog).getAllByText("Dismissed")).toHaveLength(1);
+
+    await user.click(within(dialog).getByRole("button", { name: "Show again: One" }));
+    expect(calls.some((c) => c.method === "POST" && c.url === "/api/dashboard/news/one/restore")).toBe(true);
+    expect(within(dialog).queryByText("Dismissed")).toBeNull();
+    /** Home asks again, so the item is back on the card. */
+    await waitFor(() => expect(within(card.querySelector<HTMLElement>(".jf-news__list")!).getByRole("heading", { name: "One" })).toBeInTheDocument());
+  });
+
+  it("opens a post from All news, with a way back to the list", async () => {
+    mockFetch({ news: MANY });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole("button", { name: "All news" }));
+    const list = await screen.findByRole("dialog", { name: "All news from Justflows" });
+    await user.click(await within(list).findByRole("button", { name: "Read more: Two" }));
+    const post = screen.getByRole("dialog", { name: "Two" });
+    expect(within(post).getByText("Full post two.")).toBeInTheDocument();
+    await user.click(within(post).getByRole("button", { name: "Back to all news" }));
+    expect(await screen.findByRole("dialog", { name: "All news from Justflows" })).toBeInTheDocument();
+    await expectNoCriticalAxe(document.body);
+  });
+
+  it("moves the next item up after a dismiss, and keeps All news within reach when everything is dismissed", async () => {
+    mockFetch({ news: MANY });
+    renderDashboard();
+    const card = await screen.findByRole("region", { name: "From Justflows" });
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole("button", { name: "Dismiss: One" }));
+    await within(card).findByRole("heading", { name: "Four" });
+
+    for (const name of ["Two", "Three", "Four"]) await user.click(await screen.findByRole("button", { name: `Dismiss: ${name}` }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "From Justflows" })).toBeNull());
+    await user.click(await screen.findByRole("button", { name: "Show news from Justflows" }));
+    const dialog = await screen.findByRole("dialog", { name: "All news from Justflows" });
+    await waitFor(() => expect(within(dialog).getAllByText("Dismissed")).toHaveLength(4));
   });
 
   it("is left out when there is nothing to show, and never asked for by an editor", async () => {

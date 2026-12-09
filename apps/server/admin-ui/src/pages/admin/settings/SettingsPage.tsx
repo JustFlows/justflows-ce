@@ -76,6 +76,8 @@ type GeneralState = {
   sitePublic: boolean;
   discourageSearchEngines: boolean;
   justflowsNews: boolean;
+  /** Installation root only: the other sites show news meant for them. */
+  justflowsNewsSubsites: boolean;
   mailTransport: string;
   mailFromName: string;
   mailFromAddress: string;
@@ -118,6 +120,7 @@ const EMPTY: GeneralState = {
   sitePublic: false,
   discourageSearchEngines: true,
   justflowsNews: true,
+  justflowsNewsSubsites: true,
   mailTransport: "sendmail",
   mailFromName: "",
   mailFromAddress: "",
@@ -171,6 +174,7 @@ function generalFromPayload(data: SettingsPayload, fallbackName: string): Genera
     sitePublic: data.site_public === true,
     discourageSearchEngines: data.discourage_search_engines === true,
     justflowsNews: data.justflows_news !== false,
+    justflowsNewsSubsites: data.justflows_news_subsites !== false,
     mailTransport: typeof data.mail_transport === "string" ? data.mail_transport : "sendmail",
     mailFromName: typeof data.mail_from_name === "string" ? data.mail_from_name : "",
     mailFromAddress: typeof data.mail_from_address === "string" ? data.mail_from_address : "",
@@ -374,7 +378,9 @@ export default function SettingsPage() {
           trash_retention_days: Number(general.trashRetentionDays),
           site_public: general.sitePublic,
           discourage_search_engines: general.discourageSearchEngines,
-          ...(session?.installationRoot ? { justflows_news: general.justflowsNews } : {}),
+          ...(session?.installationRoot
+            ? { justflows_news: general.justflowsNews, justflows_news_subsites: general.justflowsNewsSubsites }
+            : {}),
           ...(mailPlatformOnly
             ? {}
             : {
@@ -399,7 +405,7 @@ export default function SettingsPage() {
                 mail_concurrency: Number(general.mailConcurrency),
               }),
           favicon_url: general.faviconUrl,
-          marketplace_allow_beta: general.allowBetaInstalls,
+          ...(session?.installationRoot ? { marketplace_allow_beta: general.allowBetaInstalls } : {}),
         }),
       });
       if (!res.ok) {
@@ -1106,6 +1112,16 @@ export default function SettingsPage() {
               <span>{t("settings.justflowsNews.label")}</span>
             </label>
             <p className="jf-field__hint">{t("settings.justflowsNews.hint")}</p>
+            <label className="jf-checkrow">
+              <input
+                id="jf-justflows-news-subsites"
+                type="checkbox"
+                checked={general.justflowsNewsSubsites}
+                onChange={(e) => patch({ justflowsNewsSubsites: e.target.checked })}
+              />
+              <span>{t("settings.justflowsNews.subsitesLabel")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.justflowsNews.subsitesHint")}</p>
           </Section>
         ) : null}
 
@@ -1127,17 +1143,19 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section title={t("settings.marketplace.title")}>
-          <label className="jf-checkrow">
-            <input
-              type="checkbox"
-              checked={general.allowBetaInstalls}
-              onChange={(e) => patch({ allowBetaInstalls: e.target.checked })}
-            />
-            <span>{t("settings.marketplace.allowBetaLabel")}</span>
-          </label>
-          <p className="jf-field__hint">{t("settings.marketplace.allowBetaHint")}</p>
-        </Section>
+        {session?.installationRoot ? (
+          <Section title={t("settings.marketplace.title")}>
+            <label className="jf-checkrow">
+              <input
+                type="checkbox"
+                checked={general.allowBetaInstalls}
+                onChange={(e) => patch({ allowBetaInstalls: e.target.checked })}
+              />
+              <span>{t("settings.marketplace.allowBetaLabel")}</span>
+            </label>
+            <p className="jf-field__hint">{t("settings.marketplace.allowBetaHint")}</p>
+          </Section>
+        ) : null}
 
         <Section title={t("settings.trash.title")}>
           <div className="jf-field" style={{ maxWidth: 240 }}>

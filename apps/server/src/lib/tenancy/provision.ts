@@ -564,6 +564,11 @@ export async function finishInstallTenancy(
   await sql.run("INSERT INTO platform_operators (user_id, created_at) VALUES (?, ?)", [input.userId, input.stamp]);
 }
 
+/**
+ * Run `fn` on `siteId`'s database: its own one when it has one, else the
+ * installation database. The latter matters when the caller is already on
+ * another site's own database, such as a subsite request reading the root.
+ */
 export async function runWithSiteDatabase<T>(siteId: string, fn: () => Promise<T>): Promise<T> {
   const db = await getControlDb();
   const rows = await db.query<{ tenant_id: string; database_choice: string; database_mode: string }>(
@@ -576,7 +581,7 @@ export async function runWithSiteDatabase<T>(siteId: string, fn: () => Promise<T
   const mode = row.database_mode === "separate" ? "separate" : "current";
   const { separateDatabaseForSite, borrowSeparateDatabase } = await import("./connections.js");
   const separate = await separateDatabaseForSite(row.tenant_id, siteId, choice, mode);
-  if (!separate) return fn();
+  if (!separate) return runWithDatabase(db, fn);
   const client = await borrowSeparateDatabase(separate);
   if (!client) return fn();
   return runWithDatabase(client, fn);
