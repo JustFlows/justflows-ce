@@ -3,6 +3,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { previewValuesSchema } from "../../lib/email/preview-values.js";
 import { requireCapability } from "../../middleware/auth.js";
 import { getSiteId } from "../../lib/settings/site-settings.js";
 import { getDefaultLocale, listLanguages } from "../../lib/i18n/languages-db.js";
@@ -122,7 +123,7 @@ router.post("/:key/preview", requireCapability("email-templates:read"), async (r
     const key = z.string().max(160).parse(req.params.key);
     const definition = listEmailTemplateDefinitions().find((item) => item.key === key);
     if (!definition) { res.status(404).json({ error: "Email template not found" }); return; }
-    const body = z.object({ locale: localeSchema.optional(), values: z.record(z.string(), z.string().max(4000)).optional(), mode: z.enum(["draft", "published"]).default("draft"), template: z.object({ subject: z.string().max(500), preheader: z.string().max(500), html: z.string().max(200_000), text: z.string().max(100_000) }).optional(), design: designSchema.partial().optional() }).parse(req.body);
+    const body = z.object({ locale: localeSchema.optional(), values: previewValuesSchema.optional(), mode: z.enum(["draft", "published"]).default("draft"), template: z.object({ subject: z.string().max(500), preheader: z.string().max(500), html: z.string().max(200_000), text: z.string().max(100_000) }).optional(), design: designSchema.partial().optional() }).parse(req.body);
     if (body.locale && !(await isConfiguredLocale(siteId, body.locale))) { res.status(400).json({ error: "Select an active language configured under Admin → Languages" }); return; }
     const values = { ...previewValues(definition), ...body.values };
     if (body.template) {
