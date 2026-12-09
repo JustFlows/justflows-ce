@@ -122,6 +122,11 @@ reset is off, the block shows a short notice instead of the form. The block
 renders a real form only on `auth` pages; anywhere else it stays an inert
 placeholder. One form is rendered per page.
 
+The create account form asks for a name (optional), username, email, password
+and **Confirm password**. The reset password form asks for the new password
+twice. Both forms need at least 12 characters and stop with "The passwords do
+not match." before anything is sent when the two entries differ.
+
 `/js/auth.js` and `/css/auth.css` are added to these pages only. The script
 strips a reset token from the address bar before anything else runs.
 
