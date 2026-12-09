@@ -52,6 +52,7 @@ export const SUITES = [
   ["agent-isolation", "AGENT_ISOLATION_TEST_DATABASE", "isolation_test", "tests/integration/database/agent-isolation-db.integration.test.ts"],
   ["ai-byok", "AI_TEST_DATABASE", "ai_test", "tests/integration/database/ai-byok-migration.integration.test.ts"],
   ["pending-signups", "PENDING_SIGNUPS_TEST_DATABASE", "pending_signups_test", "tests/integration/database/pending-signups-db.integration.test.ts"],
+  ["plugin-holds", "PLUGIN_HOLDS_TEST_DATABASE", "plugin_holds_test", "tests/integration/database/plugin-holds-db.integration.test.ts"],
   ["backup", "BACKUP_TEST_DATABASE", "backup_test", "tests/integration/database/backup-restore-db.integration.test.ts", ["backup_test_site_a", "backup_test_site_b"]],
 ];
 

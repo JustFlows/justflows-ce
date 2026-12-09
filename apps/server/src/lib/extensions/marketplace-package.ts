@@ -12,14 +12,12 @@ import { packagesInstalledDir } from "./packages-dir.js";
 import { recordInstalledPackageBaseline } from "../security/extension-integrity.js";
 import { retainPackageArchive } from "../backup/package-archives.js";
 import {
-  MARKETPLACE_ALLOW_BETA_SETTING,
   marketplaceListingIsBeta,
   marketplaceListingIsComingSoon,
   marketplaceListingIsPaid,
   marketplaceListingIsVisible,
 } from "./marketplace-catalog.js";
 import { getJustflowsVersion } from "../runtime/version.js";
-import { getSiteSetting } from "../settings/site-settings.js";
 import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-check.js";
 import { readBoundedJson } from "../http/read-bounded.js";
 
@@ -182,12 +180,10 @@ export async function assertListingInstallable(
     });
   }
 
-  // Beta builds stay uninstallable until an administrator opts the site in
-  // under Settings.
+  /** Beta builds stay uninstallable until the installation root opts in under Settings. */
   if (marketplaceListingIsBeta(listing) && !officialEarlyAccess) {
-    const allowBeta = siteId
-      ? (await getSiteSetting<boolean>(siteId, MARKETPLACE_ALLOW_BETA_SETTING)) === true
-      : false;
+    const { installationAllowsBeta } = await import("./marketplace-beta.js");
+    const allowBeta = siteId ? await installationAllowsBeta(siteId) : false;
     if (!allowBeta) {
       throw new MarketplaceRequestError(403, {
         error: "This listing is a beta. Allow beta installs in Settings to install it.",

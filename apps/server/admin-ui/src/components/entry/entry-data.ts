@@ -82,21 +82,26 @@ export function useActiveLanguages(): { languages: SiteLanguage[]; defaultLocale
  * Which entries are the site's home and blog pages, the site's time zone, and
  * the actions that change those pages (they need `design:manage` on the server).
  */
+/** The site roles a page can take, set from the entry editor. */
+export type SitePageRole = "home" | "blog" | "privacy";
+
 export function useSitePages() {
-  const [state, setState] = useState<{ homePageId: string | null; blogPageId: string | null; timezone: string }>({
+  const [state, setState] = useState<{ homePageId: string | null; blogPageId: string | null; privacyPageId: string | null; timezone: string }>({
     homePageId: null,
     blogPageId: null,
+    privacyPageId: null,
     timezone: "UTC",
   });
-  const [busy, setBusy] = useState<"home" | "blog" | null>(null);
+  const [busy, setBusy] = useState<SitePageRole | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void getJson<{ home_page_id?: string | null; blog_page_id?: string | null; timezone?: string }>("/api/settings").then((data) => {
+    void getJson<{ home_page_id?: string | null; blog_page_id?: string | null; privacy_page_id?: string | null; timezone?: string }>("/api/settings").then((data) => {
       if (cancelled || !data) return;
       setState({
         homePageId: typeof data.home_page_id === "string" ? data.home_page_id : null,
         blogPageId: typeof data.blog_page_id === "string" ? data.blog_page_id : null,
+        privacyPageId: typeof data.privacy_page_id === "string" ? data.privacy_page_id : null,
         timezone: data.timezone ?? "UTC",
       });
     });
@@ -105,8 +110,8 @@ export function useSitePages() {
     };
   }, []);
 
-  /** Make `contentId` the home or blog page, or stop using it (`null`). Rejects with the server's message. */
-  const setSitePage = useCallback(async (which: "home" | "blog", contentId: string | null) => {
+  /** Make `contentId` the home, blog or privacy policy page, or stop using it (`null`). Rejects with the server's message. */
+  const setSitePage = useCallback(async (which: SitePageRole, contentId: string | null) => {
     setBusy(which);
     try {
       const res = await fetch(`/api/settings/${which}-page`, {
@@ -114,10 +119,14 @@ export function useSitePages() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contentId }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; homePageId?: string | null; blogPageId?: string | null };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; homePageId?: string | null; blogPageId?: string | null; privacyPageId?: string | null };
       if (!res.ok) throw new Error(data.error ?? res.statusText);
       setState((current) =>
-        which === "home" ? { ...current, homePageId: data.homePageId ?? null } : { ...current, blogPageId: data.blogPageId ?? null },
+        which === "home"
+          ? { ...current, homePageId: data.homePageId ?? null }
+          : which === "blog"
+            ? { ...current, blogPageId: data.blogPageId ?? null }
+            : { ...current, privacyPageId: data.privacyPageId ?? null },
       );
     } finally {
       setBusy(null);

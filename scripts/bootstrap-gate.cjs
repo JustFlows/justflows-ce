@@ -142,7 +142,30 @@ function removeBootstrapIndex(root, env = process.env) {
   return false;
 }
 
+/**
+ * The body `/api/updates/status` answers with while the full app is still
+ * starting: which plugin it is waiting on, read from the app module once it
+ * has been imported. Only the phase, a plugin id and a whole number of
+ * seconds go out, never an error text or a path.
+ */
+function bootStatusBody(appModule) {
+  let progress = { phase: "starting" };
+  if (appModule && typeof appModule.pluginBootProgress === "function") {
+    try {
+      const raw = appModule.pluginBootProgress() || {};
+      const phase = ["starting", "plugins", "ready"].includes(raw.phase) ? raw.phase : "starting";
+      progress = { phase };
+      if (typeof raw.pluginId === "string" && /^[a-z0-9][a-z0-9._-]{0,127}$/i.test(raw.pluginId)) progress.pluginId = raw.pluginId;
+      if (Number.isFinite(raw.seconds) && raw.seconds >= 0) progress.seconds = Math.floor(raw.seconds);
+    } catch {
+      progress = { phase: "starting" };
+    }
+  }
+  return { ok: false, error: "starting", boot: progress };
+}
+
 module.exports = {
+  bootStatusBody,
   isInstalled,
   isGitCheckout,
   indexHtmlPath,

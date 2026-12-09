@@ -17,6 +17,8 @@ export type NavItem = {
   developer?: boolean;
   /** A plugin route that answers this row's badge (`{ count, label? }`), from the menu item's `badge`. */
   badgeUrl?: string;
+  /** A plugin route that answers whether to list this row (`{ visible: true }`), from the menu item's `visibility`. */
+  visibilityUrl?: string;
 };
 
 import { internalAdminPath } from "../admin-path";
@@ -77,6 +79,8 @@ export type PluginMenuItem = {
   section?: { label: string; labels?: Record<string, string>; icon: string };
   /** The plugin route that answers this page's sidebar badge. Absent when it declares none. */
   badgeUrl?: string;
+  /** The plugin route that says whether to list this page in the sidebar. Absent when it is always listed. */
+  visibilityUrl?: string;
   /** `false` when the plugin's Settings page would be empty. Absent on older servers. */
   hasSettings?: boolean;
   /**
@@ -367,6 +371,7 @@ function toNavItem(item: PluginMenuItem): NavItem {
     icon: item.icon,
     end: item.end,
     ...(item.badgeUrl && PLUGIN_BADGE_URL.test(item.badgeUrl) ? { badgeUrl: item.badgeUrl } : {}),
+    ...(item.visibilityUrl && PLUGIN_BADGE_URL.test(item.visibilityUrl) ? { visibilityUrl: item.visibilityUrl } : {}),
   };
 }
 
@@ -598,6 +603,13 @@ export interface NavAudience {
   capabilities?: readonly string[];
   /** Plugin id → capabilities that plugin declares, from `pluginCapabilities`. */
   pluginCapabilities?: Readonly<Record<string, readonly string[]>>;
+  /** Plugin pages filed under Platform, from `operatorPluginPages`: operators only. */
+  operatorPages?: readonly string[];
+}
+
+/** Paths of plugin pages in the Platform group, which only platform operators open. */
+export function operatorPluginPages(items: readonly PluginMenuItem[]): string[] {
+  return items.filter((item) => item.domain === "platform").map((item) => item.path);
 }
 
 /**
@@ -669,6 +681,7 @@ export function canAccessPath(
   pathname = internalAdminPath(pathname);
   if (audience?.installationRoot === false && matchesPrefix(pathname, INSTALLATION_ROOT_PREFIXES)) return false;
   if (audience?.platformOperator === false && matchesPrefix(pathname, OPERATOR_PREFIXES)) return false;
+  if (audience?.platformOperator !== true && audience?.operatorPages && matchesPrefix(pathname, audience.operatorPages)) return false;
   if (audience?.disabledPaths && matchesPrefix(pathname, audience.disabledPaths)) return false;
   const declared = audience?.pluginPageRoles ? pluginRolesFor(pathname, audience.pluginPageRoles) : null;
   const rule = navRuleFor(pathname);

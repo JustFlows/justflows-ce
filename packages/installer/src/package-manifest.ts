@@ -1,8 +1,13 @@
 import { z } from "zod";
 import {
   isValidPluginApiNamespace,
+  AdminActionSchema,
   AdminMenuItemSchema,
+  AdminSectionSchema,
+  DashboardPanelSchema,
   EditorPanelSchema,
+  SetupStepSchema,
+  WorkspacePanelSchema,
   gplLicenseValidationMessage,
   isAcceptedManifestLicense,
   PluginAssetsSchema,
@@ -113,6 +118,17 @@ export const PackageManifestSchema = z
     adminMenu: z.array(AdminMenuItemSchema).max(20).optional(),
     /** Plugin-only: content editor sections, kept so they survive install. */
     editorPanels: z.array(EditorPanelSchema).max(5).optional(),
+    /**
+     * Plugin-only: the plugin's sidebar section, Platform → Workspace cards,
+     * Home cards, Home setup steps and admin search actions. Same schemas and
+     * limits as the SDK `PluginManifestSchema`, so they survive install; zod
+     * drops keys this schema does not name.
+     */
+    adminSection: AdminSectionSchema.optional(),
+    workspacePanels: z.array(WorkspacePanelSchema).max(5).optional(),
+    dashboardPanels: z.array(DashboardPanelSchema).max(3).optional(),
+    setupSteps: z.array(SetupStepSchema).max(3).optional(),
+    adminActions: z.array(AdminActionSchema).max(10).optional(),
     // Relative to `/admin/plugins/<id>` like `adminMenu` paths — see the SDK
     // `RELATIVE_ADMIN_PATH_RE` doc. `""` is the namespace root; omit for "no
     // setup wizard".
@@ -221,6 +237,12 @@ export const PackageManifestSchema = z
     }
     if (manifest.setupPath !== undefined) {
       out.setupPath = resolvePluginAdminPath(manifest.id, manifest.setupPath);
+    }
+    if (manifest.adminActions) {
+      out.adminActions = manifest.adminActions.map((action) => ({
+        ...action,
+        path: resolvePluginAdminPath(manifest.id, action.path),
+      }));
     }
     return out;
   });

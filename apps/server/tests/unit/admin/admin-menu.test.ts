@@ -276,3 +276,18 @@ describe("plugin badges", () => {
     expect(legacy?.badgeUrl).toBe("/ext/acme.forms/inbox/count");
   });
 });
+
+describe("plugin visibility routes", () => {
+  const item = (pluginId: string, visibility: unknown, path = "verify") => ({ pluginId, id: "verify", label: "Verification", path, visibility });
+
+  it("keeps a relative visibility route and drops anything else", () => {
+    const items = finalizeAdminMenu([item("justflows.kyc", "owner/menu"), item("acme.a", "../secrets", "a"), item("acme.b", "/api/users", "b")]);
+    expect(items.map((entry) => entry.visibility)).toEqual(["owner/menu", undefined, undefined]);
+  });
+
+  it("points the visibility route at the plugin's API namespace, next to its badge", () => {
+    const [kyc] = stampBadgeUrls(finalizeAdminMenu([{ ...item("justflows.kyc", "owner/menu"), badge: "owner/count" }]), new Map([["justflows.kyc", "kyc"]]));
+    expect(kyc?.visibilityUrl).toBe("/api/kyc/owner/menu");
+    expect(kyc?.badgeUrl).toBe("/api/kyc/owner/count");
+  });
+});

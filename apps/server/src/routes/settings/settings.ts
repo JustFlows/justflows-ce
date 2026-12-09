@@ -6,6 +6,7 @@ import { revalidateOnUpdate } from "../../lib/cache/cache-revalidate.js";
 import { requireCapability, requireRole, requireSession } from "../../middleware/auth.js";
 import { setHomePageId } from "../../lib/content/home-page.js";
 import { setBlogPageId } from "../../lib/content/blog-page.js";
+import { setPrivacyPageId } from "../../lib/content/privacy-page.js";
 import {
   sendTestMail,
   listEmailDeliveries,
@@ -146,6 +147,28 @@ router.put("/blog-page", requireCapability("design:manage"), async (req, res) =>
     const message = e instanceof Error ? e.message : String(e);
     const status =
       message === "Page not found" || message === "Blog page must be a page" ? 400 : 500;
+    res.status(status).json({ error: message });
+  }
+});
+
+/** The page plugins link to as the privacy policy, next to consent checkboxes (justflows-ce#371). */
+router.put("/privacy-page", requireCapability("design:manage"), async (req, res) => {
+  try {
+    const siteId = await getSiteId();
+    if (!siteId) {
+      res.status(503).json({ error: "No site found" });
+      return;
+    }
+    const body = BlogPageSchema.parse(req.body);
+    const privacyPageId = await setPrivacyPageId(siteId, body.contentId);
+    res.json({ ok: true, privacyPageId });
+  } catch (e) {
+    if (e instanceof z.ZodError) {
+      res.status(400).json({ error: e.issues[0]?.message ?? "Invalid privacy page" });
+      return;
+    }
+    const message = e instanceof Error ? e.message : String(e);
+    const status = message === "Page not found" || message === "Privacy policy must be a page" ? 400 : 500;
     res.status(status).json({ error: message });
   }
 });

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from "vitest";
-import { adminPrefetchPaths, applyAdminCollapseAttributes, applyAdminNavAttribute, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
+import { toInternalAdminPath } from "../../../src/lib/admin/admin-path.js";
+import { MAX_PLUGIN_ROUTE_PREFETCHES, adminPrefetchPaths, applyAdminCollapseAttributes, internalAdminUrl, pluginRouteAnswerPaths, applyAdminNavAttribute, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
 
 describe("admin SSR", () => {
   it("prefetches shared and route data for the content screen", () => {
@@ -19,6 +20,74 @@ describe("admin SSR", () => {
     expect(paths).toContain("/api/settings");
     expect(paths).toContain("/api/content-types");
     expect(paths).not.toContain("/api/content");
+  });
+
+  it("prefetches what every page's sidebar asks", () => {
+    for (const page of ["/admin", "/admin/media", "/admin/settings"]) {
+      const paths = adminPrefetchPaths(page);
+      expect(paths).toContain("/api/content-types");
+      expect(paths).toContain("/api/comments?status=pending&limit=1");
+    }
+  });
+
+  it("prefetches everything Home's own cards ask", () => {
+    const paths = adminPrefetchPaths("/admin");
+    for (const path of [
+      "/api/dashboard/setup",
+      "/api/plugins/dashboard-panels",
+      "/api/security/center",
+      "/api/dashboard/news",
+      "/api/content?status=draft&limit=5",
+      "/api/content?status=scheduled&limit=5",
+    ]) {
+      expect(paths).toContain(path);
+    }
+    expect(adminPrefetchPaths("/admin/media")).not.toContain("/api/security/center");
+  });
+
+  it("derives plugin badge, visibility and setup routes with the admin language", () => {
+    const bodies: Record<string, unknown> = {
+      "/api/plugins/admin-menu": {
+        items: [
+          { badgeUrl: "/api/store/badge", visibilityUrl: "/ext/justflows.desk/visible" },
+          { badgeUrl: "/api/store/badge" },
+          { badgeUrl: "https://example.com/x" },
+          { badgeUrl: "/api/auth/../logout" },
+        ],
+      },
+      "/api/dashboard/setup": { pluginSteps: [{ statusUrl: "/api/store/setup-status" }, { statusUrl: 42 }] },
+      "/api/plugins/dashboard-panels": { panels: [{ visibilityUrl: "/api/desk/home-card" }, {}] },
+    };
+    const read = <T,>(key: string) => bodies[key] as T | undefined;
+    expect(pluginRouteAnswerPaths("/admin", read, "nl")).toEqual([
+      "/api/store/badge?locale=nl",
+      "/ext/justflows.desk/visible?locale=nl",
+      "/api/store/setup-status?locale=nl",
+      "/api/desk/home-card?locale=nl",
+    ]);
+    /** Off Home only the sidebar's routes are asked. */
+    expect(pluginRouteAnswerPaths("/admin/media", read, "en")).toEqual([
+      "/api/store/badge?locale=en",
+      "/ext/justflows.desk/visible?locale=en",
+    ]);
+  });
+
+  it("asks a bounded number of plugin routes and nothing without answers", () => {
+    const items = Array.from({ length: MAX_PLUGIN_ROUTE_PREFETCHES + 10 }, (_, i) => ({ badgeUrl: `/api/p${i}/badge` }));
+    const read = <T,>(key: string) => (key === "/api/plugins/admin-menu" ? ({ items } as T) : undefined);
+    expect(pluginRouteAnswerPaths("/admin", read, "en")).toHaveLength(MAX_PLUGIN_ROUTE_PREFETCHES);
+    expect(pluginRouteAnswerPaths("/admin", () => undefined, "en")).toEqual([]);
+  });
+
+  it("prefetches for the page under a custom admin path, query included", () => {
+    expect(internalAdminUrl("/control-room", "/control-room", toInternalAdminPath)).toBe("/admin");
+    expect(internalAdminUrl("/control-room/content/new?type=page", "/control-room", toInternalAdminPath)).toBe(
+      "/admin/content/new?type=page",
+    );
+    expect(adminPrefetchPaths(internalAdminUrl("/control-room", "/control-room", toInternalAdminPath))).toContain(
+      "/api/dashboard/setup",
+    );
+    expect(internalAdminUrl("/elsewhere", "/control-room", toInternalAdminPath)).toBe("/elsewhere");
   });
 
   it("prefetches dynamic editor and plugin settings paths", () => {

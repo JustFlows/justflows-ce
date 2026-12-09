@@ -198,7 +198,10 @@
     "listError": "{section} konnte nicht geladen werden.",
     "edit": "Bearbeiten",
     "status": "Status",
-    "updated": "Aktualisiert"
+    "updated": "Aktualisiert",
+    "heldTitle": "Dieses Plugin ist pausiert",
+    "heldBody": "Seine Admin-Seiten, öffentlichen Seiten und Hintergrundaufgaben bleiben aus, bis das geklärt ist. Es wird nichts gelöscht.",
+    "heldAction": "Weiter"
   },
   "pluginSetup": {
     "next": "Weiter",
@@ -321,7 +324,8 @@
       "loading": "{name} wird geladen…",
       "failed": "{name} konnte nicht geladen werden.",
       "retry": "Erneut versuchen"
-    }
+    },
+    "held": "Pausiert"
   },
   "content": {
     "accountNotice": "Kontoseiten erfordern eine Anmeldung. Justflows schließt sie von Caches, Exporten, öffentlichen Suchergebnissen und Sitemaps aus.",
@@ -486,7 +490,10 @@
       "slugHint": "Wird aus dem Titel erzeugt, bis Sie ihn bearbeiten.",
       "excerptHint": "Wird als Meta-Beschreibung verwendet, bis Sie eine eigene SEO-Beschreibung festlegen."
     },
-    "pluginDataSaveFailed": "Die Felder dieses Plugins konnten nicht gespeichert werden."
+    "pluginDataSaveFailed": "Die Felder dieses Plugins konnten nicht gespeichert werden.",
+    "setAsPrivacyPage": "Als Datenschutzerklärung verwenden",
+    "stopUsingAsPrivacyPage": "Nicht mehr als Datenschutzerklärung verwenden",
+    "privacyPageNotice": "Dies ist die Datenschutzerklärung. Plugins verlinken sie in der Sprache des Besuchers neben Einwilligungs-Kontrollkästchen."
   },
   "languages": {
     "title": "Sprachen",
@@ -522,7 +529,8 @@
         "headerOverrides": "Header-Übersetzungen",
         "widgetOverrides": "Übersetzungen von Widget-Bereichen",
         "menus": "Menüs mit Sprachregeln",
-        "accessScopes": "Benutzer und API-Schlüssel, die auf diese Sprache beschränkt sind"
+        "accessScopes": "Benutzer und API-Schlüssel, die auf diese Sprache beschränkt sind",
+        "contentTypeNames": "Namen von Inhaltstypen"
       },
       "conflictsTitle": "Bleibt in {from}: {count}",
       "conflictsHint": "{to} hat davon bereits eine eigene Version. Verschiebe oder lösche sie von Hand und starte das Verschieben erneut.",
@@ -2818,6 +2826,12 @@
     "fieldsHeading": "Felder ({count})",
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "Standardsprache",
+    "localeHasNames": "Namen gesetzt",
+    "localeLabel": "Name",
+    "localeNames": "Namen pro Sprache",
+    "localeNamesHint": "Die Namen, die Besucher und KI-Suchmaschinen in jeder Sprache lesen, etwa die Abschnitte von llms.txt. Leer bedeutet: die Bezeichnung oben.",
+    "localePluralLabel": "Pluralform",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {
@@ -2833,7 +2847,8 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Indexierung durch Suchmaschinen"
     },
     "settingsHints": {
       "quickAction": "Diesen Typ im Menü „Erstellen“ oben im Admin zuerst anzeigen.",
@@ -2841,7 +2856,8 @@
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
       "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "„Nicht indexieren“ versieht Einträge dieses Typs mit einem robots-noindex-Tag und lässt sie in der Sitemap weg. Ein Eintrag kann das unter Erweitert ändern."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2893,7 +2909,13 @@
       "patterns": "Vorlagen einschränken",
       "patternsHint": "Der Editor schlägt nur Vorlagen aus den angehakten Kategorien vor.",
       "patternsList": "Vorgeschlagene Vorlagenkategorien"
-    }
+    },
+    "indexingModes": {
+      "index": "Indexieren",
+      "noindex": "Nicht indexieren"
+    },
+    "indexingInheritType": "Standard des Inhaltstyps",
+    "indexingPostHint": "„Nicht indexieren“ versieht diesen Eintrag mit einem robots-noindex-Tag und lässt ihn in der Sitemap weg. Praktisch für Seiten, die noch nicht fertig sind oder erst nach einem Formular erscheinen."
   },
   "trash": {
     "loadFailed": "Papierkorb konnte nicht geladen werden",
@@ -4297,7 +4319,7 @@
       "platformHint": "Sendet über den Mailserver und die Absenderadresse der Plattform. Dein Absendername gilt, und Antworten gehen an deine Antwortadresse oder die Administrator-E-Mail.",
       "platformOnlyHint": "Diese Website sendet E-Mails über die E-Mail-Einstellungen der Plattform. Dein Tarif enthält keine eigenen E-Mail-Einstellungen. Antworten werden aus dem Postfach der Hauptwebsite gelesen.",
       "incomingTitle": "Eingehende E-Mails",
-      "incomingHint": "Liest ungelesene Nachrichten aus diesem Postfach. Eine Antwort wird bei der Website abgelegt, die die beantwortete Nachricht gesendet hat. Eine Website ohne eigene E-Mail-Einstellungen wird aus dem Postfach der Hauptwebsite gelesen, und ihre Antworten werden dorthin gesendet.",
+      "incomingHint": "Liest neue E-Mails aus diesem Postfach, ohne es zu ändern: Nachrichten bleiben in Ihrem Mailprogramm ungelesen. Eine Antwort wird bei der Website abgelegt, die die beantwortete Nachricht gesendet hat. Eine Website ohne eigene E-Mail-Einstellungen wird aus dem Postfach der Hauptwebsite gelesen, und ihre Antworten werden dorthin gesendet.",
       "incomingEnable": "Dieses Postfach lesen",
       "imapHostLabel": "IMAP-Host",
       "imapMailboxLabel": "Postfach",
@@ -4414,7 +4436,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Installation von Beta-Plugins und -Themes aus dem Marketplace erlauben",
-      "allowBetaHint": "Beta-Einträge sind Vorabversionen. Sie können instabil sein oder sich vor der Veröffentlichung ändern. Jede Installation fragt weiterhin nach einer Bestätigung."
+      "allowBetaHint": "Beta-Einträge sind Vorabversionen. Sie können instabil sein oder sich vor der Veröffentlichung ändern. Jede Installation fragt weiterhin nach einer Bestätigung. Das gilt für jede Website dieser Installation."
     },
     "trash": {
       "title": "Aufbewahrung im Papierkorb",
@@ -4617,7 +4639,8 @@
       "integrity": "geänderte Dateien, Manipulation, Malware, Prüfsummen",
       "webServer": "nginx, apache, caddy, Serverkonfiguration",
       "deleteWebsite": "Website löschen, Website entfernen, Website schließen",
-      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News"
+      "justflowsNews": "Justflows Neuigkeiten, Ankündigungen, Angebote, Marketing, Dashboard-News",
+      "justflowsNewsSubsites": "Justflows Neuigkeiten, Unterseiten, andere Websites, Multisite, Netzwerk-News"
     },
     "collapseMenu": "Einstellungsmenü einklappen",
     "expandMenu": "Einstellungsmenü ausklappen",
@@ -4625,7 +4648,9 @@
     "justflowsNews": {
       "title": "Neuigkeiten von Justflows",
       "label": "Neuigkeiten und Angebote von Justflows auf Home zeigen",
-      "hint": "Ankündigungen, neue Versionen, Veranstaltungen und Angebote für Website-Betreiber. Deine Website lädt sie von api.justflows.com und sendet nichts über diese Website."
+      "hint": "Ankündigungen, neue Versionen, Veranstaltungen und Angebote für Website-Betreiber. Deine Website lädt sie von api.justflows.com und sendet nichts über diese Website.",
+      "subsitesLabel": "Neuigkeiten auf den anderen Websites dieser Installation anzeigen",
+      "subsitesHint": "Deren Administratoren sehen nur Beiträge, die Justflows für sie vorgesehen hat, etwa Angebote für Website-Betreiber. Nur diese Hauptwebsite kann Neuigkeiten ein- oder ausschalten."
     }
   },
   "health": {
@@ -5361,6 +5386,7 @@
       "lostContact": "Verbindung zum Server verloren – aktualisieren Sie diese Seite, um das Ergebnis zu prüfen",
       "appRestarting": "Die App wird neu gestartet – warte, bis die Website wieder erreichbar ist…",
       "siteBack": "Die Website ist wieder online – wird neu geladen…",
+      "stillStartingPlugin": "Startet noch: wartet auf Plugin {plugin} ({seconds} s)",
       "restartInProgress": "Der Neustart läuft möglicherweise noch – aktualisieren Sie die Seite bei Bedarf manuell",
       "runningInBackground": "Update läuft im Hintergrund…",
       "checkingStatus": "{message} – Update-Status wird geprüft…"
@@ -6155,7 +6181,24 @@
     "featureManagedDns": "DNS-Hosting",
     "featureOwnMail": "Eigene E-Mail-Einstellungen",
     "meterCustomDomains": "Verbundene Domains",
-    "featureCustomCode": "Eigener Code"
+    "featureCustomCode": "Eigener Code",
+    "holds": {
+      "title": "Plugin-Sperren",
+      "intro": "Hier gesperrte Plugins sind auf jeder Website dieses Arbeitsbereichs aus. Das Plugin, dem die Regel gehört, setzt und löst diese Sperren.",
+      "none": "In diesem Arbeitsbereich ist kein Plugin gesperrt.",
+      "root": "Das ist der eigene Arbeitsbereich der Plattform. Sperren gelten hier nie.",
+      "plugin": "Plugin",
+      "state": "Status",
+      "scope": "Gilt für",
+      "setBy": "Gesetzt von",
+      "reason": "Grund",
+      "everyWorkspace": "Alle Arbeitsbereiche",
+      "thisWorkspace": "Dieser Arbeitsbereich",
+      "heldNow": "Gesperrt",
+      "released": "Freigegeben",
+      "notYet": "Noch nicht wirksam",
+      "startsAt": "Ab {date}"
+    }
   },
   "signup": {
     "title": "Erstellen Sie Ihre Website",
@@ -6594,6 +6637,14 @@
       "more": "Weiterlesen",
       "dismiss": "Ausblenden",
       "newTab": "(öffnet in einem neuen Tab)",
+      "close": "Schließen",
+      "all": "Alle Neuigkeiten",
+      "allTitle": "Alle Neuigkeiten von Justflows",
+      "loading": "Wird geladen…",
+      "dismissed": "Ausgeblendet",
+      "restore": "Wieder anzeigen",
+      "back": "Zurück zu allen Neuigkeiten",
+      "show": "Neuigkeiten von Justflows anzeigen",
       "kinds": {
         "news": "Neuigkeit",
         "release": "Neue Version",

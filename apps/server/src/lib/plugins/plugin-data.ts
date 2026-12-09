@@ -5,7 +5,7 @@ import type { PluginDataApi, PluginDataRecord } from "@justflows/sdk";
 import { getDb, type DbClient } from "../database/db.js";
 import { pluginCallSiteId } from "./request-site.js";
 import { runAllMigrations } from "../database/run-migrations.js";
-import { sqlTimestamp as now } from "../database/sql-time.js";
+import { sqlTimestamp } from "../database/sql-time.js";
 
 let ensured = false;
 
@@ -24,6 +24,16 @@ function parsePayload<T>(raw: unknown): T {
   } catch {
     return raw as T;
   }
+}
+
+/**
+ * The timestamp `cas` must send back. mysql2 and postgres.js return a Date for
+ * a timestamp column, and `String(date)` is `Date.toString()`, which MariaDB
+ * rejects. Writes already use {@link sqlTimestamp}.
+ */
+function storedTimestamp(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return sqlTimestamp(value);
+  return String(value);
 }
 
 type DataClient = Pick<DbClient, "run" | "query" | "execute">;
@@ -46,8 +56,8 @@ function pluginDataOps(db: DataClient, pluginId: string, siteId: string): Plugin
       return rows.map((row) => ({
         id: row.item_id,
         data: parsePayload<T>(row.payload),
-        createdAt: String(row.created_at),
-        updatedAt: String(row.updated_at),
+        createdAt: storedTimestamp(row.created_at),
+        updatedAt: storedTimestamp(row.updated_at),
       }));
     },
 
@@ -69,14 +79,14 @@ function pluginDataOps(db: DataClient, pluginId: string, siteId: string): Plugin
       return {
         id: row.item_id,
         data: parsePayload<T>(row.payload),
-        createdAt: String(row.created_at),
-        updatedAt: String(row.updated_at),
+        createdAt: storedTimestamp(row.created_at),
+        updatedAt: storedTimestamp(row.updated_at),
       };
     },
 
     async put<T = unknown>(collection: string, id: string, data: T): Promise<void> {
       const payload = JSON.stringify(data);
-      const ts = now();
+      const ts = sqlTimestamp();
       const update = () => db.execute(
         `UPDATE plugin_data SET payload = ?, updated_at = ?
           WHERE site_id = ? AND plugin_id = ? AND collection = ? AND item_id = ?`,
@@ -111,7 +121,7 @@ function pluginDataOps(db: DataClient, pluginId: string, siteId: string): Plugin
       data: T,
     ): Promise<boolean> {
       const payload = JSON.stringify(data);
-      const ts = now();
+      const ts = sqlTimestamp();
       const updated = await db.execute(
         `UPDATE plugin_data SET payload = ?, updated_at = ?
           WHERE site_id = ? AND plugin_id = ? AND collection = ? AND item_id = ? AND updated_at = ?`,

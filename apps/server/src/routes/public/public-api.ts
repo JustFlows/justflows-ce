@@ -167,6 +167,8 @@ router.get("/content-types", async (req, res) => {
       types: types.filter(type => contentTypePolicy(type.slug).publiclyDiscoverable).map((type) => ({
         slug: type.slug,
         label: type.label,
+        pluralLabel: type.settings?.pluralLabel ?? "",
+        labels: { ...(type.settings?.localeLabels ?? {}) },
         description: type.description,
         builtin: type.builtin,
         fields: type.fields,

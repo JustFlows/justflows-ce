@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { PluginPanelCards, usePluginPanels, type PluginPanel } from "../../../components/PluginPanels";
 import { useOptionalSession } from "../../../components/SessionProvider";
+import { usePluginVisibility } from "../../../components/shell/usePluginVisibility";
 import { useNavAccess } from "../../../components/useNavAccess";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
@@ -23,6 +24,7 @@ export function firstName(displayName: string | undefined): string {
 }
 
 const isWide = (panel: PluginPanel) => panel.size === "wide";
+const isTop = (panel: PluginPanel) => panel.placement === "top";
 /**
  * At most this many plugin cards on Home, numbers first, so Home loads a
  * bounded number of frames however many plugins are active.
@@ -32,7 +34,9 @@ export const MAX_HOME_CARDS = 8;
 const HOME_CARD_MIN_HEIGHT = 96;
 
 /**
- * Home: what to do today. Plugins' number cards across the top, then setting
+ * Home: what to do today. News from Justflows (root site only) first, then
+ * plugins' `top` cards (things to act on), then
+ * their number cards across the top, then setting
  * up the site beside what needs attention, then drafts to pick up, then any
  * wide plugin cards. The sidebar lists every section and the top bar creates
  * content, so Home repeats neither.
@@ -50,10 +54,20 @@ export default function AdminDashboard() {
   /** The server does not know the viewer's clock; greet neutrally until the browser does. */
   const [greeting, setGreeting] = useState("home.greeting.default");
   useEffect(() => setGreeting(greetingKey(new Date().getHours())), []);
-  /** Plugin cards this viewer may open: small ones are the number row, wide ones follow the drafts. */
-  const panels = usePluginPanels("/api/plugins/dashboard-panels").filter((panel) => canOpen(`/admin/plugins/${panel.pluginId}`));
-  const numbers = panels.filter((panel) => !isWide(panel)).slice(0, MAX_HOME_CARDS);
-  const wide = panels.filter(isWide).slice(0, MAX_HOME_CARDS - numbers.length);
+  /**
+   * Plugin cards this viewer may open, both the plugin and the page the card
+   * is drawn from: `top` ones lead Home, small ones are the number row, wide
+   * ones follow the drafts.
+   */
+  const allowed = usePluginPanels("/api/plugins/dashboard-panels").filter(
+    (panel) => canOpen(`/admin/plugins/${panel.pluginId}`) && canOpen(`/admin/plugins/${panel.pluginId}/${panel.app}`),
+  );
+  /** A card with a `visibility` route loads its app only once that route says there is something to show. */
+  const visible = usePluginVisibility(allowed.flatMap((panel) => panel.visibilityUrl ?? []));
+  const panels = allowed.filter((panel) => !panel.visibilityUrl || visible[panel.visibilityUrl] === true);
+  const top = panels.filter(isTop).slice(0, MAX_HOME_CARDS);
+  const numbers = panels.filter((panel) => !isTop(panel) && !isWide(panel)).slice(0, MAX_HOME_CARDS - top.length);
+  const wide = panels.filter((panel) => !isTop(panel) && isWide(panel)).slice(0, MAX_HOME_CARDS - top.length - numbers.length);
 
   return (
     <div className="jf-page jf-home">
@@ -63,6 +77,11 @@ export default function AdminDashboard() {
           <p>{siteTitle ? t("home.subtitleSite", { site: siteTitle }) : t("home.subtitle")}</p>
         </div>
       </header>
+
+      {/** News from Justflows, first so a release or notice is seen: the installation root's administrators only. */}
+      <JustflowsNews enabled={isAdmin} />
+
+      <PluginPanelCards panels={top} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
 
       {numbers.length > 0 && (
         <div className="jf-home__stats">
@@ -80,9 +99,6 @@ export default function AdminDashboard() {
       <RecentDrafts />
 
       <PluginPanelCards panels={wide} surface="card" minHeight={HOME_CARD_MIN_HEIGHT} />
-
-      {/** News from Justflows: the installation root's administrators only. */}
-      <JustflowsNews enabled={isAdmin && session?.installationRoot === true} />
 
       {isAdmin && setup.state.dismissed && setupOpen && (
         <p className="jf-home__restore">

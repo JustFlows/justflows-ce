@@ -233,7 +233,7 @@ For 404, 403, 410, and 429, an admin picks the source per class in **Theme
 customize → Error pages**: the theme's own resolution (the slot below, falling
 back to the built-in page), the built-in page outright, or a specific
 published page. A page is offered once per translation group — whichever
-locale a visitor is on resolves automatically, the same as the home page.
+locale a visitor is on resolves automatically, the same as the home page. A page chosen here, and its translations, is always Don't index: it stays out of the sitemap and llms.txt.
 
 - `404.json` was the only error slot before this; it keeps its name rather
   than becoming `error-404.json`, so an existing theme's file and any site's

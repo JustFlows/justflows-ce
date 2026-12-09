@@ -2,6 +2,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { ConfirmDialog } from "../../src/components/ui/ConfirmDialog";
+import { Dialog } from "../../src/components/ui/Dialog";
 import { FilterSelect } from "../../src/components/ui/FilterSelect";
 import { SegmentedControl } from "../../src/components/ui/SegmentedControl";
 import { SelectionBar } from "../../src/components/ui/SelectionBar";
@@ -117,5 +119,60 @@ describe("FilterSelect and SelectionBar", () => {
     expect(screen.getByRole("status")).toHaveTextContent("2 entries changed.");
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(onClear).toHaveBeenCalled();
+  });
+});
+
+describe("Dialog and ConfirmDialog", () => {
+  function Host({ wide = false }: { wide?: boolean }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open
+        </button>
+        <Dialog open={open} title="A post" size={wide ? "wide" : "default"} onClose={() => setOpen(false)} actions={<button type="button">Done</button>}>
+          <p>Body</p>
+        </Dialog>
+      </>
+    );
+  }
+
+  it("is a labelled modal that takes focus, closes on Escape, and gives focus back", async () => {
+    render(<Host wide />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "A post" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveClass("jf-dialog__panel--wide");
+    expect(dialog).toHaveFocus();
+    await expectNoCriticalAxe(document.body);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it("keeps Tab inside", () => {
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    const done = screen.getByRole("button", { name: "Done" });
+    done.focus();
+    fireEvent.keyDown(done, { key: "Tab" });
+    expect(done).toHaveFocus();
+  });
+
+  it("starts a confirmation on Cancel, the safe choice", () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <ConfirmDialog open title="Delete?" confirmLabel="Delete" cancelLabel="Cancel" onConfirm={onConfirm} onCancel={onCancel} danger>
+        <p>Gone for good.</p>
+      </ConfirmDialog>,
+    );
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete?" }), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 });

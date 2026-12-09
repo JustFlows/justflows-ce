@@ -33,7 +33,10 @@ export interface AdminContext {
   adminBase: string;
   /** The admin path the frame should show right now, e.g. `"/admin/forms/submissions"`. */
   routePath: string;
-  /** `"dark"`, `"light"`, or `""` when the viewer follows the system setting. */
+  /**
+   * `"dark"` or `"light"`. The admin resolves its System choice before sending
+   * it; older hosts sent `""` for System.
+   */
   theme: string;
   /**
    * Locale code → catalog URL from the plugin manifest `adminApp.locales`.
@@ -118,6 +121,12 @@ export interface AdminBridge {
   setLayout(mode: "default" | "fill"): void;
   /** Report the content height so the host can size the iframe. */
   reportHeight(pixels: number): void;
+  /**
+   * Show or hide this frame's card (a Home card). A Home card with
+   * `placement: "top"` stays hidden until the app shows it. Hosts that
+   * predate it ignore the message.
+   */
+  setVisible(visible: boolean): void;
   /**
    * Observe an element (default: the document element) and report its height to
    * the host whenever it changes. Returns a function that stops observing.
@@ -237,6 +246,10 @@ export function createAdminBridge(): AdminBridge {
     },
     setLayout(mode) {
       post({ type: "layout", mode: mode === "fill" ? "fill" : "default" });
+    },
+    setVisible(visible) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- runtime guard: plain-JavaScript plugins can pass anything
+      post({ type: "visibility", visible: visible === true });
     },
     reportHeight(pixels) {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- runtime guard: plain-JavaScript plugins can pass a string

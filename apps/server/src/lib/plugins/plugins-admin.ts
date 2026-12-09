@@ -39,6 +39,10 @@ export async function activatePluginAdmin(
       body: { error: feature.error, code: feature.code, meter: feature.meter },
     };
   }
+  /** A workspace hold refuses activation and tells the admin where the owner resolves it. */
+  const { pluginHoldForSite, heldResponseBody } = await import("../tenancy/plugin-holds.js");
+  const hold = await pluginHoldForSite(actor.siteId, pluginId);
+  if (hold) return { status: 403, body: heldResponseBody(hold) };
   const existing = await getPlugin(actor.siteId, pluginId);
   if (existing?.status !== "active") {
     const quota = await enforceQuota("plugins", actor.siteId, 1);
@@ -122,6 +126,22 @@ async function purgeSubsitedPluginData(
   return { ok: true };
 }
 
+/**
+ * Delete a sub-site's data for a plugin it just turned off, in the
+ * background. Skipped when the plugin was turned on again in the meantime.
+ * A failure is logged; the plugin stays off.
+ */
+async function purgeAfterDeactivate(siteId: string, pluginId: string): Promise<void> {
+  try {
+    const row = await getPlugin(siteId, pluginId);
+    if (row?.status === "active") return;
+    const purged = await purgeSubsitedPluginData(siteId, pluginId);
+    if (!purged.ok) console.error("[justflows] plugin data purge failed:", JSON.stringify({ pluginId, error: purged.error.replace(/[\r\n]/g, " ") }));
+  } catch (err) {
+    console.error("[justflows] plugin data purge failed:", JSON.stringify({ pluginId, error: err instanceof Error ? err.message.replace(/[\r\n]/g, " ") : "failed" }));
+  }
+}
+
 export async function deactivatePluginAdmin(
   pluginId: string,
   actor: PluginAdminActor,
@@ -136,11 +156,17 @@ export async function deactivatePluginAdmin(
   if (root) {
     const others = await otherSitesHaveActivePlugin(pluginId, actor.siteId);
     if (!others) await runtimeDeactivatePlugin(actor.siteId, pluginId);
+    await deactivatePlugin(actor.siteId, pluginId);
   } else {
-    const purged = await purgeSubsitedPluginData(actor.siteId, pluginId);
-    if (!purged.ok) return { status: 500, body: { error: purged.error } };
+    /**
+     * A sub-site can always turn a plugin off, held or not: the row goes
+     * inactive first, and deleting the site's data for it never blocks or
+     * delays that. A large purge used to outlast the proxy timeout, or fail,
+     * and leave the owner with an error.
+     */
+    await deactivatePlugin(actor.siteId, pluginId);
+    void purgeAfterDeactivate(actor.siteId, pluginId);
   }
-  await deactivatePlugin(actor.siteId, pluginId);
   // Sub-site deactivation does not fire plugin.deactivated (the module stays
   // loaded for the main site), so clear admin memos here every time.
   const { clearPluginAdminAppCache } = await import("./plugin-admin-app.js");

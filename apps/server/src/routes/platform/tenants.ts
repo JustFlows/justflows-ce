@@ -328,6 +328,87 @@ router.get("/tenants/:id", async (req, res) => {
   res.json({ ...workspace, quotas: { meters: await listQuotaMeters("workspace", String(req.params.id)) } });
 });
 
+/** Reading and changing plugin holds reads the control database; bounded like other platform reads. */
+const holdsLimit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
+
+/**
+ * The plugin holds that touch this workspace: its own rows, the rows for
+ * every workspace, and which plugins are held here right now.
+ */
+router.get("/tenants/:id/plugin-holds", holdsLimit, async (req, res) => {
+  try {
+    const tenantId = String(req.params.id);
+    const { EVERY_WORKSPACE, heldPluginsForWorkspace, listHolds } = await import("../../lib/tenancy/plugin-holds.js");
+    const workspace = await loadPlatformWorkspace(tenantId);
+    if (!workspace) {
+      res.status(404).json({ error: "That workspace was not found." });
+      return;
+    }
+    const { installationRootSiteId } = await import("../../lib/tenancy/registry.js");
+    const rootSiteId = await installationRootSiteId().catch(() => null);
+    const root = workspace.sites.some((site) => site.id === rootSiteId);
+    const [own, every, held] = await Promise.all([
+      listHolds({ tenantId }),
+      listHolds({ tenantId: EVERY_WORKSPACE }),
+      heldPluginsForWorkspace(tenantId, root),
+    ]);
+    res.json({ root, holds: [...own, ...every], inEffect: [...held.values()] });
+  } catch (err) {
+    sendServerError(res, "plugin holds", err);
+  }
+});
+
+const HoldEdit = z.object({
+  effect: z.enum(["hold", "release"]).default("hold"),
+  startsAt: z.string().max(40).nullable().optional(),
+  reason: z.string().max(500).nullable().optional(),
+  actionPath: z.string().max(255).nullable().optional(),
+});
+
+async function holdAudit(actorId: string, action: string, target: string, detail: string): Promise<void> {
+  const db = await getControlDb();
+  await db.run(
+    "INSERT INTO platform_audit (id, actor_id, action, target, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    [randomUUID(), actorId, action, target, detail.slice(0, 1000), new Date().toISOString().replace("T", " ").replace(/\.\d+Z$/, "")],
+  );
+}
+
+/** Break-glass for operators: the plugin that owns the policy normally writes these. */
+router.put("/tenants/:id/plugin-holds/:pluginId", holdsLimit, async (req, res) => {
+  const body = HoldEdit.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({ error: body.error.issues[0]?.message ?? "Invalid hold" });
+    return;
+  }
+  const { PluginHoldError, setHold } = await import("../../lib/tenancy/plugin-holds.js");
+  try {
+    const saved = await setHold({ tenantId: String(req.params.id), pluginId: String(req.params.pluginId), ...body.data }, `operator:${req.session!.userId}`);
+    await holdAudit(req.session!.userId, "plugin.hold_set", saved.tenantId, `${saved.effect} ${saved.pluginId}`);
+    res.json({ hold: saved });
+  } catch (err) {
+    if (err instanceof PluginHoldError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    sendServerError(res, "plugin holds", err);
+  }
+});
+
+router.delete("/tenants/:id/plugin-holds/:pluginId", holdsLimit, async (req, res) => {
+  const { PluginHoldError, clearHold } = await import("../../lib/tenancy/plugin-holds.js");
+  try {
+    const removed = await clearHold(String(req.params.id), String(req.params.pluginId));
+    if (removed) await holdAudit(req.session!.userId, "plugin.hold_cleared", String(req.params.id), String(req.params.pluginId));
+    res.json({ ok: true, removed });
+  } catch (err) {
+    if (err instanceof PluginHoldError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    sendServerError(res, "plugin holds", err);
+  }
+});
+
 const WorkspaceEdit = z.object({
   name: z.string().min(1).max(255),
   slug: z.string().min(1).max(60),

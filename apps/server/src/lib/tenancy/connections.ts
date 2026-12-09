@@ -300,18 +300,30 @@ export async function runAcrossDatabases<T>(fn: () => Promise<T>): Promise<T[]> 
   return [await fn(), ...(await runOnSeparateDatabases(fn))];
 }
 
-/** Run `fn` on every active site, in its database; `options.siteId` limits it to that one site. */
-export async function eachActiveSite(fn: (siteId: string) => Promise<void>, options: { siteId?: string } = {}): Promise<void> {
+/**
+ * Run `fn` on every active site, in its database. `options.siteId` limits it
+ * to that one site, `options.tenantId` to the sites of that workspace.
+ */
+export async function eachActiveSite(fn: (siteId: string) => Promise<void>, options: { siteId?: string; tenantId?: string } = {}): Promise<void> {
   let sites: Array<{ id: string; tenant_id: string; database_choice: string; database_mode: string }> = [];
   let registry = false;
   try {
     const db = await getControlDb();
-    const only = options.siteId ? " AND s.id = ?" : "";
+    const filters: string[] = [];
+    const params: string[] = [];
+    if (options.siteId) {
+      filters.push(" AND s.id = ?");
+      params.push(options.siteId);
+    }
+    if (options.tenantId) {
+      filters.push(" AND s.tenant_id = ?");
+      params.push(options.tenantId);
+    }
     sites = await db.query(
       `SELECT s.id, s.tenant_id, s.database_choice, t.database_mode
        FROM sites s JOIN tenants t ON t.id = s.tenant_id
-       WHERE s.status = 'active' AND t.status = 'active'${only}`,
-      options.siteId ? [options.siteId] : [],
+       WHERE s.status = 'active' AND t.status = 'active'${filters.join("")}`,
+      params,
     );
     registry = true;
   } catch (error) {
@@ -326,7 +338,7 @@ export async function eachActiveSite(fn: (siteId: string) => Promise<void>, opti
     }
     const { getSiteId } = await import("../settings/site-settings.js");
     const siteId = await getSiteId();
-    if (siteId && (!options.siteId || options.siteId === siteId)) await fn(siteId);
+    if (siteId && (!options.siteId || options.siteId === siteId) && !options.tenantId) await fn(siteId);
     return;
   }
   for (const site of sites) {

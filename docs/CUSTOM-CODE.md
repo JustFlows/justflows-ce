@@ -41,11 +41,14 @@ Custom code works with the site's Content Security Policy. Justflows never adds
 
 - Each inline script, your own or a library snippet's, is allowed by the SHA-256
   hash of its exact text. Changing one character needs a save, which updates the
-  hash.
+  hash. When the policy also has `script-src-elem` (a plugin may add one for its
+  own scripts), the same hash is added there. Browsers use that directive for
+  `<script>` tags and ignore `script-src` for them.
 - External scripts, pixels, and frames load only from **Allowed origins**, the
   https origins you list (`https://cdn.example.com` or `https://*.example.com`).
   A library snippet adds the origins its service needs. Origins are added to the
-  policy only while a snippet is on.
+  policy only while a snippet is on, including to `script-src-elem` when that
+  directive is present.
 - A policy that already allows `'unsafe-inline'` is left as it is.
 
 A tag manager loads more scripts from inside its container. Add their origins to

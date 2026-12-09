@@ -198,7 +198,10 @@
     "listError": "Could not load {section}.",
     "edit": "Edit",
     "status": "Status",
-    "updated": "Updated"
+    "updated": "Updated",
+    "heldTitle": "This plugin is on hold",
+    "heldBody": "Its admin pages, public pages, and background work stay off until this is resolved. Nothing is deleted.",
+    "heldAction": "Continue"
   },
   "pluginSetup": {
     "next": "Continue",
@@ -321,7 +324,8 @@
       "loading": "Loading {name}…",
       "failed": "{name} could not be loaded.",
       "retry": "Try again"
-    }
+    },
+    "held": "On hold"
   },
   "content": {
     "accountNotice": "Account pages require sign-in. Justflows excludes them from caches, exports, public search and sitemaps.",
@@ -486,7 +490,10 @@
       "slugHint": "Generated from the title until you edit it.",
       "excerptHint": "Used as the meta description until you set a dedicated SEO description."
     },
-    "pluginDataSaveFailed": "This plugin's fields could not be saved."
+    "pluginDataSaveFailed": "This plugin's fields could not be saved.",
+    "setAsPrivacyPage": "Use as privacy policy page",
+    "stopUsingAsPrivacyPage": "Stop using as privacy policy page",
+    "privacyPageNotice": "This is the privacy policy page. Plugins link to it, in the visitor’s language, next to consent checkboxes."
   },
   "languages": {
     "title": "Languages",
@@ -522,7 +529,8 @@
         "headerOverrides": "Header translations",
         "widgetOverrides": "Widget area translations",
         "menus": "Menus with language rules",
-        "accessScopes": "Users and API keys limited to this language"
+        "accessScopes": "Users and API keys limited to this language",
+        "contentTypeNames": "Content type names"
       },
       "conflictsTitle": "Stays in {from}: {count}",
       "conflictsHint": "{to} already has its own version of these. Move or delete them by hand, then run the move again.",
@@ -2738,6 +2746,12 @@
   "contentTypes": {
     "pluralLabel": "Plural label",
     "pluralHint": "Used in content navigation. Leave empty to use the main label.",
+    "localeDefault": "default language",
+    "localeHasNames": "names set",
+    "localeLabel": "Name",
+    "localeNames": "Names per language",
+    "localeNamesHint": "The names visitors and AI search read in each language, such as the sections of llms.txt. Empty uses the label above.",
+    "localePluralLabel": "Plural name",
     "editorLabel": "Content editor",
     "editorHint": "Choose the block builder or a form with custom fields. Existing content is preserved.",
     "editors": {
@@ -2753,15 +2767,17 @@
       "preview": "Draft previews",
       "search": "Public search",
       "seo": "SEO metadata and sitemap",
-      "comments": "Comments"
+      "comments": "Comments",
+      "indexing": "Search engine indexing"
     },
     "settingsHints": {
       "quickAction": "List this type first in the Create menu at the top of the admin.",
       "revisions": "Keep restore points when content changes. Disabling this stops new history; existing history, working drafts, autosave and conflict checks are preserved.",
       "preview": "Allow staff previews and shareable preview links. Disabling this also invalidates access through existing preview links.",
       "search": "Include or exclude this type from public search. Site default also respects plugin search settings. Admin search remains available.",
-      "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex or access restriction.",
-      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply."
+      "seo": "Show SEO fields, use their values on public pages and include published entries in the sitemap. Disabling this is not a noindex; use Search engine indexing for that.",
+      "comments": "Set the type default for new comments. Disabled closes all entries, including entries explicitly set to open. Moderation and spam protection still apply.",
+      "indexing": "“Don’t index” adds a robots noindex tag to entries of this type and leaves them out of the sitemap. An entry can override this in its Advanced section."
     },
     "modes": {
       "inherit": "Use site default",
@@ -2851,7 +2867,13 @@
       "patterns": "Limit patterns",
       "patternsHint": "The editor suggests only patterns from the categories you tick.",
       "patternsList": "Suggested pattern categories"
-    }
+    },
+    "indexingModes": {
+      "index": "Index",
+      "noindex": "Don’t index"
+    },
+    "indexingInheritType": "Use content type default",
+    "indexingPostHint": "“Don’t index” adds a robots noindex tag to this entry and leaves it out of the sitemap. Useful for pages that are not finished yet or are only reached after a form."
   },
   "trash": {
     "loadFailed": "Could not load trash",
@@ -4756,7 +4778,7 @@
       "platformHint": "Sends through the platform's mail server and sender address. Your sender name applies, and replies go to your reply-to address or the administration email.",
       "platformOnlyHint": "This website sends email through the platform's mail settings. Your plan does not include your own email settings. Replies are read from the main site's mailbox.",
       "incomingTitle": "Incoming mail",
-      "incomingHint": "Reads unseen messages from this mailbox. A reply is filed on the site that sent the message it answers. A website without its own mail settings is read from the main site's mailbox, and its replies are sent to that mailbox.",
+      "incomingHint": "Reads new mail from this mailbox without changing it: messages stay unread in your mail app. A reply is filed on the site that sent the message it answers. A website without its own mail settings is read from the main site's mailbox, and its replies are sent to that mailbox.",
       "incomingEnable": "Read this mailbox",
       "imapHostLabel": "IMAP host",
       "imapMailboxLabel": "Mailbox",
@@ -4864,7 +4886,7 @@
     "marketplace": {
       "title": "Marketplace",
       "allowBetaLabel": "Allow installing beta plugins and themes from the Marketplace",
-      "allowBetaHint": "Beta listings are pre-release builds. They may be unstable or change before release. Each install still asks for confirmation."
+      "allowBetaHint": "Beta listings are pre-release builds. They may be unstable or change before release. Each install still asks for confirmation. It applies to every site of this installation."
     },
     "trash": {
       "title": "Trash retention",
@@ -5061,7 +5083,8 @@
       "integrity": "file changes, tampering, malware, checksums",
       "webServer": "nginx, apache, caddy, server configuration",
       "deleteWebsite": "delete site, remove website, close website, shut down",
-      "justflowsNews": "justflows news, announcements, offers, marketing, dashboard news"
+      "justflowsNews": "justflows news, announcements, offers, marketing, dashboard news",
+      "justflowsNewsSubsites": "justflows news, subsites, other sites, multisite, network news"
     },
     "collapseMenu": "Collapse settings menu",
     "expandMenu": "Expand settings menu",
@@ -5069,7 +5092,9 @@
     "justflowsNews": {
       "title": "News from Justflows",
       "label": "Show news and offers from Justflows on Home",
-      "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site."
+      "hint": "Announcements, new releases, events and offers for site owners. Your site fetches them from api.justflows.com and sends nothing about this site.",
+      "subsitesLabel": "Show news on the other sites of this installation",
+      "subsitesHint": "Their administrators see only posts Justflows meant for them, such as offers for site owners. Only this main site can turn news on or off."
     }
   },
   "tools": {
@@ -5532,6 +5557,7 @@
       "runningInBackground": "Update running in the background…",
       "siteBack": "Site is back online — reloading…",
       "startingUpdate": "Starting update to Justflows v{version}…",
+      "stillStartingPlugin": "Still starting: waiting for plugin {plugin} ({seconds}s)",
       "upToDate": "Everything is up to date",
       "updateFailed": "Update failed",
       "uploading": "Uploading {file}…"
@@ -6150,7 +6176,24 @@
     "featureManagedDns": "DNS hosting",
     "featureOwnMail": "Own email settings",
     "meterCustomDomains": "Connected domains",
-    "featureCustomCode": "Custom code"
+    "featureCustomCode": "Custom code",
+    "holds": {
+      "title": "Plugin holds",
+      "intro": "Plugins held here are off on every site in this workspace. The plugin that owns the policy sets and clears these.",
+      "none": "No plugin is held in this workspace.",
+      "root": "This is the platform’s own workspace. Holds never apply here.",
+      "plugin": "Plugin",
+      "state": "State",
+      "scope": "Applies to",
+      "setBy": "Set by",
+      "reason": "Reason",
+      "everyWorkspace": "Every workspace",
+      "thisWorkspace": "This workspace",
+      "heldNow": "Held",
+      "released": "Released",
+      "notYet": "Not in effect yet",
+      "startsAt": "From {date}"
+    }
   },
   "signup": {
     "title": "Create your site",
@@ -6589,6 +6632,14 @@
       "more": "Read more",
       "dismiss": "Dismiss",
       "newTab": "(opens in a new tab)",
+      "close": "Close",
+      "all": "All news",
+      "allTitle": "All news from Justflows",
+      "loading": "Loading…",
+      "dismissed": "Dismissed",
+      "restore": "Show again",
+      "back": "Back to all news",
+      "show": "Show news from Justflows",
       "kinds": {
         "news": "News",
         "release": "New release",

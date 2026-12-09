@@ -95,6 +95,14 @@ describe("createAdminBridge", () => {
     expect(onContext).not.toHaveBeenCalled();
   });
 
+  it("asks the host to show or hide its card", () => {
+    const bridge = createAdminBridge();
+    bridge.setVisible(true);
+    bridge.setVisible(false);
+    expect(parentPost).toHaveBeenCalledWith({ source: "justflows-admin-plugin", type: "visibility", visible: true }, origin);
+    expect(parentPost).toHaveBeenCalledWith({ source: "justflows-admin-plugin", type: "visibility", visible: false }, origin);
+  });
+
   it("forwards navigate requests and reports height", () => {
     const bridge = createAdminBridge();
     bridge.navigate("/admin/plugins/acme.forms/submissions");

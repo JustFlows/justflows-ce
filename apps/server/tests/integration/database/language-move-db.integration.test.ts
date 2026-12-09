@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "../../../src/lib/database/db.js";
 import { parseJsonColumn } from "../../../src/lib/database/json-column.js";
+import { sqlTimestamp } from "../../../src/lib/database/sql-time.js";
 import { runAllMigrations, type DbDriver } from "../../../src/lib/database/run-migrations.js";
 import { listLanguages } from "../../../src/lib/i18n/languages-db.js";
 import { moveLanguageContent } from "../../../src/lib/i18n/language-move.js";
@@ -104,6 +105,16 @@ describe.skipIf(!enabled)("moving a language on a real database", () => {
     });
     await publishTemplatePartDoc(siteId, "widgets:sidebar", { version: 1, blocks: [], locales: { en: [], "en-US": [] } });
 
+    for (const [slug, labels] of [
+      ["artikel", { en: { label: "Article", pluralLabel: "Articles" } }],
+      ["recept", { en: { label: "Recipe", pluralLabel: "" }, "en-US": { label: "Recipe card", pluralLabel: "" } }],
+    ] as const) {
+      await db.run(
+        "INSERT INTO content_types (id, site_id, slug, label, description, is_builtin, fields, settings, created_at, updated_at) VALUES (?, ?, ?, ?, '', ?, '[]', ?, ?, ?)",
+        [randomUUID(), siteId, slug, slug, false, JSON.stringify({ localeLabels: labels }), sqlTimestamp(), sqlTimestamp()],
+      );
+    }
+
     await db.run("INSERT INTO menus (id, site_id, slug, name, items) VALUES (?, ?, 'main', 'Main', ?)", [
       randomUUID(),
       siteId,
@@ -125,10 +136,12 @@ describe.skipIf(!enabled)("moving a language on a real database", () => {
       widgetOverrides: 0,
       menus: 1,
       accessScopes: 1,
+      contentTypeNames: 1,
     });
     expect(preview.conflicts.map((c) => [c.kind, c.reason]).sort()).toEqual([
       ["content", "slug"],
       ["content", "translation"],
+      ["contentType", "exists"],
       ["emailTemplate", "exists"],
       ["widgetArea", "exists"],
     ]);
@@ -138,7 +151,7 @@ describe.skipIf(!enabled)("moving a language on a real database", () => {
   it("moves everything without a twin and leaves conflicts, other locales and other sites alone", async () => {
     const result = await moveLanguageContent(siteId, { from: "en", to: "en-US", removeSource: true });
     expect(result.moved.content).toBe(2);
-    expect(result.conflictCount).toBe(4);
+    expect(result.conflictCount).toBe(5);
     /** Conflicts were left behind, so the source language is kept. */
     expect(result.sourceRemoved).toBe(false);
 
@@ -181,6 +194,12 @@ describe.skipIf(!enabled)("moving a language on a real database", () => {
 
     const [policy] = await db.query<{ scopes_json: string }>("SELECT scopes_json FROM user_access_policies WHERE user_id = ?", [userId]);
     expect(JSON.parse(policy!.scopes_json)).toEqual({ locales: ["en-US", "nl"] });
+
+    const types = await db.query<{ slug: string; settings: unknown }>("SELECT slug, settings FROM content_types WHERE site_id = ? ORDER BY slug", [siteId]);
+    const names = Object.fromEntries(types.map((t) => [t.slug, parseJsonColumn<{ localeLabels: object }>(t.settings)!.localeLabels]));
+    expect(names["artikel"]).toEqual({ "en-US": { label: "Article", pluralLabel: "Articles" } });
+    /** The target already had its own names: both stay. */
+    expect(names["recept"]).toEqual({ en: { label: "Recipe", pluralLabel: "" }, "en-US": { label: "Recipe card", pluralLabel: "" } });
   });
 
   it("removes the source language and hands over the default once nothing is left behind", async () => {
@@ -188,6 +207,10 @@ describe.skipIf(!enabled)("moving a language on a real database", () => {
     await db.run("DELETE FROM content WHERE id IN (?, ?)", [ids.pricingUs!, ids.homeUs!]);
     await db.run("DELETE FROM email_template_versions WHERE site_id = ? AND locale = 'en-US' AND template_key = 'auth.reset'", [siteId]);
     await publishTemplatePartDoc(siteId, "widgets:sidebar", { version: 1, blocks: [], locales: { en: [] } });
+    await db.run("UPDATE content_types SET settings = ? WHERE site_id = ? AND slug = 'recept'", [
+      JSON.stringify({ localeLabels: { en: { label: "Recipe", pluralLabel: "" } } }),
+      siteId,
+    ]);
 
     const result = await moveLanguageContent(siteId, { from: "en", to: "en-US", removeSource: true });
     expect(result.conflictCount).toBe(0);

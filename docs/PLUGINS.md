@@ -106,6 +106,32 @@ choosing a compatibility range or deprecating a public integration.
 `blocks.register`, `patterns.register`, and `cookies.declare` / `cookies.list`. See
 [HOOKS.md](HOOKS.md) and [PERMISSIONS.md](PERMISSIONS.md).
 
+### Keep `activate` short
+
+When the site starts, Justflows activates plugins one by one and serves no
+request until every plugin has had its turn. Register hooks, routes, blocks and
+jobs in `activate`; do slow work, and anything that reads site content, in a job
+or on the first request instead.
+
+- **Time limit.** A plugin whose `activate` has not finished after 30 seconds is
+  skipped: it is marked as failed, the error is logged, and the site starts
+  without it. Anything it registers after that is removed again. Fix the plugin
+  and turn it on again, or restart the site. An operator can change the limit
+  with `JF_PLUGIN_ACTIVATE_TIMEOUT_SECONDS` (at most 3600).
+- **Reading content during `activate`.** Since SDK 1.4.0, `ctx.content.listPublished`
+  and `ctx.content.getPublished` return each entry's `path`. Working out that
+  path asks every active plugin for its permalink bases and layout targets, so it
+  waits until all plugins are active. Called from `activate` while the site
+  starts, it does not wait (that would wait on the calling plugin itself; before
+  this was fixed it hung the whole site). It answers with the plugins that are active so far:
+  paths and visibility rules from plugins that start later are missing, and an
+  entry a later plugin's visibility rule would show is left out. The server log
+  names the plugin once. Read content in a job or a route handler to get the
+  full answer.
+- **While the site starts,** `/api/updates/status` answers `503` with
+  `{ "error": "starting", "boot": { "phase": "plugins", "pluginId": "…", "seconds": 12 } }`,
+  so the update screen can say which plugin the site is waiting on.
+
 ## Register blocks
 
 `ctx.blocks.register()` adds a block to the page builder. Its `schema` builds
@@ -491,7 +517,7 @@ On activation the host:
 | plugin → host | `ready`                                           | frame mounted; host replies with `context`                                      |
 | plugin → host | `resize { height }`                               | host sizes the iframe to fit                                                    |
 | plugin → host | `navigate { path }`                               | host routes to another `/admin/…` page (or opens an `http(s)` URL in a new tab) |
-| host → plugin | `context { locale, adminBase, routePath, theme, catalogs }` | sent on `ready` and on load. `catalogs` maps each `adminApp.locales` code to its `/ext/…/admin/…json` URL |
+| host → plugin | `context { locale, adminBase, routePath, theme, catalogs }` | sent on `ready`, on load and when the light/dark scheme changes. `theme` is `"light"` or `"dark"`. `catalogs` maps each `adminApp.locales` code to its `/ext/…/admin/…json` URL |
 | host → plugin | `route { routePath }`                             | host URL changed under the plugin's path — follow it in the frame's own router  |
 
 The frame is same-origin, so the plugin reads the CSRF cookie itself and calls
@@ -536,7 +562,7 @@ bridge.ready();
 
 | Export | What it gives you |
 | --- | --- |
-| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. Call it again when the context changes so you follow the admin's switch. |
+| `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. `theme` is always `"light"` or `"dark"`: with System the admin sends the scheme the OS resolves to, and sends the context again when that changes. Keep your page's `body` background transparent so the admin's surface shows through. Call it again when the context changes so you follow the admin's switch. |
 | `applyAdminStyles()` | The admin's classes (`jf-btn`, `jf-field`, `jf-input`, `jf-badge`, `jf-card`, `jf-table`) and token defaults for use outside the admin. Opt in: an app that styles these class names itself is left alone. |
 | `button`, `field`, `pill`, `card`, `table`, `toast` | The same primitives as DOM elements: one main action per screen (`variant: "primary"`), labelled fields with hints, status pills (`ok`, `warn`, `error`, `info`), and toasts screen readers hear. |
 | `table({ …, cards: true })`, `asCards(table)` | A list table that becomes one card per row on phones (below 720px), like the admin's own lists. `asCards` does the same for a table your app builds itself: it labels each cell with its column header (the first column is the card's title). |
@@ -622,7 +648,31 @@ check every request.
 
 `size` is `small` (the default, cards share a row) or `wide` (the full width).
 At most 3 cards per plugin. Needs `admin:extend`. Small cards form the row of
-numbers at the top of Home; wide cards come after the drafts.
+numbers at the top of Home; wide cards come after the drafts. A card shows only
+to users who may open both your plugin and its page at `<app>`, so a card
+drawn from a page you limit with `roles` follows those roles.
+
+`placement: "top"` puts the card above every other card, full width, for
+something the person has to act on. It stays hidden until your app calls
+`bridge.setVisible(true)`; call `bridge.setVisible(false)` to hide it again.
+Any card can hide itself the same way.
+
+A card that often has nothing to say can name a `visibility` route, like a
+menu item's (see [Sidebar visibility](#sidebar-visibility)). The admin asks
+it first and loads the card's app only on `{ visible: true }`, so Home spends
+one small request on it instead of a frame, a script, and your app's own
+requests. Older cores ignore `visibility` and always load the card.
+
+With `platform:network`, `network: true` also puts the card on Home of every
+other site while your plugin is active on the main site, like a `network: true`
+admin page. Its app talks to your `{ network: true }` routes. See
+[Multisite](MULTISITE.md).
+
+```json
+"dashboardPanels": [
+  { "id": "verify", "title": { "en": "Verify your workspace" }, "app": "verify", "placement": "top", "network": true }
+]
+```
 
 The host loads your admin app's `index.html` with `routePath`
 `<adminBase>/plugins/<your plugin id>/<app>` and `surface: "card"`. It draws
@@ -677,7 +727,8 @@ paths) that answers `{ "done": true }` once the step is finished:
 ```
 
 The admin calls `status` with the administrator's session and the admin
-language as `?locale=`. Until it answers
+language as `?locale=`; when Home is opened directly, the server asks it
+before it sends the page, so keep it fast. Until it answers
 `done: true`, or when it fails, the step stays open. When every step, core
 and plugin, is done, the checklist goes away. Home shows at most 6 plugin
 steps in all, so the number of status requests stays bounded. Needs `admin:extend`; older
@@ -709,7 +760,34 @@ people who should see none. It adds the admin language as `?locale=` (such as
 `nl` or `de`), so you can answer with a `label` in that language. The row shows `label` (at most 20 characters)
 or else `count`, and nothing when `count` is 0. A plugin with its own sidebar
 section shows the badge of the first page that declares one. Keep the route
-fast: it runs on every page. Older cores ignore `badge`.
+fast: it runs on every page, and on a full page load the server asks it
+before it sends the admin page, so the badge is there on first paint and a
+slow route holds the page up. Older cores ignore `badge`.
+
+### Sidebar visibility
+
+A page a site needs only for a while, such as a verification form that is
+done once approved, can list its sidebar row only while it matters. Set
+`visibility` to one of your own GET routes, named like `badge`:
+
+```json
+"adminMenu": [
+  { "id": "verify", "label": "Verification", "path": "verify", "visibility": "owner/menu" }
+]
+```
+
+```ts
+ctx.http.get("owner/menu", async () => ({ body: { visible: await stillToDo() } }));
+```
+
+The row stays out of the sidebar until the route answers `{ visible: true }`;
+any other answer, an error, or a refused request leaves it out. A plugin
+section whose rows are all hidden is left out too. The admin asks with the
+signed-in user's session on each page change, with `?locale=` like a badge,
+and on a full page load the server asks it first, like a badge.
+The page itself stays reachable by its address, so it should still say
+something sensible when opened. Older cores ignore `visibility` and always
+list the row.
 
 ### Search actions
 
@@ -990,6 +1068,81 @@ ctx.http.post("payments/hooks/:gateway/:token", handler, {
 The host does not special-case a plugin's URLs. A plugin that needs a public
 mutation, a ceiling, or the raw body declares it here.
 
+### Network routes and pages (SDK 1.5.0)
+
+A platform plugin with the `platform:network` permission can serve one route
+or admin page on every site, for example an owner-facing form:
+
+```ts
+ctx.http.get("verify", handler, { network: true });
+```
+
+```jsonc
+"adminMenu": [
+  { "id": "verify", "label": "Verify", "path": "verify", "network": true },
+  { "id": "queue", "label": "Verification", "path": "queue", "domain": "platform" }
+]
+```
+
+- A network route answers on every site while the plugin is active on the
+  main site. The handler runs with the **main site's** storage
+  (`ctx.databases`, `ctx.data`, `ctx.settings`, `ctx.secrets`, `ctx.files`).
+  `req.site` gives `{ siteId, tenantId, rootSite }` of the site the request
+  came in on, and `req.session` is the person signed in there. A network
+  route cannot also be an `mcp` tool.
+- A `network: true` menu item is listed in every site's admin and its
+  `adminApp` route is served there. The plugin's other routes and pages stay
+  on the main site.
+- `domain: "platform"` lists the item in the main site's Platform group for
+  platform operators only. It is the menu, not a guard: check
+  `req.session?.platformOperator === true` in the route.
+
+### Workspace holds and the audit log (SDK 1.5.0)
+
+`ctx.holds` keeps a plugin off in a workspace until it is lifted. It needs
+`platform:tenancy`, runs only on the main site, and is refused for agents and
+API keys. See [Multisite](MULTISITE.md#workspace-plugin-holds) for what a hold
+does.
+
+```ts
+import { EVERY_WORKSPACE } from "@justflows/sdk";
+
+await ctx.holds?.set({
+  tenantId: EVERY_WORKSPACE,
+  pluginId: "justflows.store",
+  reason: "Verify your account to use Shop.",
+  actionPath: "/admin/plugins/justflows.kyc/verify",
+});
+await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", effect: "release" });
+await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", startsAt: inFourteenDays });
+await ctx.holds?.clear(workspaceId, "justflows.store");
+const rows = await ctx.holds?.list({ pluginId: "justflows.store" });
+const using = await ctx.holds?.workspacesUsing("justflows.store");
+const usedHere = await ctx.holds?.usedInWorkspace?.(workspaceId, "justflows.store");
+```
+
+`workspacesUsing` opens every site of the installation, so keep it for jobs.
+`usedInWorkspace` (SDK 1.6.0) reads only one workspace's sites and is cheap
+enough for a route that runs on every page, such as a menu item's
+`visibility`.
+
+- A workspace's own row (`hold` or `release`) wins over the `EVERY_WORKSPACE`
+  row. A release needs one workspace.
+- `startsAt` in the future delays the hold, for a grace period.
+- `actionPath` must be a path on the same site. The host sends people there
+  when they try to use the held plugin.
+- The main site's workspace is never held.
+
+`ctx.audit.log` writes a `plugin.event` row to the host audit log. It never
+throws into the plugin:
+
+```ts
+await ctx.audit?.log({ event: "case.approved", target: caseId, actorId: req.session?.userId, outcome: "success" });
+```
+
+`event` is lowercase dotted (`case.approved`), and `actorId` must be a user id
+or is dropped. The row records the plugin as the actor role.
+
 ## First-run setup
 
 A plugin that needs configuration before it is usable (database topology,
@@ -1226,6 +1379,13 @@ await ctx.content.ensurePage({
 });
 ```
 
+A page a visitor only reaches through a form or a link in email (a "request
+sent" or "manage your booking" screen) should not show up in search results.
+Pass `indexing: "noindex"`: the page gets a robots `noindex` tag and stays out
+of the sitemap. The choice is stored on insert, and on an existing page whose
+owner has not picked Index or Don't index under **Advanced**, so a site that
+already had the page gets it too and an owner's own choice wins.
+
 `ensureType` and `ensurePage` require `content:create`. Publishing a page
 (`status: "published"`, the default is `draft`) also requires `content:publish`.
 Built-in slugs `post` and `page` cannot be recreated.
@@ -1245,6 +1405,13 @@ entries in a shared layout kept on one page:
 const page = await ctx.content.getPublished?.({ type: "shop", slug: "product", locale: context.locale });
 const blocks = page?.blocks ?? [];
 ```
+
+`listTypes()` returns the site's content types as `{ slug, label, pluralLabel, labels }`,
+for headings such as one section per type. `labels` holds the names per site
+language the owner set (`{ en: { label, pluralLabel } }`); a language without
+one uses `label` and `pluralLabel`. It requires `content:read`, and older
+hosts do not have it, so call it as `ctx.content.listTypes?.()` and fall back to
+the slug.
 
 `deleteCreatedBy(userId)` also requires `content:delete`. It permanently
 deletes content that user authored, media they uploaded, and comments they
@@ -1290,6 +1457,24 @@ Plugin code reads the same data through `ctx.i18n`: `timeZone()` returns the
 site's time zone (`UTC` when unset) and `countries(locale?)` the country list
 with names, both for the site of the current request.
 
+### Linking the privacy policy
+
+A site owner marks one page as the privacy policy: open the page and choose
+**Use as privacy policy page** under Publishing, next to **Set as home page**.
+`ctx.i18n.privacyPolicy(locale?)` returns `{ url, path, title, locale }` for
+that page in the visitor's language (its published translation, or the
+published original), or `null` when no page is marked or it is not public.
+Link it next to a consent checkbox instead of asking for the address in your
+own settings, so every plugin on the site points to the same page. It is
+optional on the SDK type: hosts before SDK 1.4.0 do not have it.
+
+```ts
+const policy = await ctx.i18n.privacyPolicy?.(locale);
+const label = policy
+  ? `I agree to the <a href="${escapeHtml(policy.url)}">${escapeHtml(policy.title)}</a>`
+  : "I agree to the privacy policy";
+```
+
 ## Two install paths
 
 | Audience              | How                                                                      |
@@ -1328,7 +1513,7 @@ one of those keys: add it only when `free` is false.
 - `commercialMarketplace` — internal: this plugin is live on the commercial Justflows marketplace.
 - `listed` — publisher visibility. Internal approval does not show the plugin in Admin → Plugins → Get plugins unless this is also true.
 - `comingSoon` — the listing is visible so administrators know it is coming, but Install is disabled and `POST /api/marketplace/install` returns 403.
-- `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator turns on **Settings → Marketplace → Allow installing beta plugins and themes**. With that on, each install asks for confirmation with a warning first.
+- `beta` — a pre-release build. The listing shows a Beta badge. Install stays disabled, and `POST /api/marketplace/install` returns 403 (`code: "beta_disabled"`), until an administrator of the installation's main site turns on **Settings → Marketplace → Allow installing beta plugins and themes**. That choice applies to every site of the installation; other sites have no such setting. With that on, each install asks for confirmation with a warning first.
 - `free` — set `false` and add `price`: `{ "amount": 49, "currency": "EUR", "interval": "year" }` for a paid listing.
 - `category` — the Marketplace group, such as `E-commerce` or `Developer tools`.
 - `tags` — search words for the listing.
