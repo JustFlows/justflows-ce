@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { useCallback, useState } from "react";
+import { DEVICE_MAX_TABLET } from "@justflows/blocks";
 
 /** Canvas widths the shell can preview at. `desktop` fills the available space. */
 export const BUILDER_BREAKPOINTS = ["desktop", "tablet", "mobile"] as const;
@@ -15,6 +16,16 @@ export const BREAKPOINT_WIDTH: Record<BuilderBreakpoint, number | null> = {
   tablet: 768,
   mobile: 390,
 };
+
+/**
+ * The narrowest canvas content width the Desktop preview allows. Desktop fills
+ * the available space, but beside the side panels that space is often under
+ * `DEVICE_MAX_TABLET`, which made the canvas count as a tablet: tablet
+ * overrides showed on Desktop and the Responsive tab edited the tablet value,
+ * so the page on a real desktop looked different. Below this the canvas
+ * scrolls sideways (or zoom shrinks it).
+ */
+export const DESKTOP_MIN_WIDTH = DEVICE_MAX_TABLET + 1;
 
 /** Bounds for a custom preview width (justflows-ce#300). */
 export const PREVIEW_WIDTH_MIN = 320;

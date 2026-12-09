@@ -10,7 +10,10 @@ how drafts and publishing work, and how to get work back.
   Back.
 - **Toolbar:** undo and redo, Desktop, Tablet and Mobile widths (or any width
   from 320 to 1920 pixels), zoom, light or dark preview, Shortcuts, and
-  buttons that hide the left or right column.
+  buttons that hide the left or right column. Desktop is always at least
+  1025 pixels wide, the smallest desktop width, so tablet settings never show
+  there; when the space beside the columns is narrower, the canvas scrolls
+  sideways or you can zoom out.
 - **Left column:** Blocks (the library and patterns), Layers (the page as a
   tree), Site (the header, template and footer around this page), Styles
   (global styles and style presets) and Checks (accessibility).
