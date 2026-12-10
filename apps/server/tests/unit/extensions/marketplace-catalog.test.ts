@@ -45,6 +45,19 @@ describe("filterMarketplaceCatalogBody", () => {
     }
   });
 
+  it("tells the admin whether this site has early access", () => {
+    const body = JSON.stringify({ items: [{ id: "shown.plugin", registry: { listed: true, free: true } }] });
+    expect(JSON.parse(filterMarketplaceCatalogBody(body))).toMatchObject({ earlyAccess: false });
+    expect(JSON.parse(filterMarketplaceCatalogBody(body, { earlyAccess: true }))).toMatchObject({
+      earlyAccess: true,
+      items: [{ id: "shown.plugin" }],
+    });
+    expect(JSON.parse(filterMarketplaceCatalogBody(JSON.stringify({ total: 0 }), { earlyAccess: true }))).toEqual({
+      total: 0,
+      earlyAccess: true,
+    });
+  });
+
   it("leaves non-JSON bodies alone", () => {
     expect(filterMarketplaceCatalogBody("not-json")).toBe("not-json");
   });

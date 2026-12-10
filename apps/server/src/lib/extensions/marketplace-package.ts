@@ -35,7 +35,8 @@ export function marketplaceRequestHeaders(): Record<string, string> {
   };
 }
 
-function hasOfficialPlatformEarlyAccess(): boolean {
+/** Whether this install may install coming-soon and beta listings (the official platform's token is set). */
+export function hasOfficialPlatformEarlyAccess(): boolean {
   return Boolean(process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN?.trim());
 }
 
