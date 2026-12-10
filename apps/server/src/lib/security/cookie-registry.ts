@@ -9,6 +9,7 @@ import {
 } from "@justflows/sdk";
 import { getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
 import { getPluginLoader } from "../plugins/plugin-runtime.js";
+import { LSCACHE_VARY_COOKIE, liteSpeedCacheActive } from "../cache/litespeed.js";
 
 const OVERRIDES_KEY = "cookies.overrides";
 
@@ -55,12 +56,21 @@ export const CORE_COOKIES: CookieDeclaration[] = [
   },
 ];
 
+/** Set only while LiteSpeed Cache is on (Settings → Tools → Performance suite). */
+export const LSCACHE_VARY_COOKIE_DECLARATION: CookieDeclaration = {
+  name: LSCACHE_VARY_COOKIE,
+  category: "necessary",
+  purpose:
+    "Tells the LiteSpeed page cache that a visitor is signed in or chose a language, so they never get a page cached for someone else. Set only while LiteSpeed Cache is on.",
+  duration: "1 year",
+};
+
 /**
  * Every cookie the host itself sets. Cookies a plugin's markup causes (a
  * measurement tag, an embed) are declared by that plugin.
  */
 export async function getCoreCookies(): Promise<CookieDeclaration[]> {
-  return [...CORE_COOKIES];
+  return liteSpeedCacheActive() ? [...CORE_COOKIES, LSCACHE_VARY_COOKIE_DECLARATION] : [...CORE_COOKIES];
 }
 
 export async function getCookieOverrides(siteId: string): Promise<Record<string, CookieCategory>> {

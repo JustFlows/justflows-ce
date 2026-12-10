@@ -488,8 +488,8 @@ installed on the server beyond the vhost config.
   static context: the app adds `Content-Disposition`, `X-Content-Type-Options: nosniff` and
   the sandbox CSP to user files and keeps `.trash`, `.private` and other sites' files
   private), security headers, the cache module in "look up, store only when told" mode,
-  rewrite rules that keep `jf_session`, the admin, the API and account pages out of the
-  cache, a TLS listener, and `maxReqBodySize 110M`. LiteSpeed appends to
+  rewrite rules that stop LiteSpeed from storing anything for `jf_session`, the admin, the API
+  and account pages, a TLS listener, and `maxReqBodySize 110M`. LiteSpeed appends to
   `X-Forwarded-For` and sends `X-Forwarded-Proto`, so the default `TRUST_PROXY=loopback`
   keeps per-IP rate limits working.
 - **LiteSpeed Web Server (Enterprise) with Apache configuration:** define an external app of
@@ -510,7 +510,9 @@ installed on the server beyond the vhost config.
   Keep server-level *Enable Public Cache* off and *Check Public Cache* on; Justflows marks
   each response.
 
-Then set `JF_LITESPEED=1` in `.env`. A proxied process cannot see what is in front of it.
+Then set `JF_LITESPEED=1` in `.env`. A proxied process cannot see what is in front of it. You
+can set it before running the setup wizard: the wizard keeps settings it does not write
+itself.
 
 **LiteSpeed's Node runtime.** LiteSpeed can also start Justflows itself (`lsnode.js`, as used
 by cPanel's *Setup Node.js App* on LiteSpeed hosts and OpenLiteSpeed's App Server context):
@@ -537,6 +539,16 @@ appears when LiteSpeed is detected; off by default.
   cookie=jf_locale`, and `X-LiteSpeed-Tag` with the site, every object layer, the content
   type and the entry. A page drawn from a menu, the theme or settings is dropped when any of
   them changes.
+- The `_lscache_vary` cookie keeps signed-in visitors and visitors with a chosen language
+  apart from the shared anonymous copy. LiteSpeed always adds this cookie to its cache key;
+  `X-LiteSpeed-Vary` and the rewrite rules above do not change the lookup on OpenLiteSpeed,
+  and a rewrite `no-cache` only stops storing. The app sets `_lscache_vary=session` (plus
+  `.locale-<code>` when `jf_locale` is set, or `locale-<code>` alone) on the response that
+  signs a visitor in or switches the language, and clears it on sign-out. It holds no
+  identity, only that state. A response that sets or clears it is never cached. A visitor
+  who was signed in before LiteSpeed Cache was turned on gets the cookie on their next
+  uncached request, for example any admin page. The cookie is declared as *necessary* in the
+  cookie registry while LiteSpeed Cache is on.
 - Everything else gets `X-LiteSpeed-Cache-Control: no-cache`: the admin and the API (next to
   their `Cache-Control: no-store`), `/ext/`, `/uploads/`, account pages, sign-in, previews,
   signed-in visitors (`jf_session`), API keys, private content (`private`/`no-store`),
@@ -571,7 +583,10 @@ uncached request to that site; until then the page lives at most `JF_LSCACHE_TTL
 **Check it.** Request a public page twice while signed out and look at the response header
 `X-LiteSpeed-Cache`: `miss` the first time, `hit` the second. Save the page in the admin and
 look at that save's response: it carries `X-LiteSpeed-Purge: tag=…`. The next public request
-is a `miss` again. A request with `jf_session` never shows `hit`.
+is a `miss` again. Then sign in and open a public page: the browser now sends
+`_lscache_vary=session`, and the page is a `miss` every time. With `curl`, send both cookies
+(`Cookie: jf_session=…; _lscache_vary=session`); `jf_session` alone still gets the anonymous
+copy, because LiteSpeed answers before the app sees the request.
 
 Admin and API routes always receive `Cache-Control: no-store`. GZIP adds
 `Content-Encoding: gzip` and `Vary: Accept-Encoding` on compressed responses.

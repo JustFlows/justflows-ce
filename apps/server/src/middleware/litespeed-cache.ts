@@ -5,6 +5,7 @@ import {
   getLiteSpeedSettings,
   liteSpeedCacheActive,
   liteSpeedCachePolicy,
+  liteSpeedVaryCookie,
   liteSpeedVaryHeader,
   noteLiteSpeedRequest,
   pageTags,
@@ -55,7 +56,26 @@ export function liteSpeedCacheMiddleware(req: Request, res: Response, next: Next
   next();
 }
 
+/** Adds one `Set-Cookie` line next to any the response already sets. */
+function appendSetCookie(res: Response, line: string): void {
+  const current = res.getHeader("Set-Cookie");
+  if (current === undefined) res.setHeader("Set-Cookie", line);
+  else if (Array.isArray(current)) res.setHeader("Set-Cookie", [...current, line]);
+  else res.setHeader("Set-Cookie", [String(current), line]);
+}
+
 export function applyLiteSpeedHeaders(req: Request, res: Response, siteId: string | undefined, statusCode: number): void {
+  /**
+   * Keep `_lscache_vary` in step with the session and language cookies first:
+   * the line it adds counts as a cookie this response sets, so a response
+   * that moves the visitor to another cache key is never stored.
+   */
+  const vary = liteSpeedVaryCookie({
+    cookieHeader: req.headers.cookie,
+    setCookie: res.getHeader("Set-Cookie"),
+    secure: req.secure || (process.env.APP_URL ?? "").startsWith("https://"),
+  });
+  if (vary) appendSetCookie(res, vary);
   const policy = liteSpeedCachePolicy({
     method: req.method,
     path: req.path,

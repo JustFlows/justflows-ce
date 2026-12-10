@@ -39,6 +39,14 @@ describe("LiteSpeed cache middleware", () => {
       res.setHeader("Cache-Control", "private, no-store");
       res.json({ ok: true });
     });
+    app.post("/login", (_req, res) => {
+      res.cookie("jf_session", "signed-token", { httpOnly: true, path: "/" });
+      res.redirect(303, "/about");
+    });
+    app.post("/logout", (_req, res) => {
+      res.clearCookie("jf_session", { httpOnly: true, path: "/" });
+      res.redirect(303, "/about");
+    });
     app.post("/api/menus", (_req, res) => {
       queueLiteSpeedObjectPurge(SITE, ["menus", "pages"]);
       res.json({ saved: true });
@@ -115,11 +123,48 @@ describe("LiteSpeed cache middleware", () => {
     expect(res.headers.get("x-litespeed-purge")).toBe(`tag=${objectTag(SITE, "theme")}`);
   });
 
+  /**
+   * OpenLiteSpeed keys its cache on `_lscache_vary` and ignores X-LiteSpeed-Vary
+   * at lookup, so without this cookie a signed-in visitor got the anonymous page.
+   */
+  it("moves a signed-in visitor to their own cache key and does not cache that response", async () => {
+    const res = await fetch(`${base}/about`, { headers: { Cookie: "jf_session=signed-token" } });
+    expect(res.headers.get("x-litespeed-cache-control")).toBe("no-cache");
+    const cookies = res.headers.getSetCookie();
+    expect(cookies).toHaveLength(1);
+    expect(cookies[0]).toMatch(/^_lscache_vary=session; Max-Age=31536000; Path=\/; HttpOnly; SameSite=Lax$/);
+    expect(cookies[0]).not.toContain("signed-token");
+  });
+
+  it("sets the vary cookie on sign-in and clears it on sign-out", async () => {
+    const signIn = await fetch(`${base}/login`, { method: "POST", redirect: "manual" });
+    expect(signIn.headers.getSetCookie().some((c) => c.startsWith("_lscache_vary=session;"))).toBe(true);
+    const signOut = await fetch(`${base}/logout`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { Cookie: "jf_session=signed-token; _lscache_vary=session" },
+    });
+    expect(signOut.headers.getSetCookie().some((c) => c.startsWith("_lscache_vary=; Max-Age=0;"))).toBe(true);
+  });
+
+  it("sends no vary cookie to an anonymous visitor and keeps the page cacheable", async () => {
+    const res = await fetch(`${base}/about`, { headers: { Cookie: "jf_consent=1" } });
+    expect(res.headers.getSetCookie()).toEqual([]);
+    expect(res.headers.get("x-litespeed-cache-control")).toBe("public, max-age=900");
+  });
+
+  it("does not cache the page that clears a stale vary cookie", async () => {
+    const res = await fetch(`${base}/about`, { headers: { Cookie: "_lscache_vary=session" } });
+    expect(res.headers.getSetCookie()[0]).toMatch(/^_lscache_vary=; Max-Age=0;/);
+    expect(res.headers.get("x-litespeed-cache-control")).toBe("no-cache");
+  });
+
   it("sends no LiteSpeed headers at all while LSCache is off", async () => {
     process.env.JF_LSCACHE_ENABLED = "0";
-    const res = await fetch(`${base}/about`);
+    const res = await fetch(`${base}/about`, { headers: { Cookie: "jf_session=signed-token" } });
     expect(res.headers.get("x-litespeed-cache-control")).toBeNull();
     expect(res.headers.get("x-litespeed-tag")).toBeNull();
+    expect(res.headers.getSetCookie()).toEqual([]);
   });
 
   it("sends no LiteSpeed headers when LiteSpeed is not in front", async () => {

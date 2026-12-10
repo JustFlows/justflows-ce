@@ -15,6 +15,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - **The register form asks for the password twice.** `/register` has a **Confirm password** field, like the reset-password form, and says "The passwords do not match." instead of creating an account with a mistyped password. See [Authentication](docs/AUTH.md).
 
+### Fixed
+
+- **LiteSpeed Cache no longer serves the anonymous page to signed-in visitors.** On OpenLiteSpeed, `X-LiteSpeed-Vary` and the vhost rewrite rule did not change the cache lookup, so a signed-in visitor, or one who chose a language, could get the page cached for anonymous visitors: without their comment form, role-based menu items or members-only content. Justflows now sets the `_lscache_vary` cookie that LiteSpeed always keys its cache on (`session`, plus the chosen language), on the response that signs in or switches the language, and clears it on sign-out. A response that changes it is never cached. The cookie is declared as necessary in the cookie registry while LiteSpeed Cache is on. ([#119](https://github.com/JustFlows/justflows-ce/issues/119))
+- **The setup wizard keeps your own `.env` settings.** The wizard used to replace `.env` with its own file, so settings made before setup, such as `JF_LITESPEED`, `HOSTNAME`, `TRUST_PROXY` or SMTP, were gone after the next restart. It now keeps every setting it does not write itself, under *Kept from the .env that existed before setup*; the values it asks for, such as the database and the site address, still come from the wizard. ([#119](https://github.com/JustFlows/justflows-ce/issues/119))
+
 ## [1.3.0]
 
 ### Added
