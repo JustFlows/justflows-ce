@@ -2546,6 +2546,13 @@
         "one": "{count} wartet",
         "other": "{count} warten"
       }
+    },
+    "crash": {
+      "title": "Diese Seite kann nicht angezeigt werden",
+      "body": "Beim Laden dieser Seite ist etwas schiefgelaufen. Neu laden behebt das meistens.",
+      "reload": "Seite neu laden",
+      "home": "Zu Start",
+      "details": "Fehlerdetails"
     }
   },
   "mediaField": {

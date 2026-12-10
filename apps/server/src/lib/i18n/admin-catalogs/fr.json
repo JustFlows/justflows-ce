@@ -2546,6 +2546,13 @@
         "one": "{count} en attente",
         "other": "{count} en attente"
       }
+    },
+    "crash": {
+      "title": "Impossible d’afficher cette page",
+      "body": "Un problème est survenu lors du chargement de cette page. Le plus souvent, il suffit de la recharger.",
+      "reload": "Recharger la page",
+      "home": "Aller à l’accueil",
+      "details": "Détails de l’erreur"
     }
   },
   "mediaField": {

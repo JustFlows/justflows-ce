@@ -3234,6 +3234,13 @@
         "one": "{count} waiting",
         "other": "{count} waiting"
       }
+    },
+    "crash": {
+      "title": "This page could not be shown",
+      "body": "Something went wrong while loading this page. Reloading usually fixes it.",
+      "reload": "Reload page",
+      "home": "Go to Home",
+      "details": "Error details"
     }
   },
   "mediaField": {

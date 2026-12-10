@@ -2546,6 +2546,13 @@
         "one": "{count} pendiente",
         "other": "{count} pendientes"
       }
+    },
+    "crash": {
+      "title": "No se puede mostrar esta página",
+      "body": "Algo ha fallado al cargar esta página. Normalmente se soluciona al recargarla.",
+      "reload": "Recargar página",
+      "home": "Ir a Inicio",
+      "details": "Detalles del error"
     }
   },
   "mediaField": {

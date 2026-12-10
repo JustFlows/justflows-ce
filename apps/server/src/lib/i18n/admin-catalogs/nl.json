@@ -2543,6 +2543,13 @@
         "one": "{count} wacht",
         "other": "{count} wachten"
       }
+    },
+    "crash": {
+      "title": "Deze pagina kan niet worden weergegeven",
+      "body": "Er ging iets mis bij het laden van deze pagina. Opnieuw laden lost dit meestal op.",
+      "reload": "Pagina opnieuw laden",
+      "home": "Naar Start",
+      "details": "Foutdetails"
     }
   },
   "mediaField": {

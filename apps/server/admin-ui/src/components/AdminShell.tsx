@@ -20,6 +20,7 @@ import { useNavAccess } from "./useNavAccess";
 import { initialJson } from "../ssr-data";
 import { AssistantProvider, useAssistant } from "./ai/AssistantProvider";
 import { RouteFallback } from "./RouteFallback";
+import AdminErrorBoundary from "./AdminErrorBoundary";
 import { useDeveloperMode } from "./DeveloperModeProvider";
 import { CommandPalette } from "./CommandPalette";
 import { useFocusFieldFromHash } from "../lib/use-focus-from-hash";
@@ -203,14 +204,18 @@ export default function AdminShell() {
         {/* The shell stays on screen while the next page's chunk loads. */}
         {inSettings ? (
           <SettingsFrame sections={settingsSections}>
+            <AdminErrorBoundary variant="inline" resetKey={pathname}>
+              <Suspense fallback={<RouteFallback />}>
+                <Outlet />
+              </Suspense>
+            </AdminErrorBoundary>
+          </SettingsFrame>
+        ) : (
+          <AdminErrorBoundary variant="inline" resetKey={pathname}>
             <Suspense fallback={<RouteFallback />}>
               <Outlet />
             </Suspense>
-          </SettingsFrame>
-        ) : (
-          <Suspense fallback={<RouteFallback />}>
-            <Outlet />
-          </Suspense>
+          </AdminErrorBoundary>
         )}
       </main>
       <MobileTabBar tabs={mobileTabs} />
