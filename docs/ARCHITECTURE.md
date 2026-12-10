@@ -100,7 +100,10 @@ cards' visibility routes, each with the admin language as `?locale=` (at most
 24 per page). This works under a custom admin path too, since the prefetch reads
 the page as its `/admin/...` address. Translations are embedded for the admin
 language of the request and English (the fallback for missing keys) only;
-switching language fetches the new catalog. The cache expires after hydration;
+switching language fetches the new catalog. When the English catalog could not
+be prefetched, the server renders with the English copy bundled in the admin,
+and the client loads that copy before it hydrates so the text matches. The
+cache expires after hydration;
 saves, deletes, uploads, explicit refreshes, and later navigation continue to use
 the authenticated API.
 

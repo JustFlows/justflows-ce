@@ -63,6 +63,16 @@ export async function preloadEnglishFallback(): Promise<void> {
   await embeddedEnglish();
 }
 
+/**
+ * True when a server-rendered page arrived without the English catalog (its
+ * prefetch failed). The server then rendered with the bundled English copy,
+ * so the browser must load that copy before hydrating or its text differs
+ * from the server's (React error #418) and React throws the page away.
+ */
+export function hydrationNeedsEmbeddedEnglish(): boolean {
+  return getAdminSsrPayload() !== null && initialJson("/api/i18n/en") === undefined;
+}
+
 async function fetchCatalog(locale: string): Promise<Messages> {
   const fallback = async () => (locale === "en" ? embeddedEnglish() : {});
   try {
