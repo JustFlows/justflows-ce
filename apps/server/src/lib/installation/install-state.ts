@@ -78,6 +78,44 @@ export function installedEnvContents(config: InstallConfig): string {
   ].join("\n");
 }
 
+/** The key of a `KEY=value` line (`export KEY=value` too), or null for comments and blanks. */
+function envLineKey(line: string): string | null {
+  const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line);
+  return m?.[1] ?? null;
+}
+
+/**
+ * Settings the operator put in `.env` before setup that the wizard does not
+ * write itself, such as `HOSTNAME`, `JF_LITESPEED`, `TRUST_PROXY` or SMTP.
+ * The wizard replaces the whole file, so without this they would silently
+ * disappear on the first restart after setup. Keys the wizard writes keep the
+ * wizard's value, and only single-line assignments are carried over, each
+ * once, in their original order.
+ */
+export function preservedEnvLines(existing: string, wizardBody: string): string[] {
+  const written = new Set(
+    wizardBody.split("\n").map(envLineKey).filter((key): key is string => key !== null),
+  );
+  const kept: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of existing.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    const key = envLineKey(line);
+    if (!key || written.has(key) || seen.has(key) || line.includes("\0")) continue;
+    seen.add(key);
+    kept.push(line.trim());
+  }
+  return kept;
+}
+
+/** The wizard's `.env`, followed by the operator settings it does not write. */
+export function installedEnvFile(config: InstallConfig, existing: string): string {
+  const body = installedEnvContents(config);
+  const kept = preservedEnvLines(existing, body);
+  if (kept.length === 0) return body;
+  return [body, ``, `# Kept from the .env that existed before setup`, ...kept].join("\n");
+}
+
 /** Values shipped in `.env.example` and `.env.production.example`. */
 const EXAMPLE_APP_SECRET = /change-me|replace-this/i;
 
@@ -147,7 +185,8 @@ export async function markInstalled(config: InstallConfig): Promise<void> {
   assertSafeEnvValue("DB_PASSWORD", config.dbPassword);
   assertSafeEnvValue("DATABASE_URL", config.databaseUrl);
 
-  const lines = installedEnvContents(config);
+  const existing = await fs.readFile(envFilePath(), "utf-8").catch(() => "");
+  const lines = installedEnvFile(config, existing);
 
   await fs.writeFile(envFilePath(), lines, { encoding: "utf-8", mode: 0o600 });
   await fs.chmod(envFilePath(), 0o600).catch(() => undefined);

@@ -20,6 +20,7 @@ import { pluginApiCsrf } from "./middleware/plugin-api-csrf.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { liteSpeedCacheMiddleware } from "./middleware/litespeed-cache.js";
+import { rateLimitPartitionKeyMiddleware } from "./middleware/rate-limit-partition-key.js";
 import { cacheTraceMiddleware } from "./middleware/cache-trace.js";
 import { createGzipMiddleware } from "./middleware/gzip.js";
 import { browserCacheMiddleware, staticMaxAgeMs } from "./middleware/browser-cache.js";
@@ -134,6 +135,8 @@ export function createApp(): express.Application {
    * hostname (MCP_HUB_HOST) before compression, so streamed MCP responses
    * pass through unbuffered. It is a no-op on every other hostname.
    */
+  /** Before every rate limiter: no response may carry a hash of the client's IP. */
+  app.use(rateLimitPartitionKeyMiddleware);
   app.use(mcpHub);
   app.use(createGzipMiddleware());
   app.use(cacheTraceMiddleware);
