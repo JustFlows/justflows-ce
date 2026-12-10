@@ -88,6 +88,7 @@ export function applyLiteSpeedHeaders(req: Request, res: Response, siteId: strin
     setCookie: res.getHeader("Set-Cookie") !== undefined,
     ttlSeconds: getLiteSpeedSettings().ttlSeconds,
     contentTtl: typeof res.locals.jfContentCacheTtl === "number" ? res.locals.jfContentCacheTtl : undefined,
+    noStore: res.locals.jfLiteSpeedNoStore === true,
   });
   res.setHeader("X-LiteSpeed-Cache-Control", policy.cacheControl);
   if (policy.cacheable) {

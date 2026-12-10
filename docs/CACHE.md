@@ -580,6 +580,18 @@ sent on that site's next response from the same process, normally the admin save
 them. A change made in the background (a scheduled publish, a job) is purged on the next
 uncached request to that site; until then the page lives at most `JF_LSCACHE_TTL`.
 
+**With the static export.** The object cache, the static export and LiteSpeed Cache work
+together: LiteSpeed sits in front, and on a miss the app answers from the export file when
+there is one (`X-Justflows-Render: static-export`), otherwise from the object cache or a fresh
+render. Every public page that may be shared gets the same LiteSpeed headers, whichever layer
+produced it. In on-demand mode a save only marks export files stale, and the next visitor gets
+the old file once while the new one renders; that response carries
+`X-Justflows-Export: stale` and `X-LiteSpeed-Cache-Control: no-cache`, because the save has
+already purged LiteSpeed and nothing purges again when the new file lands. The request after
+that gets the fresh file, which LiteSpeed keeps. With an export in object storage (full
+mode), the deploy purges the site's tag, which LiteSpeed hears on the site's next uncached
+response, as with other background changes.
+
 **Check it.** Request a public page twice while signed out and look at the response header
 `X-LiteSpeed-Cache`: `miss` the first time, `hit` the second. Save the page in the admin and
 look at that save's response: it carries `X-LiteSpeed-Purge: tag=…`. The next public request

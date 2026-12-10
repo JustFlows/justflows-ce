@@ -31,6 +31,11 @@ describe("LiteSpeed cache middleware", () => {
       res.setHeader("Cache-Control", "no-cache");
       res.type("html").send(`<p>${"about ".repeat(400)}</p>`);
     });
+    app.get("/stale-export", (_req, res) => {
+      res.locals.jfLiteSpeedNoStore = true;
+      res.setHeader("Cache-Control", "public, max-age=60");
+      res.type("html").send("<p>old copy</p>");
+    });
     app.get("/members", (_req, res) => {
       res.setHeader("Cache-Control", "private, no-store");
       res.type("html").send("<p>private</p>");
@@ -157,6 +162,12 @@ describe("LiteSpeed cache middleware", () => {
     const res = await fetch(`${base}/about`, { headers: { Cookie: "_lscache_vary=session" } });
     expect(res.headers.getSetCookie()[0]).toMatch(/^_lscache_vary=; Max-Age=0;/);
     expect(res.headers.get("x-litespeed-cache-control")).toBe("no-cache");
+  });
+
+  it("does not let LiteSpeed keep a page the static export served stale", async () => {
+    const res = await fetch(`${base}/stale-export`);
+    expect(res.headers.get("x-litespeed-cache-control")).toBe("no-cache");
+    expect(res.headers.get("x-litespeed-tag")).toBeNull();
   });
 
   it("sends no LiteSpeed headers at all while LSCache is off", async () => {

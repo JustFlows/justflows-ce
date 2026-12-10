@@ -236,6 +236,8 @@ export interface LiteSpeedResponseInput {
   ttlSeconds: number;
   /** A content type's shared cache lifetime for this page, when it has one. */
   contentTtl?: number;
+  /** The response is shareable but outdated, such as a stale static-export file. */
+  noStore?: boolean;
 }
 
 export interface LiteSpeedResponseHeaders {
@@ -332,6 +334,7 @@ export function liteSpeedVaryCookie(input: LiteSpeedVaryInput): string | null {
 export function liteSpeedCachePolicy(input: LiteSpeedResponseInput): LiteSpeedResponseHeaders {
   const noCache = { cacheControl: "no-cache", cacheable: false };
   if (input.method !== "GET" && input.method !== "HEAD") return noCache;
+  if (input.noStore) return noCache;
   if (NEVER_CACHE.test(input.path)) return noCache;
   if (input.statusCode !== 200 || input.setCookie) return noCache;
   if (!/^text\/html\b/i.test(input.contentType ?? "")) return noCache;

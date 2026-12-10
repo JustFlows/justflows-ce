@@ -274,3 +274,22 @@ describe("_lscache_vary", () => {
     );
   });
 });
+
+describe("liteSpeedCachePolicy noStore", () => {
+  it("keeps an outdated but shareable response out of LiteSpeed", () => {
+    const base: LiteSpeedResponseInput = {
+      method: "GET",
+      path: "/about",
+      query: {},
+      cookieHeader: undefined,
+      authorization: undefined,
+      statusCode: 200,
+      contentType: "text/html; charset=utf-8",
+      cacheControl: "public, max-age=60, stale-while-revalidate=300",
+      setCookie: false,
+      ttlSeconds: 600,
+    };
+    expect(liteSpeedCachePolicy(base)).toEqual({ cacheControl: "public, max-age=600", cacheable: true });
+    expect(liteSpeedCachePolicy({ ...base, noStore: true })).toEqual({ cacheControl: "no-cache", cacheable: false });
+  });
+});
