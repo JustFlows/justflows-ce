@@ -10,6 +10,7 @@ import { sendPackageInstallError } from "../../lib/extensions/package-install-er
 import { filterMarketplaceCatalogBody } from "../../lib/extensions/marketplace-catalog.js";
 import {
   FETCH_TIMEOUT_MS,
+  hasOfficialPlatformEarlyAccess,
   installMarketplacePackage,
   JUSTFLOWS_API_BASE,
   marketplaceRequestHeaders,
@@ -56,7 +57,11 @@ router.get("/", requireRole("administrator"), async (req, res) => {
     res
       .status(upstream.status)
       .type("application/json")
-      .send(upstream.ok ? filterMarketplaceCatalogBody(body) : body);
+      .send(
+        upstream.ok
+          ? filterMarketplaceCatalogBody(body, { earlyAccess: hasOfficialPlatformEarlyAccess() && isInstallationRootRequest() })
+          : body,
+      );
   } catch (err) {
     res.status(503).json({ error: `Marketplace API unavailable: ${String(err)}` });
   }

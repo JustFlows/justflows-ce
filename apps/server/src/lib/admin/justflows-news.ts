@@ -32,11 +32,15 @@ import { compareCoreVersions, parseCoreVersion } from "../updates/core-release-c
 /**
  * Hard-coded like the advisory feed: the address is part of what core trusts.
  * The gateway behind it reads the items from where Justflows writes them
- * (platform.justflows.com today), so the source can change without a release.
+ * (the operator platform today), so the source can change without a release.
  */
 export const NEWS_URL = "https://api.justflows.com/v1/admin/news";
-/** Hosts an item may never link to: the platform stays out of customers' sight. */
-const BLOCKED_LINK_HOSTS = new Set(["platform.justflows.com"]);
+/**
+ * Subdomains of justflows.com an item may never link to: the operator
+ * platform stays out of customers' sight. Named by label only, so its
+ * address is not written into core.
+ */
+export const BLOCKED_LINK_LABELS: ReadonlySet<string> = new Set(["platform"]);
 const FETCH_TIMEOUT_MS = 10_000;
 /** Larger than any plausible feed (full posts included); bounds what a bad gateway can make us store. */
 export const MAX_NEWS_BYTES = 512 * 1024;
@@ -127,7 +131,7 @@ export function isAllowedNewsLink(link: string): boolean {
     return (
       url.protocol === "https:" &&
       (url.hostname === "justflows.com" || url.hostname.endsWith(".justflows.com")) &&
-      !BLOCKED_LINK_HOSTS.has(url.hostname) &&
+      !(url.hostname.endsWith(".justflows.com") && BLOCKED_LINK_LABELS.has(url.hostname.slice(0, -".justflows.com".length))) &&
       !url.username &&
       !url.password
     );

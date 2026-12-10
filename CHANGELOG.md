@@ -56,6 +56,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The Marketplace asks the server about early access.** `GET /api/marketplace` now returns `earlyAccess`, true only on the installation root of an install with `JUSTFLOWS_PLATFORM_INSTALL_TOKEN`, and the admin uses it instead of checking its own host name. News links are still refused for the operator platform's own address. Nothing changes for self-hosted installs.
 - **Beta Marketplace installs are the main site's choice.** Settings → General → Marketplace → **Allow installing beta plugins and themes** now shows only on the installation's main site and applies to every site; other sites follow it and a value sent from them is ignored. See [Plugins](docs/PLUGINS.md).
 - **News from Justflows sits at the top of Home.** The From Justflows card on the installation root's Home now comes first, above plugin cards, setup and drafts, so a new release or notice is seen. See [News from Justflows](docs/JUSTFLOWS-NEWS.md).
 

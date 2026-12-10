@@ -75,7 +75,7 @@ three.
 | `kind` | `news`, `release`, `event` or `offer` |
 | `title` | Plain text, at most 120 characters, one string or one per language (`{ "en": …, "nl": … }`) |
 | `text` | Plain text, at most 400 characters, as above |
-| `link` | Optional. `https://justflows.com/…` or another public `*.justflows.com` address (never `platform.justflows.com`), or an admin page such as `/admin/marketplace` |
+| `link` | Optional. `https://justflows.com/…` or another public `*.justflows.com` address (never the operator platform's own address), or an admin page such as `/admin/marketplace` |
 | `linkLabel` | Optional. At most 40 characters; "Read more" when left out |
 | `image` | Optional cover image: `{ "src": …, "alt": … }`. `src` must be a news image address (below); `alt` is plain text, at most 300 characters, one string or one per language. Leave `alt` out for a decorative image |
 | `body` | Optional full post, one per language: `{ "en": [ blocks ], "nl": [ … ] }`, at most 60 blocks each (below) |
