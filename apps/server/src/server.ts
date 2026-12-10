@@ -26,6 +26,7 @@ import { createGzipMiddleware } from "./middleware/gzip.js";
 import { browserCacheMiddleware, staticMaxAgeMs } from "./middleware/browser-cache.js";
 import { rateLimit } from "express-rate-limit";
 import { adminClientDir, adminClientIndex } from "./lib/admin/admin-ssr.js";
+import { adminAssetsStatic } from "./lib/admin/admin-assets.js";
 import { requestContext } from "./middleware/request-context.js";
 import { rejectForeignSiteId, tenantContext, uploadsSiteGuard } from "./middleware/tenant-context.js";
 import { getPluginLoader, getRuntimeHooks } from "./lib/plugins/plugin-runtime.js";
@@ -236,7 +237,7 @@ export function createApp(): express.Application {
 
   const adminStatic = adminClientDir();
   if (fs.existsSync(adminStatic)) {
-    app.use("/assets", express.static(path.join(adminStatic, "assets")));
+    app.use("/assets", adminAssetsStatic(path.join(adminStatic, "assets")));
   }
 
   // Login is no longer exempt from CSRF, so the page that submits it needs a

@@ -98,9 +98,17 @@ answers point to: the plugin badge and visibility routes from the admin menu on
 every page, and on Home the plugin setup steps' status routes and the Home
 cards' visibility routes, each with the admin language as `?locale=` (at most
 24 per page). This works under a custom admin path too, since the prefetch reads
-the page as its `/admin/...` address. The cache expires after hydration;
+the page as its `/admin/...` address. Translations are embedded for the admin
+language of the request and English (the fallback for missing keys) only;
+switching language fetches the new catalog. The cache expires after hydration;
 saves, deletes, uploads, explicit refreshes, and later navigation continue to use
 the authenticated API.
+
+If rendering throws in the browser, an error screen with **Reload page** and
+**Go to Home** replaces the page (`AdminErrorBoundary`), instead of React
+removing the whole admin and leaving a blank page. Inside the admin shell only
+the page area shows it, and opening another page tries again. A page chunk that
+fails to load, for example after a deploy, ends up there too.
 
 The embedded snapshot is a delivery optimization, not a security boundary.
 Only data already authorized for the current session may be serialized. Admin
@@ -171,8 +179,18 @@ The browser build is split into stable React vendor, admin-page, and visual
 builder chunks. Keep large feature families in those explicit chunk groups so
 the client does not regress to a single monolithic bundle; the SSR renderer
 remains one Node entry because it must synchronously render every admin route.
+Script and stylesheet URLs inside the client build are relative to the file
+that names them (`renderBuiltUrl` in `admin-ui/vite.config.ts`), so lazy page
+chunks load once, from the configured admin path; only `index.html` keeps
+`/assets/`, which the server rewrites. Admin assets under `/assets` and
+`<admin path>/assets` have content-hashed names and are served
+`public, max-age=31536000, immutable`; any other file there is `no-cache`.
 Universal components must not read `window`, `document`, `navigator`, or
-`localStorage` during render. Browser-only work belongs in effects, event
+`localStorage` during render. The server's time zone and language are not the
+viewer's: format server-rendered dates with `useDateTimeText()`
+(`admin-ui/src/lib/use-date-time-text.ts`), which writes fixed UTC text until
+hydration is done and the viewer's local time after, so hydration never
+mismatches. Browser-only work belongs in effects, event
 handlers, or the client entry. New initial GET requests must be added to the
 route-aware prefetch list in `apps/server/src/lib/admin/admin-ssr.ts` or replaced with
 a server loader, and should have an SSR test.

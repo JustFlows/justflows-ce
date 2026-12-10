@@ -13,6 +13,7 @@ import { SITEMAP_XSL, SITEMAP_XSL_PATH, SITEMAP_XSL_TYPE } from "./lib/rendering
 import { requestBodyError, requestBodyErrorMessage } from "./lib/http/request-body-error.js";
 import { detectStaticErrorLocale, renderStaticErrorPage } from "./lib/rendering/static-error-page.js";
 import { adminClientDir, adminClientIndex, redirectToSettingsPath, renderAdminPage } from "./lib/admin/admin-ssr.js";
+import { adminAssetsStatic } from "./lib/admin/admin-assets.js";
 import { currentSettingsPath } from "./lib/admin/settings-paths.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
 import { adminAccessGate } from "./middleware/admin-access.js";
@@ -472,7 +473,7 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     }
   });
 
-  app.use("/admin/assets", express.static(`${adminClientDir()}/assets`));
+  app.use("/admin/assets", adminAssetsStatic(`${adminClientDir()}/assets`));
 
   // The staff auth pages — sign in, forgot password, reset password — in the
   // admin's own design. They sit behind the path rewrite above, so they are only

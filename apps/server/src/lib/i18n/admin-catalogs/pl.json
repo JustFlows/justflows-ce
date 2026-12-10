@@ -3330,6 +3330,13 @@
         "many": "{count} czeka",
         "other": "{count} czeka"
       }
+    },
+    "crash": {
+      "title": "Nie można wyświetlić tej strony",
+      "body": "Podczas ładowania tej strony wystąpił problem. Zwykle pomaga ponowne załadowanie.",
+      "reload": "Załaduj stronę ponownie",
+      "home": "Przejdź do Start",
+      "details": "Szczegóły błędu"
     }
   },
   "mediaField": {

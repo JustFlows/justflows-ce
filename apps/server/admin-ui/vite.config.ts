@@ -15,6 +15,20 @@ export default defineConfig({
   },
   root: adminUiRoot,
   base: "/",
+  experimental: {
+    /**
+     * The admin is served under its configurable path (`/admin`,
+     * `/platformadmin`, …); the server rewrites `/assets/` in index.html to
+     * that path. URLs inside scripts and stylesheets cannot be rewritten, so
+     * they resolve relative to the file that names them. Otherwise the
+     * preload helper asked `/assets/<chunk>.js` while the import itself asked
+     * `<admin path>/assets/<chunk>.js`, and every lazy page and its
+     * dependencies downloaded twice.
+     */
+    renderBuiltUrl(_filename, { hostType }) {
+      return hostType === "html" ? undefined : { relative: true };
+    },
+  },
   build: {
     outDir: "dist/client",
     emptyOutDir: true,

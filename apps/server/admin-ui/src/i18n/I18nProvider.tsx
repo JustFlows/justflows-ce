@@ -144,6 +144,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/** The translate function, or null outside an `I18nProvider` (an error screen above it). */
+export function useOptionalT(): I18nContextValue["t"] | null {
+  return useContext(I18nContext)?.t ?? null;
+}
+
 export function useT(): I18nContextValue {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error("useT must be used within I18nProvider");

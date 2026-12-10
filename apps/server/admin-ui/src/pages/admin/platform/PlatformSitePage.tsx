@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { Link, useNavigate } from "../../../admin-router";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
+import { useDateTimeText } from "../../../lib/use-date-time-text";
 import QuotaLimitsCard, { type QuotaMeter } from "./QuotaLimitsCard";
 import SiteStaticExportCard from "./SiteStaticExportCard";
 
@@ -61,12 +62,6 @@ interface DomainDraft {
   isPrimary: boolean;
 }
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
 /** The saved site address as an http(s) link, or "" when it is not one. */
 function safeHttpUrl(value: string | null | undefined): string {
   if (!value) return "";
@@ -97,6 +92,8 @@ function draftsFrom(site: PlatformSite): DomainDraft[] {
 }
 
 export default function PlatformSitePage() {
+  /** Server-rendered dates must hydrate to the same text; see useDateTimeText. */
+  const formatDate = useDateTimeText();
   const { id } = useParams();
   const { t } = useT();
   const navigate = useNavigate();
