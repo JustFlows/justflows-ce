@@ -100,7 +100,9 @@ export function rewriteThemeUrls(html: string, byUrl: ReadonlyMap<string, string
   let out = html;
   for (const [url, next] of byUrl) {
     const other = url.startsWith("https://") ? `http://${url.slice(8)}` : url.startsWith("http://") ? `https://${url.slice(7)}` : null;
-    for (const variant of [url, other, url.replace(/\//g, "\\/")]) {
+    /** Also the URL as JSON writes it inside block attributes: backslashes doubled, then slashes escaped. */
+    const jsonEscaped = url.replace(/\\/g, "\\\\").replace(/\//g, "\\/");
+    for (const variant of [url, other, jsonEscaped]) {
       if (variant && out.includes(variant)) out = out.split(variant).join(next);
     }
   }

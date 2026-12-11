@@ -13,6 +13,7 @@ import { siteFeatureEnabled } from "../../lib/tenancy/site-features.js";
 import {
   maxUploadsArchiveBytes,
   openUploadsArchive,
+  importTempPath,
   prepareImportTempDir,
   UploadsArchiveError,
   type UploadsArchive,
@@ -119,12 +120,14 @@ router.post(
     const file = files["file"]?.[0];
     const zip = files["uploads"]?.[0];
     /** Temp files to remove when this request ends; the job takes the ones it still reads. */
-    const leftovers = [file?.path, zip?.path].filter((item): item is string => !!item);
+    const filePath = importTempPath(file?.path);
+    const zipPath = importTempPath(zip?.path);
+    const leftovers = [filePath, zipPath].filter((item): item is string => !!item);
     let archive: UploadsArchive | null = null;
     let pkg: WordPressPackage | null = null;
 
     try {
-      if (!file) {
+      if (!file || !filePath) {
         res.status(400).json({ error: "No file provided" });
         return;
       }
@@ -139,7 +142,7 @@ router.post(
         res.status(413).json({ error: `File is too large (limit ${Math.round(fileLimit / 1024 / 1024)} MB).` });
         return;
       }
-      if (zip && !zip.originalname.toLowerCase().endsWith(".zip")) {
+      if (zip && (!zipPath || !zip.originalname.toLowerCase().endsWith(".zip"))) {
         res.status(400).json({ error: "Please upload the uploads folder as a .zip file" });
         return;
       }
@@ -147,7 +150,7 @@ router.post(
       let xml: Buffer;
       if (isPackage) {
         try {
-          pkg = await openWordPressPackage(file.path, { maxFileBytes: maxUploadBytes() });
+          pkg = await openWordPressPackage(filePath, { maxFileBytes: maxUploadBytes() });
         } catch (err) {
           if (err instanceof UploadsArchiveError) {
             res.status(422).json({ error: err.message });
@@ -157,7 +160,7 @@ router.post(
         }
         xml = pkg.xml;
       } else {
-        xml = await readFile(file.path);
+        xml = await readFile(filePath);
       }
       let parsed;
       try {
@@ -190,9 +193,9 @@ router.post(
       const homePage = param(body["homePage"]).trim();
       if (/^\d{1,20}$/.test(homePage)) options.homePage = homePage;
       /** A package with its own uploads folder ignores a separate uploads .zip. */
-      if (options.importMedia && !pkg?.uploads && zip) {
+      if (options.importMedia && !pkg?.uploads && zipPath) {
         try {
-          archive = await openUploadsArchive(zip.path, { maxFileBytes: maxUploadBytes() });
+          archive = await openUploadsArchive(zipPath, { maxFileBytes: maxUploadBytes() });
         } catch (err) {
           if (err instanceof UploadsArchiveError) {
             res.status(422).json({ error: err.message });
@@ -218,7 +221,7 @@ router.post(
         return;
       }
       /** The files the job still reads, removed when it ends. */
-      const owned = [archive ? zip!.path : null, pkg ? file.path : null].filter((item): item is string => !!item);
+      const owned = [archive ? zipPath : null, pkg ? filePath : null].filter((item): item is string => !!item);
       const ownedArchive = archive;
       const ownedPackage = pkg;
       const jobId = await startImportJob(

@@ -7,6 +7,7 @@ import { writeZip as writeZipIn, type ZipItem } from "./write-zip.js";
 import {
   archiveUploadPath,
   importTempDir,
+  importTempPath,
   maxUploadsArchiveBytes,
   openUploadsArchive,
   prepareImportTempDir,
@@ -88,18 +89,32 @@ describe("openUploadsArchive", () => {
 
 describe("import temp folder", () => {
   it("removes archives left behind for more than a day", async () => {
-    const folder = await prepareImportTempDir();
-    expect(folder).toBe(importTempDir());
+    expect(importTempDir()).toBe(path.join(tmpdir(), "justflows-import"));
+    /** A private folder of its own, so the test never writes into the shared temp folder. */
+    const own = mkdtempSync(path.join(tmpdir(), "jf-import-test-"));
+    const folder = await prepareImportTempDir(Date.now(), own);
+    expect(folder).toBe(own);
     const stale = path.join(folder, "stale-test.zip");
     const fresh = path.join(folder, "fresh-test.zip");
     writeFileSync(stale, "x");
     writeFileSync(fresh, "x");
     const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
     utimesSync(stale, old, old);
-    await prepareImportTempDir();
+    await prepareImportTempDir(Date.now(), own);
     expect(existsSync(stale)).toBe(false);
     expect(existsSync(fresh)).toBe(true);
-    rmSync(fresh, { force: true });
+    rmSync(own, { recursive: true, force: true });
+  });
+
+  it("accepts only upload paths directly inside the temp folder", () => {
+    const dir = path.join(tmpdir(), "justflows-import");
+    const inside = path.join(dir, "0b6f7c1e-upload.zip");
+    expect(importTempPath(inside, dir)).toBe(inside);
+    expect(importTempPath(undefined, dir)).toBeNull();
+    expect(importTempPath(path.join(dir, "..", "elsewhere.zip"), dir)).toBeNull();
+    expect(importTempPath(path.join(dir, "nested", "file.zip"), dir)).toBeNull();
+    expect(importTempPath(`${dir}-other/file.zip`, dir)).toBeNull();
+    expect(importTempPath("/etc/passwd", dir)).toBeNull();
   });
 
   it("caps the .zip size from JF_IMPORT_UPLOADS_MAX_MB, 2 GB by default", () => {

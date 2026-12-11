@@ -162,9 +162,21 @@ export function importTempDir(): string {
 /** A file left behind by a process that stopped mid-import is removed after this long. */
 const TEMP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * An upload's temp path, only when it is a file directly inside the import
+ * temp folder. Multer writes uploads there under a random name; any other
+ * path is refused, so the route never opens or removes a file outside it.
+ */
+export function importTempPath(file: string | undefined, dir = importTempDir()): string | null {
+  if (!file) return null;
+  const base = path.resolve(dir);
+  const resolved = path.resolve(file);
+  if (!resolved.startsWith(base + path.sep) || path.dirname(resolved) !== base) return null;
+  return resolved;
+}
+
 /** Create the temp folder, and remove archives a stopped process left there. */
-export async function prepareImportTempDir(now = Date.now()): Promise<string> {
-  const dir = importTempDir();
+export async function prepareImportTempDir(now = Date.now(), dir = importTempDir()): Promise<string> {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   for (const name of await readdir(dir).catch(() => [] as string[])) {
     const file = path.join(dir, name);
