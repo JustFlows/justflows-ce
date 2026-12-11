@@ -3,6 +3,7 @@ import {
   cleanCustomHostname,
   dnsInstructions,
   dueForCheck,
+  forwardsToWww,
   validateRecordInput,
 } from "../../../src/lib/domains/custom-domains.js";
 import { defaultDomainSettings } from "../../../src/lib/domains/domain-settings.js";
@@ -106,6 +107,18 @@ describe("DNS instructions", () => {
         nameservers: ["ns1.justflows.com", "ns2.justflows.com"],
       }).map((item) => item.value),
     ).toEqual(["ns1.justflows.com", "ns2.justflows.com"]);
+  });
+});
+
+describe("bare domain on the redirector", () => {
+  const row = { hostname: "example.com", kind: "custom", parent_id: null, tls_status: "external", connect_mode: "records" };
+  it("forwards to www. with Bunny in front, so it cannot be primary", () => {
+    expect(forwardsToWww(row, { provider: "bunny" })).toBe(true);
+    expect(forwardsToWww({ ...row, tls_status: "issued" }, { provider: "bunny" })).toBe(false);
+    expect(forwardsToWww({ ...row, hostname: "www.example.com", parent_id: "p" }, { provider: "bunny" })).toBe(false);
+  });
+  it("serves the site itself when this server is the provider", () => {
+    expect(forwardsToWww(row, { provider: "manual" })).toBe(false);
   });
 });
 

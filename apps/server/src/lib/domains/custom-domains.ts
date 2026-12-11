@@ -1072,6 +1072,25 @@ async function fallBackFromFailed(siteId: string, failed: DomainRow[]): Promise<
   await fallBackPrimary(siteId, new Set(failed.map((row) => String(row.id))));
 }
 
+/**
+ * A bare domain on the operator's apex addresses while the CDN serves the
+ * websites: the redirector there only sends visitors on to `www.`, so the
+ * bare domain cannot serve the site as its primary address.
+ */
+export function forwardsToWww(
+  row: Pick<DomainRow, "hostname" | "kind" | "parent_id" | "tls_status" | "connect_mode">,
+  settings: Pick<StoredDomainSettings, "provider">,
+): boolean {
+  return (
+    settings.provider === "bunny" &&
+    String(row.kind) === "custom" &&
+    !row.parent_id &&
+    asMode(row.connect_mode) === "records" &&
+    asTls(row.tls_status) === "external" &&
+    isApexHostname(String(row.hostname))
+  );
+}
+
 export async function setPrimaryDomain(
   siteId: string,
   id: string,
@@ -1080,6 +1099,11 @@ export async function setPrimaryDomain(
   if (!row) return fail(404, "That domain was not found.");
   if (asStatus(row.status) !== "active")
     return fail(409, "Only a connected domain can be the primary address.");
+  if (forwardsToWww(row, await readDomainSettings()))
+    return fail(
+      409,
+      `${String(row.hostname)} forwards visitors to www.${String(row.hostname)}. Make www.${String(row.hostname)} the primary address instead.`,
+    );
   await makePrimary(siteId, row);
   return { ok: true, value: await listSiteDomains(siteId) };
 }

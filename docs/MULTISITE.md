@@ -98,24 +98,40 @@ A website can connect a domain it owns under **Settings → Domains & addresses 
 - **Bunny.net.** Put a Bunny pull zone in front of this installation and turn on *Forward Host Header*, so Justflows sees the customer's hostname. Enter the pull zone ID. The API key from Settings → CDN is used unless the page has its own. **Test connection** fills in the CNAME target from the pull zone's own hostname (`<zone>.b-cdn.net`). Bunny issues the certificates.
 - **This server.** Customers point DNS straight at this installation, and the reverse proxy issues certificates. For Caddy, use on-demand TLS with `ask http://127.0.0.1:3000/api/domains/tls-allowed`. It answers `200` only for a hostname that is a verified domain on this installation.
 
-<a id="apex-addresses"></a>**Apex addresses.** With Bunny.net in front, a bare domain can only reach the CDN through ALIAS. To give customers a plain A record that every DNS host accepts, run a reverse proxy on a fixed IP address and list that address (and its IPv6 address) under **Addresses for a bare domain** on Platform → Custom domains. A bare domain that points there is connected without the CDN: the proxy issues its certificate, and the HTTPS column shows **Handled by the server**. With Caddy:
+<a id="apex-addresses"></a>**Apex addresses.** With Bunny.net in front, a bare domain can only reach the CDN through ALIAS. To give customers a plain A record that every DNS host accepts, run a small redirector on a fixed IP address and list that address (and its IPv6 address) under **Addresses for a bare domain** on Platform → Custom domains. Customers then see A and AAAA records for the bare domain. A bare domain that points there is connected with **Handled by the server** in the HTTPS column, and the redirector sends its visitors to `https://www.<domain>`, which the CDN serves. Such a bare domain cannot be made the primary address; make its `www.` primary instead. The redirector needs no access to the application or its origin. A Caddy setup:
 
 ```caddyfile
 {
-  on_demand_tls {
-    ask http://127.0.0.1:3000/api/domains/tls-allowed
-  }
+	admin off
+	servers {
+		protocols h1 h2
+	}
+	on_demand_tls {
+		ask https://<a hostname on your pull zone>/api/domains/tls-allowed
+	}
+}
+
+(bare_to_www) {
+	@bare expression `{host}.matches("(?i)^[a-z0-9-]+\\.[a-z]{2,63}$")`
+	redir @bare https://www.{host}{uri} 301
+	respond 421
 }
 
 https:// {
-  tls {
-    on_demand
-  }
-  reverse_proxy 127.0.0.1:3000
+	tls {
+		on_demand
+	}
+	header -Server
+	import bare_to_www
+}
+
+http:// {
+	header -Server
+	import bare_to_www
 }
 ```
 
-Use the port the application listens on, and set `TRUST_PROXY` so it reads the forwarded scheme and client address. `tls-allowed` answers `200` only once the domain's TXT record has proven ownership, so the proxy cannot be made to fetch certificates for names nobody connected. Requests reach the application with the bare domain as host. When the website's primary address is `www.<domain>` and **Send visitors to the custom primary domain** is on, public pages there redirect to `www.` with a 301, so the CDN still serves the pages themselves. The address bypasses the CDN, so keep it out of anything that must stay hidden, and protect that server like the origin.
+`tls-allowed` answers `200` only for a connected domain whose TXT record has proven ownership, so the redirector cannot be made to fetch certificates for names nobody connected. Its answers are not cached. Keep the address fixed: it sits in customers' DNS, so a replacement server should take over the same IP. With **This server** as the provider, the reverse proxy on the apex addresses serves the website itself instead (`reverse_proxy` to the application), and the bare domain can be primary.
 
 **Your own nameservers.** By default customers see `kiki.bunny.net` and `coco.bunny.net`. To show your own (`ns1.example.com`, `ns2.example.com`), enter them on the platform page and create glue records for them at the registrar of that domain: the first at `91.200.176.1` / `2400:52e0:fff0::1`, the second at `109.104.147.1` / `2400:52e0:fff2::1`. New zones are created with those names. Zones created earlier keep the names they had.
 
