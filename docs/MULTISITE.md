@@ -271,7 +271,7 @@ switches as the admin API:
 
 | Feature | Admin API | Management API and MCP tools |
 | --- | --- | --- |
-| `feature.api` | API keys (`/api/api-keys`) | Every direct call with an API key or OAuth token. MCP tools follow `feature.mcp` instead |
+| `feature.api` | API keys (`/api/api-keys`) | Every call with an API key or OAuth token, and MCP (`/api/mcp`), which runs on the management API. MCP also needs `feature.mcp` |
 | `feature.comments` | `/api/comments`, comment rules, spam terms | `comments`, `comment-rules`, `comment-spam-terms`, `comment-spam-policy` |
 | `feature.trash` | `/api/trash` | `trash` |
 | `feature.emails` | `/api/emails` | `email-templates` |
