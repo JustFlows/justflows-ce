@@ -5,6 +5,7 @@ import {
   checkNameserverDomain,
   checkNameservers,
   checkRecords,
+  checkRoute,
   mergeResolvers,
   type DnsResolver,
 } from "../../../src/lib/domains/dns-check.js";
@@ -36,6 +37,39 @@ const base = {
   apexAddresses: [],
 };
 
+describe("route check", () => {
+  const route = { hostname: "example.com", cnameTarget: "justflows.b-cdn.net", apexAddresses: ["203.0.113.10"] };
+
+  it("tells a CNAME, a flattened ALIAS, and the operator's addresses apart", async () => {
+    expect(
+      await checkRoute(
+        { ...route, hostname: "www.example.com" },
+        resolver({ cname: { "www.example.com": ["justflows.b-cdn.net."] } }),
+      ),
+    ).toEqual({ routing: true, via: "cname", problem: "" });
+    expect(
+      await checkRoute(
+        route,
+        resolver({ a: { "example.com": ["198.51.100.7"], "justflows.b-cdn.net": ["198.51.100.7"] } }),
+      ),
+    ).toEqual({ routing: true, via: "target", problem: "" });
+    expect(await checkRoute(route, resolver({ a: { "example.com": ["203.0.113.10"] } }))).toEqual({
+      routing: true,
+      via: "address",
+      problem: "",
+    });
+  });
+
+  it("names the target when the hostname points elsewhere", async () => {
+    const result = await checkRoute(route, resolver({ a: { "example.com": ["192.0.2.1"] } }));
+    expect(result).toEqual({
+      routing: false,
+      via: null,
+      problem: "example.com does not point at justflows.b-cdn.net yet.",
+    });
+  });
+});
+
 describe("records check", () => {
   it("passes with the TXT challenge and a CNAME to the target", async () => {
     const result = await checkRecords(
@@ -45,7 +79,7 @@ describe("records check", () => {
         cname: { "shop.example.com": ["JustFlows.b-cdn.net."] },
       }),
     );
-    expect(result).toEqual({ ownership: true, routing: true, problem: "" });
+    expect(result).toEqual({ ownership: true, routing: true, via: "cname", problem: "" });
   });
 
   it("accepts a TXT value split into chunks", async () => {
@@ -114,7 +148,7 @@ describe("records check", () => {
         return Promise.resolve(answer);
       },
     });
-    expect(result).toEqual({ ownership: true, routing: true, problem: "" });
+    expect(result).toEqual({ ownership: true, routing: true, via: "target", problem: "" });
     expect(calls).toBeGreaterThan(1);
   });
 
@@ -153,7 +187,7 @@ describe("records check", () => {
         };
       },
     );
-    expect(result).toEqual({ ownership: true, routing: true, problem: "" });
+    expect(result).toEqual({ ownership: true, routing: true, via: "target", problem: "" });
     expect(asked).toContain("192.0.2.53");
     expect(asked).not.toContain("127.0.0.1");
   });

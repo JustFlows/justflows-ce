@@ -58,14 +58,20 @@ async function readPositiveInt(key: string): Promise<number | null> {
   }
 }
 
-/** MCP is served only when the plan allows it and both its own switch and the management API are on. */
+/**
+ * MCP is served only when the plan allows both MCP and the API, and both its
+ * own switch and the management API are on. The management API is the master
+ * switch: MCP tools run through it, so with the API off (on the site or in the
+ * plan) no agent can connect, whatever the MCP switch says.
+ */
 export async function isMcpEnabled(): Promise<boolean> {
-  const [allowed, mcp, manage] = await Promise.all([
+  const [allowed, api, mcp, manage] = await Promise.all([
     siteFeatureEnabled("feature.mcp").catch(() => false),
+    siteFeatureEnabled("feature.api").catch(() => false),
     readBoolean("mcp_enabled"),
     isManageApiEnabled(),
   ]);
-  return allowed && mcp && manage;
+  return allowed && api && mcp && manage;
 }
 
 export async function isAssistantEnabled(): Promise<boolean> {

@@ -19,11 +19,13 @@ import {
   checkNameserverDomain,
   checkNameservers,
   checkRecords,
+  checkRoute,
   systemResolver,
   type DnsResolver,
 } from "./dns-check.js";
 import {
   readDomainSettings,
+  recordsUseProxy,
   type ConnectMode,
   type StoredDomainSettings,
 } from "./domain-settings.js";
@@ -73,6 +75,13 @@ export interface DnsInstruction {
   value: string;
   /** Why the record is needed. */
   purpose: "verify" | "route" | "nameserver";
+  /**
+   * Set on the bare domain's route records: `address` is a plain A or AAAA
+   * record to the operator's apex addresses, which every DNS host accepts;
+   * `alias` (only when the operator lists no addresses) needs ALIAS, ANAME or
+   * CNAME flattening at the DNS host.
+   */
+  option?: "alias" | "address";
 }
 
 export interface SiteDomainView {
@@ -168,13 +177,48 @@ function expectedNameservers(settings: StoredDomainSettings): string[] {
       : [];
 }
 
+/** A bare domain such as `example.com`, which DNS does not allow a CNAME on. */
+export function isApexHostname(hostname: string): boolean {
+  return hostname.split(".").length === 2;
+}
+
+function addressRecords(hostname: string, settings: StoredDomainSettings): DnsInstruction[] {
+  return settings.apexAddresses.map((ip) => ({
+    type: ip.includes(":") ? ("AAAA" as const) : ("A" as const),
+    name: hostname,
+    value: ip,
+    purpose: "route" as const,
+    option: "address" as const,
+  }));
+}
+
+/**
+ * The record for a name that may take a CNAME (`www.`, `shop.`): the proxy's
+ * hostname, or its addresses, when DNS-records domains go through the proxy;
+ * otherwise the CNAME target.
+ */
+function hostRoute(hostname: string, settings: StoredDomainSettings): DnsInstruction[] {
+  if (recordsUseProxy(settings)) {
+    return settings.proxyHostname
+      ? [{ type: "CNAME", name: hostname, value: settings.proxyHostname, purpose: "route" }]
+      : addressRecords(hostname, settings);
+  }
+  return settings.cnameTarget
+    ? [{ type: "CNAME", name: hostname, value: settings.cnameTarget, purpose: "route" }]
+    : [];
+}
+
 export function dnsInstructions(
   row: Pick<DomainRow, "hostname" | "connect_mode" | "verification_token" | "parent_id"> &
     Partial<Pick<DomainRow, "ownership_proven_at">>,
   settings: StoredDomainSettings,
 ): DnsInstruction[] {
   const mode = asMode(row.connect_mode);
-  if (row.parent_id || !mode) return [];
+  if (!mode) return [];
+  if (row.parent_id) {
+    /** A `www.` row added with a bare domain in records mode routes by its own record. */
+    return mode === "records" ? hostRoute(row.hostname, settings) : [];
+  }
   if (mode === "nameservers") {
     // The customer publishes the TXT record at the authoritative DNS provider.
     // Verification accepts the exact token before or after delegation.
@@ -201,24 +245,14 @@ export function dnsInstructions(
       purpose: "verify",
     });
   }
-  const apex = row.hostname.split(".").length === 2;
-  if (settings.cnameTarget) {
-    list.push({
-      type: apex ? "ALIAS" : "CNAME",
-      name: row.hostname,
-      value: settings.cnameTarget,
-      purpose: "route",
-    });
-  }
-  if (apex) {
-    for (const ip of settings.apexAddresses) {
-      list.push({
-        type: ip.includes(":") ? "AAAA" : "A",
-        name: row.hostname,
-        value: ip,
-        purpose: "route",
-      });
-    }
+  const apex = isApexHostname(row.hostname);
+  /** A bare domain points at the operator's addresses when there are any: one way that works at every DNS host. */
+  if (apex && settings.apexAddresses.length > 0) {
+    list.push(...addressRecords(row.hostname, settings));
+  } else if (apex && settings.cnameTarget) {
+    list.push({ type: "ALIAS", name: row.hostname, value: settings.cnameTarget, purpose: "route", option: "alias" });
+  } else {
+    list.push(...hostRoute(row.hostname, settings));
   }
   return list;
 }
@@ -409,10 +443,13 @@ export async function addCustomDomain(
   }
 
   const db = await getControlDb();
-  const withWww =
-    input.mode === "nameservers" && settings.includeWww
-      ? [hostname, `www.${hostname}`]
-      : [hostname];
+  /**
+   * Records mode always adds `www.` to a bare domain: many DNS hosts cannot
+   * point the bare domain at a hostname, but every one accepts a CNAME on www.
+   */
+  const addWww =
+    input.mode === "nameservers" ? settings.includeWww : isApexHostname(hostname);
+  const withWww = addWww ? [hostname, `www.${hostname}`] : [hostname];
   const taken = await db.query<{ hostname: string }>(
     `SELECT hostname FROM site_domains WHERE hostname IN (${withWww.map(() => "?").join(", ")})`,
     withWww,
@@ -595,28 +632,12 @@ export async function advanceDomain(
 ): Promise<DomainStatus> {
   if (row.parent_id || String(row.kind) !== "custom" || !asMode(row.connect_mode))
     return asStatus(row.status);
+  if (asMode(row.connect_mode) === "records")
+    return advanceRecordsDomain(row, settings, provider, resolver);
   const before = asStatus(row.status);
   const check = await dnsCheck(row, settings, resolver);
   const children = await childRows(String(row.id));
-  let routing = check.routing;
-  // Records mode proves the ALIAS by Bunny issuing the HTTP-01 certificate.
-  // One lookup of the CDN hostname often returns a different address from the
-  // same pool, which used to block the hostname from ever being added.
-  if (check.ownership && !routing && asMode(row.connect_mode) === "records" && provider.id === "bunny") {
-    const attempt = await activate(row, provider);
-    if (attempt.tls === "issued") routing = true;
-    else {
-      await saveCheck(row, {
-        status: "pending",
-        verified: true,
-        tls: attempt.tls,
-        error: attempt.error,
-        failures: 0,
-        verifiedNow: !asBool(row.verified),
-      });
-      return "pending";
-    }
-  }
+  const routing = check.routing;
 
   if (!check.ownership || !routing) {
     const failures = Number(row.check_failures ?? 0) + 1;
@@ -692,6 +713,217 @@ export async function advanceDomain(
   if (status === "active" && before !== "active")
     await action("domain.activated", eventFor(row), String(row.site_id));
   return status;
+}
+
+const STATUS_RANK: Record<DomainStatus, number> = { failed: 0, pending: 1, active: 2 };
+
+/** The best status of a domain and its `www.`: one working address keeps the domain working. */
+function groupStatus(statuses: readonly DomainStatus[]): DomainStatus {
+  return statuses.reduce<DomainStatus>(
+    (best, item) => (STATUS_RANK[item] > STATUS_RANK[best] ? item : best),
+    "failed",
+  );
+}
+
+/**
+ * Add the `www.` row to a bare domain connected by records before bare
+ * domains got one. Nothing happens when another website holds that name.
+ */
+async function ensureWwwChild(row: DomainRow, settings: StoredDomainSettings): Promise<void> {
+  const hostname = `www.${String(row.hostname)}`;
+  const db = await getControlDb();
+  const taken = await db.query<{ id: string }>("SELECT id FROM site_domains WHERE hostname = ? LIMIT 1", [hostname]);
+  if (taken.length > 0) return;
+  try {
+    await db.run(
+      `INSERT INTO site_domains (id, site_id, hostname, kind, verified, is_primary, created_at, status, connect_mode,
+         verification_token, parent_id, provider, dns_zone_id, tls_status, check_failures)
+       VALUES (?, ?, ?, 'custom', ?, ?, ?, 'pending', 'records', NULL, ?, ?, NULL, 'none', 0)`,
+      [randomUUID(), String(row.site_id), hostname, false, false, stamp(), String(row.id), settings.provider],
+    );
+  } catch (err) {
+    /** Another check added it at the same moment. */
+    if (!/duplicate|unique/i.test(err instanceof Error ? err.message : "")) throw err;
+  }
+}
+
+/**
+ * What one address of a records-mode domain becomes after a check. The
+ * parent's TXT record proves ownership for the domain and its `www.`; each
+ * address routes on its own, so `www.` can work while the bare domain waits
+ * for DNS its host cannot publish.
+ */
+async function settleRecordsRow(
+  row: DomainRow,
+  input: {
+    ownership: boolean;
+    ownershipProblem: string;
+    routing: boolean;
+    via: "cname" | "target" | "address" | null;
+    routeProblem: string;
+    /** DNS-records domains go through the operator's proxy, not the CDN. */
+    proxy: boolean;
+  },
+  settings: StoredDomainSettings,
+  provider: DomainProvider,
+): Promise<DomainStatus> {
+  const before = asStatus(row.status);
+  const currentTls = asTls(row.tls_status);
+  /** `ownershipKept`: the TXT record still proves ownership, so the row stays verified. */
+  const failed = async (error: string, ownershipKept: boolean): Promise<DomainStatus> => {
+    const failures = Number(row.check_failures ?? 0) + 1;
+    const status: DomainStatus =
+      before === "active" && failures < settings.failureThreshold
+        ? "active"
+        : before === "pending"
+          ? "pending"
+          : "failed";
+    /** A pending domain whose TXT record is gone is not verified any more. */
+    const verified = ownershipKept || (status !== "pending" && asBool(row.verified));
+    await saveCheck(row, {
+      status,
+      verified,
+      tls: asTls(row.tls_status),
+      error,
+      failures,
+      verifiedNow: verified && !asBool(row.verified),
+    });
+    return status;
+  };
+
+  if (!input.ownership) return failed(input.ownershipProblem, false);
+
+  let tls: TlsStatus;
+  let error: string | null = null;
+  /**
+   * With the proxy in use, a hostname that still points at the CDN only keeps
+   * working when it was added there before; no new pull zone hostname is taken.
+   */
+  const cdnOnly = input.routing && input.via !== "address";
+  if (input.proxy && cdnOnly && !row.provider_attached_at) {
+    return failed(input.routeProblem, true);
+  }
+  if (input.routing && input.via === "address") {
+    /** The operator's own addresses: the reverse proxy there issues the certificate, not the CDN. */
+    tls = "external";
+  } else if (input.routing) {
+    const result =
+      currentTls === "issued" || currentTls === "external"
+        ? { tls: currentTls, error: null }
+        : await activate(row, provider);
+    tls = result.tls;
+    error = result.error;
+  } else {
+    /**
+     * A hostname is only added at the provider once its DNS reaches the CDN:
+     * every hostname counts against the pull zone's limit. One an earlier
+     * check added before that, and that never went live, is taken off again.
+     */
+    if (row.provider_attached_at && before !== "active") await releaseUnrouted(row, provider);
+    return failed(input.routeProblem, true);
+  }
+
+  const status: DomainStatus =
+    tls === "issued" || tls === "external" ? "active" : before === "active" ? "active" : "pending";
+  await saveCheck(row, {
+    status,
+    verified: true,
+    tls,
+    error,
+    failures: 0,
+    verifiedNow: !asBool(row.verified),
+  });
+  return status;
+}
+
+/** Take a hostname that never went live off the provider, so it stops using a pull zone slot. */
+async function releaseUnrouted(row: DomainRow, provider: DomainProvider): Promise<void> {
+  try {
+    await provider.detachHostname(String(row.hostname));
+    await (await getControlDb()).run("UPDATE site_domains SET provider_attached_at = NULL, tls_status = 'none' WHERE id = ?", [
+      String(row.id),
+    ]);
+    row.provider_attached_at = null;
+    row.tls_status = "none";
+  } catch (err) {
+    console.error("[justflows] could not release an unrouted domain:", JSON.stringify(shortError(err)));
+  }
+}
+
+/** One check of a records-mode domain and its `www.`. */
+async function advanceRecordsDomain(
+  row: DomainRow,
+  settings: StoredDomainSettings,
+  provider: DomainProvider,
+  resolver: DnsResolver,
+): Promise<DomainStatus> {
+  let children = await childRows(String(row.id));
+  if (isApexHostname(String(row.hostname)) && children.length === 0) {
+    await ensureWwwChild(row, settings);
+    children = await childRows(String(row.id));
+  }
+  const rows = [row, ...children];
+  const before = groupStatus(rows.map((item) => asStatus(item.status)));
+  const proxy = recordsUseProxy(settings);
+  const cdnAddresses = provider.edgeAddresses ? await provider.edgeAddresses().catch(() => []) : [];
+  /** What a hostname should point at, for the message while it does not yet. */
+  const wanted = (hostname: string) =>
+    proxy
+      ? isApexHostname(hostname)
+        ? settings.apexAddresses.join(" / ")
+        : settings.proxyHostname || settings.apexAddresses.join(" / ")
+      : settings.cnameTarget || "this platform";
+  const check = await checkRecords(
+    {
+      hostname: String(row.hostname),
+      token: String(row.verification_token ?? ""),
+      cnameTarget: settings.cnameTarget,
+      apexAddresses: settings.apexAddresses,
+      cdnAddresses,
+      proxyHostname: settings.proxyHostname,
+    },
+    resolver,
+  );
+  const ownershipProblem = check.ownership ? "" : check.problem;
+  const statuses: DomainStatus[] = [];
+  const nowFailed: DomainRow[] = [];
+  for (const item of rows) {
+    const route =
+      item === row
+        ? { routing: check.routing, via: check.via, problem: check.ownership ? check.problem : "" }
+        : await checkRoute(
+            {
+              hostname: String(item.hostname),
+              cnameTarget: settings.cnameTarget,
+              apexAddresses: proxy ? settings.apexAddresses : [],
+              cdnAddresses,
+              proxyHostname: settings.proxyHostname,
+            },
+            resolver,
+          );
+    const status = await settleRecordsRow(
+      item,
+      {
+        ownership: check.ownership,
+        ownershipProblem,
+        routing: route.routing,
+        via: route.via,
+        routeProblem: route.routing && !(proxy && route.via !== "address") ? "" : `${String(item.hostname)} does not point at ${wanted(String(item.hostname))} yet.`,
+        proxy,
+      },
+      settings,
+      provider,
+    );
+    if (status === "failed" && asStatus(item.status) !== "failed") nowFailed.push(item);
+    statuses.push(status);
+  }
+  if (nowFailed.length > 0) await fallBackFromFailed(String(row.site_id), nowFailed);
+  const after = groupStatus(statuses);
+  if (after === "active" && before !== "active")
+    await action("domain.activated", eventFor(row), String(row.site_id));
+  if (after === "failed" && before !== "failed")
+    await action("domain.failed", eventFor(row), String(row.site_id));
+  return after;
 }
 
 export async function checkCustomDomain(

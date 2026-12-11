@@ -1773,6 +1773,12 @@ select.jf-input {
   color: var(--jf-success);
 }
 
+.jf-alert--warning {
+  background: var(--jf-warning-soft);
+  border-color: color-mix(in srgb, var(--jf-warning) 30%, transparent);
+  color: var(--jf-warning);
+}
+
 .jf-status {
   display: inline-flex;
   align-items: center;

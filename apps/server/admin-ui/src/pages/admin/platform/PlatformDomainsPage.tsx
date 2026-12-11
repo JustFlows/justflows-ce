@@ -10,6 +10,7 @@ interface Settings {
   modes: { records: boolean; nameservers: boolean };
   cnameTarget: string;
   apexAddresses: string[];
+  proxyHostname: string;
   nameservers: string[];
   soaEmail: string;
   includeWww: boolean;
@@ -99,6 +100,7 @@ export default function PlatformDomainsPage() {
             modes: draft.modes,
             cnameTarget: draft.cnameTarget,
             apexAddresses: lines(apexText),
+            proxyHostname: draft.proxyHostname,
             nameservers: lines(nsText),
             soaEmail: draft.soaEmail,
             includeWww: draft.includeWww,
@@ -315,6 +317,17 @@ export default function PlatformDomainsPage() {
                     rows={2}
                     value={apexText}
                     onChange={(event) => setApexText(event.target.value)}
+                  />
+                </Field>
+                <Field
+                  label={t("platformDomains.proxyHostname")}
+                  hint={t("platformDomains.proxyHostnameHint")}
+                >
+                  <input
+                    className="jf-input jf-input--mono"
+                    value={draft.proxyHostname ?? ""}
+                    maxLength={253}
+                    onChange={(event) => patch({ proxyHostname: event.target.value })}
                   />
                 </Field>
               </div>

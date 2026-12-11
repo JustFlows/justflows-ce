@@ -189,6 +189,12 @@ async function sendStored(
   if (opened.lastModified) res.setHeader("Last-Modified", opened.lastModified);
   res.setHeader("X-Justflows-Render", "static-export");
   res.setHeader("X-Justflows-Export", state);
+  /**
+   * A stale file is served once while a fresh copy renders in the background.
+   * The save that made it stale already purged LiteSpeed, and nothing purges
+   * again when the fresh copy lands, so LiteSpeed must not keep this one.
+   */
+  if (state === "stale") res.locals.jfLiteSpeedNoStore = true;
   res.setHeader("Content-Type", page.contentType);
   res.setHeader("Cache-Control", page.cacheControl);
   if (req.method === "HEAD" || opened.status === 304 || !opened.body) {

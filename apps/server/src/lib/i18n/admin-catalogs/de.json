@@ -196,6 +196,7 @@
     "listEmptyTitle": "Noch keine {section}",
     "listEmptyBody": "Legen Sie das erste Element vom Typ {type} an, um zu beginnen.",
     "listError": "{section} konnte nicht geladen werden.",
+    "trashFailed": "Einige Einträge wurden nicht in den Papierkorb verschoben",
     "edit": "Bearbeiten",
     "status": "Status",
     "updated": "Aktualisiert",
@@ -2546,6 +2547,13 @@
         "one": "{count} wartet",
         "other": "{count} warten"
       }
+    },
+    "crash": {
+      "title": "Diese Seite kann nicht angezeigt werden",
+      "body": "Beim Laden dieser Seite ist etwas schiefgelaufen. Neu laden behebt das meistens.",
+      "reload": "Seite neu laden",
+      "home": "Zu Start",
+      "details": "Fehlerdetails"
     }
   },
   "mediaField": {
@@ -5311,19 +5319,194 @@
     "manualRestartBodyLiteSpeed": "Starten Sie die App in Ihrem Hosting-Panel neu (zum Beispiel cPanel → Setup Node.js App → Restart) oder ändern Sie tmp/restart.txt, und laden Sie diese Seite dann neu.",
     "manualRestartBodySystemd": "Starten Sie den Dienst {unit} neu und aktualisieren Sie dann diese Seite.",
     "wordpress": {
-      "title": "Import aus WordPress",
-      "description": "Laden Sie eine WordPress-Exportdatei hoch (.xml über Werkzeuge → Daten exportieren in der WordPress-Verwaltung), um Ihre Beiträge und Seiten zu übernehmen.",
-      "importing": "Wird importiert…",
-      "uploadButton": "WordPress-.xml hochladen",
-      "importFailed": "Import fehlgeschlagen:",
-      "itemsHadErrors": {
-        "one": "Bei {count} Element sind Fehler aufgetreten. Prüfen Sie die Serverprotokolle.",
-        "other": "Bei {count} Elementen sind Fehler aufgetreten. Prüfen Sie die Serverprotokolle."
-      },
+      "chooseFile": "WordPress-.xml oder -.zip auswählen",
+      "description": "Laden Sie die Exportdatei aus Ihrer WordPress-Verwaltung hoch (Werkzeuge → Daten exportieren, Alle Inhalte) oder die .zip-Datei des Plugins Justflows Export (Werkzeuge → Export to Justflows), die auch Farben, Schriften, Kopf- und Fußbereich des Themes mitbringt. Beiträge und Seiten werden zu bearbeitbaren Blöcken mit ihren Abständen, Farben und Ausrichtungen, und Bilder, Kategorien, Schlagwörter und Menüs werden mit übernommen. Page-Builder-Layouts und Plugin-Funktionen werden nicht importiert; diese bauen Sie hier neu auf.",
+      "errorsTitle": "Elemente mit Fehlern",
+      "import": "Importieren",
       "importComplete": "Import abgeschlossen",
-      "postsImported": "Importierte Beiträge: {count}",
-      "pagesImported": "Importierte Seiten: {count}",
-      "skipped": "Übersprungen: {count}"
+      "importFailed": "Import fehlgeschlagen:",
+      "importing": "Wird importiert…",
+      "mediaFailedTitle": "Dateien, die nicht importiert werden konnten",
+      "more": {
+        "one": "und {count} weiteres",
+        "other": "und {count} weitere"
+      },
+      "noFile": "Keine Datei ausgewählt",
+      "options": {
+        "createRedirects": "Alte WordPress-Adressen weiterleiten",
+        "createRedirectsHint": "Leitet Links wie /2024/01/mein-beitrag/ und /?p=12 auf die neue veröffentlichte Seite um.",
+        "importMedia": "Bilder und Dateien importieren",
+        "importMediaHint": "Lädt sie von Ihrer WordPress-Website in die Mediathek und lässt jeden Link auf die neue Kopie zeigen.",
+        "keepStatus": "Veröffentlichen, was in WordPress veröffentlicht ist",
+        "keepStatusHint": "Lassen Sie dies aus, um alles als Entwurf zu übernehmen und vor der Veröffentlichung zu prüfen.",
+        "legend": "Importoptionen",
+        "importDesign": "Design importieren",
+        "importDesignHint": "Ersetzt Farben, Schriften, Logo, Website-Icon, Kopf- und Fußbereich dieser Website durch die der WordPress-Website. Lassen Sie dies aus, um das aktuelle Design zu behalten."
+      },
+      "preview": "Vorschau",
+      "previewTitle": "Vorschau: Es wurde noch nichts importiert",
+      "previewing": "Wird geprüft…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} Eintrag wurde bereits früher importiert und unverändert gelassen",
+          "other": "{count} Einträge wurden bereits früher importiert und unverändert gelassen"
+        },
+        "categories": {
+          "one": "{count} Kategorie",
+          "other": "{count} Kategorien"
+        },
+        "media": {
+          "one": "{count} Bild oder Datei",
+          "other": "{count} Bilder und Dateien"
+        },
+        "mediaReused": {
+          "one": "{count} Datei war bereits in der Mediathek",
+          "other": "{count} Dateien waren bereits in der Mediathek"
+        },
+        "pages": {
+          "one": "{count} Seite",
+          "other": "{count} Seiten"
+        },
+        "posts": {
+          "one": "{count} Beitrag",
+          "other": "{count} Beiträge"
+        },
+        "published": {
+          "one": "{count} veröffentlicht",
+          "other": "{count} veröffentlicht"
+        },
+        "redirects": {
+          "one": "{count} Weiterleitung",
+          "other": "{count} Weiterleitungen"
+        },
+        "skipped": {
+          "one": "{count} weiteres Element übersprungen (Revisionen, andere Inhaltstypen)",
+          "other": "{count} weitere Elemente übersprungen (Revisionen, andere Inhaltstypen)"
+        },
+        "statusDrafts": "Alles wird als Entwurf übernommen.",
+        "statusKept": "Was in WordPress veröffentlicht ist, wird auch hier veröffentlicht.",
+        "tags": {
+          "one": "{count} Schlagwort",
+          "other": "{count} Schlagwörter"
+        },
+        "mediaFromArchive": {
+          "one": "davon {count} aus der Uploads-ZIP",
+          "other": "davon {count} aus der Uploads-ZIP"
+        },
+        "menus": {
+          "one": "{count} Menü",
+          "other": "{count} Menüs"
+        },
+        "homePage": "Startseite: {title}",
+        "homePagePreview": "Startseite nach dem Import: {title}",
+        "blogPage": "Blogseite: {title}",
+        "blogPagePreview": "Blogseite nach dem Import: {title}",
+        "themeAssets": {
+          "one": "{count} Theme-Bild",
+          "other": "{count} Theme-Bilder"
+        }
+      },
+      "stopped": "Der Import wurde vorzeitig beendet: {reason}",
+      "title": "Import aus WordPress",
+      "unmappedHint": "Für diese Blöcke und Shortcodes gibt es in Justflows keine Entsprechung. Ihr Inhalt steht in einem HTML-Block; bauen Sie sie mit Blöcken oder einem Plugin neu auf.",
+      "unmappedTitle": "Als HTML-Blöcke übernommen",
+      "warnings": {
+        "mediaOff": "Der Medienimport ist aus: Bilder und Dateien werden weiterhin von Ihrer alten WordPress-Website geladen.",
+        "pageParents": {
+          "one": "{count} Seite hatte in WordPress eine übergeordnete Seite. Die Seitenhierarchie wird nicht importiert; prüfen Sie daher ihre Adresse.",
+          "other": "{count} Seiten hatten in WordPress eine übergeordnete Seite. Die Seitenhierarchie wird nicht importiert; prüfen Sie daher ihre Adressen."
+        },
+        "passwordProtected": {
+          "one": "{count} passwortgeschützter Eintrag wurde als Entwurf übernommen. Legen Sie vor dem Veröffentlichen fest, wer ihn sehen darf.",
+          "other": "{count} passwortgeschützte Einträge wurden als Entwürfe übernommen. Legen Sie vor dem Veröffentlichen fest, wer sie sehen darf."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Weiterleitungen werden nur für veröffentlichte Einträge angelegt. Veröffentlichen Sie den verbleibenden Eintrag und importieren Sie dieselbe Datei dann erneut mit aktivierten Weiterleitungen.",
+          "other": "Weiterleitungen werden nur für veröffentlichte Einträge angelegt. Veröffentlichen Sie die übrigen {count} und importieren Sie dieselbe Datei dann erneut mit aktivierten Weiterleitungen."
+        },
+        "redirectsFailed": {
+          "one": "{count} Weiterleitung konnte nicht gespeichert werden",
+          "other": "{count} Weiterleitungen konnten nicht gespeichert werden"
+        },
+        "scheduled": {
+          "one": "{count} geplanter Eintrag wurde als Entwurf übernommen. Planen Sie ihn im Editor erneut.",
+          "other": "{count} geplante Einträge wurden als Entwürfe übernommen. Planen Sie sie im Editor erneut."
+        },
+        "termsFailed": {
+          "one": "Kategorien und Schlagwörter konnten für {count} Eintrag nicht gesetzt werden",
+          "other": "Kategorien und Schlagwörter konnten für {count} Einträge nicht gesetzt werden"
+        },
+        "themeColors": {
+          "one": "{count} Block nutzte eine Theme-Farbe, die der Export nicht enthält; diese Farbe wurde weggelassen.",
+          "other": "{count} Blöcke nutzten Theme-Farben, die der Export nicht enthält; diese Farben wurden weggelassen."
+        },
+        "menuItemsDropped": {
+          "one": "{count} Menülink wurde weggelassen: Die Seite oder der Beitrag wurde nicht importiert, oder das Menü war zu tief oder zu lang.",
+          "other": "{count} Menülinks wurden weggelassen: Die Seiten oder Beiträge wurden nicht importiert, oder das Menü war zu tief oder zu lang."
+        },
+        "menusExisting": {
+          "one": "{count} Menü gibt es auf dieser Website bereits; es blieb unverändert",
+          "other": "{count} Menüs gibt es auf dieser Website bereits; sie blieben unverändert"
+        },
+        "homePageMissing": "Die gewählte Startseite wurde nicht importiert, daher hat sich die Startseite nicht geändert.",
+        "homePageDraft": "Die neue Startseite ist ein Entwurf. Veröffentlichen Sie sie, damit Besucher sie sehen.",
+        "menusUnavailable": {
+          "one": "{count} Menü wurde nicht importiert: Menüs sind im Tarif dieser Website nicht enthalten.",
+          "other": "{count} Menüs wurden nicht importiert: Menüs sind im Tarif dieser Website nicht enthalten."
+        },
+        "classicTheme": "Diese WordPress-Website nutzt ein klassisches Theme. Kopf- und Fußbereich sind Theme-Code, den der Import nicht lesen kann; richten Sie sie unter Design ein.",
+        "designUnavailable": "Das Design wurde nicht importiert: Das Design ist im Tarif dieser Website nicht enthalten."
+      },
+      "warningsTitle": "Bitte prüfen",
+      "job": {
+        "phase": {
+          "parsing": "Export wird gelesen",
+          "terms": "Kategorien und Schlagwörter werden angelegt",
+          "media": "Bilder und Dateien werden heruntergeladen",
+          "entries": "Beiträge und Seiten werden importiert",
+          "redirects": "Weiterleitungen werden angelegt",
+          "design": "Design wird übernommen"
+        },
+        "count": "{done} von {total}",
+        "progressLabel": "Importfortschritt",
+        "running": "Der Import läuft auf dem Server. Du kannst diese Seite verlassen; er läuft weiter.",
+        "cancel": "Import abbrechen",
+        "cancelling": "Wird abgebrochen…",
+        "cancelledTitle": "Import abgebrochen. Was bereits importiert wurde, bleibt erhalten; starte den Import erneut, um fortzufahren.",
+        "interrupted": "Der Import wurde vor dem Ende unterbrochen, weil der Server neu gestartet wurde. Starte ihn mit derselben Datei erneut: Bereits Importiertes wird übersprungen.",
+        "dismiss": "Ausblenden"
+      },
+      "uploads": {
+        "choose": "Uploads-Ordner hinzufügen (.zip)",
+        "hint": "Ist die alte Website offline oder blockiert sie Downloads? Packe den Ordner wp-content/uploads als ZIP (über den Dateimanager deines Hosters, FTP oder ein Backup) und füge ihn hier hinzu. Bilder und Dateien kommen dann aus der ZIP-Datei.",
+        "none": "Optional: ohne ZIP werden Dateien von deiner WordPress-Website heruntergeladen.",
+        "remove": "Entfernen"
+      },
+      "uploading": "Wird hochgeladen…",
+      "homePage": {
+        "label": "Startseite",
+        "keep": "Aktuelle Startseite behalten",
+        "suggested": "{title} (sieht nach der alten Startseite aus)",
+        "hint": "Der Export gibt nicht an, welche Seite die Startseite war. Wählen Sie eine aus, um sie zur Startseite dieser Website zu machen."
+      },
+      "design": {
+        "title": "Änderungen am Design",
+        "previewTitle": "Änderungen, die der Import am Design vornimmt",
+        "siteTitle": "Website-Titel: {title}",
+        "tagline": "Untertitel: {tagline}",
+        "logo": "Logo",
+        "favicon": "Website-Icon",
+        "colors": "Farben: {values}",
+        "fonts": "Schriften: {names}",
+        "fontFiles": {
+          "one": "{count} Schriftdatei",
+          "other": "{count} Schriftdateien"
+        },
+        "header": "Kopfbereich aus WordPress, als Standard-Kopfbereich",
+        "headerMenu": "Menü im Kopfbereich: {name}",
+        "footer": "Fußbereich aus WordPress",
+        "footerMenu": "Menü im Fußbereich: {name}"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Nur Administratoren können die Einstellungen für responsive Bilder ändern.",
@@ -6260,7 +6443,9 @@
     "recordType": "Typ",
     "recordName": "Name",
     "recordValue": "Wert",
-    "aliasHint": "Die meisten DNS-Anbieter erlauben keinen CNAME auf der Domain selbst. Nutze ALIAS, ANAME oder CNAME-Flattening, oder die A-Einträge, wenn sie aufgeführt sind.",
+    "apexAddressHint": "Lass die Domain {hostname} selbst mit einem A-Eintrag (und einem AAAA-Eintrag für IPv6) auf diese Adressen zeigen.",
+    "apexWwwHint": "Die meisten DNS-Anbieter erlauben keinen CNAME auf der Domain selbst. Kennt deiner weder ALIAS noch ANAME oder CNAME-Flattening, lass diesen Eintrag weg. Deine Website läuft unter www.{hostname}, und bei deinem Registrar kannst du {hostname} dorthin weiterleiten.",
+    "recordNameHint": "Viele DNS-Anbieter hängen {hostname} selbst an den Namen an. Gib dann @ ein (oder lass den Namen leer) für {hostname} selbst, www für www.{hostname} und _justflows für den TXT-Eintrag.",
     "propagation": "DNS-Änderungen dauern einige Minuten bis zu 48 Stunden.",
     "zoneTitle": "DNS-Einträge für {hostname}",
     "zoneHint": "Die Nameserver der Plattform liefern diese Einträge aus. Einträge, die die Website ausliefern, lassen sich nicht ändern.",
@@ -6295,8 +6480,10 @@
     "apiKeyHint": "Leer lassen, um den unter Einstellungen → CDN gespeicherten Schlüssel zu nutzen.",
     "cnameTarget": "CNAME-Ziel",
     "cnameTargetHint": "Worauf Kunden ihren CNAME zeigen lassen, etwa den Hostnamen der Pull Zone. Verbindung testen trägt ihn ein.",
-    "apexAddresses": "Adressen für die Domain ohne Subdomain",
-    "apexAddressesHint": "Optionale A- und AAAA-Werte für eine Domain ohne www, einer pro Zeile.",
+    "apexAddresses": "Proxy-Adressen",
+    "apexAddressesHint": "A- und AAAA-Adressen deines Reverse Proxys mit On-Demand-TLS, eine pro Zeile. Domains ohne Subdomain zeigen hierher. Mit Bunny.net laufen per DNS-Einträgen verbundene Domains dann über diesen Proxy und belegen keinen Hostnamen in der Pull Zone; per Nameserver verbundene Domains bedient weiterhin Bunny.",
+    "proxyHostname": "Proxy-Hostname",
+    "proxyHostnameHint": "Ein Hostname, der auf die Proxy-Adressen zeigt, etwa connect.example.com. www und andere Subdomains setzen ihren CNAME hierauf. Leer lassen, um ihnen die Adressen zu geben.",
     "tlsAskHint": "Für Caddy On-Demand-TLS setze ask auf /api/domains/tls-allowed auf diesem Server. Es antwortet nur für verbundene Domains mit 200.",
     "dnsTitle": "DNS-Hosting",
     "dnsIntro": "Eine Website, die per Nameserver verbindet, bekommt eine Bunny-DNS-Zone. Ohne eigene Nameserver verwenden Kunden {nameservers}.",

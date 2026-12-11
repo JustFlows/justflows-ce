@@ -12,14 +12,18 @@ describe("admin SSR", () => {
     expect(paths).toContain("/api/plugins/admin-menu");
     expect(paths).toContain("/api/preferences");
     expect(paths).toContain("/api/i18n/en");
-    expect(paths).toContain("/api/i18n/nl");
-    for (const locale of ["pl", "uk", "ru"]) {
-      expect(paths).toContain(`/api/i18n/${locale}`);
-    }
     expect(paths).toContain("/api/languages");
     expect(paths).toContain("/api/settings");
     expect(paths).toContain("/api/content-types");
     expect(paths).not.toContain("/api/content");
+  });
+
+  it("embeds the admin's own language and English only, not every catalog", () => {
+    const paths = adminPrefetchPaths("/admin/platform/workspaces", "nl");
+    expect(paths.filter((path) => path.startsWith("/api/i18n/")).sort()).toEqual(["/api/i18n/en", "/api/i18n/nl"]);
+    expect(adminPrefetchPaths("/admin", "en").filter((path) => path.startsWith("/api/i18n/"))).toEqual(["/api/i18n/en"]);
+    /** An unknown language never becomes a request path. */
+    expect(adminPrefetchPaths("/admin", "../x").filter((path) => path.startsWith("/api/i18n/"))).toEqual(["/api/i18n/en"]);
   });
 
   it("prefetches what every page's sidebar asks", () => {

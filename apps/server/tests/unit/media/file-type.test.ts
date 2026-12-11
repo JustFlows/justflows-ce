@@ -35,6 +35,16 @@ describe("contentMatchesMimeType", () => {
     expect(contentMatchesMimeType(png, "text/html")).toBe(false);
   });
 
+  it("accepts WOFF2 and WOFF fonts only with their signature", () => {
+    const woff2 = Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(44)]);
+    const woff = Buffer.concat([Buffer.from("wOFF"), Buffer.alloc(40)]);
+    expect(contentMatchesMimeType(woff2, "font/woff2")).toBe(true);
+    expect(contentMatchesMimeType(woff, "font/woff")).toBe(true);
+    expect(contentMatchesMimeType(woff, "font/woff2")).toBe(false);
+    expect(contentMatchesMimeType(html, "font/woff2")).toBe(false);
+    expect(contentMatchesMimeType(png, "font/woff")).toBe(false);
+  });
+
   it("rejects a buffer too short to identify", () => {
     expect(contentMatchesMimeType(Buffer.from([0x89, 0x50]), "image/png")).toBe(false);
   });

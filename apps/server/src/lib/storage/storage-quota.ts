@@ -14,15 +14,20 @@ export async function withSiteStorageLock<T>(siteId: string, work: () => Promise
   if (lockedSite.getStore()?.active)
     throw new Error("Cannot write another site inside a storage reservation");
   const db = await getControlDb();
+  const site = await db.query<{ id: string }>("SELECT id FROM sites WHERE id = ?", [siteId]);
+  if (!site[0]) throw new Error("Storage site was not found");
+  /**
+   * The lock row is created on its own, before the transaction. Inside one,
+   * MySQL/MariaDB's INSERT IGNORE on an existing row takes a shared lock, and
+   * two writers that each hold it and then ask FOR UPDATE deadlock (errno 1213).
+   */
+  await db.run(
+    process.env.DB_DRIVER === "postgres"
+      ? "INSERT INTO storage_quota_locks (site_id) VALUES (?) ON CONFLICT (site_id) DO NOTHING"
+      : "INSERT IGNORE INTO storage_quota_locks (site_id) VALUES (?)",
+    [siteId],
+  );
   return db.transaction(async (tx) => {
-    const site = await tx.query<{ id: string }>("SELECT id FROM sites WHERE id = ?", [siteId]);
-    if (!site[0]) throw new Error("Storage site was not found");
-    await tx.run(
-      process.env.DB_DRIVER === "postgres"
-        ? "INSERT INTO storage_quota_locks (site_id) VALUES (?) ON CONFLICT (site_id) DO NOTHING"
-        : "INSERT IGNORE INTO storage_quota_locks (site_id) VALUES (?)",
-      [siteId],
-    );
     const lock = await tx.query(
       "SELECT site_id FROM storage_quota_locks WHERE site_id = ? FOR UPDATE",
       [siteId],

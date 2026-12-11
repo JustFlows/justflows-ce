@@ -16,6 +16,7 @@ import { publicOrigin } from "../lib/ai/ai-settings.js";
 import { ACCESS_TOKEN_PREFIX, verifyAccessToken } from "../lib/ai/oauth/oauth-store.js";
 import { principalFromGrant } from "../lib/ai/tools/principal.js";
 import { sessionMatchesRequestSite } from "../lib/tenancy/access.js";
+import { enforceQuota } from "../lib/tenancy/quotas.js";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -30,6 +31,19 @@ declare global {
 /** One generic 401 for every failure — never disclose why. */
 function deny(res: Response): void {
   res.status(401).json({ error: "Unauthorized" });
+}
+
+/**
+ * A plan without API turns off direct calls with existing keys and OAuth
+ * tokens too, not only the key screen; the answer says so (`403`,
+ * `feature_disabled`) instead of looking like a bad key. MCP tools reach the
+ * API through their own internal dispatch and follow the MCP switch instead.
+ */
+async function refuseWithoutApiFeature(res: Response, siteId: string): Promise<boolean> {
+  const block = await enforceQuota("feature.api", siteId, 0);
+  if (!block) return false;
+  res.status(block.status).json({ error: block.error, code: block.code, meter: block.meter });
+  return true;
 }
 
 export function bearerToken(req: Request): string | null {
@@ -104,6 +118,7 @@ export function apiKeyAuth(req: Request, res: Response, next: NextFunction): voi
         deny(res);
         return;
       }
+      if (await refuseWithoutApiFeature(res, grant.grant.siteId)) return;
       const principal = principalFromGrant(grant.grant, grant.role);
       req.apiKey = principal.key;
       req.apiKeyOwner = principal.owner;
@@ -141,6 +156,7 @@ export function apiKeyAuth(req: Request, res: Response, next: NextFunction): voi
       deny(res);
       return;
     }
+    if (await refuseWithoutApiFeature(res, owner.siteId)) return;
 
     const ip = clientIp(req);
     if (!ipAllowed(record, ip) || !originAllowed(record, req.get("origin") ?? undefined)) {

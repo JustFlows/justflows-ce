@@ -45,6 +45,11 @@ vi.mock("../../../src/lib/security/audit-log.js", async (original) => ({
   auditFromRequest: (_req: unknown, action: string, extra: Record<string, unknown> = {}) => state.audits.push({ action, extra }),
 }));
 vi.mock("../../../src/lib/cache/cache-revalidate.js", () => ({ revalidateOnUpdate: async () => {} }));
+/** Every plan feature is on here; plan gating has its own test (plan-feature-gates). */
+vi.mock("../../../src/lib/tenancy/quotas.js", async (original) => ({
+  ...(await original<typeof import("../../../src/lib/tenancy/quotas.js")>()),
+  enforceQuota: async () => null,
+}));
 vi.mock("../../../src/lib/themes/themes-db.js", async (original) => ({
   ...(await original<typeof import("../../../src/lib/themes/themes-db.js")>()),
   getSiteId: async () => "s1",

@@ -467,6 +467,48 @@ describe("PluginHostPage", () => {
     confirm.mockRestore();
   });
 
+  it("keeps trashing after a refused entry and shows the plugin's reason", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const trashed = new Set<string>();
+    const reason = "This product has active subscriptions. Cancel them before deleting it.";
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.includes("/api/auth/me")) return jsonResponse({ id: "u1", email: "admin@example.com", role: "administrator" });
+      if (path.includes("/api/plugins/admin-menu")) return jsonResponse({ items: shopMenu });
+      if (path.includes("/api/content-types")) return jsonResponse({ types: [{ slug: "product", label: "Product" }] });
+      if (init?.method === "DELETE") {
+        if (path.includes("/api/content/prod-1")) {
+          return Promise.resolve({ ok: false, status: 403, statusText: "Forbidden", json: async () => ({ error: reason }) } as unknown as Response);
+        }
+        trashed.add("prod-2");
+        return jsonResponse({ ok: true });
+      }
+      if (path.includes("/api/content?")) {
+        const rows = [
+          { id: "prod-1", type: "product", title: "Basic", slug: "basic", locale: "en-US", status: "published" },
+          { id: "prod-2", type: "product", title: "Draft mug", slug: "draft-mug", locale: "en-US", status: "draft" },
+        ].filter((row) => !trashed.has(row.id));
+        return jsonResponse({ items: rows });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderHost("/admin/plugins/justflows.store/products");
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Some entries were not moved to trash");
+    expect(alert.textContent).toContain(`Basic: ${reason}`);
+    expect(trashed.has("prod-2")).toBe(true);
+    await waitFor(() => expect(screen.queryByText("Draft mug")).toBeNull());
+    expect(screen.getByRole("link", { name: "Basic" })).toBeTruthy();
+    expect(screen.queryByText("Could not load Products.")).toBeNull();
+    confirm.mockRestore();
+  });
+
   it("hands the selected products to the plugin bulk edit page", async () => {
     sessionStorage.clear();
     vi.stubGlobal(

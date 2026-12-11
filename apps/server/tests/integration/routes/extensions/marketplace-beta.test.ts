@@ -20,6 +20,10 @@ vi.mock("../../../../src/middleware/auth.js", () => ({
     next();
   },
 }));
+let rootRequest = true;
+vi.mock("../../../../src/lib/tenancy/access.js", () => ({
+  isInstallationRootRequest: () => rootRequest,
+}));
 vi.mock("../../../../src/lib/settings/site-settings.js", () => ({
   getSiteSetting: async (_siteId: string, key: string) =>
     key === "marketplace_allow_beta" ? allowBeta : null,
@@ -53,6 +57,7 @@ beforeEach(() => {
   listingRegistry = { listed: true, free: true, beta: true };
   upstreamCalls.length = 0;
   disabledFeatures = [];
+  rootRequest = true;
 });
 
 function install(type: "plugin" | "theme" = "plugin") {
@@ -100,5 +105,32 @@ describe("POST /api/marketplace/install theme upload switch", () => {
     const res = await install("theme");
     expect(res.status).not.toBe(403);
     expect(downloaded()).toBe(true);
+  });
+});
+
+describe("GET /api/marketplace early access flag", () => {
+  const savedToken = process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN;
+  afterAll(() => {
+    if (savedToken === undefined) delete process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN;
+    else process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN = savedToken;
+  });
+
+  const earlyAccess = async () =>
+    ((await (await realFetch(`${base}/api/marketplace`)).json()) as { earlyAccess?: boolean }).earlyAccess;
+
+  it("is off without the platform install token", async () => {
+    delete process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN;
+    expect(await earlyAccess()).toBe(false);
+  });
+
+  it("is on for the installation root when the platform install token is set", async () => {
+    process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN = "platform-test-token";
+    expect(await earlyAccess()).toBe(true);
+  });
+
+  it("stays off on the installation's other sites", async () => {
+    process.env.JUSTFLOWS_PLATFORM_INSTALL_TOKEN = "platform-test-token";
+    rootRequest = false;
+    expect(await earlyAccess()).toBe(false);
   });
 });

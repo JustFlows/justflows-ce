@@ -15,6 +15,7 @@ import { adminAuthPage, adminBasePath, currentPathname, isPreAuthPath, publicAdm
 import { LEGACY_SETTINGS_PATHS } from "../../src/lib/admin/settings-paths";
 import { LegacySettingsRedirect } from "./components/LegacySettingsRedirect";
 import { lazyPage } from "./lazy-page";
+import AdminErrorBoundary from "./components/AdminErrorBoundary";
 import { RouteFallback } from "@components/RouteFallback";
 
 /** Every route page loads in its own chunk, on first visit to that route. */
@@ -110,7 +111,9 @@ export default function App() {
   // Staff auth pages under the admin path; the bare paths are the members' fallbacks.
   const adminAuth = adminAuthPage()?.base;
   return (
+    <AdminErrorBoundary>
     <I18nProvider>
+      <AdminErrorBoundary>
       <SessionProvider>
         <NoticeFocus />
         <PluginMenuProvider>
@@ -208,6 +211,8 @@ export default function App() {
         </DeveloperModeProvider>
         </PluginMenuProvider>
       </SessionProvider>
+      </AdminErrorBoundary>
     </I18nProvider>
+    </AdminErrorBoundary>
   );
 }

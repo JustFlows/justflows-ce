@@ -25,7 +25,7 @@ type FetchResponse = globalThis.Response;
 /**
  * The MCP connection hub: one MCP URL for every Justflows site.
  *
- * An MCP client (ChatGPT, Codex, …) connects to `https://<hub>/api/mcp`. On
+ * An MCP client (ChatGPT, Codex, Grok Bot, …) connects to `https://<hub>/api/mcp`. On
  * sign-in the hub asks which site to connect, sends the user to that site's
  * own login and consent screen, and wraps the site's tokens in sealed hub
  * tokens. Every MCP request is then forwarded to `https://<site>/api/mcp`
@@ -155,17 +155,29 @@ interface ClientRecord extends Record<string, unknown> {
   r: string[];
 }
 
-/** Redirect URIs must be HTTPS, or loopback HTTP for desktop clients (RFC 8252). */
+const BLOCKED_REDIRECT_SCHEMES = new Set(["javascript:", "data:", "file:", "vbscript:", "about:", "blob:", "ftp:"]);
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+/**
+ * Redirect URIs a hub client may register. Same rules as site OAuth
+ * (`validateRedirectUri`): HTTPS anywhere, plain HTTP only on loopback, or a
+ * private-use scheme such as `cursor://`. Grok Bot registers that scheme in
+ * the same request as its HTTPS and loopback callbacks, and the whole
+ * registration fails if any one of them is refused.
+ */
 function validRedirectUri(value: string): boolean {
-  if (value.length > 2048) return false;
+  if (value.length === 0 || value.length > 2000) return false;
+  let url: URL;
   try {
-    const url = new URL(value);
-    if (url.hash || url.username || url.password) return false;
-    if (url.protocol === "https:") return true;
-    return url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+    url = new URL(value);
   } catch {
     return false;
   }
+  if (url.hash || url.username || url.password) return false;
+  if (BLOCKED_REDIRECT_SCHEMES.has(url.protocol)) return false;
+  if (url.protocol === "http:") return LOOPBACK_HOSTS.has(url.hostname);
+  if (url.protocol === "https:") return true;
+  return /^[a-z][a-z0-9+.-]{1,60}:$/.test(url.protocol);
 }
 
 /**
