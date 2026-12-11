@@ -36,6 +36,34 @@ vi.mock("../../../../src/lib/import/wordpress/uploads-archive.js", async (import
   };
 });
 
+const packages = vi.hoisted(() => ({
+  opened: [] as Array<{ path: string; closed: boolean }>,
+  fail: "",
+  /** Whether the package holds an uploads folder. */
+  uploads: false,
+}));
+vi.mock("../../../../src/lib/import/wordpress/package-archive.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../src/lib/import/wordpress/package-archive.js")>();
+  const { readFileSync } = await import("node:fs");
+  const xml = readFileSync(new URL("../../../fixtures/wordpress/sample-export.xml", import.meta.url));
+  return {
+    ...actual,
+    openWordPressPackage: async (zipPath: string) => {
+      if (packages.fail) throw new actual.WordPressPackageError(packages.fail);
+      const record = { path: zipPath, closed: false };
+      packages.opened.push(record);
+      return {
+        xml,
+        site: { theme: { name: "Twenty Twenty-Five", blockTheme: true } },
+        uploads: packages.uploads ? { files: 1, has: () => true, read: async () => ({ data: Buffer.alloc(0), mimeType: "image/jpeg" }), close: () => undefined } : null,
+        has: () => false,
+        read: async () => ({ data: Buffer.alloc(0), mimeType: "image/webp" }),
+        close: () => (record.closed = true),
+      };
+    },
+  };
+});
+
 let role = "administrator";
 vi.mock("../../../../src/middleware/auth.js", () => ({
   requireRole:
@@ -103,15 +131,21 @@ const fixture = readFileSync(new URL("../../../fixtures/wordpress/sample-export.
 let server: Server;
 let base = "";
 
-beforeAll(async () => {
+/** Serve the import routes on a port of their own. */
+async function listen(routes: express.Router): Promise<Server> {
   const app = express();
   app.use((req, _res, next) => {
     (req as unknown as { session: unknown }).session = { siteId: "site-1", userId: "user-1", role };
     next();
   });
-  app.use("/api/import", importRoutes);
-  server = app.listen(0);
-  await new Promise((resolve) => server.once("listening", resolve));
+  app.use("/api/import", routes);
+  const started = app.listen(0);
+  await new Promise((resolve) => started.once("listening", resolve));
+  return started;
+}
+
+beforeAll(async () => {
+  server = await listen(importRoutes);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 afterAll(async () => {
@@ -125,6 +159,9 @@ beforeEach(() => {
   jobs.running = null;
   archives.opened.length = 0;
   archives.fail = "";
+  packages.opened.length = 0;
+  packages.fail = "";
+  packages.uploads = false;
   jobs.started.length = 0;
   jobs.cancel.mockClear().mockResolvedValue(true);
   jobs.remove.mockClear().mockResolvedValue(true);
@@ -149,7 +186,7 @@ describe("POST /api/import/wordpress", () => {
   it("starts a background job that imports as drafts with media and without redirects by default", async () => {
     const res = await upload(fixture, "export.xml");
     expect(res.status).toBe(202);
-    expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: false, keepStatus: false, importMedia: true, createRedirects: false });
+    expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: false, keepStatus: false, importMedia: true, createRedirects: false, importDesign: false });
     expect(createImportStore).toHaveBeenCalledWith({ siteId: "site-1", userId: "user-1", role: "administrator" });
     expect(jobs.started[0]!.input).toMatchObject({ siteId: "site-1", kind: "wordpress", startedBy: "user-1" });
     expect(runWordPressImport.mock.calls[0]![4]).toEqual({ progress: jobs.started[0]!.context.progress, signal: jobs.started[0]!.context.signal });
@@ -175,7 +212,7 @@ describe("POST /api/import/wordpress", () => {
 
   it("reads the option fields", async () => {
     await upload(fixture, "EXPORT.XML", { dryRun: "true", keepStatus: "1", importMedia: "off", createRedirects: "on" });
-    expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: true, keepStatus: true, importMedia: false, createRedirects: true });
+    expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: true, keepStatus: true, importMedia: false, createRedirects: true, importDesign: false });
     const parsed = runWordPressImport.mock.calls[0]![3] as { items: unknown[] };
     expect(parsed.items).toHaveLength(12);
   });
@@ -199,10 +236,10 @@ describe("POST /api/import/wordpress", () => {
     expect(runWordPressImport.mock.calls[1]![1]).not.toHaveProperty("homePage");
   });
 
-  it("refuses a missing file, a non-.xml file and a file that is not a WordPress export", async () => {
+  it("refuses a missing file, a file that is not .xml or .zip, and a file that is not a WordPress export", async () => {
     const empty = await fetch(`${base}/api/import/wordpress`, { method: "POST", body: new FormData() });
     expect(empty.status).toBe(400);
-    expect((await upload(fixture, "export.zip")).status).toBe(400);
+    expect((await upload(fixture, "export.txt")).status).toBe(400);
     const notWxr = await upload("<html><body>nope</body></html>", "page.xml");
     expect(notWxr.status).toBe(422);
     expect(((await notWxr.json()) as { error: string }).error).toMatch(/WordPress WXR export/);
@@ -286,6 +323,69 @@ describe("POST /api/import/wordpress with an uploads .zip", () => {
     jobs.running = { id: "job-0" };
     expect((await upload(fixture, "export.xml", {}, zip)).status).toBe(409);
     await vi.waitFor(() => expect(archives.opened[0]!.closed).toBe(true));
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+});
+
+describe("POST /api/import/wordpress with a Justflows Export package", () => {
+  /** A fresh copy of the routes, so these uploads do not count against the other tests' rate limit. */
+  let packageServer: Server;
+  let previousBase = "";
+  beforeAll(async () => {
+    vi.resetModules();
+    const { default: routes } = await import("../../../../src/routes/content/import.js");
+    packageServer = await listen(routes);
+    previousBase = base;
+    base = `http://127.0.0.1:${(packageServer.address() as AddressInfo).port}`;
+  });
+  afterAll(async () => {
+    base = previousBase;
+    await new Promise((resolve) => packageServer.close(() => resolve(null)));
+  });
+
+  it("hands the package to the job, which closes and removes it when done", async () => {
+    const res = await upload("PK fake", "justflows-export.zip", { importDesign: "true" });
+    expect(res.status).toBe(202);
+    expect(packages.opened).toHaveLength(1);
+    const control = runWordPressImport.mock.calls[0]![4] as { package?: unknown; uploads?: unknown };
+    expect(control.package).toBeDefined();
+    expect(control.uploads).toBeUndefined();
+    expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ importDesign: true });
+    expect(jobs.started[0]!.input).toMatchObject({ options: { package: true, importDesign: true } });
+    await vi.waitFor(() => expect(packages.opened[0]!.closed).toBe(true));
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+
+  it("takes media from the package's uploads folder and ignores a separate uploads .zip", async () => {
+    packages.uploads = true;
+    const res = await upload("PK fake", "justflows-export.zip", { dryRun: "true" }, { name: "uploads.zip", body: "PK fake" });
+    expect(res.status).toBe(200);
+    expect(archives.opened).toHaveLength(0);
+    expect((runWordPressImport.mock.calls[0]![4] as { uploads?: unknown }).uploads).toBeDefined();
+    await vi.waitFor(() => expect(packages.opened[0]!.closed).toBe(true));
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+
+  it("leaves the design off unless asked, and ignores the flag for an .xml file", async () => {
+    await upload("PK fake", "justflows-export.zip", { dryRun: "true" });
+    expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ importDesign: false });
+    await upload(fixture, "export.xml", { dryRun: "true", importDesign: "true" });
+    expect(runWordPressImport.mock.calls[1]![1]).toMatchObject({ importDesign: false });
+    expect(runWordPressImport.mock.calls[1]![4]).not.toHaveProperty("package");
+  });
+
+  it("refuses the design and menus without Design on the plan", async () => {
+    features.off.add("feature.design");
+    await upload("PK fake", "justflows-export.zip", { dryRun: "true", importDesign: "true" });
+    expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ importDesign: true, designAllowed: false, importMenus: false });
+  });
+
+  it("refuses a .zip that is not a package, and keeps nothing", async () => {
+    packages.fail = "The .zip is not a Justflows Export package: it has no site.json";
+    const res = await upload("PK fake", "uploads.zip");
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: string }).error).toMatch(/no site\.json/);
+    expect(runWordPressImport).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(leftFiles()).toEqual([]));
   });
 });

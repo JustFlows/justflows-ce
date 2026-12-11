@@ -26,6 +26,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
   - After **Preview**, you can pick the page to make the home page. `POST /api/import/wordpress` takes it as `homePage`, a WordPress post id from the report's `homeCandidates`.
 
   See [Importing from WordPress](docs/IMPORT-WORDPRESS.md). ([#391](https://github.com/JustFlows/justflows-ce/issues/391))
+- **A WordPress plugin exports the design too, and the importer applies it.** The new **Justflows Export** plugin (GPL-2.0-or-later, maintained apart from Justflows) adds **Tools → Export to Justflows** to WordPress. It builds one .zip with the normal export file, a `site.json` (theme colours, fonts and sizes, header and footer, menus and where they sit, front page and posts page, site title, tagline, logo and icon), the theme's font files and images, and optionally the uploads folder. It builds in short steps so slow hosts do not time out, keeps the .zip out of web reach, and deletes it after the download. **Settings → Tools → Import from WordPress** takes that .zip as well as an `.xml` file:
+  - Menus come from the package, including block-theme navigation menus, and the WordPress front page is picked as the home page; the posts page becomes the blog page, with a post list.
+  - Theme images go into the media library and content points at the new copies. Links to the old site's pages become paths on this site (also for a plain `.xml` export), so nothing points at the old host.
+  - **Import design** (off by default, because it replaces the current design) sets the customizer's colours, fonts, sizes and widths, installs the theme's `.woff2`/`.woff` fonts, makes the WordPress header the default header, rebuilds the footer from its blocks, sets the header and footer menus, the site title, tagline, logo and favicon. The preview lists each change. Classic themes get colours, fonts, logo, menus and the home page, and a warning that the header and footer must be rebuilt.
+  - `POST /api/import/wordpress` takes the package in `file` and `importDesign`; the report adds `site` and `design`. A plan without **Design** gets no design import.
+  - The media library accepts `.woff2` and `.woff` font files, checked by their signature.
+
+  See [Justflows Export plugin](docs/IMPORT-WORDPRESS.md#justflows-export-plugin). ([#392](https://github.com/JustFlows/justflows-ce/issues/392))
 - **Grok Bot can connect through the MCP hub.** The connection hub now accepts the redirect URIs Grok Bot registers in one request: HTTPS, loopback HTTP and a private-use scheme such as `cursor://`, the same rules as site OAuth. `javascript:`, `data:`, `file:` and similar schemes are still refused. [Bring your own AI](docs/AI.md) has Grok Bot setup steps.
 
 ### Changed

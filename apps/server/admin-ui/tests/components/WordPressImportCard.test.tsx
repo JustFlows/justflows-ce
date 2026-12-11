@@ -237,4 +237,73 @@ describe("WordPress import card", () => {
     await waitFor(() => expect(fetchMock.uploads()).toHaveLength(1));
     expect((fetchMock.uploads()[0]![1]!.body as FormData).get("createRedirects")).toBe("false");
   });
+
+  it("offers Import design for a Justflows Export package, off by default, and sends it", async () => {
+    const fetchMock = stubFetch(report);
+    render(<WordPressImportCard />);
+    chooseFile();
+    expect(screen.queryByRole("checkbox", { name: /^tools\.wordpress\.options\.importDesign/ })).toBeNull();
+    choosePackage();
+    const design = screen.getByRole("checkbox", { name: /^tools\.wordpress\.options\.importDesign/ }) as HTMLInputElement;
+    expect(design.checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(fetchMock.uploads()).toHaveLength(1));
+    expect((fetchMock.uploads()[0]![1]!.body as FormData).get("importDesign")).toBe("false");
+    fireEvent.click(design);
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(fetchMock.uploads()).toHaveLength(2));
+    expect((fetchMock.uploads()[1]![1]!.body as FormData).get("importDesign")).toBe("true");
+  });
+
+  it("does not offer Import design without Design on the plan", () => {
+    disabledFeatures.add("feature.design");
+    stubFetch(report);
+    render(<WordPressImportCard />);
+    choosePackage();
+    expect(screen.queryByRole("checkbox", { name: /^tools\.wordpress\.options\.importDesign/ })).toBeNull();
+  });
+
+  it("picks the package's front page and lists the design changes", async () => {
+    stubFetch({
+      ...report,
+      homeCandidates: [
+        { id: "6", title: "About us", slug: "about-us", suggested: false },
+        { id: "4", title: "Welcome home", slug: "welcome-home", suggested: true },
+      ],
+      blogPage: "Journal",
+      site: { theme: "Twenty Twenty-Five", blockTheme: true, uploads: false, themeAssets: 1 },
+      design: {
+        siteTitle: "Acme Studio",
+        tagline: null,
+        logo: true,
+        favicon: false,
+        colors: { "--color-primary": "#d9480f", "--color-bg": "#fdf6ec" },
+        fonts: ["Manrope"],
+        fontFiles: 1,
+        header: true,
+        footer: true,
+        headerMenu: "Main navigation",
+        footerMenu: null,
+      },
+    });
+    render(<WordPressImportCard />);
+    choosePackage();
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(screen.getByText("tools.wordpress.design.previewTitle")).toBeTruthy());
+    expect((screen.getByLabelText("tools.wordpress.homePage.label") as HTMLSelectElement).value).toBe("4");
+    expect(screen.getByText('tools.wordpress.result.blogPagePreview {"title":"Journal"}')).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.result.themeAssets {"count":1}')).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.design.siteTitle {"title":"Acme Studio"}')).toBeTruthy();
+    expect(screen.getByText("tools.wordpress.design.logo")).toBeTruthy();
+    expect(screen.queryByText("tools.wordpress.design.favicon")).toBeNull();
+    expect(screen.getByText('tools.wordpress.design.colors {"values":"#d9480f, #fdf6ec"}')).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.design.fonts {"names":"Manrope"} (tools.wordpress.design.fontFiles {"count":1})')).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.design.headerMenu {"name":"Main navigation"}')).toBeTruthy();
+    expect(screen.getByText("tools.wordpress.design.footer")).toBeTruthy();
+  });
 });
+
+function choosePackage() {
+  const input = screen.getByTestId("wordpress-file") as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(["PK"], "justflows-export.zip", { type: "application/zip" })] } });
+}

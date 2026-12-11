@@ -52,29 +52,34 @@ export function archiveUploadPath(entryName: string): string | null {
   return rest.length ? rest.join("/") : null;
 }
 
-export async function openUploadsArchive(zipPath: string, options: { maxFileBytes: number }): Promise<UploadsArchive> {
+/** A zip read in place: its entries by name, read one at a time. */
+export interface ZipIndex {
+  readonly entries: yauzl.Entry[];
+  /** Inflate one entry into memory, refusing encrypted entries and anything over `maxBytes`. */
+  read(entry: yauzl.Entry, maxBytes: number): Promise<Buffer>;
+  close(): void;
+}
+
+/**
+ * Open a zip and read its central directory. `what` names the file in error
+ * messages ("The uploads .zip", "The package").
+ */
+export async function openZipIndex(zipPath: string, what: string): Promise<ZipIndex> {
   let zip: yauzl.ZipFile;
   try {
     zip = await yauzl.openPromise(zipPath, { lazyEntries: true, autoClose: false, decodeStrings: true, validateEntrySizes: true, strictFileNames: false });
   } catch (err) {
-    throw new UploadsArchiveError(`The uploads file is not a readable .zip (${err instanceof Error ? err.message : String(err)})`);
+    throw new UploadsArchiveError(`${what} is not a readable .zip (${err instanceof Error ? err.message : String(err)})`);
   }
   if (zip.entryCount > MAX_ARCHIVE_ENTRIES) {
     zip.close();
-    throw new UploadsArchiveError(`The uploads .zip holds more than ${MAX_ARCHIVE_ENTRIES.toLocaleString("en")} entries`);
+    throw new UploadsArchiveError(`${what} holds more than ${MAX_ARCHIVE_ENTRIES.toLocaleString("en")} entries`);
   }
-
-  const byPath = new Map<string, yauzl.Entry>();
-  const byLowerPath = new Map<string, yauzl.Entry>();
+  const entries: yauzl.Entry[] = [];
   try {
     await new Promise<void>((resolve, reject) => {
       zip.on("entry", (entry: yauzl.Entry) => {
-        const at = archiveUploadPath(entry.fileName);
-        if (at) {
-          if (!byPath.has(at)) byPath.set(at, entry);
-          const lower = at.toLowerCase();
-          if (!byLowerPath.has(lower)) byLowerPath.set(lower, entry);
-        }
+        entries.push(entry);
         zip.readEntry();
       });
       zip.once("end", () => resolve());
@@ -83,36 +88,70 @@ export async function openUploadsArchive(zipPath: string, options: { maxFileByte
     });
   } catch (err) {
     zip.close();
-    throw new UploadsArchiveError(`The uploads .zip could not be read (${err instanceof Error ? err.message : String(err)})`);
+    throw new UploadsArchiveError(`${what} could not be read (${err instanceof Error ? err.message : String(err)})`);
   }
-
-  const find = (uploadPath: string) => byPath.get(uploadPath) ?? byLowerPath.get(uploadPath.toLowerCase());
-
   return {
-    files: byPath.size,
-    has: (uploadPath) => find(uploadPath) !== undefined,
-    async read(uploadPath) {
-      const entry = find(uploadPath);
-      if (!entry) throw new UploadsArchiveError("Not in the uploads .zip");
-      if (entry.isEncrypted()) throw new UploadsArchiveError("Encrypted in the uploads .zip");
-      if (entry.uncompressedSize > options.maxFileBytes) {
-        throw new UploadsArchiveError(`Larger than the upload limit (${Math.round(options.maxFileBytes / 1024 / 1024)} MB)`);
-      }
+    entries,
+    async read(entry, maxBytes) {
+      if (entry.isEncrypted()) throw new UploadsArchiveError(`Encrypted in ${what.replace(/^The /, "the ")}`);
+      const tooLarge = () => new UploadsArchiveError(`Larger than the upload limit (${Math.round(maxBytes / 1024 / 1024)} MB)`);
+      if (entry.uncompressedSize > maxBytes) throw tooLarge();
       const stream = await zip.openReadStreamPromise(entry);
       const chunks: Buffer[] = [];
       let size = 0;
       for await (const chunk of stream as AsyncIterable<Buffer>) {
         size += chunk.length;
-        if (size > options.maxFileBytes) {
+        if (size > maxBytes) {
           stream.destroy();
-          throw new UploadsArchiveError(`Larger than the upload limit (${Math.round(options.maxFileBytes / 1024 / 1024)} MB)`);
+          throw tooLarge();
         }
         chunks.push(chunk);
       }
-      return { data: Buffer.concat(chunks, size), mimeType: mimeTypeForPath(uploadPath) ?? "application/octet-stream" };
+      return Buffer.concat(chunks, size);
     },
     close: () => zip.close(),
   };
+}
+
+/**
+ * An {@link UploadsArchive} over some of a zip's entries, keyed by their path
+ * below `uploads/`. `close` is what closing the view does: the whole zip for
+ * an uploads .zip, nothing for a package that owns the zip.
+ */
+export function uploadsView(
+  index: ZipIndex,
+  entries: Iterable<[string, yauzl.Entry]>,
+  options: { maxFileBytes: number; what: string; close: () => void },
+): UploadsArchive {
+  const byPath = new Map<string, yauzl.Entry>();
+  const byLowerPath = new Map<string, yauzl.Entry>();
+  for (const [at, entry] of entries) {
+    if (!byPath.has(at)) byPath.set(at, entry);
+    const lower = at.toLowerCase();
+    if (!byLowerPath.has(lower)) byLowerPath.set(lower, entry);
+  }
+  const find = (uploadPath: string) => byPath.get(uploadPath) ?? byLowerPath.get(uploadPath.toLowerCase());
+  return {
+    files: byPath.size,
+    has: (uploadPath) => find(uploadPath) !== undefined,
+    async read(uploadPath) {
+      const entry = find(uploadPath);
+      if (!entry) throw new UploadsArchiveError(`Not in ${options.what}`);
+      const data = await index.read(entry, options.maxFileBytes);
+      return { data, mimeType: mimeTypeForPath(uploadPath) ?? "application/octet-stream" };
+    },
+    close: options.close,
+  };
+}
+
+export async function openUploadsArchive(zipPath: string, options: { maxFileBytes: number }): Promise<UploadsArchive> {
+  const index = await openZipIndex(zipPath, "The uploads .zip");
+  const entries: [string, yauzl.Entry][] = [];
+  for (const entry of index.entries) {
+    const at = archiveUploadPath(entry.fileName);
+    if (at) entries.push([at, entry]);
+  }
+  return uploadsView(index, entries, { maxFileBytes: options.maxFileBytes, what: "the uploads .zip", close: () => index.close() });
 }
 
 /** Uploaded archives wait here while their import runs. */

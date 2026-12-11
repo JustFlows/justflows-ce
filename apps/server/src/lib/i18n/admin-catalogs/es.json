@@ -5319,8 +5319,8 @@
     "manualRestartBodyLiteSpeed": "Reinicia la aplicación en tu panel de hosting (por ejemplo cPanel → Setup Node.js App → Restart) o modifica tmp/restart.txt y luego actualiza esta página.",
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "wordpress": {
-      "chooseFile": "Elegir el .xml de WordPress",
-      "description": "Sube el archivo de exportación de tu administración de WordPress (Herramientas → Exportar, Todo el contenido). Las entradas y páginas se convierten en bloques editables con sus espaciados, colores y alineaciones, y las imágenes, categorías, etiquetas y menús vienen con ellas. El tema en sí, los diseños de maquetadores y las funciones de plugins no se importan; vuelve a crearlos aquí.",
+      "chooseFile": "Elegir el .xml o el .zip de WordPress",
+      "description": "Sube el archivo de exportación de tu administración de WordPress (Herramientas → Exportar, Todo el contenido), o el .zip del plugin Justflows Export (Herramientas → Export to Justflows), que además trae los colores, las fuentes, la cabecera y el pie del tema. Las entradas y páginas se convierten en bloques editables con sus espaciados, colores y alineación, y las imágenes, categorías, etiquetas y menús también se importan. Los diseños de maquetadores y las funciones de plugins no se importan; vuelve a crearlos aquí.",
       "errorsTitle": "Elementos con errores",
       "import": "Importar",
       "importComplete": "Importación completada",
@@ -5339,7 +5339,9 @@
         "importMediaHint": "Los descarga de tu sitio WordPress a la biblioteca de medios y hace que cada enlace apunte a la nueva copia.",
         "keepStatus": "Publicar lo que está publicado en WordPress",
         "keepStatusHint": "Déjalo desactivado para traer todo como borrador y revisarlo antes de publicarlo.",
-        "legend": "Opciones de importación"
+        "legend": "Opciones de importación",
+        "importDesign": "Importar el diseño",
+        "importDesignHint": "Sustituye los colores, las fuentes, el logo, el icono del sitio, la cabecera y el pie de este sitio por los del sitio de WordPress. Déjalo desactivado para conservar el diseño actual."
       },
       "preview": "Vista previa",
       "previewTitle": "Vista previa: todavía no se ha importado nada",
@@ -5396,7 +5398,13 @@
           "other": "{count} menús"
         },
         "homePage": "Página de inicio: {title}",
-        "homePagePreview": "Página de inicio tras la importación: {title}"
+        "homePagePreview": "Página de inicio tras la importación: {title}",
+        "blogPage": "Página del blog: {title}",
+        "blogPagePreview": "Página del blog tras la importación: {title}",
+        "themeAssets": {
+          "one": "{count} imagen del tema",
+          "other": "{count} imágenes del tema"
+        }
       },
       "stopped": "La importación se detuvo antes de terminar: {reason}",
       "title": "Importar desde WordPress",
@@ -5445,7 +5453,9 @@
         "menusUnavailable": {
           "one": "{count} menú no se importó: los menús no están incluidos en el plan de este sitio.",
           "other": "{count} menús no se importaron: los menús no están incluidos en el plan de este sitio."
-        }
+        },
+        "classicTheme": "Este sitio de WordPress usa un tema clásico. Su cabecera y su pie son código del tema que la importación no puede leer; configúralos en Diseño.",
+        "designUnavailable": "El diseño no se ha importado: el diseño no está incluido en el plan de este sitio."
       },
       "warningsTitle": "Revisa esto",
       "job": {
@@ -5454,7 +5464,8 @@
           "terms": "Creando categorías y etiquetas",
           "media": "Descargando imágenes y archivos",
           "entries": "Importando entradas y páginas",
-          "redirects": "Añadiendo redirecciones"
+          "redirects": "Añadiendo redirecciones",
+          "design": "Aplicando el diseño"
         },
         "count": "{done} de {total}",
         "progressLabel": "Progreso de la importación",
@@ -5477,6 +5488,24 @@
         "keep": "Mantener la página de inicio actual",
         "suggested": "{title} (parece la antigua página de inicio)",
         "hint": "La exportación no indica qué página era la portada. Elige una para convertirla en la página de inicio de este sitio."
+      },
+      "design": {
+        "title": "Cambios en el diseño",
+        "previewTitle": "Cambios que la importación hará en el diseño",
+        "siteTitle": "Título del sitio: {title}",
+        "tagline": "Descripción corta: {tagline}",
+        "logo": "Logo",
+        "favicon": "Icono del sitio",
+        "colors": "Colores: {values}",
+        "fonts": "Fuentes: {names}",
+        "fontFiles": {
+          "one": "{count} archivo de fuente",
+          "other": "{count} archivos de fuente"
+        },
+        "header": "Cabecera de WordPress, como cabecera predeterminada",
+        "headerMenu": "Menú de la cabecera: {name}",
+        "footer": "Pie de página de WordPress",
+        "footerMenu": "Menú del pie de página: {name}"
       }
     },
     "responsiveImages": {

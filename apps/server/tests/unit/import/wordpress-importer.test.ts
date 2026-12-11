@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_IMPORT_OPTIONS,
   ImportItemError,
+  rewriteSiteLinks,
+  rewriteThemeUrls,
   runWordPressImport,
   type ImportPhase,
   type ImportMenuItem,
@@ -13,6 +15,8 @@ import {
 } from "../../../src/lib/import/wordpress/importer.js";
 import type { RedirectInput } from "../../../src/lib/navigation/redirects.js";
 import type { UploadsArchive } from "../../../src/lib/import/wordpress/uploads-archive.js";
+import type { JfBlock } from "../../../src/lib/import/wordpress/blocks-map.js";
+import { parseSiteExport, type SiteExport } from "../../../src/lib/import/wordpress/site-export.js";
 
 /** An uploads .zip holding these paths below `uploads/`. */
 function fakeArchive(paths: string[]): UploadsArchive & { reads: string[] } {
@@ -113,6 +117,26 @@ class FakeStore implements ImportStore {
   }
   async setHomePage(id: string) {
     this.home = id;
+  }
+  blog: string | null = null;
+  async setBlogPage(id: string) {
+    this.blog = id;
+  }
+  themeDesign: { patch: Record<string, Record<string, string | number>>; fontCss: string } | null = null;
+  async saveThemeDesign(patch: Record<string, Record<string, string | number>>, fontCss: string) {
+    this.themeDesign = { patch, fontCss };
+  }
+  identity: { title?: string; tagline?: string; faviconUrl?: string } | null = null;
+  async saveSiteIdentity(identity: { title?: string; tagline?: string; faviconUrl?: string }) {
+    this.identity = identity;
+  }
+  header: { showLogo: boolean; showTitle: boolean; menuSlug: string | null; background: string } | null = null;
+  async saveDefaultHeader(header: { showLogo: boolean; showTitle: boolean; menuSlug: string | null; background: string }) {
+    this.header = header;
+  }
+  footer: JfBlock[] | null = null;
+  async saveFooter(blocks: JfBlock[]) {
+    this.footer = blocks;
   }
 }
 
@@ -453,5 +477,175 @@ describe("runWordPressImport", () => {
     expect(uploads.reads).toEqual([]);
     expect(store.media.size).toBe(0);
     expect(report.media).toMatchObject({ toImport: 2, fromArchive: 1, failed: [{ url: "https://old.example.com/wp-content/uploads/2024/01/guide.pdf", error: "Not in the uploads .zip" }] });
+  });
+});
+
+const packageXml = readFileSync(new URL("../../fixtures/wordpress/site-export/block-theme.export.xml", import.meta.url));
+const blockSite = parseSiteExport(readFileSync(new URL("../../fixtures/wordpress/site-export/block-theme.site.json", import.meta.url)));
+const classicSite = parseSiteExport(readFileSync(new URL("../../fixtures/wordpress/site-export/classic-theme.site.json", import.meta.url)));
+
+/** A Justflows Export package holding these files, with its site.json. */
+function fakePackage(site: SiteExport, paths: string[] = ["site/logo.webp", "site/favicon.webp", "fonts/Manrope-VariableFont_wght.woff2", "theme-assets/twentytwentyfive/assets/images/book-image.webp"]) {
+  const reads: string[] = [];
+  return {
+    site,
+    reads,
+    has: (path: string) => paths.includes(path),
+    async read(path: string) {
+      reads.push(path);
+      return { data: Buffer.from(path), mimeType: path.endsWith(".woff2") ? "font/woff2" : "image/webp" };
+    },
+  };
+}
+
+function runPackage(store: FakeStore, site: SiteExport, options: Partial<WordPressImportOptions> = {}, pkg = fakePackage(site)) {
+  return runWordPressImport(packageXml, { ...DEFAULT_IMPORT_OPTIONS, keepStatus: true, ...options }, store, undefined, { package: pkg });
+}
+
+describe("runWordPressImport with a Justflows Export package", () => {
+  it("picks WordPress's front page and reports the package", async () => {
+    const report = await runPackage(new FakeStore(), blockSite, { dryRun: true });
+    expect(report.homeCandidates.filter((page) => page.suggested)).toEqual([expect.objectContaining({ id: "4", title: "Welcome home" })]);
+    expect(report.site).toEqual({ theme: "Twenty Twenty-Five", blockTheme: true, uploads: false, themeAssets: 1 });
+    expect(report.design).toBeUndefined();
+  });
+
+  it("makes the posts page the blog page with a post list, together with the home page", async () => {
+    const store = new FakeStore();
+    const report = await runPackage(store, blockSite, { homePage: "4" });
+    expect(store.home).toBe(idOf(store, "Welcome home"));
+    expect(store.blog).toBe(idOf(store, "Journal"));
+    expect(report).toMatchObject({ homePage: "Welcome home", blogPage: "Journal" });
+    const journal = store.entries.find((entry) => entry.title === "Journal")!;
+    expect(journal.blocks.blocks.at(-1)).toMatchObject({ type: "justflows.blog.postList", props: {} });
+    expect(store.entries.find((entry) => entry.title === "About us")!.blocks.blocks.some((block) => block.type === "justflows.blog.postList")).toBe(false);
+  });
+
+  it("leaves the blog page alone when the home page stays", async () => {
+    const store = new FakeStore();
+    const report = await runPackage(store, blockSite);
+    expect(store.blog).toBeNull();
+    expect(report.blogPage).toBeUndefined();
+  });
+
+  it("creates the package's menus, navigation menus included, with links to imported entries", async () => {
+    const store = new FakeStore();
+    await runPackage(store, blockSite);
+    const nav = store.menus.get("main-navigation")!;
+    expect(nav.name).toBe("Main navigation");
+    expect(nav.items.map((item) => item.label)).toEqual(["About", "Journal", "GitHub"]);
+    expect(nav.items[0]).toMatchObject({ type: "page", contentId: idOf(store, "About us") });
+    expect(nav.items[1]!.children).toEqual([expect.objectContaining({ label: "Stories", type: "custom", url: "/category/stories/" })]);
+    expect(nav.items[2]).toMatchObject({ type: "custom", url: "https://github.com/example", target: "_blank" });
+    expect(store.menus.get("footer-1")!.items[0]).toMatchObject({ label: "Blog", url: "#" });
+  });
+
+  it("puts theme images in the media library and points content at them", async () => {
+    const store = new FakeStore();
+    await runPackage(store, blockSite);
+    const home = JSON.stringify(store.entries.find((entry) => entry.title === "Welcome home")!.blocks);
+    expect(home).toContain("/uploads/site/theme-assets-twentytwentyfive-assets-images-book-image.webp");
+    expect(home).not.toContain("wp-content/themes");
+  });
+
+  it("applies the design when asked: colours, fonts, logo, favicon, header, footer and menus", async () => {
+    const store = new FakeStore();
+    const report = await runPackage(store, blockSite, { importDesign: true });
+    expect(store.themeDesign!.patch["colors"]).toMatchObject({ "--color-primary": "#d9480f", "--color-bg": "#fdf6ec" });
+    expect(store.themeDesign!.patch["identity"]).toEqual({ logoUrl: "/uploads/site/site-logo.webp" });
+    expect(store.themeDesign!.patch["navigation"]).toEqual({ headerMenu: "main-navigation", footerMenu: "footer-1" });
+    expect(store.themeDesign!.fontCss).toContain('src: url("/uploads/site/fonts-Manrope-VariableFont_wght.woff2") format("woff2")');
+    expect(store.identity).toEqual({ title: "Acme Studio", tagline: "Design that ships", faviconUrl: "/uploads/site/site-favicon.webp" });
+    expect(store.header).toEqual({ showLogo: false, showTitle: true, menuSlug: "main-navigation", background: "" });
+    const footer = JSON.stringify(store.footer);
+    for (const type of ["core.site-logo", "core.site-title", "core.site-tagline"]) expect(footer).toContain(`"type":"${type}"`);
+    expect(footer).toContain('"menuSlug":"footer-1"');
+    expect(report.design).toMatchObject({ siteTitle: "Acme Studio", logo: true, favicon: true, fonts: ["Manrope"], fontFiles: 1, header: true, footer: true, headerMenu: "Main navigation", footerMenu: "Footer 1" });
+    expect(report.warnings.map((warning) => warning.code)).not.toContain("classicTheme");
+    expect(report.errors).toEqual([]);
+  });
+
+  it("lists the design changes on a dry run without writing or reading files", async () => {
+    const store = new FakeStore();
+    const pkg = fakePackage(blockSite);
+    const report = await runPackage(store, blockSite, { importDesign: true, dryRun: true }, pkg);
+    expect(report.design).toMatchObject({ siteTitle: "Acme Studio", header: true, footer: true, colors: { "--color-primary": "#d9480f" } });
+    expect(pkg.reads).toEqual([]);
+    expect(store.themeDesign).toBeNull();
+    expect(store.header).toBeNull();
+    expect(store.footer).toBeNull();
+    expect(store.identity).toBeNull();
+  });
+
+  it("brings a classic theme's colours, logo and menu location, and warns that the layout must be rebuilt", async () => {
+    const store = new FakeStore();
+    const report = await runWordPressImport(fixture, { ...DEFAULT_IMPORT_OPTIONS, importDesign: true }, store, undefined, { package: fakePackage(classicSite, ["site/logo.webp"]) });
+    expect(report.warnings).toContainEqual({ code: "classicTheme", count: 1, detail: "Twenty Twenty-One" });
+    expect(store.themeDesign!.patch["colors"]).toMatchObject({ "--color-bg": "#f4efe6" });
+    expect(store.themeDesign!.patch["identity"]).toEqual({ logoUrl: "/uploads/site/site-logo.webp" });
+    expect(store.header).toBeNull();
+    expect(store.footer).toBeNull();
+  });
+
+  it("does not apply the design without Design on the plan, and says so", async () => {
+    const store = new FakeStore();
+    const report = await runPackage(store, blockSite, { importDesign: true, designAllowed: false, importMenus: false });
+    expect(report.warnings.map((warning) => warning.code)).toEqual(expect.arrayContaining(["designUnavailable", "menusUnavailable"]));
+    expect(store.themeDesign).toBeNull();
+    expect(report.design).toBeUndefined();
+  });
+
+  it("does not apply the design unless asked", async () => {
+    const store = new FakeStore();
+    await runPackage(store, blockSite);
+    expect(store.themeDesign).toBeNull();
+    expect(store.header).toBeNull();
+  });
+
+  it("reports a design step that fails and still does the others", async () => {
+    const store = new FakeStore();
+    store.saveDefaultHeader = async () => {
+      throw new Error("Header library is full");
+    };
+    const report = await runPackage(store, blockSite, { importDesign: true });
+    expect(report.errors).toEqual(["Header: Header library is full"]);
+    expect(store.themeDesign).not.toBeNull();
+    expect(store.footer).not.toBeNull();
+  });
+});
+
+describe("rewriteSiteLinks", () => {
+  it("points links to the old site at the same path here, and leaves files and other sites alone", () => {
+    const html = [
+      '<a href="https://old.example.com/about/">About</a>',
+      "<a href='//old.example.com/?p=12#top'>Post</a>",
+      '<a href="https://old.example.com">Home</a>',
+      '<a href="https://old.example.com/wp-content/uploads/2024/01/guide.pdf">Guide</a>',
+      '<a href="https://old.example.com.evil.example/x">Elsewhere</a>',
+      '<img src="https://old.example.com/logo.png">',
+    ].join("");
+    expect(rewriteSiteLinks(html, ["https://old.example.com"])).toBe(
+      [
+        '<a href="/about/">About</a>',
+        "<a href='/?p=12#top'>Post</a>",
+        '<a href="/">Home</a>',
+        '<a href="https://old.example.com/wp-content/uploads/2024/01/guide.pdf">Guide</a>',
+        '<a href="https://old.example.com.evil.example/x">Elsewhere</a>',
+        '<img src="https://old.example.com/logo.png">',
+      ].join(""),
+    );
+  });
+
+  it("drops the folder WordPress was installed in, but only as a whole path segment", () => {
+    const html = '<a href="https://example.com/blog/hello/">A</a><a href="https://example.com/blogroll/">B</a>';
+    expect(rewriteSiteLinks(html, ["https://example.com/blog"])).toBe('<a href="/hello/">A</a><a href="/blogroll/">B</a>');
+  });
+});
+
+describe("rewriteThemeUrls", () => {
+  it("replaces a theme file over http and https, and JSON-escaped", () => {
+    const urls = new Map([["http://old.example.com/wp-content/themes/t/a.webp", "/uploads/s/a.webp"]]);
+    const html = '<img src="https://old.example.com/wp-content/themes/t/a.webp"> {"url":"http:\\/\\/old.example.com\\/wp-content\\/themes\\/t\\/a.webp"}';
+    expect(rewriteThemeUrls(html, urls)).toBe('<img src="/uploads/s/a.webp"> {"url":"/uploads/s/a.webp"}');
   });
 });

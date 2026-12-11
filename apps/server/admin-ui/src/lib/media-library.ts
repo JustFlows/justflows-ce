@@ -13,7 +13,7 @@ export const MEDIA_ACCEPT: Record<MediaKind, string> = {
   image: "image/jpeg,image/png,image/gif,image/webp,image/avif,image/svg+xml",
   video: "video/mp4,video/webm",
   audio: "audio/mpeg,audio/ogg",
-  file: "application/pdf,image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,audio/mpeg,audio/ogg",
+  file: "application/pdf,image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,audio/mpeg,audio/ogg,font/woff2,font/woff,.woff2,.woff",
 };
 
 function matchesKind(item: Record<string, unknown>, kind: MediaKind): boolean {

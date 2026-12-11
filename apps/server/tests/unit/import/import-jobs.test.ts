@@ -101,9 +101,10 @@ describe("importProgressPercent", () => {
     expect(jobs.importProgressPercent("parsing", 0, 0)).toBe(1);
     expect(jobs.importProgressPercent("media", 0, 10)).toBe(5);
     expect(jobs.importProgressPercent("media", 5, 10)).toBe(28);
-    expect(jobs.importProgressPercent("entries", 10, 10)).toBe(95);
+    expect(jobs.importProgressPercent("entries", 10, 10)).toBe(92);
+    expect(jobs.importProgressPercent("design", 2, 4)).toBe(94);
     expect(jobs.importProgressPercent("redirects", 1, 1)).toBe(99);
-    expect(jobs.importProgressPercent("entries", 20, 10)).toBe(95);
+    expect(jobs.importProgressPercent("entries", 20, 10)).toBe(92);
   });
 });
 
@@ -119,7 +120,7 @@ describe("import jobs", () => {
 
     await vi.advanceTimersByTimeAsync(2_000);
     job = await jobs.getImportJob(id, "site-1");
-    expect(job).toMatchObject({ phase: "entries", done: 5, total: 10, progress: 73 });
+    expect(job).toMatchObject({ phase: "entries", done: 5, total: 10, progress: 71 });
 
     finish.resolve({ created: { posts: 3 } });
     await vi.advanceTimersByTimeAsync(0);

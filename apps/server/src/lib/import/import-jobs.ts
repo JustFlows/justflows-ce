@@ -47,8 +47,9 @@ const PHASE_RANGE: Record<ImportPhase, [number, number]> = {
   parsing: [1, 2],
   terms: [2, 5],
   media: [5, 50],
-  entries: [50, 95],
-  redirects: [95, 99],
+  entries: [50, 92],
+  design: [92, 96],
+  redirects: [96, 99],
 };
 
 /** Overall percent for a phase and its done/total count, between 1 and 99. */

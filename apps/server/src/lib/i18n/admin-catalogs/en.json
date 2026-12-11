@@ -5509,8 +5509,8 @@
     "subtitle": "Import, export, and site utilities",
     "title": "Tools",
     "wordpress": {
-      "chooseFile": "Choose WordPress .xml",
-      "description": "Upload the export file from your WordPress admin (Tools → Export, All content). Posts and pages become editable blocks with their spacing, colours and alignment, and images, categories, tags and menus come along. The theme itself, page-builder layouts and plugin features are not imported; rebuild those here.",
+      "chooseFile": "Choose WordPress .xml or .zip",
+      "description": "Upload the export file from your WordPress admin (Tools → Export, All content), or the .zip from the Justflows Export plugin (Tools → Export to Justflows), which also brings the theme's colours, fonts, header and footer. Posts and pages become editable blocks with their spacing, colours and alignment, and images, categories, tags and menus come along. Page-builder layouts and plugin features are not imported; rebuild those here.",
       "errorsTitle": "Items with errors",
       "import": "Import",
       "importComplete": "Import complete",
@@ -5529,7 +5529,9 @@
         "importMediaHint": "Downloads them from your WordPress site into the media library and points every link at the new copy.",
         "keepStatus": "Publish what is published in WordPress",
         "keepStatusHint": "Leave this off to bring everything in as a draft and check it before it goes live.",
-        "legend": "Import options"
+        "legend": "Import options",
+        "importDesign": "Import design",
+        "importDesignHint": "Replaces this site's colours, fonts, logo, site icon, header and footer with those of the WordPress site. Leave this off to keep the current design."
       },
       "preview": "Preview",
       "previewTitle": "Preview: nothing has been imported yet",
@@ -5586,7 +5588,13 @@
           "other": "{count} menus"
         },
         "homePage": "Home page: {title}",
-        "homePagePreview": "Home page after import: {title}"
+        "homePagePreview": "Home page after import: {title}",
+        "blogPage": "Blog page: {title}",
+        "blogPagePreview": "Blog page after import: {title}",
+        "themeAssets": {
+          "one": "{count} theme image",
+          "other": "{count} theme images"
+        }
       },
       "stopped": "The import stopped early: {reason}",
       "title": "Import from WordPress",
@@ -5635,7 +5643,9 @@
         "menusUnavailable": {
           "one": "{count} menu was not imported: menus are not included in this site's plan.",
           "other": "{count} menus were not imported: menus are not included in this site's plan."
-        }
+        },
+        "classicTheme": "This WordPress site uses a classic theme. Its header and footer are theme code the import cannot read, so set them up under Design.",
+        "designUnavailable": "The design was not imported: design is not included in this site's plan."
       },
       "warningsTitle": "Check these",
       "job": {
@@ -5644,7 +5654,8 @@
           "terms": "Creating categories and tags",
           "media": "Downloading images and files",
           "entries": "Importing posts and pages",
-          "redirects": "Adding redirects"
+          "redirects": "Adding redirects",
+          "design": "Applying the design"
         },
         "count": "{done} of {total}",
         "progressLabel": "Import progress",
@@ -5667,6 +5678,24 @@
         "keep": "Keep the current home page",
         "suggested": "{title} (looks like the old home page)",
         "hint": "The export does not say which page was the front page. Pick one to make it this site's home page."
+      },
+      "design": {
+        "title": "Design changes",
+        "previewTitle": "Design changes the import will make",
+        "siteTitle": "Site title: {title}",
+        "tagline": "Tagline: {tagline}",
+        "logo": "Logo",
+        "favicon": "Site icon",
+        "colors": "Colours: {values}",
+        "fonts": "Fonts: {names}",
+        "fontFiles": {
+          "one": "{count} font file",
+          "other": "{count} font files"
+        },
+        "header": "Header from WordPress, as the default header",
+        "headerMenu": "Header menu: {name}",
+        "footer": "Footer from WordPress",
+        "footerMenu": "Footer menu: {name}"
       }
     }
   },

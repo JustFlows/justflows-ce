@@ -36,6 +36,12 @@ export interface MapContext {
   mediaUrl(url: string): string;
   /** A theme colour's value by WordPress slug, when the import has the old theme's palette. */
   presetColor?: PresetColor;
+  /**
+   * The Justflows menu slug for a navigation block's `justflowsMenu` key (set
+   * by the Justflows Export plugin), or null when that menu was not imported.
+   * Without it, navigation blocks are kept as HTML like other unknown blocks.
+   */
+  menuSlug?(key: string): string | null;
 }
 
 export interface MapResult {
@@ -649,16 +655,39 @@ function mapBlock(block: GutenbergBlock, unmapped: Map<string, number>, ctx?: Ma
     case "core/more":
     case "core/nextpage":
       return [];
-    default: {
-      count(unmapped, block.name);
-      /** A third-party container whose own markup is only wrappers keeps its inner blocks native. */
-      const own = ownHtml(block);
-      if (block.innerBlocks.length && !text(parseDocument(own)) && !/<(?:img|video|audio|iframe)\b/i.test(own)) {
-        return mapChildren(block.innerBlocks, unmapped, ctx);
-      }
-      return htmlBlock(html);
+    case "core/site-logo":
+      return [node("core.site-logo", {})];
+    case "core/site-title": {
+      const level = Number(block.attrs["level"]);
+      return [node("core.site-title", level >= 1 && level <= 6 ? { level } : {})];
+    }
+    case "core/site-tagline":
+      return [node("core.site-tagline", {})];
+    case "core/navigation": {
+      if (!ctx?.menuSlug) break;
+      const key = str(block.attrs["justflowsMenu"]);
+      const slug = key ? ctx.menuSlug(key) : null;
+      if (!slug) return [];
+      const layout = block.attrs["layout"] as { orientation?: string } | undefined;
+      return [node("core.navigation", {
+        menuSlug: slug,
+        label: str(block.attrs["ariaLabel"]) || "Navigation",
+        ...(layout?.orientation === "vertical" ? { menuLayout: "vertical" } : {}),
+      })];
     }
   }
+  return unknownBlock(block, html, unmapped, ctx);
+}
+
+/** A block without a counterpart: its inner blocks when it only wraps them, else an HTML block. */
+function unknownBlock(block: GutenbergBlock, html: string, unmapped: Map<string, number>, ctx?: MapContext): JfBlock[] {
+  count(unmapped, block.name ?? "html");
+  /** A third-party container whose own markup is only wrappers keeps its inner blocks native. */
+  const own = ownHtml(block);
+  if (block.innerBlocks.length && !text(parseDocument(own)) && !/<(?:img|video|audio|iframe)\b/i.test(own)) {
+    return mapChildren(block.innerBlocks, unmapped, ctx);
+  }
+  return htmlBlock(html);
 }
 
 /** Convert a post's content, written in either editor, to blocks. */

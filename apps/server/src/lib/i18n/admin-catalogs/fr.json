@@ -5319,8 +5319,8 @@
     "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "wordpress": {
-      "chooseFile": "Choisir le .xml WordPress",
-      "description": "Téléversez le fichier d’export de votre administration WordPress (Outils → Exporter, Tout le contenu). Les articles et les pages deviennent des blocs modifiables avec leurs espacements, couleurs et alignements, et les images, catégories, étiquettes et menus suivent. Le thème lui-même, les mises en page de constructeurs de pages et les fonctions des extensions ne sont pas importés ; recréez-les ici.",
+      "chooseFile": "Choisir le .xml ou le .zip WordPress",
+      "description": "Téléversez le fichier d’export de votre administration WordPress (Outils → Exporter, Tout le contenu), ou le .zip de l’extension Justflows Export (Outils → Export to Justflows), qui reprend aussi les couleurs, polices, en-tête et pied de page du thème. Les articles et les pages deviennent des blocs modifiables avec leurs espacements, couleurs et alignements, et les images, catégories, étiquettes et menus suivent. Les mises en page de constructeurs de pages et les fonctions des extensions ne sont pas importées ; recréez-les ici.",
       "errorsTitle": "Éléments en erreur",
       "import": "Importer",
       "importComplete": "Import terminé",
@@ -5339,7 +5339,9 @@
         "importMediaHint": "Les télécharge depuis votre site WordPress dans la médiathèque et fait pointer chaque lien vers la nouvelle copie.",
         "keepStatus": "Publier ce qui est publié dans WordPress",
         "keepStatusHint": "Laissez cette option désactivée pour tout importer en brouillon et le vérifier avant la mise en ligne.",
-        "legend": "Options d’import"
+        "legend": "Options d’import",
+        "importDesign": "Importer le design",
+        "importDesignHint": "Remplace les couleurs, polices, logo, icône du site, en-tête et pied de page de ce site par ceux du site WordPress. Laissez désactivé pour garder le design actuel."
       },
       "preview": "Aperçu",
       "previewTitle": "Aperçu : rien n’a encore été importé",
@@ -5396,7 +5398,13 @@
           "other": "{count} menus"
         },
         "homePage": "Page d’accueil : {title}",
-        "homePagePreview": "Page d’accueil après l’import : {title}"
+        "homePagePreview": "Page d’accueil après l’import : {title}",
+        "blogPage": "Page du blog : {title}",
+        "blogPagePreview": "Page du blog après l’import : {title}",
+        "themeAssets": {
+          "one": "{count} image du thème",
+          "other": "{count} images du thème"
+        }
       },
       "stopped": "L’import s’est arrêté avant la fin : {reason}",
       "title": "Importer depuis WordPress",
@@ -5445,7 +5453,9 @@
         "menusUnavailable": {
           "one": "{count} menu n’a pas été importé : les menus ne sont pas inclus dans l’offre de ce site.",
           "other": "{count} menus n’ont pas été importés : les menus ne sont pas inclus dans l’offre de ce site."
-        }
+        },
+        "classicTheme": "Ce site WordPress utilise un thème classique. Son en-tête et son pied de page sont du code de thème que l’import ne peut pas lire ; configurez-les dans Design.",
+        "designUnavailable": "Le design n’a pas été importé : le design n’est pas inclus dans l’offre de ce site."
       },
       "warningsTitle": "À vérifier",
       "job": {
@@ -5454,7 +5464,8 @@
           "terms": "Création des catégories et étiquettes",
           "media": "Téléchargement des images et fichiers",
           "entries": "Import des articles et des pages",
-          "redirects": "Ajout des redirections"
+          "redirects": "Ajout des redirections",
+          "design": "Application du design"
         },
         "count": "{done} sur {total}",
         "progressLabel": "Progression de l'import",
@@ -5477,6 +5488,24 @@
         "keep": "Garder la page d’accueil actuelle",
         "suggested": "{title} (semble être l’ancienne page d’accueil)",
         "hint": "L’export n’indique pas quelle page était la page d’accueil. Choisissez-en une pour en faire la page d’accueil de ce site."
+      },
+      "design": {
+        "title": "Modifications du design",
+        "previewTitle": "Modifications que l’import apportera au design",
+        "siteTitle": "Titre du site : {title}",
+        "tagline": "Slogan : {tagline}",
+        "logo": "Logo",
+        "favicon": "Icône du site",
+        "colors": "Couleurs : {values}",
+        "fonts": "Polices : {names}",
+        "fontFiles": {
+          "one": "{count} fichier de police",
+          "other": "{count} fichiers de police"
+        },
+        "header": "En-tête de WordPress, comme en-tête par défaut",
+        "headerMenu": "Menu de l’en-tête : {name}",
+        "footer": "Pied de page de WordPress",
+        "footerMenu": "Menu du pied de page : {name}"
       }
     },
     "responsiveImages": {

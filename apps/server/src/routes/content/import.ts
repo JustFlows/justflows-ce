@@ -17,6 +17,7 @@ import {
   UploadsArchiveError,
   type UploadsArchive,
 } from "../../lib/import/wordpress/uploads-archive.js";
+import { openWordPressPackage, type WordPressPackage } from "../../lib/import/wordpress/package-archive.js";
 import { maxUploadBytes } from "../../lib/media/media-quota.js";
 import {
   currentImportJob,
@@ -42,7 +43,7 @@ const upload = multer({
     destination: (_req, _file, done) => {
       prepareImportTempDir().then((dir) => done(null, dir), (err: Error) => done(err, ""));
     },
-    filename: (_req, file, done) => done(null, `${randomUUID()}${file.fieldname === "uploads" ? ".zip" : ".xml"}`),
+    filename: (_req, file, done) => done(null, `${randomUUID()}${file.fieldname === "uploads" || file.originalname.toLowerCase().endsWith(".zip") ? ".zip" : ".xml"}`),
   }),
   limits: multipartLimits(Math.max(PACKAGE_UPLOAD_BYTES, maxUploadsArchiveBytes()), 2),
 });
@@ -98,6 +99,10 @@ function param(value: unknown): string {
  * `uploads` may hold the old site's `wp-content/uploads` folder as a .zip:
  * media then comes from it instead of being downloaded.
  *
+ * `file` may also be a Justflows Export plugin package (.zip): its
+ * `export.xml` is the export, and `site.json` adds menus, reading settings,
+ * theme files and, with `importDesign`, the design.
+ *
  * A dry run answers with the report straight away. A real import runs as a
  * background job: the answer is `202 { jobId, job }`, and the job is read at
  * `GET /api/import/jobs/:id`. One import runs per site at a time.
@@ -113,21 +118,25 @@ router.post(
     const files = (req.files ?? {}) as Record<string, Express.Multer.File[] | undefined>;
     const file = files["file"]?.[0];
     const zip = files["uploads"]?.[0];
-    /** Temp files to remove when this request ends; the .zip is handed to the job instead. */
+    /** Temp files to remove when this request ends; the job takes the ones it still reads. */
     const leftovers = [file?.path, zip?.path].filter((item): item is string => !!item);
     let archive: UploadsArchive | null = null;
+    let pkg: WordPressPackage | null = null;
 
     try {
       if (!file) {
         res.status(400).json({ error: "No file provided" });
         return;
       }
-      if (!file.originalname.toLowerCase().endsWith(".xml")) {
-        res.status(400).json({ error: "Please upload a WordPress .xml export file" });
+      const name = file.originalname.toLowerCase();
+      const isPackage = name.endsWith(".zip");
+      if (!isPackage && !name.endsWith(".xml")) {
+        res.status(400).json({ error: "Please upload a WordPress .xml export or a Justflows Export .zip" });
         return;
       }
-      if (file.size > PACKAGE_UPLOAD_BYTES) {
-        res.status(413).json({ error: `File is too large (limit ${Math.round(PACKAGE_UPLOAD_BYTES / 1024 / 1024)} MB).` });
+      const fileLimit = isPackage ? maxUploadsArchiveBytes() : PACKAGE_UPLOAD_BYTES;
+      if (file.size > fileLimit) {
+        res.status(413).json({ error: `File is too large (limit ${Math.round(fileLimit / 1024 / 1024)} MB).` });
         return;
       }
       if (zip && !zip.originalname.toLowerCase().endsWith(".zip")) {
@@ -135,7 +144,21 @@ router.post(
         return;
       }
 
-      const xml = await readFile(file.path);
+      let xml: Buffer;
+      if (isPackage) {
+        try {
+          pkg = await openWordPressPackage(file.path, { maxFileBytes: maxUploadBytes() });
+        } catch (err) {
+          if (err instanceof UploadsArchiveError) {
+            res.status(422).json({ error: err.message });
+            return;
+          }
+          throw err;
+        }
+        xml = pkg.xml;
+      } else {
+        xml = await readFile(file.path);
+      }
       let parsed;
       try {
         parsed = parseWxr(xml);
@@ -153,15 +176,21 @@ router.post(
         keepStatus: flag(body["keepStatus"], DEFAULT_IMPORT_OPTIONS.keepStatus),
         importMedia: flag(body["importMedia"], DEFAULT_IMPORT_OPTIONS.importMedia),
         createRedirects: flag(body["createRedirects"], DEFAULT_IMPORT_OPTIONS.createRedirects),
+        /** Only a package carries a design; an `.xml` file ignores the flag. */
+        importDesign: !!pkg && flag(body["importDesign"], false),
       };
       /** A plan without Redirects would store rules the site never serves. */
       if (options.createRedirects && !(await siteFeatureEnabled("feature.redirects", session.siteId))) options.createRedirects = false;
-      /** Menus are part of Design; a plan without it gets none. */
-      if (!(await siteFeatureEnabled("feature.design", session.siteId))) options.importMenus = false;
+      /** Menus and the design are part of Design; a plan without it gets neither. */
+      if (!(await siteFeatureEnabled("feature.design", session.siteId))) {
+        options.importMenus = false;
+        options.designAllowed = false;
+      }
       /** A WordPress post id from the preview's `homeCandidates`; anything else keeps the home page. */
       const homePage = param(body["homePage"]).trim();
       if (/^\d{1,20}$/.test(homePage)) options.homePage = homePage;
-      if (zip && options.importMedia) {
+      /** A package with its own uploads folder ignores a separate uploads .zip. */
+      if (options.importMedia && !pkg?.uploads && zip) {
         try {
           archive = await openUploadsArchive(zip.path, { maxFileBytes: maxUploadBytes() });
         } catch (err) {
@@ -172,9 +201,11 @@ router.post(
           throw err;
         }
       }
+      const uploads = options.importMedia ? (pkg?.uploads ?? archive ?? undefined) : undefined;
+      const control = { ...(uploads ? { uploads } : {}), ...(pkg ? { package: pkg } : {}) };
       const store = createImportStore({ siteId: session.siteId, userId: session.userId, role: session.role });
       if (options.dryRun) {
-        const report = await runWordPressImport(xml, options, store, parsed, archive ? { uploads: archive } : {});
+        const report = await runWordPressImport(xml, options, store, parsed, control);
         /** Kept for callers of the first importer, which only reported these counts. */
         const imported = { posts: report.created.posts, pages: report.created.pages, skipped: report.found.skipped + report.alreadyImported };
         res.json({ ok: true, imported, ...report });
@@ -186,28 +217,38 @@ router.post(
         res.status(409).json({ error: "An import is already running", jobId: running.id });
         return;
       }
-      const uploads = archive ?? undefined;
-      const zipPath = archive ? zip!.path : null;
+      /** The files the job still reads, removed when it ends. */
+      const owned = [archive ? zip!.path : null, pkg ? file.path : null].filter((item): item is string => !!item);
+      const ownedArchive = archive;
+      const ownedPackage = pkg;
       const jobId = await startImportJob(
-        { siteId: session.siteId, kind: "wordpress", startedBy: session.userId ?? null, options: { ...options, uploadsArchive: !!uploads } },
+        {
+          siteId: session.siteId,
+          kind: "wordpress",
+          startedBy: session.userId ?? null,
+          options: { ...options, uploadsArchive: !!uploads, package: !!pkg },
+        },
         async (job) => {
           try {
-            return await runWordPressImport(xml, options, store, parsed, { progress: job.progress, signal: job.signal, uploads });
+            return await runWordPressImport(xml, options, store, parsed, { ...control, progress: job.progress, signal: job.signal });
           } finally {
-            uploads?.close();
-            if (zipPath) await rm(zipPath, { force: true }).catch(() => undefined);
+            ownedArchive?.close();
+            ownedPackage?.close();
+            for (const path of owned) await rm(path, { force: true }).catch(() => undefined);
           }
         },
       );
-      /** The job owns the archive and its file now. */
+      /** The job owns the archive, the package and their files now. */
       archive = null;
-      if (zipPath) leftovers.splice(leftovers.indexOf(zipPath), 1);
+      pkg = null;
+      for (const path of owned) leftovers.splice(leftovers.indexOf(path), 1);
       const job = await getImportJob(jobId, session.siteId);
       res.status(202).json({ ok: true, jobId, job: job ? jobView(job) : undefined });
     } catch (err) {
       sendServerError(res, "import", err);
     } finally {
       archive?.close();
+      pkg?.close();
       for (const leftover of leftovers) await rm(leftover, { force: true }).catch(() => undefined);
     }
   },

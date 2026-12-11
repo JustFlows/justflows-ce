@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import { randomUUID } from "node:crypto";
 import type { RedirectInput } from "../../navigation/redirects.js";
 import { contentToBlocks, decodeText, type JfBlock, type MapContext } from "./blocks-map.js";
 import {
@@ -11,6 +12,8 @@ import {
 } from "./media-urls.js";
 import type { UploadsArchive } from "./uploads-archive.js";
 import { parseWxr, type WxrExport, type WxrItem } from "./wxr-parse.js";
+import type { SiteExport, SiteMenuItem } from "./site-export.js";
+import { colorResolver, designFromSite, fontFaceCss, type SiteDesign } from "./site-design.js";
 
 /**
  * The WordPress import, from a parsed export to entries, media, terms and
@@ -35,6 +38,13 @@ export interface WordPressImportOptions {
   homePage?: string;
   /** False when the site's plan has no Design: menus are then counted but not created. */
   importMenus?: boolean;
+  /**
+   * With a Justflows Export plugin package: apply its design (customizer
+   * values, fonts, header, footer, logo, favicon, site title and tagline).
+   */
+  importDesign?: boolean;
+  /** False when the site's plan has no Design: `importDesign` is then refused with a warning. */
+  designAllowed?: boolean;
 }
 
 export const DEFAULT_IMPORT_OPTIONS: WordPressImportOptions = {
@@ -78,6 +88,56 @@ export interface ImportMenuItem {
 const MENU_MAX_DEPTH = 4;
 const MENU_MAX_PER_LEVEL = 40;
 
+/** The post list a blog page shows (`BLOG_POST_LIST_BLOCK_TYPE` in content/blog-public.ts). */
+const BLOG_POST_LIST_BLOCK = "justflows.blog.postList";
+
+/**
+ * Point theme-file URLs at their media library copies. The same file may be
+ * linked over http or https, so both are replaced.
+ */
+export function rewriteThemeUrls(html: string, byUrl: ReadonlyMap<string, string>): string {
+  if (!byUrl.size || !html) return html;
+  let out = html;
+  for (const [url, next] of byUrl) {
+    const other = url.startsWith("https://") ? `http://${url.slice(8)}` : url.startsWith("http://") ? `https://${url.slice(7)}` : null;
+    for (const variant of [url, other, url.replace(/\//g, "\\/")]) {
+      if (variant && out.includes(variant)) out = out.split(variant).join(next);
+    }
+  }
+  return out;
+}
+
+/**
+ * Point links to the old site's pages at the same path on this site, so no
+ * link sends visitors back to the WordPress host. Only `href` attributes
+ * change; files under `/wp-content/` keep their old URL, because a file the
+ * import could not bring still loads from there.
+ */
+export function rewriteSiteLinks(html: string, siteUrls: string[]): string {
+  if (!html) return html;
+  let out = html;
+  for (const base of siteUrls) {
+    let origin: URL;
+    try {
+      origin = new URL(base);
+    } catch {
+      continue;
+    }
+    if (origin.protocol !== "http:" && origin.protocol !== "https:") continue;
+    const host = origin.host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const prefix = origin.pathname.replace(/\/$/, "");
+    /** The host must end there: `old.example.com.evil.example` is another site. */
+    const pattern = new RegExp(`(href=)(["'])(?:https?:)?//${host}((?:[/?#][^"'\\s]*)?)\\2`, "gi");
+    out = out.replace(pattern, (match: string, attr: string, quote: string, rest: string) => {
+      const inSite = prefix && (rest === prefix || /^[/?#]/.test(rest.slice(prefix.length))) && rest.startsWith(prefix);
+      const path = inSite ? rest.slice(prefix.length) : rest;
+      if (/^\/wp-content\//i.test(path)) return match;
+      return `${attr}${quote}${path.startsWith("/") ? path : `/${path}`}${quote}`;
+    });
+  }
+  return out;
+}
+
 /** Slugs WordPress sites commonly give their front page. */
 const HOME_SLUG_RE = /(^|-)(home|homepage|front-page|frontpage|start|startpagina)(-|$)/;
 
@@ -111,6 +171,18 @@ export interface ImportStore {
   /** The public path of a category or tag archive, or null when the term does not exist. */
   termPath(taxonomy: "category" | "tag", slug: string): Promise<string | null>;
   setHomePage(id: string): Promise<void>;
+  setBlogPage(id: string): Promise<void>;
+  /**
+   * Merge customizer sections into the active theme's published design.
+   * `fontCss` replaces the font rules an earlier import put in Additional CSS
+   * (empty removes them).
+   */
+  saveThemeDesign(patch: Record<string, Record<string, string | number>>, fontCss: string): Promise<void>;
+  saveSiteIdentity(identity: { title?: string; tagline?: string; faviconUrl?: string }): Promise<void>;
+  /** Add (or replace) the imported header in the header library and make it the default. */
+  saveDefaultHeader(header: { showLogo: boolean; showTitle: boolean; menuSlug: string | null; background: string }): Promise<void>;
+  /** Publish the site footer. */
+  saveFooter(blocks: JfBlock[]): Promise<void>;
   setTerms(id: string, type: string, terms: Record<string, string[]>): Promise<void>;
   /** Public paths of published entries, plus every path the site already serves. */
   paths(ids: string[]): Promise<{ byId: Map<string, string>; taken: Set<string> }>;
@@ -136,7 +208,9 @@ export interface ImportWarning {
     | "menusExisting"
     | "homePageMissing"
     | "homePageDraft"
-    | "menusUnavailable";
+    | "menusUnavailable"
+    | "classicTheme"
+    | "designUnavailable";
   count: number;
   detail?: string;
 }
@@ -165,12 +239,32 @@ export interface WordPressImportReport {
   homeCandidates: { id: string; title: string; slug: string; suggested: boolean }[];
   /** Title of the page made (or, on a dry run, to be made) the home page. */
   homePage?: string;
+  /** Title of the page made (or to be made) the blog page: WordPress's posts page, from a plugin package. */
+  blogPage?: string;
+  /** Set for a Justflows Export plugin package. */
+  site?: { theme: string; blockTheme: boolean; uploads: boolean; themeAssets: number };
+  /** The design changes made (or, on a dry run, to be made), when `importDesign` is on. */
+  design?: DesignReport;
   warnings: ImportWarning[];
   errors: string[];
   /** Set when a full quota ended the import early. */
   stopped?: string;
   /** Set when the import was cancelled; what was created before that stays. */
   cancelled?: boolean;
+}
+
+export interface DesignReport {
+  siteTitle: string | null;
+  tagline: string | null;
+  logo: boolean;
+  favicon: boolean;
+  colors: Record<string, string | number>;
+  fonts: string[];
+  fontFiles: number;
+  header: boolean;
+  footer: boolean;
+  headerMenu: string | null;
+  footerMenu: string | null;
 }
 
 const CONTENT_TYPES = new Set(["post", "page"]);
@@ -281,7 +375,14 @@ function collectMedia(wxr: WxrExport, entries: WxrItem[], attachments: WxrItem[]
 }
 
 /** The steps of an import, in order, as the admin shows them. */
-export type ImportPhase = "parsing" | "terms" | "media" | "entries" | "redirects";
+export type ImportPhase = "parsing" | "terms" | "media" | "entries" | "design" | "redirects";
+
+/** A Justflows Export plugin package: `site.json` and the files it points at. */
+export interface ImportPackage {
+  site: SiteExport;
+  has(path: string): boolean;
+  read(path: string): Promise<{ data: Buffer; mimeType: string }>;
+}
 
 /** What the caller adds besides options and store: an uploads archive, and how a background job follows and stops the import. */
 export interface ImportControl {
@@ -292,6 +393,8 @@ export interface ImportControl {
    * site cannot be reached.
    */
   uploads?: UploadsArchive;
+  /** A Justflows Export plugin package: menus, reading settings, theme files and design come from it. */
+  package?: ImportPackage;
   /** Called as work advances: `done` of `total` items in `phase`. */
   progress?(phase: ImportPhase, done: number, total: number): void;
   /** Aborting stops the import between items; what was created stays. */
@@ -310,6 +413,7 @@ export async function runWordPressImport(
   control: ImportControl = {},
 ): Promise<WordPressImportReport> {
   const report = emptyReport(options);
+  const archive = control.uploads;
   const progress = (phase: ImportPhase, done: number, total: number) => control.progress?.(phase, done, total);
   const cancelled = () => control.signal?.aborted === true;
   const wxr = parsed ?? parseWxr(xml);
@@ -336,8 +440,12 @@ export async function runWordPressImport(
   report.found.skipped = [...skippedTypes.values()].reduce((sum, n) => sum + n, 0);
   report.skippedTypes = byCount(skippedTypes).map(([type, count]) => ({ type, count }));
 
+  const pkg = control.package;
+  const reading = pkg?.site.reading;
   const homePages = entries.filter((item) => item.postType === "page" && item.status === "publish" && !item.password);
-  const suggestedHome = homePages.find((item) => HOME_SLUG_RE.test(itemSlug(item).toLowerCase()));
+  /** A package says which page was the front page; a plain export only has slugs to go by. */
+  const frontPage = reading?.showOnFront === "page" && reading.frontPage ? homePages.find((item) => item.postId === reading.frontPage) : undefined;
+  const suggestedHome = frontPage ?? (pkg ? undefined : homePages.find((item) => HOME_SLUG_RE.test(itemSlug(item).toLowerCase())));
   report.homeCandidates = homePages.slice(0, 500).map((item) => ({
     id: item.postId,
     title: decodeText(item.title) || itemSlug(item),
@@ -358,6 +466,15 @@ export async function runWordPressImport(
   report.found.categories = categories.size;
   report.found.tags = tags.size;
 
+  if (pkg) {
+    report.site = {
+      theme: pkg.site.theme.name ?? "",
+      blockTheme: pkg.site.theme.blockTheme === true,
+      uploads: !!archive,
+      themeAssets: 0,
+    };
+  }
+
   const already = await store.importedEntries();
   const pending = entries.filter((entry) => !already.has(entry.guid || `wp:${entry.postId}`));
   report.alreadyImported = entries.length - pending.length;
@@ -377,7 +494,6 @@ export async function runWordPressImport(
     }
   }
   report.media.toImport = toFetch.length;
-  const archive = control.uploads;
   const NOT_IN_ARCHIVE = "Not in the uploads .zip";
   /** The first path below `uploads/`, of the source's URLs in order, that the archive holds. */
   const archivePath = (source: MediaSource) => {
@@ -393,6 +509,20 @@ export async function runWordPressImport(
       else report.media.failed.push({ url: source.urls[0]!, error: NOT_IN_ARCHIVE });
     }
   }
+
+  /* ------------------------------ theme files ------------------------------ */
+  /** Theme images the content and templates use, old URL → new media URL. */
+  const assetUrls = new Map<string, string>();
+  const assets = pkg && options.importMedia ? (pkg.site.files.themeAssets ?? []).filter((asset) => /^theme-assets\//.test(asset.path) && pkg.has(asset.path)) : [];
+  const knownAssets = await store.existingMedia(assets.map((asset) => mediaFilenameForKey(asset.path)));
+  const assetsToStore = assets.filter((asset) => {
+    const found = knownAssets.get(mediaFilenameForKey(asset.path));
+    if (found) assetUrls.set(asset.url, found.url);
+    return !found;
+  });
+  if (report.site) report.site.themeAssets = assets.length;
+  report.media.toImport += assetsToStore.length;
+  report.media.reused += assets.length - assetsToStore.length;
 
   /* ---------------------------------- terms --------------------------------- */
   const termIds = { category: new Map<string, string>(), tag: new Map<string, string>() };
@@ -440,6 +570,21 @@ export async function runWordPressImport(
     /** A full media library refuses every later file too, so the rest is skipped. */
     let libraryFull = "";
     progress("media", 0, toFetch.length);
+    for (const asset of assetsToStore) {
+      if (cancelled()) break;
+      try {
+        const file = await pkg!.read(asset.path);
+        const stored = await store.storeMedia({ filename: mediaFilenameForKey(asset.path), mimeType: file.mimeType, data: file.data }, { alt: "", caption: "" });
+        assetUrls.set(asset.url, stored.url);
+        report.created.media++;
+      } catch (err) {
+        report.media.failed.push({ url: asset.url, error: message(err) });
+        if (err instanceof ImportItemError && err.fatal) {
+          libraryFull = message(err);
+          break;
+        }
+      }
+    }
     await inPool(toFetch, MEDIA_CONCURRENCY, async (source) => {
       if (cancelled()) return;
       try {
@@ -503,13 +648,19 @@ export async function runWordPressImport(
       caption: decodeText(attachment.excerpt),
     });
   }
+  const paletteColor = pkg ? colorResolver(pkg.site) : null;
   const ctx: MapContext = {
     attachment: (id) => attachmentsById.get(id),
     mediaUrl: (url) => {
       const key = uploadKey(url);
-      return (key && byKey.get(key)) || url;
+      return (key && byKey.get(key)) || assetUrls.get(url) || url;
     },
+    ...(paletteColor ? { presetColor: (slug: string) => paletteColor(`var:preset|color|${slug}`) ?? undefined } : {}),
   };
+  /** Content with upload and theme-file URLs pointing at the new media. */
+  const siteUrls = [...new Set([wxr.siteUrl, wxr.blogUrl].filter(Boolean))];
+  const rewrite = (html: string) => rewriteSiteLinks(rewriteThemeUrls(rewriteUploadUrls(html, byKey), assetUrls), siteUrls);
+  const postsPageId = reading?.postsPage ?? null;
 
   /* --------------------------------- entries -------------------------------- */
   const authors = new Map(wxr.authors.map((author) => [author.login, author]));
@@ -527,7 +678,11 @@ export async function runWordPressImport(
     if (!options.dryRun && handled > 0) progress("entries", handled, pending.length);
     handled++;
     const type = entry.postType as "post" | "page";
-    const mapped = contentToBlocks(rewriteUploadUrls(entry.content, byKey), ctx);
+    const mapped = contentToBlocks(rewrite(entry.content), ctx);
+    /** WordPress fills its posts page with the post list and ignores the page's own content; Justflows needs the block. */
+    if (type === "page" && postsPageId && entry.postId === postsPageId && !mapped.blocks.some((block) => block.type === BLOG_POST_LIST_BLOCK)) {
+      mapped.blocks.push({ id: randomUUID(), type: BLOG_POST_LIST_BLOCK, version: 1, props: {} });
+    }
     for (const [name, n] of mapped.unmapped) bump(unmapped, name, n);
     themeColors += mapped.themeColors;
     if (entry.parentId && type === "page") pagesWithParent++;
@@ -564,7 +719,7 @@ export async function runWordPressImport(
         type,
         title: decodeText(entry.title) || "Untitled",
         slug: itemSlug(entry),
-        excerpt: decodeText(rewriteUploadUrls(entry.excerpt, byKey)),
+        excerpt: decodeText(rewrite(entry.excerpt)),
         blocks: { version: 1, blocks: mapped.blocks },
         fields,
         authorId,
@@ -642,8 +797,33 @@ export async function runWordPressImport(
     }
   }
 
+  /** WordPress's posts page becomes the blog page, together with the front page it belongs with. */
+  const postsPage = report.homePage && postsPageId ? entries.find((item) => item.postType === "page" && item.postId === postsPageId) : undefined;
+  if (postsPage) {
+    const id = entryId(postsPage);
+    if (options.dryRun || id) report.blogPage = decodeText(postsPage.title) || itemSlug(postsPage);
+    if (!options.dryRun && id) {
+      try {
+        await store.setBlogPage(id);
+      } catch (err) {
+        report.errors.push(`Blog page "${report.blogPage}": ${message(err)}`);
+        delete report.blogPage;
+      }
+    }
+  }
+
   /* ---------------------------------- menus --------------------------------- */
-  await importMenus(wxr, entries, entryId, options, store, report);
+  const menuSources = pkg ? packageMenus(pkg.site.menus) : wxrMenus(wxr);
+  const menus = await importMenus(menuSources, wxr, entries, entryId, options, store, report);
+
+  /* --------------------------------- design --------------------------------- */
+  if (pkg && options.importDesign) {
+    if (options.designAllowed === false) {
+      report.warnings.push({ code: "designUnavailable", count: 1 });
+    } else if (!cancelled()) {
+      await importDesign(pkg, menus, { ...ctx, menuSlug: (key) => menus.get(key)?.slug ?? null }, rewrite, unmapped, options, store, report, progress);
+    }
+  }
 
   /* -------------------------------- redirects ------------------------------- */
 
@@ -701,22 +881,31 @@ function localPath(url: string, wxr: WxrExport): string | null {
   return null;
 }
 
+/** One menu item before it is matched to what this import created. */
+interface SourceMenuItem {
+  label: string;
+  /** `post_type`, `taxonomy`, `custom`… */
+  kind: string;
+  objectId: string;
+  url: string;
+  target: string;
+  children: SourceMenuItem[];
+}
+
+/** A menu from the export file or the package, keyed so navigation blocks can find it. */
+interface SourceMenu {
+  key: string;
+  slug: string;
+  name: string;
+  items: SourceMenuItem[];
+}
+
 /**
- * WordPress menus (`nav_menu_item` items grouped by their `nav_menu` term)
- * become Justflows menus. Links to imported entries point at the entry, so
- * they follow a later slug change; category and tag links point at the
- * archive; custom links to the old site become site-relative paths. A menu
- * whose slug the site already has is left alone, so a second import does not
- * duplicate it. Which theme location a menu filled is not in the export.
+ * Menus in the WXR export: `nav_menu_item` items grouped by their `nav_menu`
+ * term, nested by their parent item. An item whose parent is missing (or
+ * would make a loop) sits at the top level.
  */
-async function importMenus(
-  wxr: WxrExport,
-  entries: WxrItem[],
-  entryId: (entry: WxrItem) => string | undefined,
-  options: WordPressImportOptions,
-  store: ImportStore,
-  report: WordPressImportReport,
-): Promise<void> {
+export function wxrMenus(wxr: WxrExport): SourceMenu[] {
   const menus = new Map<string, { name: string; items: WxrItem[] }>();
   for (const item of wxr.items) {
     if (item.postType !== "nav_menu_item" || item.status !== "publish") continue;
@@ -727,11 +916,75 @@ async function importMenus(
     menu.items.push(item);
     menus.set(key, menu);
   }
-  report.found.menus = menus.size;
-  if (!menus.size) return;
+  return [...menus].map(([key, menu]) => {
+    const sorted = [...menu.items].sort((a, b) => a.menuOrder - b.menuOrder);
+    const nodes = new Map<string, SourceMenuItem>(
+      sorted.map((item) => [
+        item.postId,
+        {
+          label: decodeText(item.title),
+          kind: item.meta["_menu_item_type"] ?? "custom",
+          objectId: item.meta["_menu_item_object_id"] ?? "",
+          url: (item.meta["_menu_item_url"] ?? "").trim(),
+          target: item.meta["_menu_item_target"] ?? "",
+          children: [],
+        },
+      ]),
+    );
+    const parentOf = new Map<string, string>();
+    const roots: SourceMenuItem[] = [];
+    for (const item of sorted) {
+      const node = nodes.get(item.postId)!;
+      const parent = item.meta["_menu_item_menu_item_parent"] ?? "0";
+      let loop = false;
+      for (let at = parent, steps = 0; at !== "0" && steps <= sorted.length; at = parentOf.get(at) ?? "0", steps++) {
+        if (at === item.postId) {
+          loop = true;
+          break;
+        }
+      }
+      const holder = parent !== "0" && !loop ? nodes.get(parent) : undefined;
+      if (holder) {
+        parentOf.set(item.postId, parent);
+        holder.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    }
+    return { key, slug: key, name: menu.name, items: roots };
+  });
+}
+
+/** Menus in a package's `site.json`, already nested. */
+export function packageMenus(menus: SiteExport["menus"]): SourceMenu[] {
+  const convert = (items: SiteMenuItem[]): SourceMenuItem[] =>
+    items.map((item) => ({ label: decodeText(item.title), kind: item.type || "custom", objectId: item.objectId, url: item.url.trim(), target: item.target, children: convert(item.children) }));
+  return menus.map((menu) => ({ key: menu.key, slug: menu.slug || menu.key, name: decodeText(menu.name) || menu.slug || menu.key, items: convert(menu.items) }));
+}
+
+/**
+ * WordPress menus become Justflows menus. Links to imported entries point at
+ * the entry, so they follow a later slug change; category and tag links point
+ * at the archive; custom links to the old site become site-relative paths. A
+ * menu whose slug the site already has is left alone, so a second import does
+ * not duplicate it. Returns the Justflows menu for each menu key, created now
+ * or already there, for header and footer navigation.
+ */
+async function importMenus(
+  sources: SourceMenu[],
+  wxr: WxrExport,
+  entries: WxrItem[],
+  entryId: (entry: WxrItem) => string | undefined,
+  options: WordPressImportOptions,
+  store: ImportStore,
+  report: WordPressImportReport,
+): Promise<Map<string, { slug: string; name: string }>> {
+  const result = new Map<string, { slug: string; name: string }>();
+  report.found.menus = sources.length;
+  if (!sources.length) return result;
   if (options.importMenus === false) {
-    report.warnings.push({ code: "menusUnavailable", count: menus.size });
-    return;
+    report.warnings.push({ code: "menusUnavailable", count: sources.length });
+    return result;
   }
 
   const byPostId = new Map(entries.map((entry) => [entry.postId, entry]));
@@ -746,27 +999,29 @@ async function importMenus(
 
   const existing = await store.menuSlugs();
   const taken: string[] = [];
+  const usedNow = new Set<string>();
   let dropped = 0;
 
   /** One WordPress menu item as a Justflows link, or null when its target was not imported. */
-  const resolve = async (item: WxrItem): Promise<ImportMenuItem | null> => {
-    const kind = item.meta["_menu_item_type"] ?? "custom";
-    const label = decodeText(item.title);
-    const target = item.meta["_menu_item_target"] === "_blank" ? { target: "_blank" as const } : {};
-    if (kind === "post_type") {
-      const entry = byPostId.get(item.meta["_menu_item_object_id"] ?? "");
+  const resolve = async (item: SourceMenuItem): Promise<ImportMenuItem | null> => {
+    const label = item.label;
+    const target = item.target === "_blank" ? { target: "_blank" as const } : {};
+    if (item.kind === "post_type") {
+      const entry = byPostId.get(item.objectId);
       if (!entry) return null;
       const id = options.dryRun ? `dry:${entry.postId}` : entryId(entry);
       /** WordPress leaves the label empty when the menu shows the entry's own title. */
       return id ? { label: label || decodeText(entry.title) || itemSlug(entry), type: entry.postType, contentId: id, ...target, children: [] } : null;
     }
-    if (kind === "taxonomy") {
-      const term = termsById.get(item.meta["_menu_item_object_id"] ?? "");
+    if (item.kind === "taxonomy") {
+      const term = termsById.get(item.objectId);
       const url = term?.slug ? (options.dryRun ? `/${term.slug}` : await store.termPath(term.taxonomy, term.slug)) : null;
       return url ? { label: label || term!.slug, type: "custom", url, ...target, children: [] } : null;
     }
-    const raw = (item.meta["_menu_item_url"] ?? "").trim();
+    const raw = item.url;
     if (!raw) return null;
+    /** A placeholder or same-page anchor link stays a placeholder: the old page's anchors mean nothing here. */
+    if (raw.startsWith("#")) return { label: label || "#", type: "custom", url: "#", ...target, children: [] };
     const path = localPath(raw, wxr);
     const entry = path ? byOldPath.get(path.replace(/[?#].*$/, "").replace(/\/$/, "")) : undefined;
     const id = entry ? (options.dryRun ? `dry:${entry.postId}` : entryId(entry)) : undefined;
@@ -775,64 +1030,175 @@ async function importMenus(
     return { label: label || url, type: "custom", url, ...target, children: [] };
   };
 
-  for (const [key, menu] of menus) {
-    const slug = termSlug(key) || "imported-menu";
+  /** Resolve a level; a link whose target was not imported hands its children to the level above. */
+  const build = async (items: SourceMenuItem[]): Promise<ImportMenuItem[]> => {
+    const out: ImportMenuItem[] = [];
+    for (const item of items) {
+      const link = await resolve(item);
+      const children = await build(item.children);
+      if (!link) {
+        dropped++;
+        out.push(...children);
+        continue;
+      }
+      link.children = children;
+      out.push(link);
+    }
+    return out;
+  };
+
+  /** Keep within the site's menu limits; what does not fit is reported as dropped. */
+  const trim = (level: ImportMenuItem[], depth: number): ImportMenuItem[] => {
+    const kept = level.slice(0, MENU_MAX_PER_LEVEL);
+    dropped += level.slice(MENU_MAX_PER_LEVEL).reduce((sum, link) => sum + 1 + countLinks(link.children), 0);
+    for (const link of kept) {
+      if (depth >= MENU_MAX_DEPTH) {
+        dropped += countLinks(link.children);
+        link.children = [];
+      } else {
+        link.children = trim(link.children, depth + 1);
+      }
+    }
+    return kept;
+  };
+
+  for (const menu of sources) {
+    let slug = termSlug(menu.slug) || termSlug(menu.key) || "imported-menu";
+    /** Two menus of one export with the same slug: the second gets a suffix. */
+    for (let n = 2; usedNow.has(slug) && n < 100; n++) slug = `${termSlug(menu.slug) || "imported-menu"}-${n}`;
+    usedNow.add(slug);
     if (existing.has(slug)) {
       taken.push(menu.name);
+      result.set(menu.key, { slug, name: menu.name });
       continue;
     }
-    const sorted = [...menu.items].sort((a, b) => a.menuOrder - b.menuOrder);
-    const resolved = new Map<string, ImportMenuItem | null>();
-    for (const item of sorted) {
-      const link = await resolve(item);
-      if (!link) dropped++;
-      resolved.set(item.postId, link);
-    }
-    const parentOf = new Map(sorted.map((item) => [item.postId, item.meta["_menu_item_menu_item_parent"] ?? "0"]));
-    const roots: ImportMenuItem[] = [];
-    for (const item of sorted) {
-      const link = resolved.get(item.postId);
-      if (!link) continue;
-      /** A dropped parent hands its children to the nearest kept ancestor. */
-      let parent = parentOf.get(item.postId) ?? "0";
-      const seen = new Set<string>();
-      while (parent !== "0" && resolved.has(parent) && !resolved.get(parent) && !seen.has(parent)) {
-        seen.add(parent);
-        parent = parentOf.get(parent) ?? "0";
-      }
-      const holder = parent !== "0" ? resolved.get(parent) : null;
-      (holder ? holder.children : roots).push(link);
-    }
-    /** Keep within the site's menu limits; what does not fit is reported as dropped. */
-    const trim = (level: ImportMenuItem[], depth: number): ImportMenuItem[] => {
-      const kept = level.slice(0, MENU_MAX_PER_LEVEL);
-      dropped += level.length - kept.length;
-      for (const link of kept) {
-        if (depth >= MENU_MAX_DEPTH) {
-          dropped += countLinks(link.children);
-          link.children = [];
-        } else {
-          link.children = trim(link.children, depth + 1);
-        }
-      }
-      return kept;
-    };
-    const items = trim(roots, 1);
+    const items = trim(await build(menu.items), 1);
     if (!items.length) continue;
     if (options.dryRun) {
       report.created.menus++;
+      result.set(menu.key, { slug, name: menu.name });
       continue;
     }
     try {
       await store.createMenu({ slug, name: menu.name, items });
       existing.add(slug);
       report.created.menus++;
+      result.set(menu.key, { slug, name: menu.name });
     } catch (err) {
       report.errors.push(`Menu "${menu.name}": ${message(err)}`);
     }
   }
   if (dropped) report.warnings.push({ code: "menuItemsDropped", count: dropped });
   if (taken.length) report.warnings.push({ code: "menusExisting", count: taken.length, detail: taken.join(", ") });
+  return result;
+}
+
+/**
+ * Apply a package's design: customizer values, fonts, logo, favicon, site
+ * title and tagline, the header and the footer. A dry run only fills
+ * `report.design`. Each part that fails is reported on its own; the rest
+ * still goes through.
+ */
+async function importDesign(
+  pkg: ImportPackage,
+  menus: Map<string, { slug: string; name: string }>,
+  ctx: MapContext,
+  rewrite: (html: string) => string,
+  unmapped: Map<string, number>,
+  options: WordPressImportOptions,
+  store: ImportStore,
+  report: WordPressImportReport,
+  progress: (phase: ImportPhase, done: number, total: number) => void,
+): Promise<void> {
+  const site = pkg.site;
+  const design: SiteDesign = designFromSite(site);
+  const logoPath = site.site.logo && pkg.has(site.site.logo) ? site.site.logo : null;
+  const faviconPath = site.site.favicon && pkg.has(site.site.favicon) ? site.site.favicon : null;
+  const faces = design.fontFaces.filter((face) => pkg.has(face.path));
+  const headerMenu = design.menus.header ? menus.get(design.menus.header) ?? null : null;
+  const footerMenu = design.menus.footer ? menus.get(design.menus.footer) ?? null : null;
+  const footerBlocks = design.footer ? contentToBlocks(rewrite(design.footer), ctx) : null;
+  report.design = {
+    siteTitle: site.site.title ? decodeText(site.site.title) : null,
+    tagline: site.site.tagline ? decodeText(site.site.tagline) : null,
+    logo: !!logoPath,
+    favicon: !!faviconPath,
+    colors: design.mods.colors,
+    fonts: design.fonts,
+    fontFiles: faces.length,
+    header: !!design.header,
+    footer: !!footerBlocks?.blocks.length,
+    headerMenu: headerMenu?.name ?? null,
+    footerMenu: footerMenu?.name ?? null,
+  };
+  if (design.classic) report.warnings.push({ code: "classicTheme", count: 1, detail: site.theme.name || undefined });
+  if (options.dryRun) return;
+
+  const steps = 4;
+  let step = 0;
+  progress("design", step, steps);
+  /** Store one package file in the media library, or reuse the copy an earlier import made. */
+  const media = async (path: string): Promise<string | null> => {
+    const filename = mediaFilenameForKey(path);
+    try {
+      const known = (await store.existingMedia([filename])).get(filename);
+      if (known) return known.url;
+      const file = await pkg.read(path);
+      const stored = await store.storeMedia({ filename, mimeType: file.mimeType, data: file.data }, { alt: "", caption: "" });
+      report.created.media++;
+      return stored.url;
+    } catch (err) {
+      report.media.failed.push({ url: path, error: message(err) });
+      return null;
+    }
+  };
+  const attempt = async (what: string, run: () => Promise<void>) => {
+    try {
+      await run();
+    } catch (err) {
+      report.errors.push(`${what}: ${message(err)}`);
+    } finally {
+      progress("design", ++step, steps);
+    }
+  };
+
+  const logoUrl = logoPath ? await media(logoPath) : null;
+  const faviconUrl = faviconPath ? await media(faviconPath) : null;
+  const installed: { family: string; weight: string; style: string; display: string; url: string }[] = [];
+  for (const face of faces) {
+    const url = await media(face.path);
+    if (url) installed.push({ ...face, url });
+  }
+
+  await attempt("Design settings", async () => {
+    const navigation: Record<string, string> = {};
+    if (headerMenu) navigation["headerMenu"] = headerMenu.slug;
+    if (footerMenu) navigation["footerMenu"] = footerMenu.slug;
+    await store.saveThemeDesign(
+      {
+        ...design.mods,
+        ...(logoUrl ? { identity: { logoUrl } } : {}),
+        ...(Object.keys(navigation).length ? { navigation } : {}),
+      },
+      fontFaceCss(installed),
+    );
+  });
+  await attempt("Site title and icon", async () => {
+    const title = report.design?.siteTitle ?? undefined;
+    const tagline = report.design?.tagline ?? undefined;
+    if (!title && tagline === undefined && !faviconUrl) return;
+    await store.saveSiteIdentity({ ...(title ? { title } : {}), ...(tagline !== undefined ? { tagline } : {}), ...(faviconUrl ? { faviconUrl } : {}) });
+  });
+  await attempt("Header", async () => {
+    if (!design.header) return;
+    await store.saveDefaultHeader({ showLogo: design.header.showLogo, showTitle: design.header.showTitle, menuSlug: headerMenu?.slug ?? null, background: design.header.background });
+  });
+  await attempt("Footer", async () => {
+    if (!footerBlocks?.blocks.length) return;
+    for (const [name, n] of footerBlocks.unmapped) bump(unmapped, name, n);
+    await store.saveFooter(footerBlocks.blocks);
+  });
+  progress("design", steps, steps);
 }
 
 function countLinks(items: ImportMenuItem[]): number {

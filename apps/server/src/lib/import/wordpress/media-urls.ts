@@ -65,6 +65,8 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   webm: "video/webm",
   mp3: "audio/mpeg",
   ogg: "audio/ogg",
+  woff2: "font/woff2",
+  woff: "font/woff",
 };
 
 /** The media type a file name's extension stands for, or undefined. */

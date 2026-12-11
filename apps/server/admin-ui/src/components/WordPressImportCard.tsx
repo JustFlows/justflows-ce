@@ -14,6 +14,11 @@ export interface WordPressImportReport {
   created?: { posts: number; pages: number; media: number; categories: number; tags: number; menus?: number; redirects: number };
   homeCandidates?: HomeCandidate[];
   homePage?: string;
+  blogPage?: string;
+  /** Set for a Justflows Export plugin package. */
+  site?: { theme: string; blockTheme: boolean; uploads: boolean; themeAssets: number };
+  /** The design changes, when `importDesign` was on. */
+  design?: DesignChanges;
   published?: number;
   alreadyImported?: number;
   media?: { toImport: number; reused: number; fromArchive?: number; failed: { url: string; error: string }[] };
@@ -22,6 +27,21 @@ export interface WordPressImportReport {
   errors?: string[];
   stopped?: string;
   cancelled?: boolean;
+}
+
+/** What a package's design import changes (or, on a preview, would change). */
+export interface DesignChanges {
+  siteTitle: string | null;
+  tagline: string | null;
+  logo: boolean;
+  favicon: boolean;
+  colors: Record<string, string | number>;
+  fonts: string[];
+  fontFiles: number;
+  header: boolean;
+  footer: boolean;
+  headerMenu: string | null;
+  footerMenu: string | null;
 }
 
 /** A published page in the export that can become the home page. */
@@ -36,7 +56,7 @@ export interface HomeCandidate {
 export interface ImportJob {
   id: string;
   status: "running" | "done" | "failed" | "cancelled";
-  phase: "parsing" | "terms" | "media" | "entries" | "redirects";
+  phase: "parsing" | "terms" | "media" | "entries" | "design" | "redirects";
   done: number;
   total: number;
   progress: number;
@@ -48,6 +68,7 @@ interface Options {
   importMedia: boolean;
   keepStatus: boolean;
   createRedirects: boolean;
+  importDesign: boolean;
 }
 
 /** Long lists stay readable: the rest is summed up in one line. */
@@ -77,7 +98,7 @@ export function WordPressImportCard() {
   const zipRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [zip, setZip] = useState<File | null>(null);
-  const [options, setOptions] = useState<Options>({ importMedia: true, keepStatus: false, createRedirects: false });
+  const [options, setOptions] = useState<Options>({ importMedia: true, keepStatus: false, createRedirects: false, importDesign: false });
   const [busy, setBusy] = useState<"preview" | "import" | null>(null);
   const [result, setResult] = useState<WordPressImportReport | null>(null);
   const [job, setJob] = useState<ImportJob | null>(null);
@@ -88,6 +109,10 @@ export function WordPressImportCard() {
   const running = job?.status === "running";
   /** A plan without Redirects gets no redirect option; the server refuses it too. */
   const redirectsAllowed = useFeatureEnabled("feature.redirects");
+  /** A plan without Design gets no design import; the server refuses it too. */
+  const designAllowed = useFeatureEnabled("feature.design");
+  /** A Justflows Export plugin package rather than a plain export file. */
+  const isPackage = !!file && file.name.toLowerCase().endsWith(".zip");
 
   /** Show a job; while it runs, read it again every {@link POLL_MS}. */
   const follow = useCallback((next: ImportJob | null) => {
@@ -127,6 +152,7 @@ export function WordPressImportCard() {
       form.append("keepStatus", String(options.keepStatus));
       form.append("createRedirects", String(options.createRedirects && redirectsAllowed));
       if (homePage) form.append("homePage", homePage);
+      if (isPackage) form.append("importDesign", String(options.importDesign && designAllowed));
       form.append("file", file);
       if (zip && options.importMedia) form.append("uploads", zip);
       const res = await fetch("/api/import/wordpress", { method: "POST", body: form });
@@ -135,7 +161,12 @@ export function WordPressImportCard() {
         follow(body.job ?? (await readJob(`/api/import/jobs/${encodeURIComponent(body.jobId ?? "")}`)));
         return;
       }
-      if (res.ok && dryRun) setHomeCandidates(body.homeCandidates ?? []);
+      if (res.ok && dryRun) {
+        const candidates = body.homeCandidates ?? [];
+        setHomeCandidates(candidates);
+        /** A package says which page was the front page, so it starts out chosen; a plain export keeps the current one. */
+        if (body.site && !homePage) setHomePage(candidates.find((page) => page.suggested)?.id ?? "");
+      }
       setResult(res.ok ? body : { ok: false, error: body.error ?? `HTTP ${res.status}` });
     } catch (e) {
       setResult({ ok: false, error: String(e) });
@@ -188,7 +219,7 @@ export function WordPressImportCard() {
         <input
           ref={fileRef}
           type="file"
-          accept=".xml,text/xml,application/xml"
+          accept=".xml,text/xml,application/xml,.zip,application/zip"
           style={{ display: "none" }}
           data-testid="wordpress-file"
           onChange={(e) => {
@@ -250,6 +281,7 @@ export function WordPressImportCard() {
           )}
           {option("keepStatus")}
           {redirectsAllowed && option("createRedirects")}
+          {isPackage && designAllowed && option("importDesign")}
         </fieldset>
 
         {homeCandidates.length > 0 && (
@@ -372,6 +404,8 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
   ];
   if (created.menus) lines.push(t("tools.wordpress.result.menus", { count: created.menus }));
   if (result.homePage) lines.push(t(result.dryRun ? "tools.wordpress.result.homePagePreview" : "tools.wordpress.result.homePage", { title: result.homePage }));
+  if (result.blogPage) lines.push(t(result.dryRun ? "tools.wordpress.result.blogPagePreview" : "tools.wordpress.result.blogPage", { title: result.blogPage }));
+  if (result.site?.themeAssets) lines.push(t("tools.wordpress.result.themeAssets", { count: result.site.themeAssets }));
   if (result.statusMode === "kept") lines.push(t("tools.wordpress.result.published", { count: result.published ?? 0 }));
   if (!result.dryRun && created.redirects) lines.push(t("tools.wordpress.result.redirects", { count: created.redirects }));
   if (media.fromArchive) lines.push(t("tools.wordpress.result.mediaFromArchive", { count: media.fromArchive }));
@@ -400,6 +434,8 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
           </ul>
         </div>
       </div>
+
+      {result.design && <DesignList design={result.design} preview={!!result.dryRun} />}
 
       {result.stopped && (
         <div className="jf-alert jf-alert--error" role="alert">
@@ -444,6 +480,42 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
         </Section>
       )}
     </div>
+  );
+}
+
+/** The design changes, one line each. Colours also show as swatches. */
+function DesignList({ design, preview }: { design: DesignChanges; preview: boolean }) {
+  const { t } = useT();
+  const colors = Object.values(design.colors).map(String);
+  return (
+    <Section title={t(preview ? "tools.wordpress.design.previewTitle" : "tools.wordpress.design.title")}>
+      {design.siteTitle && <li>{t("tools.wordpress.design.siteTitle", { title: design.siteTitle })}</li>}
+      {design.tagline && <li>{t("tools.wordpress.design.tagline", { tagline: design.tagline })}</li>}
+      {design.logo && <li>{t("tools.wordpress.design.logo")}</li>}
+      {design.favicon && <li>{t("tools.wordpress.design.favicon")}</li>}
+      {colors.length > 0 && (
+        <li>
+          <span>{t("tools.wordpress.design.colors", { values: colors.join(", ") })}</span>{" "}
+          {colors.map((color) => (
+            <span
+              key={color}
+              aria-hidden="true"
+              style={{ display: "inline-block", width: "0.9em", height: "0.9em", marginInlineEnd: "0.2rem", verticalAlign: "middle", borderRadius: "3px", border: "1px solid var(--jf-border, #ccc)", background: color }}
+            />
+          ))}
+        </li>
+      )}
+      {design.fonts.length > 0 && (
+        <li>
+          {t("tools.wordpress.design.fonts", { names: design.fonts.join(", ") })}
+          {design.fontFiles > 0 && ` (${t("tools.wordpress.design.fontFiles", { count: design.fontFiles })})`}
+        </li>
+      )}
+      {design.header && <li>{t("tools.wordpress.design.header")}</li>}
+      {design.headerMenu && <li>{t("tools.wordpress.design.headerMenu", { name: design.headerMenu })}</li>}
+      {design.footer && <li>{t("tools.wordpress.design.footer")}</li>}
+      {design.footerMenu && <li>{t("tools.wordpress.design.footerMenu", { name: design.footerMenu })}</li>}
+    </Section>
   );
 }
 

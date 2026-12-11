@@ -12,6 +12,14 @@ import { isAllowedNavUrl } from "../../navigation/nav-url.js";
 import { getPermalinkState, taxonomyPermalink } from "../../navigation/permalinks-db.js";
 import { getDefaultLocale } from "../../i18n/languages-db.js";
 import { setHomePageId } from "../../content/home-page.js";
+import { setBlogPageId } from "../../content/blog-page.js";
+import { getActiveTheme } from "../../themes/themes-db.js";
+import { defaultModsFromSchema, getThemeMods, mergeMods, publishThemeMods, schemaWithThemeControls, type ThemeMods } from "../../themes/theme-customize.js";
+import { applySettingsChange } from "../../settings/settings-admin.js";
+import { getSiteHeaderLibrary, publishSiteHeaderLibrary } from "../../rendering/site-header.js";
+import { DEFAULT_PAGE_HEADER } from "../../rendering/page-header.js";
+import { publishTemplatePart } from "../../rendering/template-parts.js";
+import { withImportedFontCss } from "./site-design.js";
 import { revalidateOnUpdate } from "../../cache/cache-revalidate.js";
 import { randomUUID } from "node:crypto";
 import { ImportItemError, type ImportedEntry, type ImportMenuItem, type ImportStore } from "./importer.js";
@@ -65,6 +73,9 @@ function sqlTime(iso: string): string | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 }
+
+/** The header library entry a WordPress import writes; importing again replaces it. */
+export const IMPORTED_HEADER_ID = "wordpress-import";
 
 export function createImportStore(actor: ContentActor): ImportStore {
   const siteId = actor.siteId;
@@ -242,6 +253,59 @@ export function createImportStore(actor: ContentActor): ImportStore {
 
     async setHomePage(id) {
       await setHomePageId(siteId, id);
+    },
+
+    async setBlogPage(id) {
+      await setBlogPageId(siteId, id);
+    },
+
+    async saveThemeDesign(patch, fontCss) {
+      const theme = await getActiveTheme(siteId);
+      if (!theme) throw new Error("No active theme");
+      const defaults = defaultModsFromSchema(schemaWithThemeControls(theme.manifest), theme.css_variables);
+      const current = mergeMods(defaults, (await getThemeMods(theme.theme_id, false)) ?? {});
+      const additionalCss = withImportedFontCss(String(current.advanced?.["additionalCss"] ?? ""), fontCss);
+      const mods = mergeMods(current, { ...(patch as ThemeMods), advanced: { ...(current.advanced ?? {}), additionalCss } });
+      await publishThemeMods(theme.theme_id, mods);
+      await revalidateOnUpdate("theme");
+    },
+
+    async saveSiteIdentity(identity) {
+      const result = await applySettingsChange(
+        {
+          ...(identity.title ? { site_name: identity.title.slice(0, 255) } : {}),
+          ...(identity.tagline !== undefined ? { site_description: identity.tagline.slice(0, 1000) } : {}),
+          ...(identity.faviconUrl ? { favicon_url: identity.faviconUrl } : {}),
+        },
+        { siteId, userId: actor.userId, role: actor.role },
+      );
+      if (result.status >= 400) throw new Error(errorOf(result.body, "Could not save the site settings"));
+    },
+
+    async saveDefaultHeader(header) {
+      const library = await getSiteHeaderLibrary(siteId, false);
+      const entry = {
+        id: IMPORTED_HEADER_ID,
+        name: "Imported from WordPress",
+        base: {
+          ...DEFAULT_PAGE_HEADER,
+          showLogo: header.showLogo,
+          showTitle: header.showTitle,
+          menuMode: header.menuSlug ? ("menu" as const) : ("inherit" as const),
+          menuSlug: header.menuSlug ?? "",
+          background: header.background,
+        },
+        overrides: {},
+        updatedAt: new Date().toISOString(),
+      };
+      const entries = library.entries.filter((item) => item.id !== IMPORTED_HEADER_ID);
+      await publishSiteHeaderLibrary(siteId, { ...library, defaultId: IMPORTED_HEADER_ID, entries: [entry, ...entries] });
+      await revalidateOnUpdate("theme");
+    },
+
+    async saveFooter(blocks) {
+      await publishTemplatePart(siteId, "footer", blocks);
+      await revalidateOnUpdate("theme");
     },
 
     async saveRedirects(rules: RedirectInput[]) {

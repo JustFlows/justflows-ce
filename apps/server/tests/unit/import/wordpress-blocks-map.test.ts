@@ -240,3 +240,31 @@ describe("decodeText", () => {
     expect(decodeText("A <em>short</em> &#8220;intro&#8221;")).toBe("A short “intro”");
   });
 });
+
+describe("site blocks", () => {
+  const footer = [
+    "<!-- wp:site-logo /-->",
+    '<!-- wp:site-title {"level":2} /-->',
+    "<!-- wp:site-tagline /-->",
+    '<!-- wp:navigation {"ariaLabel":"Footer 1","layout":{"type":"flex","orientation":"vertical"},"justflowsMenu":"footer-1"} /-->',
+    '<!-- wp:navigation {"justflowsMenu":"footer-2"} /-->',
+  ].join("\n");
+
+  it("maps site logo, title and tagline, and navigation to the imported menu", () => {
+    const { blocks, unmapped } = contentToBlocks(footer, { ...ctx, menuSlug: (key) => (key === "footer-1" ? "footer-links" : null) });
+    expect(shape(blocks)).toEqual([
+      { type: "core.site-logo", props: {} },
+      { type: "core.site-title", props: { level: 2 } },
+      { type: "core.site-tagline", props: {} },
+      { type: "core.navigation", props: { menuSlug: "footer-links", label: "Footer 1", menuLayout: "vertical" } },
+    ]);
+    expect(unmapped.size).toBe(0);
+  });
+
+  it("treats navigation as an unknown block when the import has no menus for it", () => {
+    const { blocks, unmapped } = contentToBlocks('<!-- wp:navigation {"ref":7} /-->', ctx);
+    /** A self-closing block has no markup to keep as HTML. */
+    expect(blocks).toEqual([]);
+    expect(unmapped.get("core/navigation")).toBe(1);
+  });
+});

@@ -5316,8 +5316,8 @@
     "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "wordpress": {
-      "chooseFile": "WordPress-XML kiezen",
-      "description": "Upload het exportbestand uit je WordPress-beheer (Extra → Exporteren, Alle inhoud). Berichten en pagina's worden bewerkbare blokken met hun witruimte, kleuren en uitlijning, en afbeeldingen, categorieën, tags en menu's gaan mee. Het thema zelf, paginabouwer-indelingen en pluginfuncties worden niet geïmporteerd; die bouw je hier opnieuw op.",
+      "chooseFile": "WordPress-XML of -zip kiezen",
+      "description": "Upload het exportbestand uit je WordPress-beheer (Extra → Exporteren, Alle inhoud), of de .zip van de plugin Justflows Export (Extra → Export to Justflows), die ook de kleuren, lettertypen, header en footer van het thema meeneemt. Berichten en pagina's worden bewerkbare blokken met hun witruimte, kleuren en uitlijning, en afbeeldingen, categorieën, tags en menu's gaan mee. Paginabouwer-indelingen en pluginfuncties worden niet geïmporteerd; die bouw je hier opnieuw op.",
       "errorsTitle": "Items met fouten",
       "import": "Importeren",
       "importComplete": "Importeren voltooid",
@@ -5336,7 +5336,9 @@
         "importMediaHint": "Haalt ze van je WordPress-site naar de mediabibliotheek en laat elke link naar de nieuwe kopie wijzen.",
         "keepStatus": "Publiceren wat in WordPress gepubliceerd is",
         "keepStatusHint": "Laat dit uit om alles als concept binnen te halen en het te controleren voordat het live gaat.",
-        "legend": "Importopties"
+        "legend": "Importopties",
+        "importDesign": "Ontwerp importeren",
+        "importDesignHint": "Vervangt de kleuren, lettertypen, het logo, het site-icoon, de header en de footer van deze site door die van de WordPress-site. Laat dit uit om het huidige ontwerp te houden."
       },
       "preview": "Voorbeeld",
       "previewTitle": "Voorbeeld: er is nog niets geïmporteerd",
@@ -5393,7 +5395,13 @@
           "other": "{count} menu's"
         },
         "homePage": "Homepage: {title}",
-        "homePagePreview": "Homepage na de import: {title}"
+        "homePagePreview": "Homepage na de import: {title}",
+        "blogPage": "Blogpagina: {title}",
+        "blogPagePreview": "Blogpagina na de import: {title}",
+        "themeAssets": {
+          "one": "{count} thema-afbeelding",
+          "other": "{count} thema-afbeeldingen"
+        }
       },
       "stopped": "Het importeren is vroegtijdig gestopt: {reason}",
       "title": "Importeren uit WordPress",
@@ -5442,7 +5450,9 @@
         "menusUnavailable": {
           "one": "{count} menu is niet geïmporteerd: menu's zitten niet in het abonnement van deze site.",
           "other": "{count} menu's zijn niet geïmporteerd: menu's zitten niet in het abonnement van deze site."
-        }
+        },
+        "classicTheme": "Deze WordPress-site gebruikt een klassiek thema. De header en footer zijn themacode die de import niet kan lezen; stel ze in onder Design.",
+        "designUnavailable": "Het ontwerp is niet geïmporteerd: het ontwerp zit niet in het abonnement van deze site."
       },
       "warningsTitle": "Controleer dit",
       "job": {
@@ -5451,7 +5461,8 @@
           "terms": "Categorieën en tags aanmaken",
           "media": "Afbeeldingen en bestanden downloaden",
           "entries": "Berichten en pagina's importeren",
-          "redirects": "Doorverwijzingen toevoegen"
+          "redirects": "Doorverwijzingen toevoegen",
+          "design": "Ontwerp toepassen"
         },
         "count": "{done} van {total}",
         "progressLabel": "Voortgang van de import",
@@ -5474,6 +5485,24 @@
         "keep": "Huidige homepage houden",
         "suggested": "{title} (lijkt de oude homepage)",
         "hint": "De export zegt niet welke pagina de voorpagina was. Kies er een om de homepage van deze site te maken."
+      },
+      "design": {
+        "title": "Wijzigingen in het ontwerp",
+        "previewTitle": "Wijzigingen die de import in het ontwerp maakt",
+        "siteTitle": "Sitetitel: {title}",
+        "tagline": "Slogan: {tagline}",
+        "logo": "Logo",
+        "favicon": "Site-icoon",
+        "colors": "Kleuren: {values}",
+        "fonts": "Lettertypen: {names}",
+        "fontFiles": {
+          "one": "{count} lettertypebestand",
+          "other": "{count} lettertypebestanden"
+        },
+        "header": "Header uit WordPress, als standaardheader",
+        "headerMenu": "Menu in de header: {name}",
+        "footer": "Footer uit WordPress",
+        "footerMenu": "Menu in de footer: {name}"
       }
     },
     "responsiveImages": {
