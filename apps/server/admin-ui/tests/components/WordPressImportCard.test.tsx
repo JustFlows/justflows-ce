@@ -7,9 +7,14 @@ vi.mock("../../src/i18n/I18nProvider", () => ({
     t: (key: string, vars?: Record<string, string | number>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
   }),
 }));
+const disabledFeatures = vi.hoisted(() => new Set<string>());
+vi.mock("../../src/components/SessionProvider", () => ({
+  useFeatureEnabled: (key: string) => !disabledFeatures.has(key),
+}));
 import { WordPressImportCard } from "../../src/components/WordPressImportCard";
 
 afterEach(() => {
+  disabledFeatures.clear();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -220,5 +225,16 @@ describe("WordPress import card", () => {
     chooseFile();
     fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
     await waitFor(() => expect(screen.getByText('tools.wordpress.result.homePagePreview {"title":"Home"}')).toBeTruthy());
+  });
+
+  it("offers no redirects when the plan turns Redirects off", async () => {
+    disabledFeatures.add("feature.redirects");
+    const fetchMock = stubFetch(report);
+    render(<WordPressImportCard />);
+    expect(screen.queryByRole("checkbox", { name: /^tools\.wordpress\.options\.createRedirects/ })).toBeNull();
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(fetchMock.uploads()).toHaveLength(1));
+    expect((fetchMock.uploads()[0]![1]!.body as FormData).get("createRedirects")).toBe("false");
   });
 });

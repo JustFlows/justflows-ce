@@ -22,6 +22,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
   - The export is parsed with an XML parser instead of regular expressions.
   - Blocks keep their padding, margin, width, alignment, minimum height, font size, corner radius and custom colours, rounded to the theme's steps. Colours picked from the WordPress theme's palette are not in the export; the report counts them.
   - WordPress menus become menus under **Design → Design → Menus**, with links to the imported pages, posts, categories and tags. A menu whose slug already exists is left alone.
+  - Plan limits apply: entries and files count against the site's content, media and storage limits; a plan without **Tools** cannot reach `/api/import` (`403`), and a plan without **Redirects** gets no redirect option (the API ignores `createRedirects`).
   - After **Preview**, you can pick the page to make the home page. `POST /api/import/wordpress` takes it as `homePage`, a WordPress post id from the report's `homeCandidates`.
 
   See [Importing from WordPress](docs/IMPORT-WORDPRESS.md). ([#391](https://github.com/JustFlows/justflows-ce/issues/391))

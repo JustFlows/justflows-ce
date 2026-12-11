@@ -265,7 +265,8 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   app.use("/api/cache", requireInstalled, cacheRoutes);
   app.use("/api/performance", requireInstalled, performanceRoutes);
   app.use("/api/db", requireInstalled, dbRouter);
-  app.use("/api/import", requireInstalled, importRoutes);
+  /** Importing is part of Settings → Tools, so a plan without Tools cannot reach it through the API either. */
+  app.use("/api/import", requireInstalled, requireSiteFeature("feature.tools"), importRoutes);
   app.use("/api/static-export", requireInstalled, staticExportRoutes);
   app.use("/api/languages", requireInstalled, requireSiteFeature("feature.languages"), languagesRoutes);
   app.use("/api/menus", requireInstalled, rejectOversizedDocuments, upgradeBlocksOnRead, menusRoutes);

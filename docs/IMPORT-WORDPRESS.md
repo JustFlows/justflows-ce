@@ -80,6 +80,20 @@ reports are kept for a day.
 Password-protected and scheduled entries always arrive as drafts. Set their
 visibility or schedule in the editor.
 
+### Plan limits
+
+On a multisite or hosted plan, the import goes through the same checks as
+work done by hand in the admin, for the site it runs on:
+
+- Each entry counts against the content and page/post limits, and each file
+  against the media file and storage limits. When a limit is reached, the
+  import stops and the report says why (`stopped`); what was imported so far
+  stays.
+- Without **Tools** on the plan, the importer is not available, in the admin or
+  through the API (`403`).
+- Without **Redirects** on the plan, the redirect option is hidden and the API
+  ignores `createRedirects`.
+
 ## Importing again
 
 The importer remembers each entry it created by its WordPress GUID. Importing

@@ -46,6 +46,11 @@ vi.mock("../../../../src/middleware/auth.js", () => ({
     },
 }));
 
+const features = vi.hoisted(() => ({ off: new Set<string>() }));
+vi.mock("../../../../src/lib/tenancy/site-features.js", () => ({
+  siteFeatureEnabled: async (key: string) => !features.off.has(key),
+}));
+
 const runWordPressImport = vi.fn();
 vi.mock("../../../../src/lib/import/wordpress/importer.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../src/lib/import/wordpress/importer.js")>()),
@@ -116,6 +121,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   role = "administrator";
+  features.off.clear();
   jobs.running = null;
   archives.opened.length = 0;
   archives.fail = "";
@@ -172,6 +178,12 @@ describe("POST /api/import/wordpress", () => {
     expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: true, keepStatus: true, importMedia: false, createRedirects: true });
     const parsed = runWordPressImport.mock.calls[0]![3] as { items: unknown[] };
     expect(parsed.items).toHaveLength(12);
+  });
+
+  it("turns redirects off when the plan has no Redirects", async () => {
+    features.off.add("feature.redirects");
+    await upload(fixture, "export.xml", { dryRun: "true", createRedirects: "true" });
+    expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ createRedirects: false });
   });
 
   it("passes the chosen home page on, and ignores a value that is not a post id", async () => {

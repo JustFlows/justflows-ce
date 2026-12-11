@@ -9,6 +9,7 @@ import { admitUpload, multipartLimits, PACKAGE_UPLOAD_BYTES, withMultipartErrors
 import { parseWxr, WxrParseError } from "../../lib/import/wordpress/wxr-parse.js";
 import { DEFAULT_IMPORT_OPTIONS, runWordPressImport, type WordPressImportOptions } from "../../lib/import/wordpress/importer.js";
 import { createImportStore } from "../../lib/import/wordpress/store.js";
+import { siteFeatureEnabled } from "../../lib/tenancy/site-features.js";
 import {
   maxUploadsArchiveBytes,
   openUploadsArchive,
@@ -153,6 +154,8 @@ router.post(
         importMedia: flag(body["importMedia"], DEFAULT_IMPORT_OPTIONS.importMedia),
         createRedirects: flag(body["createRedirects"], DEFAULT_IMPORT_OPTIONS.createRedirects),
       };
+      /** A plan without Redirects would store rules the site never serves. */
+      if (options.createRedirects && !(await siteFeatureEnabled("feature.redirects", session.siteId))) options.createRedirects = false;
       /** A WordPress post id from the preview's `homeCandidates`; anything else keeps the home page. */
       const homePage = param(body["homePage"]).trim();
       if (/^\d{1,20}$/.test(homePage)) options.homePage = homePage;

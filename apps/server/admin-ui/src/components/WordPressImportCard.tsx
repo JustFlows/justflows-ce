@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "../i18n/I18nProvider";
 import { ProgressBar } from "./ui/ProgressBar";
+import { useFeatureEnabled } from "./SessionProvider";
 
 /** What `POST /api/import/wordpress` answers; see `lib/import/wordpress/importer.ts`. */
 export interface WordPressImportReport {
@@ -85,6 +86,8 @@ export function WordPressImportCard() {
   const [homeCandidates, setHomeCandidates] = useState<HomeCandidate[]>([]);
   const [homePage, setHomePage] = useState("");
   const running = job?.status === "running";
+  /** A plan without Redirects gets no redirect option; the server refuses it too. */
+  const redirectsAllowed = useFeatureEnabled("feature.redirects");
 
   /** Show a job; while it runs, read it again every {@link POLL_MS}. */
   const follow = useCallback((next: ImportJob | null) => {
@@ -122,7 +125,7 @@ export function WordPressImportCard() {
       form.append("dryRun", String(dryRun));
       form.append("importMedia", String(options.importMedia));
       form.append("keepStatus", String(options.keepStatus));
-      form.append("createRedirects", String(options.createRedirects));
+      form.append("createRedirects", String(options.createRedirects && redirectsAllowed));
       if (homePage) form.append("homePage", homePage);
       form.append("file", file);
       if (zip && options.importMedia) form.append("uploads", zip);
@@ -246,7 +249,7 @@ export function WordPressImportCard() {
             </div>
           )}
           {option("keepStatus")}
-          {option("createRedirects")}
+          {redirectsAllowed && option("createRedirects")}
         </fieldset>
 
         {homeCandidates.length > 0 && (
