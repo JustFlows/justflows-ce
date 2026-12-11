@@ -5320,7 +5320,7 @@
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "wordpress": {
       "chooseFile": "Choisir le .xml WordPress",
-      "description": "Téléversez le fichier d’export de votre administration WordPress (Outils → Exporter, Tout le contenu). Les articles et les pages deviennent des blocs modifiables, et les images, catégories et étiquettes suivent. Les thèmes, les mises en page de constructeurs de pages et les fonctions des extensions ne sont pas importés ; recréez-les ici.",
+      "description": "Téléversez le fichier d’export de votre administration WordPress (Outils → Exporter, Tout le contenu). Les articles et les pages deviennent des blocs modifiables avec leurs espacements, couleurs et alignements, et les images, catégories, étiquettes et menus suivent. Le thème lui-même, les mises en page de constructeurs de pages et les fonctions des extensions ne sont pas importés ; recréez-les ici.",
       "errorsTitle": "Éléments en erreur",
       "import": "Importer",
       "importComplete": "Import terminé",
@@ -5378,8 +5378,8 @@
           "other": "{count} redirections"
         },
         "skipped": {
-          "one": "{count} autre élément ignoré (menus, révisions, autres types de contenu)",
-          "other": "{count} autres éléments ignorés (menus, révisions, autres types de contenu)"
+          "one": "{count} autre élément ignoré (révisions, autres types de contenu)",
+          "other": "{count} autres éléments ignorés (révisions, autres types de contenu)"
         },
         "statusDrafts": "Tout arrive en brouillon.",
         "statusKept": "Ce qui est publié dans WordPress est aussi publié ici.",
@@ -5390,7 +5390,13 @@
         "mediaFromArchive": {
           "one": "dont {count} depuis le .zip des uploads",
           "other": "dont {count} depuis le .zip des uploads"
-        }
+        },
+        "menus": {
+          "one": "{count} menu",
+          "other": "{count} menus"
+        },
+        "homePage": "Page d’accueil : {title}",
+        "homePagePreview": "Page d’accueil après l’import : {title}"
       },
       "stopped": "L’import s’est arrêté avant la fin : {reason}",
       "title": "Importer depuis WordPress",
@@ -5421,7 +5427,21 @@
         "termsFailed": {
           "one": "Impossible d’attribuer les catégories et étiquettes à {count} élément",
           "other": "Impossible d’attribuer les catégories et étiquettes à {count} éléments"
-        }
+        },
+        "themeColors": {
+          "one": "{count} bloc utilisait une couleur du thème absente de l’export ; cette couleur a été omise.",
+          "other": "{count} blocs utilisaient des couleurs du thème absentes de l’export ; ces couleurs ont été omises."
+        },
+        "menuItemsDropped": {
+          "one": "{count} lien de menu a été omis : sa page ou son article n’a pas été importé, ou le menu était trop profond ou trop long.",
+          "other": "{count} liens de menu ont été omis : leurs pages ou articles n’ont pas été importés, ou le menu était trop profond ou trop long."
+        },
+        "menusExisting": {
+          "one": "{count} menu existe déjà sur ce site et n’a pas été modifié",
+          "other": "{count} menus existent déjà sur ce site et n’ont pas été modifiés"
+        },
+        "homePageMissing": "La page d’accueil choisie n’a pas été importée ; la page d’accueil n’a donc pas changé.",
+        "homePageDraft": "La nouvelle page d’accueil est un brouillon. Publiez-la pour que les visiteurs la voient."
       },
       "warningsTitle": "À vérifier",
       "job": {
@@ -5447,7 +5467,13 @@
         "none": "Facultatif : sans lui, les fichiers sont téléchargés depuis votre site WordPress.",
         "remove": "Retirer"
       },
-      "uploading": "Envoi…"
+      "uploading": "Envoi…",
+      "homePage": {
+        "label": "Page d’accueil",
+        "keep": "Garder la page d’accueil actuelle",
+        "suggested": "{title} (semble être l’ancienne page d’accueil)",
+        "hint": "L’export n’indique pas quelle page était la page d’accueil. Choisissez-en une pour en faire la page d’accueil de ce site."
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Seuls les administrateurs peuvent modifier les réglages des images responsives.",

@@ -5676,7 +5676,7 @@
     "title": "Narzędzia",
     "wordpress": {
       "chooseFile": "Wybierz plik .xml z WordPress",
-      "description": "Prześlij plik eksportu z panelu WordPress (Narzędzia → Eksportuj, Cała zawartość). Wpisy i strony stają się edytowalnymi blokami, a obrazy, kategorie i tagi zostaną przeniesione razem z nimi. Motywy, układy z kreatorów stron i funkcje wtyczek nie są importowane; odtwórz je tutaj.",
+      "description": "Prześlij plik eksportu z panelu WordPress (Narzędzia → Eksportuj, Cała zawartość). Wpisy i strony stają się edytowalnymi blokami z odstępami, kolorami i wyrównaniem, a obrazy, kategorie, tagi i menu zostaną przeniesione razem z nimi. Sam motyw, układy z kreatorów stron i funkcje wtyczek nie są importowane; odtwórz je tutaj.",
       "errorsTitle": "Elementy z błędami",
       "import": "Importuj",
       "importComplete": "Import zakończony",
@@ -5752,10 +5752,10 @@
           "other": "{count} przekierowania"
         },
         "skipped": {
-          "few": "Pominięto {count} inne elementy (menu, wersje, inne typy treści)",
-          "many": "Pominięto {count} innych elementów (menu, wersje, inne typy treści)",
-          "one": "Pominięto {count} inny element (menu, wersje, inne typy treści)",
-          "other": "Pominięto {count} innego elementu (menu, wersje, inne typy treści)"
+          "one": "Pominięto {count} inny element (wersje, inne typy treści)",
+          "few": "Pominięto {count} inne elementy (wersje, inne typy treści)",
+          "many": "Pominięto {count} innych elementów (wersje, inne typy treści)",
+          "other": "Pominięto {count} innego elementu (wersje, inne typy treści)"
         },
         "statusDrafts": "Wszystko trafia jako szkic.",
         "statusKept": "To, co jest opublikowane w WordPress, zostanie opublikowane także tutaj.",
@@ -5770,7 +5770,15 @@
           "few": "w tym {count} z pliku .zip z uploads",
           "many": "w tym {count} z pliku .zip z uploads",
           "other": "w tym {count} z pliku .zip z uploads"
-        }
+        },
+        "menus": {
+          "one": "{count} menu",
+          "few": "{count} menu",
+          "many": "{count} menu",
+          "other": "{count} menu"
+        },
+        "homePage": "Strona główna: {title}",
+        "homePagePreview": "Strona główna po imporcie: {title}"
       },
       "stopped": "Import zatrzymał się przedwcześnie: {reason}",
       "title": "Import z WordPress",
@@ -5813,7 +5821,27 @@
           "many": "Nie udało się przypisać kategorii i tagów do {count} elementów",
           "one": "Nie udało się przypisać kategorii i tagów do {count} elementu",
           "other": "Nie udało się przypisać kategorii i tagów do {count} elementu"
-        }
+        },
+        "themeColors": {
+          "one": "{count} blok używał koloru motywu, którego nie ma w eksporcie, więc ten kolor pominięto.",
+          "few": "{count} bloki używały kolorów motywu, których nie ma w eksporcie, więc te kolory pominięto.",
+          "many": "{count} bloków używało kolorów motywu, których nie ma w eksporcie, więc te kolory pominięto.",
+          "other": "{count} bloku używało kolorów motywu, których nie ma w eksporcie, więc te kolory pominięto."
+        },
+        "menuItemsDropped": {
+          "one": "Pominięto {count} link menu: jego strona lub wpis nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie.",
+          "few": "Pominięto {count} linki menu: ich strony lub wpisy nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie.",
+          "many": "Pominięto {count} linków menu: ich strony lub wpisy nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie.",
+          "other": "Pominięto {count} linku menu: ich strony lub wpisy nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie."
+        },
+        "menusExisting": {
+          "one": "{count} menu już istnieje w tej witrynie i pozostało bez zmian",
+          "few": "{count} menu już istnieją w tej witrynie i pozostały bez zmian",
+          "many": "{count} menu już istnieje w tej witrynie i pozostało bez zmian",
+          "other": "{count} menu już istnieje w tej witrynie i pozostało bez zmian"
+        },
+        "homePageMissing": "Wybrana strona główna nie została zaimportowana, więc strona główna się nie zmieniła.",
+        "homePageDraft": "Nowa strona główna jest szkicem. Opublikuj ją, aby odwiedzający ją widzieli."
       },
       "warningsTitle": "Sprawdź to",
       "job": {
@@ -5839,7 +5867,13 @@
         "none": "Opcjonalnie: bez niego pliki są pobierane z witryny WordPress.",
         "remove": "Usuń"
       },
-      "uploading": "Przesyłanie…"
+      "uploading": "Przesyłanie…",
+      "homePage": {
+        "label": "Strona główna",
+        "keep": "Zachowaj obecną stronę główną",
+        "suggested": "{title} (wygląda na dawną stronę główną)",
+        "hint": "Eksport nie mówi, która strona była stroną główną. Wybierz jedną, aby stała się stroną główną tej witryny."
+      }
     }
   },
   "updates": {

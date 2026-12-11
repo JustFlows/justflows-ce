@@ -6,6 +6,7 @@ import {
   ImportItemError,
   runWordPressImport,
   type ImportPhase,
+  type ImportMenuItem,
   type ImportStore,
   type NewEntry,
   type WordPressImportOptions,
@@ -99,22 +100,124 @@ class FakeStore implements ImportStore {
     this.redirects.push(...rules);
     return rules.length;
   }
+  menus = new Map<string, { name: string; items: ImportMenuItem[] }>([["primary", { name: "Primary", items: [] }]]);
+  home: string | null = null;
+  async menuSlugs() {
+    return new Set(this.menus.keys());
+  }
+  async createMenu(menu: { slug: string; name: string; items: ImportMenuItem[] }) {
+    this.menus.set(menu.slug, { name: menu.name, items: menu.items });
+  }
+  async termPath(taxonomy: "category" | "tag", slug: string) {
+    return this.terms_[taxonomy].has(slug) ? `/${taxonomy}/${slug}/` : null;
+  }
+  async setHomePage(id: string) {
+    this.home = id;
+  }
 }
 
 function run(store: FakeStore, options: Partial<WordPressImportOptions> = {}) {
   return runWordPressImport(fixture, { ...DEFAULT_IMPORT_OPTIONS, ...options }, store);
 }
 
+/** The id the fake store gave the entry with this title. */
+function idOf(store: FakeStore, title: string): string {
+  return store.entries.find((entry) => entry.title === title)!.id;
+}
+
+describe("runWordPressImport menus", () => {
+  it("builds the menu tree from nav_menu_item items, linking imported entries and term archives", async () => {
+    const store = new FakeStore();
+    const report = await run(store);
+    expect(report.created.menus).toBe(1);
+    const menu = store.menus.get("main-menu")!;
+    expect(menu.name).toBe("Main menu");
+    expect(menu.items).toEqual([
+      { label: "Home", type: "custom", url: "/", children: [] },
+      {
+        label: "About",
+        type: "page",
+        contentId: idOf(store, "About"),
+        children: [{ label: "News", type: "custom", url: "/category/news/", children: [] }],
+      },
+      /** Its parent pointed at a post the export does not hold, so it moves up a level. */
+      { label: "Hello", type: "post", contentId: idOf(store, "Hello & welcome"), children: [] },
+      { label: "Docs", type: "custom", url: "https://docs.example.org/start", target: "_blank", children: [] },
+    ]);
+    expect(report.warnings).toContainEqual({ code: "menuItemsDropped", count: 1 });
+  });
+
+  it("counts menus on a dry run without creating them", async () => {
+    const store = new FakeStore();
+    const report = await run(store, { dryRun: true });
+    expect(report.found.menus).toBe(1);
+    expect(report.created.menus).toBe(1);
+    expect(store.menus.has("main-menu")).toBe(false);
+  });
+
+  it("leaves a menu alone when the site already has its slug, so a second import does not duplicate it", async () => {
+    const store = new FakeStore();
+    await run(store);
+    const first = store.menus.get("main-menu");
+    const report = await run(store);
+    expect(store.menus.get("main-menu")).toBe(first);
+    expect(report.created.menus).toBe(0);
+    expect(report.warnings).toContainEqual({ code: "menusExisting", count: 1, detail: "Main menu" });
+  });
+});
+
+describe("runWordPressImport home page", () => {
+  it("lists published pages as home page candidates", async () => {
+    const report = await run(new FakeStore(), { dryRun: true });
+    expect(report.homeCandidates).toEqual([{ id: "20", title: "About", slug: "about", suggested: false }]);
+  });
+
+  it("makes the chosen page the home page and warns that it is still a draft", async () => {
+    const store = new FakeStore();
+    const report = await run(store, { homePage: "20" });
+    expect(store.home).toBe(idOf(store, "About"));
+    expect(report.homePage).toBe("About");
+    expect(report.warnings).toContainEqual({ code: "homePageDraft", count: 1 });
+  });
+
+  it("does not warn about a draft when published pages stay published", async () => {
+    const store = new FakeStore();
+    const report = await run(store, { homePage: "20", keepStatus: true });
+    expect(store.home).toBe(idOf(store, "About"));
+    expect(report.warnings.map((warning) => warning.code)).not.toContain("homePageDraft");
+  });
+
+  it("only names the home page on a dry run", async () => {
+    const store = new FakeStore();
+    const report = await run(store, { homePage: "20", dryRun: true });
+    expect(report.homePage).toBe("About");
+    expect(store.home).toBeNull();
+  });
+
+  it("refuses a post or an unknown id as the home page", async () => {
+    for (const homePage of ["10", "999"]) {
+      const store = new FakeStore();
+      const report = await run(store, { homePage });
+      expect(store.home).toBeNull();
+      expect(report.homePage).toBeUndefined();
+      expect(report.warnings).toContainEqual({ code: "homePageMissing", count: 1 });
+    }
+  });
+
+  it("keeps the current home page when none is chosen", async () => {
+    const store = new FakeStore();
+    await run(store);
+    expect(store.home).toBeNull();
+  });
+});
+
 describe("runWordPressImport", () => {
   it("imports posts and pages as drafts by default", async () => {
     const store = new FakeStore();
     const report = await run(store);
     expect(report.statusMode).toBe("draft");
-    expect(report.found).toEqual({ posts: 3, pages: 1, attachments: 1, categories: 2, tags: 2, skipped: 2 });
-    expect(report.skippedTypes).toEqual([
-      { type: "nav_menu_item", count: 1 },
-      { type: "revision", count: 1 },
-    ]);
+    expect(report.found).toEqual({ posts: 3, pages: 1, attachments: 1, categories: 2, tags: 2, menus: 1, skipped: 1 });
+    expect(report.skippedTypes).toEqual([{ type: "revision", count: 1 }]);
     expect(report.created).toMatchObject({ posts: 3, pages: 1 });
     expect(report.published).toBe(0);
     expect(store.entries.every((entry) => entry.status === "draft")).toBe(true);
@@ -230,6 +333,7 @@ describe("runWordPressImport", () => {
     expect(report.warnings).toEqual([
       { code: "passwordProtected", count: 1 },
       { code: "pageParents", count: 1 },
+      { code: "menuItemsDropped", count: 1 },
     ]);
   });
 

@@ -92,7 +92,8 @@ function param(value: unknown): string {
  * Import a WordPress WXR export. Multipart fields next to `file`:
  * `dryRun` (report only), `keepStatus` (publish what is published in
  * WordPress; off by default, so everything arrives as a draft),
- * `importMedia` (on by default) and `createRedirects` (off by default).
+ * `importMedia` (on by default), `createRedirects` (off by default) and
+ * `homePage` (the WordPress post id of the page to make the home page).
  * `uploads` may hold the old site's `wp-content/uploads` folder as a .zip:
  * media then comes from it instead of being downloaded.
  *
@@ -152,6 +153,9 @@ router.post(
         importMedia: flag(body["importMedia"], DEFAULT_IMPORT_OPTIONS.importMedia),
         createRedirects: flag(body["createRedirects"], DEFAULT_IMPORT_OPTIONS.createRedirects),
       };
+      /** A WordPress post id from the preview's `homeCandidates`; anything else keeps the home page. */
+      const homePage = param(body["homePage"]).trim();
+      if (/^\d{1,20}$/.test(homePage)) options.homePage = homePage;
       if (zip && options.importMedia) {
         try {
           archive = await openUploadsArchive(zip.path, { maxFileBytes: maxUploadBytes() });

@@ -5320,7 +5320,7 @@
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "wordpress": {
       "chooseFile": "Elegir el .xml de WordPress",
-      "description": "Sube el archivo de exportación de tu administración de WordPress (Herramientas → Exportar, Todo el contenido). Las entradas y páginas se convierten en bloques editables, y las imágenes, categorías y etiquetas vienen con ellas. Los temas, los diseños de maquetadores y las funciones de plugins no se importan; vuelve a crearlos aquí.",
+      "description": "Sube el archivo de exportación de tu administración de WordPress (Herramientas → Exportar, Todo el contenido). Las entradas y páginas se convierten en bloques editables con sus espaciados, colores y alineaciones, y las imágenes, categorías, etiquetas y menús vienen con ellas. El tema en sí, los diseños de maquetadores y las funciones de plugins no se importan; vuelve a crearlos aquí.",
       "errorsTitle": "Elementos con errores",
       "import": "Importar",
       "importComplete": "Importación completada",
@@ -5378,8 +5378,8 @@
           "other": "{count} redirecciones"
         },
         "skipped": {
-          "one": "{count} elemento más omitido (menús, revisiones, otros tipos de contenido)",
-          "other": "{count} elementos más omitidos (menús, revisiones, otros tipos de contenido)"
+          "one": "{count} elemento más omitido (revisiones, otros tipos de contenido)",
+          "other": "{count} elementos más omitidos (revisiones, otros tipos de contenido)"
         },
         "statusDrafts": "Todo llega como borrador.",
         "statusKept": "Lo que está publicado en WordPress también se publica aquí.",
@@ -5390,7 +5390,13 @@
         "mediaFromArchive": {
           "one": "{count} de ellos desde el .zip de uploads",
           "other": "{count} de ellos desde el .zip de uploads"
-        }
+        },
+        "menus": {
+          "one": "{count} menú",
+          "other": "{count} menús"
+        },
+        "homePage": "Página de inicio: {title}",
+        "homePagePreview": "Página de inicio tras la importación: {title}"
       },
       "stopped": "La importación se detuvo antes de terminar: {reason}",
       "title": "Importar desde WordPress",
@@ -5421,7 +5427,21 @@
         "termsFailed": {
           "one": "No se pudieron asignar categorías y etiquetas a {count} elemento",
           "other": "No se pudieron asignar categorías y etiquetas a {count} elementos"
-        }
+        },
+        "themeColors": {
+          "one": "{count} bloque usaba un color del tema que la exportación no define, así que ese color se omitió.",
+          "other": "{count} bloques usaban colores del tema que la exportación no define, así que esos colores se omitieron."
+        },
+        "menuItemsDropped": {
+          "one": "Se omitió {count} enlace de menú: su página o entrada no se importó, o el menú era demasiado profundo o largo.",
+          "other": "Se omitieron {count} enlaces de menú: sus páginas o entradas no se importaron, o el menú era demasiado profundo o largo."
+        },
+        "menusExisting": {
+          "one": "{count} menú ya existe en este sitio y se dejó como estaba",
+          "other": "{count} menús ya existen en este sitio y se dejaron como estaban"
+        },
+        "homePageMissing": "La página de inicio elegida no se importó, así que la página de inicio no cambió.",
+        "homePageDraft": "La nueva página de inicio es un borrador. Publícala para que los visitantes la vean."
       },
       "warningsTitle": "Revisa esto",
       "job": {
@@ -5447,7 +5467,13 @@
         "none": "Opcional: sin ella, los archivos se descargan de tu sitio WordPress.",
         "remove": "Quitar"
       },
-      "uploading": "Subiendo…"
+      "uploading": "Subiendo…",
+      "homePage": {
+        "label": "Página de inicio",
+        "keep": "Mantener la página de inicio actual",
+        "suggested": "{title} (parece la antigua página de inicio)",
+        "hint": "La exportación no indica qué página era la portada. Elige una para convertirla en la página de inicio de este sitio."
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Solo los administradores pueden cambiar los ajustes de imágenes adaptables.",

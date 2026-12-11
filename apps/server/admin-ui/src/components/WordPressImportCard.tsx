@@ -9,8 +9,10 @@ export interface WordPressImportReport {
   error?: string;
   dryRun?: boolean;
   statusMode?: "draft" | "kept";
-  found?: { posts: number; pages: number; attachments: number; categories: number; tags: number; skipped: number };
-  created?: { posts: number; pages: number; media: number; categories: number; tags: number; redirects: number };
+  found?: { posts: number; pages: number; attachments: number; categories: number; tags: number; menus?: number; skipped: number };
+  created?: { posts: number; pages: number; media: number; categories: number; tags: number; menus?: number; redirects: number };
+  homeCandidates?: HomeCandidate[];
+  homePage?: string;
   published?: number;
   alreadyImported?: number;
   media?: { toImport: number; reused: number; fromArchive?: number; failed: { url: string; error: string }[] };
@@ -19,6 +21,14 @@ export interface WordPressImportReport {
   errors?: string[];
   stopped?: string;
   cancelled?: boolean;
+}
+
+/** A published page in the export that can become the home page. */
+export interface HomeCandidate {
+  id: string;
+  title: string;
+  slug: string;
+  suggested: boolean;
 }
 
 /** A background import as `GET /api/import/jobs/:id` answers it; see `lib/import/import-jobs.ts`. */
@@ -71,6 +81,9 @@ export function WordPressImportCard() {
   const [result, setResult] = useState<WordPressImportReport | null>(null);
   const [job, setJob] = useState<ImportJob | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  /** Pages from the last preview of this file; the export does not say which was the front page. */
+  const [homeCandidates, setHomeCandidates] = useState<HomeCandidate[]>([]);
+  const [homePage, setHomePage] = useState("");
   const running = job?.status === "running";
 
   /** Show a job; while it runs, read it again every {@link POLL_MS}. */
@@ -110,6 +123,7 @@ export function WordPressImportCard() {
       form.append("importMedia", String(options.importMedia));
       form.append("keepStatus", String(options.keepStatus));
       form.append("createRedirects", String(options.createRedirects));
+      if (homePage) form.append("homePage", homePage);
       form.append("file", file);
       if (zip && options.importMedia) form.append("uploads", zip);
       const res = await fetch("/api/import/wordpress", { method: "POST", body: form });
@@ -118,6 +132,7 @@ export function WordPressImportCard() {
         follow(body.job ?? (await readJob(`/api/import/jobs/${encodeURIComponent(body.jobId ?? "")}`)));
         return;
       }
+      if (res.ok && dryRun) setHomeCandidates(body.homeCandidates ?? []);
       setResult(res.ok ? body : { ok: false, error: body.error ?? `HTTP ${res.status}` });
     } catch (e) {
       setResult({ ok: false, error: String(e) });
@@ -176,6 +191,8 @@ export function WordPressImportCard() {
           onChange={(e) => {
             setFile(e.target.files?.[0] ?? null);
             setResult(null);
+            setHomeCandidates([]);
+            setHomePage("");
           }}
         />
         <div className="jf-row">
@@ -231,6 +248,29 @@ export function WordPressImportCard() {
           {option("keepStatus")}
           {option("createRedirects")}
         </fieldset>
+
+        {homeCandidates.length > 0 && (
+          <div className="jf-field">
+            <label className="jf-field__label" htmlFor="wordpress-home-page">
+              {t("tools.wordpress.homePage.label")}
+            </label>
+            <select
+              id="wordpress-home-page"
+              className="jf-input"
+              value={homePage}
+              disabled={busy !== null || running}
+              onChange={(e) => setHomePage(e.target.value)}
+            >
+              <option value="">{t("tools.wordpress.homePage.keep")}</option>
+              {homeCandidates.map((page) => (
+                <option key={page.id} value={page.id}>
+                  {page.suggested ? t("tools.wordpress.homePage.suggested", { title: page.title }) : page.title}
+                </option>
+              ))}
+            </select>
+            <span className="jf-field__hint">{t("tools.wordpress.homePage.hint")}</span>
+          </div>
+        )}
 
         <div className="jf-row">
           <button type="button" className="jf-btn" onClick={() => run(true)} disabled={!file || busy !== null || running}>
@@ -318,7 +358,7 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
       </div>
     );
   }
-  const created = result.created ?? { posts: 0, pages: 0, media: 0, categories: 0, tags: 0, redirects: 0 };
+  const created = result.created ?? { posts: 0, pages: 0, media: 0, categories: 0, tags: 0, menus: 0, redirects: 0 };
   const media = result.media ?? { toImport: 0, reused: 0, failed: [] };
   const lines: string[] = [
     t("tools.wordpress.result.posts", { count: created.posts }),
@@ -327,6 +367,8 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
     t("tools.wordpress.result.categories", { count: created.categories }),
     t("tools.wordpress.result.tags", { count: created.tags }),
   ];
+  if (created.menus) lines.push(t("tools.wordpress.result.menus", { count: created.menus }));
+  if (result.homePage) lines.push(t(result.dryRun ? "tools.wordpress.result.homePagePreview" : "tools.wordpress.result.homePage", { title: result.homePage }));
   if (result.statusMode === "kept") lines.push(t("tools.wordpress.result.published", { count: result.published ?? 0 }));
   if (!result.dryRun && created.redirects) lines.push(t("tools.wordpress.result.redirects", { count: created.redirects }));
   if (media.fromArchive) lines.push(t("tools.wordpress.result.mediaFromArchive", { count: media.fromArchive }));

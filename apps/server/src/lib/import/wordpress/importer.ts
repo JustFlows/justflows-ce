@@ -27,6 +27,12 @@ export interface WordPressImportOptions {
   importMedia: boolean;
   /** Redirect old WordPress URLs (`/2024/01/post/`, `/?p=12`) to the new published entries. */
   createRedirects: boolean;
+  /**
+   * The WordPress post id of the page to make the site's home page. The
+   * export does not say which page was the front page, so the admin picks one
+   * from the preview's `homeCandidates`. Empty or absent: the home page stays.
+   */
+  homePage?: string;
 }
 
 export const DEFAULT_IMPORT_OPTIONS: WordPressImportOptions = {
@@ -55,6 +61,24 @@ export interface NewEntry {
   publishedAt: string;
 }
 
+/** One menu link: to an imported entry (`contentId`) or to a URL. */
+export interface ImportMenuItem {
+  label: string;
+  /** `page` or `post` for an entry, `custom` for a URL. */
+  type: string;
+  contentId?: string;
+  url?: string;
+  target?: "_blank";
+  children: ImportMenuItem[];
+}
+
+/** Menu limits the site enforces (`MENU_HARD_MAX_DEPTH`, `MENU_HARD_MAX_ITEMS_PER_LEVEL`). */
+const MENU_MAX_DEPTH = 4;
+const MENU_MAX_PER_LEVEL = 40;
+
+/** Slugs WordPress sites commonly give their front page. */
+const HOME_SLUG_RE = /(^|-)(home|homepage|front-page|frontpage|start|startpagina)(-|$)/;
+
 /** A failure the importer reports for one item and then moves on. */
 export class ImportItemError extends Error {
   constructor(
@@ -78,6 +102,13 @@ export interface ImportStore {
   storeMedia(file: { filename: string; mimeType: string; data: Buffer }, meta: { alt: string; caption: string }): Promise<{ id: string; url: string }>;
   createEntry(entry: NewEntry): Promise<string>;
   publishEntry(id: string): Promise<void>;
+  /** Slugs of the site's menus. */
+  menuSlugs(): Promise<Set<string>>;
+  /** Create a published menu. Items the menu rules refuse (such as unsafe links) are left out. */
+  createMenu(menu: { slug: string; name: string; items: ImportMenuItem[] }): Promise<void>;
+  /** The public path of a category or tag archive, or null when the term does not exist. */
+  termPath(taxonomy: "category" | "tag", slug: string): Promise<string | null>;
+  setHomePage(id: string): Promise<void>;
   setTerms(id: string, type: string, terms: Record<string, string[]>): Promise<void>;
   /** Public paths of published entries, plus every path the site already serves. */
   paths(ids: string[]): Promise<{ byId: Map<string, string>; taken: Set<string> }>;
@@ -97,7 +128,12 @@ export interface ImportWarning {
     | "mediaOff"
     | "redirectsDraftsOnly"
     | "redirectsFailed"
-    | "termsFailed";
+    | "termsFailed"
+    | "themeColors"
+    | "menuItemsDropped"
+    | "menusExisting"
+    | "homePageMissing"
+    | "homePageDraft";
   count: number;
   detail?: string;
 }
@@ -105,8 +141,8 @@ export interface ImportWarning {
 export interface WordPressImportReport {
   dryRun: boolean;
   statusMode: "draft" | "kept";
-  found: { posts: number; pages: number; attachments: number; categories: number; tags: number; skipped: number };
-  created: { posts: number; pages: number; media: number; categories: number; tags: number; redirects: number };
+  found: { posts: number; pages: number; attachments: number; categories: number; tags: number; menus: number; skipped: number };
+  created: { posts: number; pages: number; media: number; categories: number; tags: number; menus: number; redirects: number };
   published: number;
   /** Entries a previous import already created; left as they are. */
   alreadyImported: number;
@@ -120,8 +156,12 @@ export interface WordPressImportReport {
   };
   /** Block and shortcode names kept as HTML blocks. */
   unmapped: { name: string; count: number }[];
-  /** Item types the import skips, such as menu items, with how many of each. */
+  /** Item types the import skips, such as navigation blocks, with how many of each. */
   skippedTypes: { type: string; count: number }[];
+  /** Published pages the admin can make the home page; `suggested` marks one that looks like the old front page. */
+  homeCandidates: { id: string; title: string; slug: string; suggested: boolean }[];
+  /** Title of the page made (or, on a dry run, to be made) the home page. */
+  homePage?: string;
   warnings: ImportWarning[];
   errors: string[];
   /** Set when a full quota ended the import early. */
@@ -138,13 +178,14 @@ function emptyReport(options: WordPressImportOptions): WordPressImportReport {
   return {
     dryRun: options.dryRun,
     statusMode: options.keepStatus ? "kept" : "draft",
-    found: { posts: 0, pages: 0, attachments: 0, categories: 0, tags: 0, skipped: 0 },
-    created: { posts: 0, pages: 0, media: 0, categories: 0, tags: 0, redirects: 0 },
+    found: { posts: 0, pages: 0, attachments: 0, categories: 0, tags: 0, menus: 0, skipped: 0 },
+    created: { posts: 0, pages: 0, media: 0, categories: 0, tags: 0, menus: 0, redirects: 0 },
     published: 0,
     alreadyImported: 0,
     media: { toImport: 0, reused: 0, fromArchive: 0, failed: [] },
     unmapped: [],
     skippedTypes: [],
+    homeCandidates: [],
     warnings: [],
     errors: [],
   };
@@ -275,7 +316,7 @@ export async function runWordPressImport(
   const attachments = wxr.items.filter((item) => item.postType === "attachment" && item.attachmentUrl);
   const entries: WxrItem[] = [];
   for (const item of wxr.items) {
-    if (item.postType === "attachment") continue;
+    if (item.postType === "attachment" || item.postType === "nav_menu_item") continue;
     if (!CONTENT_TYPES.has(item.postType)) {
       bump(skippedTypes, item.postType || "unknown");
       continue;
@@ -292,6 +333,15 @@ export async function runWordPressImport(
   report.found.skipped = [...skippedTypes.values()].reduce((sum, n) => sum + n, 0);
   report.skippedTypes = byCount(skippedTypes).map(([type, count]) => ({ type, count }));
 
+  const homePages = entries.filter((item) => item.postType === "page" && item.status === "publish" && !item.password);
+  const suggestedHome = homePages.find((item) => HOME_SLUG_RE.test(itemSlug(item).toLowerCase()));
+  report.homeCandidates = homePages.slice(0, 500).map((item) => ({
+    id: item.postId,
+    title: decodeText(item.title) || itemSlug(item),
+    slug: itemSlug(item),
+    suggested: item === suggestedHome,
+  }));
+
   /** Terms: declared at the top of the export, plus any used on posts but not declared. */
   const categories = new Map(wxr.categories.map((term) => [term.slug || term.name, { ...term }]));
   const tags = new Map(wxr.tags.map((term) => [term.slug || term.name, { ...term }]));
@@ -299,7 +349,7 @@ export async function runWordPressImport(
     for (const term of entry.terms) {
       const target = term.domain === "category" ? categories : term.domain === "post_tag" ? tags : null;
       const key = term.slug || term.name;
-      if (target && key && !target.has(key)) target.set(key, { slug: term.slug, name: term.name, description: "", parentSlug: "" });
+      if (target && key && !target.has(key)) target.set(key, { id: "", slug: term.slug, name: term.name, description: "", parentSlug: "" });
     }
   }
   report.found.categories = categories.size;
@@ -463,6 +513,7 @@ export async function runWordPressImport(
   const authorIds = new Map<string, string | null>();
   const created = new Map<WxrItem, string>();
   let pagesWithParent = 0;
+  let themeColors = 0;
   let protectedCount = 0;
   let scheduled = 0;
 
@@ -475,6 +526,7 @@ export async function runWordPressImport(
     const type = entry.postType as "post" | "page";
     const mapped = contentToBlocks(rewriteUploadUrls(entry.content, byKey), ctx);
     for (const [name, n] of mapped.unmapped) bump(unmapped, name, n);
+    themeColors += mapped.themeColors;
     if (entry.parentId && type === "page") pagesWithParent++;
     if (entry.password) protectedCount++;
     if (entry.status === "future") scheduled++;
@@ -552,11 +604,11 @@ export async function runWordPressImport(
   if (protectedCount) report.warnings.push({ code: "passwordProtected", count: protectedCount });
   if (scheduled) report.warnings.push({ code: "scheduled", count: scheduled });
   if (pagesWithParent) report.warnings.push({ code: "pageParents", count: pagesWithParent });
+  if (themeColors) report.warnings.push({ code: "themeColors", count: themeColors });
   if (!options.importMedia && (attachments.length || entries.some((entry) => findUploadUrls(entry.content).length))) {
     report.warnings.push({ code: "mediaOff", count: attachments.length });
   }
 
-  /* -------------------------------- redirects ------------------------------- */
   if (!options.dryRun) progress("entries", handled, pending.length);
   if (cancelled()) {
     report.cancelled = true;
@@ -564,12 +616,39 @@ export async function runWordPressImport(
     return report;
   }
 
+  /** The Justflows id of an entry from this export, created now or by an earlier import. */
+  const entryId = (entry: WxrItem) => created.get(entry) ?? already.get(entry.guid || `wp:${entry.postId}`)?.id;
+
+  /* -------------------------------- home page ------------------------------- */
+  if (options.homePage) {
+    const home = homePages.find((item) => item.postId === options.homePage);
+    const id = home && entryId(home);
+    if (!home || (!options.dryRun && !id)) {
+      report.warnings.push({ code: "homePageMissing", count: 1 });
+    } else {
+      report.homePage = decodeText(home.title) || itemSlug(home);
+      if (!options.keepStatus && !already.get(home.guid || `wp:${home.postId}`)) report.warnings.push({ code: "homePageDraft", count: 1 });
+      if (!options.dryRun && id) {
+        try {
+          await store.setHomePage(id);
+        } catch (err) {
+          report.errors.push(`Home page "${report.homePage}": ${message(err)}`);
+          delete report.homePage;
+        }
+      }
+    }
+  }
+
+  /* ---------------------------------- menus --------------------------------- */
+  await importMenus(wxr, entries, entryId, options, store, report);
+
+  /* -------------------------------- redirects ------------------------------- */
+
   if (options.createRedirects && !options.dryRun) {
     progress("redirects", 0, 1);
     const targets = new Map<string, WxrItem>();
     for (const entry of entries) {
-      const done = already.get(entry.guid || `wp:${entry.postId}`);
-      const id = created.get(entry) ?? done?.id;
+      const id = entryId(entry);
       if (id) targets.set(id, entry);
     }
     const { byId, taken } = await store.paths([...targets.keys()]);
@@ -598,4 +677,157 @@ export async function runWordPressImport(
 
   report.unmapped = byCount(unmapped).map(([name, count]) => ({ name, count }));
   return report;
+}
+
+/** The site-relative path of a URL on the old WordPress site, or null for another site. */
+function localPath(url: string, wxr: WxrExport): string | null {
+  for (const base of [wxr.blogUrl, wxr.siteUrl]) {
+    if (!base) continue;
+    try {
+      const from = new URL(base);
+      const target = new URL(url, from);
+      if (target.host !== from.host) continue;
+      const path = target.pathname.startsWith(from.pathname.replace(/\/$/, "") + "/") || target.pathname === from.pathname
+        ? target.pathname.slice(from.pathname.replace(/\/$/, "").length) || "/"
+        : target.pathname;
+      return path + target.search + target.hash;
+    } catch {
+      /** Not a URL; try the next base. */
+    }
+  }
+  return null;
+}
+
+/**
+ * WordPress menus (`nav_menu_item` items grouped by their `nav_menu` term)
+ * become Justflows menus. Links to imported entries point at the entry, so
+ * they follow a later slug change; category and tag links point at the
+ * archive; custom links to the old site become site-relative paths. A menu
+ * whose slug the site already has is left alone, so a second import does not
+ * duplicate it. Which theme location a menu filled is not in the export.
+ */
+async function importMenus(
+  wxr: WxrExport,
+  entries: WxrItem[],
+  entryId: (entry: WxrItem) => string | undefined,
+  options: WordPressImportOptions,
+  store: ImportStore,
+  report: WordPressImportReport,
+): Promise<void> {
+  const menus = new Map<string, { name: string; items: WxrItem[] }>();
+  for (const item of wxr.items) {
+    if (item.postType !== "nav_menu_item" || item.status !== "publish") continue;
+    const term = item.terms.find((candidate) => candidate.domain === "nav_menu");
+    if (!term) continue;
+    const key = term.slug || term.name;
+    const menu = menus.get(key) ?? { name: decodeText(term.name) || key, items: [] };
+    menu.items.push(item);
+    menus.set(key, menu);
+  }
+  report.found.menus = menus.size;
+  if (!menus.size) return;
+
+  const byPostId = new Map(entries.map((entry) => [entry.postId, entry]));
+  const byOldPath = new Map<string, WxrItem>();
+  for (const entry of entries) {
+    const path = oldPath(entry.link);
+    if (path) byOldPath.set(path.replace(/\/$/, ""), entry);
+  }
+  const termsById = new Map<string, { taxonomy: "category" | "tag"; slug: string }>();
+  for (const term of wxr.categories) if (term.id) termsById.set(term.id, { taxonomy: "category", slug: termSlug(term.slug) });
+  for (const term of wxr.tags) if (term.id) termsById.set(term.id, { taxonomy: "tag", slug: termSlug(term.slug) });
+
+  const existing = await store.menuSlugs();
+  const taken: string[] = [];
+  let dropped = 0;
+
+  /** One WordPress menu item as a Justflows link, or null when its target was not imported. */
+  const resolve = async (item: WxrItem): Promise<ImportMenuItem | null> => {
+    const kind = item.meta["_menu_item_type"] ?? "custom";
+    const label = decodeText(item.title);
+    const target = item.meta["_menu_item_target"] === "_blank" ? { target: "_blank" as const } : {};
+    if (kind === "post_type") {
+      const entry = byPostId.get(item.meta["_menu_item_object_id"] ?? "");
+      if (!entry) return null;
+      const id = options.dryRun ? `dry:${entry.postId}` : entryId(entry);
+      /** WordPress leaves the label empty when the menu shows the entry's own title. */
+      return id ? { label: label || decodeText(entry.title) || itemSlug(entry), type: entry.postType, contentId: id, ...target, children: [] } : null;
+    }
+    if (kind === "taxonomy") {
+      const term = termsById.get(item.meta["_menu_item_object_id"] ?? "");
+      const url = term?.slug ? (options.dryRun ? `/${term.slug}` : await store.termPath(term.taxonomy, term.slug)) : null;
+      return url ? { label: label || term!.slug, type: "custom", url, ...target, children: [] } : null;
+    }
+    const raw = (item.meta["_menu_item_url"] ?? "").trim();
+    if (!raw) return null;
+    const path = localPath(raw, wxr);
+    const entry = path ? byOldPath.get(path.replace(/[?#].*$/, "").replace(/\/$/, "")) : undefined;
+    const id = entry ? (options.dryRun ? `dry:${entry.postId}` : entryId(entry)) : undefined;
+    if (entry && id) return { label: label || decodeText(entry.title), type: entry.postType, contentId: id, ...target, children: [] };
+    const url = path ?? raw;
+    return { label: label || url, type: "custom", url, ...target, children: [] };
+  };
+
+  for (const [key, menu] of menus) {
+    const slug = termSlug(key) || "imported-menu";
+    if (existing.has(slug)) {
+      taken.push(menu.name);
+      continue;
+    }
+    const sorted = [...menu.items].sort((a, b) => a.menuOrder - b.menuOrder);
+    const resolved = new Map<string, ImportMenuItem | null>();
+    for (const item of sorted) {
+      const link = await resolve(item);
+      if (!link) dropped++;
+      resolved.set(item.postId, link);
+    }
+    const parentOf = new Map(sorted.map((item) => [item.postId, item.meta["_menu_item_menu_item_parent"] ?? "0"]));
+    const roots: ImportMenuItem[] = [];
+    for (const item of sorted) {
+      const link = resolved.get(item.postId);
+      if (!link) continue;
+      /** A dropped parent hands its children to the nearest kept ancestor. */
+      let parent = parentOf.get(item.postId) ?? "0";
+      const seen = new Set<string>();
+      while (parent !== "0" && resolved.has(parent) && !resolved.get(parent) && !seen.has(parent)) {
+        seen.add(parent);
+        parent = parentOf.get(parent) ?? "0";
+      }
+      const holder = parent !== "0" ? resolved.get(parent) : null;
+      (holder ? holder.children : roots).push(link);
+    }
+    /** Keep within the site's menu limits; what does not fit is reported as dropped. */
+    const trim = (level: ImportMenuItem[], depth: number): ImportMenuItem[] => {
+      const kept = level.slice(0, MENU_MAX_PER_LEVEL);
+      dropped += level.length - kept.length;
+      for (const link of kept) {
+        if (depth >= MENU_MAX_DEPTH) {
+          dropped += countLinks(link.children);
+          link.children = [];
+        } else {
+          link.children = trim(link.children, depth + 1);
+        }
+      }
+      return kept;
+    };
+    const items = trim(roots, 1);
+    if (!items.length) continue;
+    if (options.dryRun) {
+      report.created.menus++;
+      continue;
+    }
+    try {
+      await store.createMenu({ slug, name: menu.name, items });
+      existing.add(slug);
+      report.created.menus++;
+    } catch (err) {
+      report.errors.push(`Menu "${menu.name}": ${message(err)}`);
+    }
+  }
+  if (dropped) report.warnings.push({ code: "menuItemsDropped", count: dropped });
+  if (taken.length) report.warnings.push({ code: "menusExisting", count: taken.length, detail: taken.join(", ") });
+}
+
+function countLinks(items: ImportMenuItem[]): number {
+  return items.reduce((sum, item) => sum + 1 + countLinks(item.children), 0);
 }

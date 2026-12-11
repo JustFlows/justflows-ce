@@ -5317,7 +5317,7 @@
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "wordpress": {
       "chooseFile": "WordPress-XML kiezen",
-      "description": "Upload het exportbestand uit je WordPress-beheer (Extra → Exporteren, Alle inhoud). Berichten en pagina's worden bewerkbare blokken, en afbeeldingen, categorieën en tags gaan mee. Thema's, paginabouwer-indelingen en pluginfuncties worden niet geïmporteerd; die bouw je hier opnieuw op.",
+      "description": "Upload het exportbestand uit je WordPress-beheer (Extra → Exporteren, Alle inhoud). Berichten en pagina's worden bewerkbare blokken met hun witruimte, kleuren en uitlijning, en afbeeldingen, categorieën, tags en menu's gaan mee. Het thema zelf, paginabouwer-indelingen en pluginfuncties worden niet geïmporteerd; die bouw je hier opnieuw op.",
       "errorsTitle": "Items met fouten",
       "import": "Importeren",
       "importComplete": "Importeren voltooid",
@@ -5375,8 +5375,8 @@
           "other": "{count} doorverwijzingen"
         },
         "skipped": {
-          "one": "{count} ander item overgeslagen (menu's, revisies, andere inhoudstypen)",
-          "other": "{count} andere items overgeslagen (menu's, revisies, andere inhoudstypen)"
+          "one": "{count} ander item overgeslagen (revisies, andere inhoudstypen)",
+          "other": "{count} andere items overgeslagen (revisies, andere inhoudstypen)"
         },
         "statusDrafts": "Alles komt binnen als concept.",
         "statusKept": "Wat in WordPress gepubliceerd is, wordt hier ook gepubliceerd.",
@@ -5387,7 +5387,13 @@
         "mediaFromArchive": {
           "one": "{count} daarvan uit de uploads-.zip",
           "other": "{count} daarvan uit de uploads-.zip"
-        }
+        },
+        "menus": {
+          "one": "{count} menu",
+          "other": "{count} menu's"
+        },
+        "homePage": "Homepage: {title}",
+        "homePagePreview": "Homepage na de import: {title}"
       },
       "stopped": "Het importeren is vroegtijdig gestopt: {reason}",
       "title": "Importeren uit WordPress",
@@ -5418,7 +5424,21 @@
         "termsFailed": {
           "one": "Categorieën en tags konden niet worden ingesteld voor {count} item",
           "other": "Categorieën en tags konden niet worden ingesteld voor {count} items"
-        }
+        },
+        "themeColors": {
+          "one": "{count} blok gebruikte een themakleur die de export niet bevat, dus die kleur is weggelaten.",
+          "other": "{count} blokken gebruikten themakleuren die de export niet bevat, dus die kleuren zijn weggelaten."
+        },
+        "menuItemsDropped": {
+          "one": "{count} menulink is weggelaten: de pagina of het bericht is niet geïmporteerd, of het menu was te diep of te lang.",
+          "other": "{count} menulinks zijn weggelaten: de pagina's of berichten zijn niet geïmporteerd, of het menu was te diep of te lang."
+        },
+        "menusExisting": {
+          "one": "{count} menu bestaat al op deze site en is ongewijzigd gelaten",
+          "other": "{count} menu's bestaan al op deze site en zijn ongewijzigd gelaten"
+        },
+        "homePageMissing": "De gekozen homepage is niet geïmporteerd, dus de homepage is niet veranderd.",
+        "homePageDraft": "De nieuwe homepage is een concept. Publiceer hem zodat bezoekers hem zien."
       },
       "warningsTitle": "Controleer dit",
       "job": {
@@ -5444,7 +5464,13 @@
         "none": "Optioneel: zonder zip worden bestanden van je WordPress-site gedownload.",
         "remove": "Verwijderen"
       },
-      "uploading": "Uploaden…"
+      "uploading": "Uploaden…",
+      "homePage": {
+        "label": "Homepage",
+        "keep": "Huidige homepage houden",
+        "suggested": "{title} (lijkt de oude homepage)",
+        "hint": "De export zegt niet welke pagina de voorpagina was. Kies er een om de homepage van deze site te maken."
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Alleen beheerders kunnen de instellingen voor responsieve afbeeldingen wijzigen.",

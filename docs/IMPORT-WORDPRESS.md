@@ -9,6 +9,9 @@ makes and brings its content into Justflows. Administrators only.
 | --------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Posts and pages                         | Posts and pages, as blocks you can edit                                                       |
 | Block-editor blocks                     | The matching Justflows block (see [Block mapping](#block-mapping))                            |
+| Block spacing, colours, alignment, width | The block's style settings (see [Block styling](#block-styling))                              |
+| Menus                                   | Menus, with links to the imported pages, posts, categories and tags (see [Menus](#menus))    |
+| Front page                              | The home page, when you pick it after the preview (see [Home page](#home-page))               |
 | Classic-editor content                  | Paragraphs, headings, lists, images, quotes, code, tables, embeds                             |
 | Images and files (media library)        | Media library items, with alt text and caption; content links point at the new copies       |
 | Featured image                          | The entry's featured image                                                                    |
@@ -19,12 +22,17 @@ makes and brings its content into Justflows. Administrators only.
 
 Not imported:
 
-- **Themes, page-builder layouts and plugin features.** Elementor, Divi,
-  WPBakery and similar builders store layouts as shortcodes or their own
-  blocks. Their content is kept as an HTML block and listed in the report, so
-  you can rebuild those parts with Justflows blocks, a theme or a plugin.
-- **Comments, menus and custom post types.** Menus and other post types are
-  counted as skipped in the report.
+- **The theme itself.** Its fonts, colour palette, header and footer are not
+  in the export file. Choose a Justflows theme and set its colours and fonts in
+  the customizer. Blocks that used a theme colour by name are counted in the
+  report ([#392](https://github.com/JustFlows/justflows-ce/issues/392) tracks
+  exporting the theme from WordPress).
+- **Page-builder layouts and plugin features.** Elementor, Divi, WPBakery and
+  similar builders store layouts as shortcodes or their own blocks. Their
+  content is kept as an HTML block and listed in the report, so you can rebuild
+  those parts with Justflows blocks, a theme or a plugin.
+- **Comments and custom post types.** Other post types are counted as skipped
+  in the report.
 - **Page hierarchy.** Justflows pages have no parent page. Pages that had one
   are listed as a warning, so you can check their addresses.
 
@@ -42,7 +50,10 @@ Forms, shop products and SEO data from WordPress plugins are not moved either.
    and downloads nothing. It shows what would be created, how many files would
    be downloaded, which blocks and shortcodes would be kept as HTML, and the
    warnings.
-4. Click **Import**. The import runs on the server in the background: the card
+4. If the export has published pages, the preview adds a **Home page** list.
+   Pick the page that was the front page in WordPress, or keep the current home
+   page (the default). A page whose address looks like a home page is marked.
+5. Click **Import**. The import runs on the server in the background: the card
    shows each step (categories and tags, images and files, posts and pages,
    redirects) with a progress bar. You can leave the page; when you come back,
    it shows the import again. When it is done, the card shows the report.
@@ -156,6 +167,54 @@ inside stay editable. HTML blocks are cleaned the same way as any HTML block:
 scripts, event handlers and iframes are removed. An iframe from YouTube or Vimeo
 becomes an Embed block; other iframes are listed in the report.
 
+## Block styling
+
+Block-editor blocks keep their look where Justflows has the same setting. The
+values are rounded to the nearest step of the theme's scale, so the page
+follows the theme instead of fixed pixel sizes.
+
+| WordPress setting                                  | Justflows style setting                                |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| Padding (top, bottom, sides), margin (top, bottom) | Spacing, nearest space step; `clamp()` values are left out |
+| Wide and full width (groups, columns, covers…)     | Width                                                  |
+| Text alignment                                     | Text alignment                                         |
+| Minimum height in `vh`                             | Minimum height                                         |
+| Font size (preset or length)                       | Font size, nearest type step                           |
+| Border radius                                      | Corner radius: none, small, medium, large or pill      |
+| Background and text colour (custom values)         | Background and text colour                             |
+
+A colour picked from the WordPress theme's palette is stored as a name (such as
+`primary`), and the export does not hold the palette. Those colours are left
+out, and the report counts the blocks that used one (`themeColors`).
+
+## Menus
+
+Every WordPress menu becomes a Justflows menu with the same name and slug, under
+**Design → Design → Menus**:
+
+- Links to pages and posts point at the imported entry, so they keep working
+  when its address changes.
+- Links to a category or tag point at its archive.
+- Custom links to the old site become paths on this site (`/contact/`). A path
+  that was an imported entry's old address links to that entry. Links to other
+  sites stay as they are, and **Open in new tab** is kept.
+- Nested items stay nested, up to 4 levels and 40 items per level.
+
+A link whose page or post was not imported is left out; its children move up a
+level. The report counts what was left out (`menuItemsDropped`). A menu whose
+slug the site already has is not changed, so importing again does not duplicate
+menus (`menusExisting`). The export does not say where the theme showed each
+menu: put a menu in the header or footer under **Design → Design → Header** or
+**Footer**.
+
+## Home page
+
+The export does not say which page was the front page. After **Preview**, pick
+it under **Home page**. The import then makes that page the site's home page,
+the same as **Design → Design → Home page**. With **Publish what is published
+in WordPress** off, the page arrives as a draft: publish it so visitors see it
+(`homePageDraft`).
+
 ## Static export
 
 An imported site can be [exported to static files](STATIC-EXPORT.md) like any
@@ -175,6 +234,7 @@ other. Forms and comments still need a running Justflows site to post to; set
 | `importMedia`     | default `true`                                         |
 | `keepStatus`      | default `false`                                        |
 | `createRedirects` | default `false`                                        |
+| `homePage`        | WordPress post id of the page to make the home page (from `homeCandidates`); default: keep the home page |
 
 Flags accept `true`/`false`, `1`/`0` or `on`/`off`.
 
@@ -205,20 +265,27 @@ means the server stopped while it ran. A finished or cancelled job has `report`:
 {
   "dryRun": false,
   "statusMode": "draft",
-  "found": { "posts": 12, "pages": 4, "attachments": 30, "categories": 5, "tags": 9, "skipped": 7 },
-  "created": { "posts": 12, "pages": 4, "media": 28, "categories": 5, "tags": 9, "redirects": 0 },
+  "found": { "posts": 12, "pages": 4, "attachments": 30, "categories": 5, "tags": 9, "menus": 2, "skipped": 1 },
+  "created": { "posts": 12, "pages": 4, "media": 28, "categories": 5, "tags": 9, "menus": 2, "redirects": 0 },
   "published": 0,
   "alreadyImported": 0,
   "media": { "toImport": 30, "reused": 0, "fromArchive": 0, "failed": [{ "url": "https://old.example.com/wp-content/uploads/2023/05/menu.pdf", "error": "HTTP 404" }] },
   "unmapped": [{ "name": "elementor/widget", "count": 6 }],
-  "skippedTypes": [{ "type": "nav_menu_item", "count": 7 }],
+  "skippedTypes": [{ "type": "wp_block", "count": 1 }],
+  "homeCandidates": [{ "id": "7", "title": "Home", "slug": "home", "suggested": true }],
+  "homePage": "Home",
   "warnings": [{ "code": "pageParents", "count": 2 }],
   "errors": []
 }
 ```
 
 `warnings[].code` is one of `passwordProtected`, `scheduled`, `pageParents`,
-`mediaOff`, `redirectsDraftsOnly`, `redirectsFailed` or `termsFailed`. `stopped`
+`mediaOff`, `redirectsDraftsOnly`, `redirectsFailed`, `termsFailed`,
+`themeColors`, `menuItemsDropped`, `menusExisting` (with the menu names in
+`detail`), `homePageMissing` or `homePageDraft`. `homeCandidates` lists the
+published pages that `homePage` accepts; `suggested` marks one whose slug looks
+like a home page. `homePage` in the report is the title of the page made (or,
+on a dry run, to be made) the home page. `stopped`
 is set when a quota ended the import early, and `cancelled` when it was
 cancelled. The dry-run answer is the same report with `ok` and, for older
 callers, `imported` (`posts`, `pages`, `skipped`).

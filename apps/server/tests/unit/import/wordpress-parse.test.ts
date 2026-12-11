@@ -16,14 +16,14 @@ describe("parseWxr", () => {
       ["guest", "guest@elsewhere.test", "Guest Writer"],
     ]);
     expect(wxr.categories).toEqual([
-      { slug: "news", name: "News &amp; Updates", description: "", parentSlug: "" },
-      { slug: "releases", name: "Releases", description: "Release notes", parentSlug: "news" },
+      { id: "2", slug: "news", name: "News &amp; Updates", description: "", parentSlug: "" },
+      { id: "3", slug: "releases", name: "Releases", description: "Release notes", parentSlug: "news" },
     ]);
-    expect(wxr.tags).toEqual([{ slug: "launch", name: "Launch", description: "", parentSlug: "" }]);
+    expect(wxr.tags).toEqual([{ id: "4", slug: "launch", name: "Launch", description: "", parentSlug: "" }]);
   });
 
   it("reads every item with its fields, terms and meta", () => {
-    expect(wxr.items.map((item) => item.postType)).toEqual(["attachment", "post", "page", "post", "post", "revision", "nav_menu_item"]);
+    expect(wxr.items.map((item) => item.postType)).toEqual(["attachment", "post", "page", "post", "post", "revision", ...Array(6).fill("nav_menu_item")]);
     const post = wxr.items[1]!;
     expect(post).toMatchObject({
       title: "Hello &amp; welcome",

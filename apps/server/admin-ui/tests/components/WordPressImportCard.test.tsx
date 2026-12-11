@@ -182,4 +182,43 @@ describe("WordPress import card", () => {
     expect(screen.queryByText("uploads.zip")).toBeNull();
     expect(screen.getByText("tools.wordpress.uploads.none")).toBeTruthy();
   });
+
+  it("offers the previewed pages as the home page, keeps the current one by default, and sends the choice", async () => {
+    const fetchMock = stubFetch({
+      ...report,
+      created: { ...report.created, menus: 2 },
+      homeCandidates: [
+        { id: "20", title: "About", slug: "about", suggested: false },
+        { id: "7", title: "Home", slug: "home", suggested: true },
+      ],
+    });
+    render(<WordPressImportCard />);
+    expect(screen.queryByLabelText("tools.wordpress.homePage.label")).toBeNull();
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(screen.getByLabelText("tools.wordpress.homePage.label")).toBeTruthy());
+    expect(screen.getByText('tools.wordpress.result.menus {"count":2}')).toBeTruthy();
+
+    const select = screen.getByLabelText("tools.wordpress.homePage.label") as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "tools.wordpress.homePage.keep",
+      "About",
+      'tools.wordpress.homePage.suggested {"title":"Home"}',
+    ]);
+    expect((fetchMock.uploads()[0]![1]!.body as FormData).get("homePage")).toBeNull();
+
+    fireEvent.change(select, { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(fetchMock.uploads()).toHaveLength(2));
+    expect((fetchMock.uploads()[1]![1]!.body as FormData).get("homePage")).toBe("7");
+  });
+
+  it("names the home page in the report", async () => {
+    stubFetch({ ...report, homePage: "Home" });
+    render(<WordPressImportCard />);
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(screen.getByText('tools.wordpress.result.homePagePreview {"title":"Home"}')).toBeTruthy());
+  });
 });

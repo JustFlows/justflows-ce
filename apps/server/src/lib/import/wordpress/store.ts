@@ -7,7 +7,14 @@ import { maxUploadBytes } from "../../media/media-quota.js";
 import { guardedFetch, readLimited } from "../../ai/safe-fetch.js";
 import { listRedirects, redirectContext, saveRedirects } from "../../navigation/redirects-db.js";
 import type { RedirectInput } from "../../navigation/redirects.js";
-import { ImportItemError, type ImportedEntry, type ImportStore } from "./importer.js";
+import { createMenu, getMenuBySlug, listMenus, updateMenu, validateMenuTreeShape, getEffectiveMenuDesign, type MenuItem } from "../../navigation/menus-db.js";
+import { isAllowedNavUrl } from "../../navigation/nav-url.js";
+import { getPermalinkState, taxonomyPermalink } from "../../navigation/permalinks-db.js";
+import { getDefaultLocale } from "../../i18n/languages-db.js";
+import { setHomePageId } from "../../content/home-page.js";
+import { revalidateOnUpdate } from "../../cache/cache-revalidate.js";
+import { randomUUID } from "node:crypto";
+import { ImportItemError, type ImportedEntry, type ImportMenuItem, type ImportStore } from "./importer.js";
 import { mimeTypeForPath } from "./media-urls.js";
 
 /**
@@ -30,6 +37,27 @@ function isQuotaError(body: unknown): boolean {
 function errorOf(body: unknown, fallback: string): string {
   const error = (body as { error?: unknown } | null)?.error;
   return typeof error === "string" ? error : fallback;
+}
+
+/**
+ * Import menu links as stored menu items. A custom link the menu editor would
+ * refuse (`javascript:`, data URLs…) is left out, with its children.
+ */
+export function toMenuItems(items: ImportMenuItem[]): MenuItem[] {
+  const out: MenuItem[] = [];
+  for (const item of items) {
+    if (item.type === "custom" && !isAllowedNavUrl(item.url ?? "")) continue;
+    out.push({
+      id: randomUUID(),
+      label: item.label.slice(0, 200),
+      type: item.type,
+      ...(item.url !== undefined ? { url: item.url } : {}),
+      ...(item.contentId ? { contentId: item.contentId } : {}),
+      ...(item.target ? { target: item.target } : {}),
+      ...(item.children.length ? { children: toMenuItems(item.children) } : {}),
+    });
+  }
+  return out;
 }
 
 /** WordPress dates to the database's timestamp text. */
@@ -190,6 +218,30 @@ export function createImportStore(actor: ContentActor): ImportStore {
       const byId = new Map(context.content.filter((item) => wanted.has(item.id)).map((item) => [item.id, item.path]));
       const taken = new Set<string>([...context.canonicalPaths, ...(await listRedirects(siteId)).map((rule) => rule.source)]);
       return { byId, taken };
+    },
+
+    async menuSlugs() {
+      return new Set((await listMenus(siteId)).map((menu) => menu.slug));
+    },
+
+    async createMenu(menu) {
+      if (await getMenuBySlug(siteId, menu.slug)) throw new Error("A menu with this slug already exists");
+      const created = await createMenu(siteId, menu.slug, menu.name.slice(0, 200));
+      const items = toMenuItems(menu.items);
+      validateMenuTreeShape(items, getEffectiveMenuDesign(created, false));
+      await updateMenu(siteId, menu.slug, { items });
+      await revalidateOnUpdate("menus");
+    },
+
+    async termPath(taxonomy, slug) {
+      await ensureBuiltinTaxonomies(siteId);
+      if (!(await listTerms(siteId, taxonomy)).some((term) => term.slug === slug)) return null;
+      const [state, defaultLocale] = await Promise.all([getPermalinkState(siteId), getDefaultLocale(siteId)]);
+      return taxonomyPermalink({ slug, taxonomy }, defaultLocale, state.settings, defaultLocale);
+    },
+
+    async setHomePage(id) {
+      await setHomePageId(siteId, id);
     },
 
     async saveRedirects(rules: RedirectInput[]) {

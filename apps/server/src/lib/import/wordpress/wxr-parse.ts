@@ -13,6 +13,8 @@ import { Parser } from "htmlparser2";
 
 /** A category or tag declared at the top of the export. */
 export interface WxrTerm {
+  /** `wp:term_id`, which menu items use to point at the term. Empty when missing. */
+  id: string;
   slug: string;
   name: string;
   description: string;
@@ -157,7 +159,7 @@ export function parseWxr(input: Buffer | string): WxrExport {
         } else if (name === "wp:author" && !item) {
           author = { login: "", email: "", displayName: "" };
         } else if ((name === "wp:category" || name === "wp:tag") && !item) {
-          category = { slug: "", name: "", description: "", parentSlug: "", kind: name === "wp:tag" ? "tag" : "category" };
+          category = { id: "", slug: "", name: "", description: "", parentSlug: "", kind: name === "wp:tag" ? "tag" : "category" };
         }
       },
       ontext(chunk) {
@@ -233,7 +235,8 @@ export function parseWxr(input: Buffer | string): WxrExport {
         }
 
         if (category) {
-          if (name === "wp:category_nicename" || name === "wp:tag_slug") category.slug = value.trim();
+          if (name === "wp:term_id") category.id = value.trim();
+          else if (name === "wp:category_nicename" || name === "wp:tag_slug") category.slug = value.trim();
           else if (name === "wp:cat_name" || name === "wp:tag_name") category.name = value.trim();
           else if (name === "wp:category_parent") category.parentSlug = value.trim();
           else if (name === "wp:category_description" || name === "wp:tag_description") category.description = value.trim();

@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { DomUtils, parseDocument } from "htmlparser2";
 import { sanitizeHtmlBlock, sanitizeRichText } from "@justflows/blocks";
+import { STYLED_BLOCKS, wpBlockStyle, type PresetColor } from "./block-style-map.js";
 
 /**
  * Turns WordPress post content into a Justflows block document.
@@ -33,12 +34,16 @@ export interface MapContext {
   attachment(id: string): { url: string; alt: string; caption: string } | undefined;
   /** Rewrite one URL to its imported media URL, or return it unchanged. */
   mediaUrl(url: string): string;
+  /** A theme colour's value by WordPress slug, when the import has the old theme's palette. */
+  presetColor?: PresetColor;
 }
 
 export interface MapResult {
   blocks: JfBlock[];
   /** Block or shortcode names kept as HTML, with how often each appeared. */
   unmapped: Map<string, number>;
+  /** Blocks whose theme colours could not be resolved, so the Justflows theme's colours apply. */
+  themeColors: number;
 }
 
 /** One parsed block-editor block. `innerContent` holds `null` where each inner block sits. */
@@ -480,7 +485,7 @@ function firstElement(html: string, name: string): DomElement | null {
 function columnBlocks(block: GutenbergBlock, unmapped: Map<string, number>, ctx?: MapContext): JfBlock[] {
   const columns = block.innerBlocks.filter((child) => child.name === "core/column");
   if (columns.length < 2 || columns.length > 4) return [node("core.group", {}, mapChildren(block.innerBlocks.flatMap((child) => child.name === "core/column" ? child.innerBlocks : [child]), unmapped, ctx))];
-  return [node("core.columns", { columns: columns.length, gap: "md" }, columns.map((column) => node("core.column", {}, mapChildren(column.innerBlocks, unmapped, ctx))))];
+  return [node("core.columns", { columns: columns.length, gap: "md" }, columns.map((column) => node("core.column", styleProps(column, ctx), mapChildren(column.innerBlocks, unmapped, ctx))))];
 }
 
 function buttonBlock(block: GutenbergBlock, ctx?: MapContext): JfBlock | null {
@@ -499,8 +504,37 @@ function mediaSrc(block: GutenbergBlock, key: string, tag: string, ctx?: MapCont
   return ctx ? ctx.mediaUrl(src) : src;
 }
 
-/** Map one block-editor block (and its inner blocks) to Justflows blocks. */
+/** `{ style }` for a block whose WordPress styling carries over, otherwise `{}`. */
+function styleProps(block: GutenbergBlock, ctx?: MapContext): Record<string, unknown> {
+  if (!block.name || !STYLED_BLOCKS.has(block.name)) return {};
+  const { style } = wpBlockStyle(block.name, block.attrs, ctx?.presetColor);
+  return style ? { style } : {};
+}
+
+/** Map one block-editor block (and its inner blocks) to Justflows blocks, with the block's own styling. */
 export function mapGutenbergBlock(block: GutenbergBlock, unmapped: Map<string, number>, ctx?: MapContext): JfBlock[] {
+  const mapped = mapBlock(block, unmapped, ctx);
+  const { style } = styleProps(block, ctx);
+  if (!style) return mapped;
+  for (const item of mapped) {
+    if (item.type === "core.html") continue;
+    const own = item.props["style"];
+    item.props["style"] = own && typeof own === "object" ? { ...(style as object), ...(own as object) } : style;
+  }
+  return mapped;
+}
+
+/** Blocks with theme colours the palette could not resolve, in a parsed block tree. */
+function countThemeColors(blocks: GutenbergBlock[], ctx?: MapContext): number {
+  let total = 0;
+  for (const block of blocks) {
+    if (block.name && STYLED_BLOCKS.has(block.name) && wpBlockStyle(block.name, block.attrs, ctx?.presetColor).unresolvedColors) total++;
+    total += countThemeColors(block.innerBlocks, ctx);
+  }
+  return total;
+}
+
+function mapBlock(block: GutenbergBlock, unmapped: Map<string, number>, ctx?: MapContext): JfBlock[] {
   const html = blockHtml(block);
   switch (block.name) {
     case null:
@@ -630,8 +664,8 @@ export function mapGutenbergBlock(block: GutenbergBlock, unmapped: Map<string, n
 /** Convert a post's content, written in either editor, to blocks. */
 export function contentToBlocks(content: string, ctx?: MapContext): MapResult {
   const unmapped = new Map<string, number>();
-  const blocks = isBlockContent(content)
-    ? parseGutenberg(content).flatMap((block) => mapGutenbergBlock(block, unmapped, ctx))
-    : htmlToBlocks(content, unmapped, ctx);
-  return { blocks, unmapped };
+  if (!isBlockContent(content)) return { blocks: htmlToBlocks(content, unmapped, ctx), unmapped, themeColors: 0 };
+  const parsed = parseGutenberg(content);
+  const blocks = parsed.flatMap((block) => mapGutenbergBlock(block, unmapped, ctx));
+  return { blocks, unmapped, themeColors: countThemeColors(parsed, ctx) };
 }

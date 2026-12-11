@@ -5320,7 +5320,7 @@
     "manualRestartBodySystemd": "Starten Sie den Dienst {unit} neu und aktualisieren Sie dann diese Seite.",
     "wordpress": {
       "chooseFile": "WordPress-.xml auswählen",
-      "description": "Laden Sie die Exportdatei aus Ihrer WordPress-Verwaltung hoch (Werkzeuge → Daten exportieren, Alle Inhalte). Beiträge und Seiten werden zu bearbeitbaren Blöcken, und Bilder, Kategorien und Schlagwörter werden mit übernommen. Themes, Page-Builder-Layouts und Plugin-Funktionen werden nicht importiert; diese bauen Sie hier neu auf.",
+      "description": "Laden Sie die Exportdatei aus Ihrer WordPress-Verwaltung hoch (Werkzeuge → Daten exportieren, Alle Inhalte). Beiträge und Seiten werden zu bearbeitbaren Blöcken mit ihren Abständen, Farben und Ausrichtungen, und Bilder, Kategorien, Schlagwörter und Menüs werden mit übernommen. Das Theme selbst, Page-Builder-Layouts und Plugin-Funktionen werden nicht importiert; diese bauen Sie hier neu auf.",
       "errorsTitle": "Elemente mit Fehlern",
       "import": "Importieren",
       "importComplete": "Import abgeschlossen",
@@ -5378,8 +5378,8 @@
           "other": "{count} Weiterleitungen"
         },
         "skipped": {
-          "one": "{count} weiteres Element übersprungen (Menüs, Revisionen, andere Inhaltstypen)",
-          "other": "{count} weitere Elemente übersprungen (Menüs, Revisionen, andere Inhaltstypen)"
+          "one": "{count} weiteres Element übersprungen (Revisionen, andere Inhaltstypen)",
+          "other": "{count} weitere Elemente übersprungen (Revisionen, andere Inhaltstypen)"
         },
         "statusDrafts": "Alles wird als Entwurf übernommen.",
         "statusKept": "Was in WordPress veröffentlicht ist, wird auch hier veröffentlicht.",
@@ -5390,7 +5390,13 @@
         "mediaFromArchive": {
           "one": "davon {count} aus der Uploads-ZIP",
           "other": "davon {count} aus der Uploads-ZIP"
-        }
+        },
+        "menus": {
+          "one": "{count} Menü",
+          "other": "{count} Menüs"
+        },
+        "homePage": "Startseite: {title}",
+        "homePagePreview": "Startseite nach dem Import: {title}"
       },
       "stopped": "Der Import wurde vorzeitig beendet: {reason}",
       "title": "Import aus WordPress",
@@ -5421,7 +5427,21 @@
         "termsFailed": {
           "one": "Kategorien und Schlagwörter konnten für {count} Eintrag nicht gesetzt werden",
           "other": "Kategorien und Schlagwörter konnten für {count} Einträge nicht gesetzt werden"
-        }
+        },
+        "themeColors": {
+          "one": "{count} Block nutzte eine Theme-Farbe, die der Export nicht enthält; diese Farbe wurde weggelassen.",
+          "other": "{count} Blöcke nutzten Theme-Farben, die der Export nicht enthält; diese Farben wurden weggelassen."
+        },
+        "menuItemsDropped": {
+          "one": "{count} Menülink wurde weggelassen: Die Seite oder der Beitrag wurde nicht importiert, oder das Menü war zu tief oder zu lang.",
+          "other": "{count} Menülinks wurden weggelassen: Die Seiten oder Beiträge wurden nicht importiert, oder das Menü war zu tief oder zu lang."
+        },
+        "menusExisting": {
+          "one": "{count} Menü gibt es auf dieser Website bereits; es blieb unverändert",
+          "other": "{count} Menüs gibt es auf dieser Website bereits; sie blieben unverändert"
+        },
+        "homePageMissing": "Die gewählte Startseite wurde nicht importiert, daher hat sich die Startseite nicht geändert.",
+        "homePageDraft": "Die neue Startseite ist ein Entwurf. Veröffentlichen Sie sie, damit Besucher sie sehen."
       },
       "warningsTitle": "Bitte prüfen",
       "job": {
@@ -5447,7 +5467,13 @@
         "none": "Optional: ohne ZIP werden Dateien von deiner WordPress-Website heruntergeladen.",
         "remove": "Entfernen"
       },
-      "uploading": "Wird hochgeladen…"
+      "uploading": "Wird hochgeladen…",
+      "homePage": {
+        "label": "Startseite",
+        "keep": "Aktuelle Startseite behalten",
+        "suggested": "{title} (sieht nach der alten Startseite aus)",
+        "hint": "Der Export gibt nicht an, welche Seite die Startseite war. Wählen Sie eine aus, um sie zur Startseite dieser Website zu machen."
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Nur Administratoren können die Einstellungen für responsive Bilder ändern.",

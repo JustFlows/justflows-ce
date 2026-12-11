@@ -20,6 +20,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
   - When the old site is offline or blocks downloads, you can add its `wp-content/uploads` folder as a .zip (up to 2 GB, `JF_IMPORT_UPLOADS_MAX_MB`). Images and files then come from the .zip instead of being downloaded; the preview lists any it does not hold. The .zip is read in place, never unpacked or kept.
   - An option adds 301 redirects from old WordPress URLs (`/2024/01/my-post/`, `/?p=12`) to the new published entries.
   - The export is parsed with an XML parser instead of regular expressions.
+  - Blocks keep their padding, margin, width, alignment, minimum height, font size, corner radius and custom colours, rounded to the theme's steps. Colours picked from the WordPress theme's palette are not in the export; the report counts them.
+  - WordPress menus become menus under **Design → Design → Menus**, with links to the imported pages, posts, categories and tags. A menu whose slug already exists is left alone.
+  - After **Preview**, you can pick the page to make the home page. `POST /api/import/wordpress` takes it as `homePage`, a WordPress post id from the report's `homeCandidates`.
 
   See [Importing from WordPress](docs/IMPORT-WORDPRESS.md). ([#391](https://github.com/JustFlows/justflows-ce/issues/391))
 - **Grok Bot can connect through the MCP hub.** The connection hub now accepts the redirect URIs Grok Bot registers in one request: HTTPS, loopback HTTP and a private-use scheme such as `cursor://`, the same rules as site OAuth. `javascript:`, `data:`, `file:` and similar schemes are still refused. [Bring your own AI](docs/AI.md) has Grok Bot setup steps.

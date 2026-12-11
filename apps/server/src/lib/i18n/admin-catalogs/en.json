@@ -5510,7 +5510,7 @@
     "title": "Tools",
     "wordpress": {
       "chooseFile": "Choose WordPress .xml",
-      "description": "Upload the export file from your WordPress admin (Tools → Export, All content). Posts and pages become editable blocks, and images, categories and tags come along. Themes, page-builder layouts and plugin features are not imported; rebuild those here.",
+      "description": "Upload the export file from your WordPress admin (Tools → Export, All content). Posts and pages become editable blocks with their spacing, colours and alignment, and images, categories, tags and menus come along. The theme itself, page-builder layouts and plugin features are not imported; rebuild those here.",
       "errorsTitle": "Items with errors",
       "import": "Import",
       "importComplete": "Import complete",
@@ -5568,8 +5568,8 @@
           "other": "{count} redirects"
         },
         "skipped": {
-          "one": "{count} other item skipped (menus, revisions, other content types)",
-          "other": "{count} other items skipped (menus, revisions, other content types)"
+          "one": "{count} other item skipped (revisions, other content types)",
+          "other": "{count} other items skipped (revisions, other content types)"
         },
         "statusDrafts": "Everything arrives as a draft.",
         "statusKept": "Entries published in WordPress are published here too.",
@@ -5580,7 +5580,13 @@
         "mediaFromArchive": {
           "one": "{count} of them from the uploads .zip",
           "other": "{count} of them from the uploads .zip"
-        }
+        },
+        "menus": {
+          "one": "{count} menu",
+          "other": "{count} menus"
+        },
+        "homePage": "Home page: {title}",
+        "homePagePreview": "Home page after import: {title}"
       },
       "stopped": "The import stopped early: {reason}",
       "title": "Import from WordPress",
@@ -5611,7 +5617,21 @@
         "termsFailed": {
           "one": "Categories and tags could not be set on {count} entry",
           "other": "Categories and tags could not be set on {count} entries"
-        }
+        },
+        "themeColors": {
+          "one": "{count} block used a theme colour the export does not define, so that colour was left out.",
+          "other": "{count} blocks used theme colours the export does not define, so those colours were left out."
+        },
+        "menuItemsDropped": {
+          "one": "{count} menu link was left out: its page or post was not imported, or the menu was too deep or too long.",
+          "other": "{count} menu links were left out: their pages or posts were not imported, or the menu was too deep or too long."
+        },
+        "menusExisting": {
+          "one": "{count} menu already exists on this site and was left as it is",
+          "other": "{count} menus already exist on this site and were left as they are"
+        },
+        "homePageMissing": "The chosen home page was not imported, so the home page did not change.",
+        "homePageDraft": "The new home page is a draft. Publish it so visitors see it."
       },
       "warningsTitle": "Check these",
       "job": {
@@ -5637,7 +5657,13 @@
         "none": "Optional: without it, files are downloaded from your WordPress site.",
         "remove": "Remove"
       },
-      "uploading": "Uploading…"
+      "uploading": "Uploading…",
+      "homePage": {
+        "label": "Home page",
+        "keep": "Keep the current home page",
+        "suggested": "{title} (looks like the old home page)",
+        "hint": "The export does not say which page was the front page. Pick one to make it this site's home page."
+      }
     }
   },
   "updates": {

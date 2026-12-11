@@ -171,7 +171,14 @@ describe("POST /api/import/wordpress", () => {
     await upload(fixture, "EXPORT.XML", { dryRun: "true", keepStatus: "1", importMedia: "off", createRedirects: "on" });
     expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: true, keepStatus: true, importMedia: false, createRedirects: true });
     const parsed = runWordPressImport.mock.calls[0]![3] as { items: unknown[] };
-    expect(parsed.items).toHaveLength(7);
+    expect(parsed.items).toHaveLength(12);
+  });
+
+  it("passes the chosen home page on, and ignores a value that is not a post id", async () => {
+    await upload(fixture, "export.xml", { dryRun: "true", homePage: "20" });
+    expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ homePage: "20" });
+    await upload(fixture, "export.xml", { dryRun: "true", homePage: "../20" });
+    expect(runWordPressImport.mock.calls[1]![1]).not.toHaveProperty("homePage");
   });
 
   it("refuses a missing file, a non-.xml file and a file that is not a WordPress export", async () => {
