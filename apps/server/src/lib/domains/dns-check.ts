@@ -179,6 +179,7 @@ export interface RecordsCheckInput {
   token: string;
   cnameTarget: string;
   apexAddresses: readonly string[];
+  cdnAddresses?: readonly string[];
 }
 
 export interface DnsCheckResult {
@@ -199,6 +200,8 @@ export interface RouteCheckInput {
   hostname: string;
   cnameTarget: string;
   apexAddresses: readonly string[];
+  /** Every address the CDN serves from, such as Bunny's published edge list. */
+  cdnAddresses?: readonly string[];
 }
 
 export interface RouteCheckResult {
@@ -222,7 +225,7 @@ export async function checkRoute(
     authoritativeAddresses(resolver, input.hostname, openResolver),
   ]);
   const own = new Set([...ownPublic, ...ownAuth]);
-  const targetAddresses = new Set<string>();
+  const targetAddresses = new Set<string>((input.cdnAddresses ?? []).map((ip) => ip.toLowerCase()));
   if (target && own.size > 0) {
     const [targetPublic, targetAuth] = await Promise.all([
       addressesOf(resolver, target),

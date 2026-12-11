@@ -4,6 +4,7 @@ const m = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
   events: [] as string[],
   attach: vi.fn(),
+  detach: vi.fn(),
   issue: vi.fn(),
 }));
 
@@ -77,7 +78,9 @@ const provider = {
   ...manualDomainProvider,
   id: "bunny" as const,
   attachHostname: m.attach,
+  detachHostname: m.detach,
   issueCertificate: m.issue,
+  edgeAddresses: async () => ["198.51.100.50", "2001:db8::50"],
 };
 
 function resolver(records: { cname?: Record<string, string[]>; a?: Record<string, string[]> }): DnsResolver {
@@ -120,6 +123,7 @@ function parentRow() {
 beforeEach(() => {
   m.events = [];
   m.attach.mockReset().mockResolvedValue(undefined);
+  m.detach.mockReset().mockResolvedValue(undefined);
   /** Bunny issues a certificate only for a hostname whose DNS reaches it. */
   m.issue.mockReset().mockImplementation(async (hostname: string) =>
     hostname === "www.example.com" ? "issued" : "pending",
@@ -143,6 +147,32 @@ describe("records-mode check of a bare domain and its www.", () => {
     expect(www).toMatchObject({ status: "active", verified: true, tls_status: "issued" });
     expect(apex).toMatchObject({ status: "pending", verified: true });
     expect(m.events).toEqual(["domain.activated"]);
+    /** Each hostname uses a pull zone slot: one whose DNS does not reach the CDN is never added. */
+    expect(m.attach.mock.calls.map((call) => call[0])).toEqual(["www.example.com"]);
+  });
+
+  it("connects a flattened ALIAS that lands on any published CDN edge address", async () => {
+    await advanceDomain(
+      parentRow(),
+      settings,
+      provider,
+      resolver({ a: { "example.com": ["198.51.100.50"], "sites.b-cdn.net": ["198.51.100.1"] } }),
+    );
+    expect(m.attach).toHaveBeenCalledWith("example.com");
+  });
+
+  it("takes a hostname that never went live off the provider", async () => {
+    Object.assign(m.rows[0]!, { provider_attached_at: "2026-12-11 10:05:00", tls_status: "pending" });
+    await advanceDomain(parentRow(), settings, provider, resolver({}));
+    expect(m.detach).toHaveBeenCalledWith("example.com");
+    expect(m.rows[0]).toMatchObject({ status: "pending", tls_status: "none" });
+  });
+
+  it("keeps an active hostname at the provider while its DNS briefly fails", async () => {
+    Object.assign(m.rows[0]!, { provider_attached_at: "2026-12-11 10:05:00", status: "active", verified: true, tls_status: "issued" });
+    await advanceDomain(parentRow(), settings, provider, resolver({}));
+    expect(m.detach).not.toHaveBeenCalled();
+    expect(m.rows[0]).toMatchObject({ status: "active", check_failures: 1 });
   });
 
   it("serves a bare domain on the operator's addresses without the CDN", async () => {

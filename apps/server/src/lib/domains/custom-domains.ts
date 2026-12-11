@@ -767,7 +767,7 @@ async function settleRecordsRow(
     await saveCheck(row, {
       status,
       verified,
-      tls: currentTls,
+      tls: asTls(row.tls_status),
       error,
       failures,
       verifiedNow: verified && !asBool(row.verified),
@@ -789,15 +789,13 @@ async function settleRecordsRow(
         : await activate(row, provider);
     tls = result.tls;
     error = result.error;
-  } else if (provider.id === "bunny") {
-    /**
-     * Bunny issuing the HTTP-01 certificate proves an ALIAS: one lookup of the
-     * CDN hostname often returns a different address from the same pool.
-     */
-    const attempt = await activate(row, provider);
-    if (attempt.tls !== "issued") return failed(attempt.error ?? input.routeProblem, true);
-    tls = "issued";
   } else {
+    /**
+     * A hostname is only added at the provider once its DNS reaches the CDN:
+     * every hostname counts against the pull zone's limit. One an earlier
+     * check added before that, and that never went live, is taken off again.
+     */
+    if (row.provider_attached_at && before !== "active") await releaseUnrouted(row, provider);
     return failed(input.routeProblem, true);
   }
 
@@ -814,6 +812,20 @@ async function settleRecordsRow(
   return status;
 }
 
+/** Take a hostname that never went live off the provider, so it stops using a pull zone slot. */
+async function releaseUnrouted(row: DomainRow, provider: DomainProvider): Promise<void> {
+  try {
+    await provider.detachHostname(String(row.hostname));
+    await (await getControlDb()).run("UPDATE site_domains SET provider_attached_at = NULL, tls_status = 'none' WHERE id = ?", [
+      String(row.id),
+    ]);
+    row.provider_attached_at = null;
+    row.tls_status = "none";
+  } catch (err) {
+    console.error("[justflows] could not release an unrouted domain:", JSON.stringify(shortError(err)));
+  }
+}
+
 /** One check of a records-mode domain and its `www.`. */
 async function advanceRecordsDomain(
   row: DomainRow,
@@ -828,12 +840,14 @@ async function advanceRecordsDomain(
   }
   const rows = [row, ...children];
   const before = groupStatus(rows.map((item) => asStatus(item.status)));
+  const cdnAddresses = provider.edgeAddresses ? await provider.edgeAddresses().catch(() => []) : [];
   const check = await checkRecords(
     {
       hostname: String(row.hostname),
       token: String(row.verification_token ?? ""),
       cnameTarget: settings.cnameTarget,
       apexAddresses: settings.apexAddresses,
+      cdnAddresses,
     },
     resolver,
   );
@@ -845,7 +859,7 @@ async function advanceRecordsDomain(
       item === row
         ? { routing: check.routing, via: check.via, problem: check.ownership ? check.problem : "" }
         : await checkRoute(
-            { hostname: String(item.hostname), cnameTarget: settings.cnameTarget, apexAddresses: [] },
+            { hostname: String(item.hostname), cnameTarget: settings.cnameTarget, apexAddresses: [], cdnAddresses },
             resolver,
           );
     const status = await settleRecordsRow(
