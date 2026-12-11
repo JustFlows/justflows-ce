@@ -19,7 +19,7 @@ import { recentDiagnosticErrors, debugMode } from "../../lib/runtime/diagnostics
 import { runHealthChecks } from "../../lib/runtime/health-checks.js";
 import { sendServerError } from "../../lib/http/send-error.js";
 import { isInstallationRootRequest } from "../../lib/tenancy/access.js";
-import { ensureKeyCan, relay, sendJson } from "./envelope.js";
+import { ensureKeyCan, ensureSiteFeature, relay, sendJson } from "./envelope.js";
 import type { Request } from "express";
 import { blockRenderReport } from "../../lib/rendering/plugin-render-guard.js";
 
@@ -140,6 +140,7 @@ router.post("/cache/clear", expensiveLimit, async (req, res) => {
 
 router.get("/static-export", async (req, res) => {
   if (!(await ensureKeyCan(req, res, "settings:read"))) return;
+  if (!(await ensureSiteFeature(req, res, "feature.tools"))) return;
   try {
     sendJson(req, res, await getStaticExportStatus());
   } catch (err) {
@@ -149,6 +150,7 @@ router.get("/static-export", async (req, res) => {
 
 router.post("/static-export/run", expensiveLimit, async (req, res) => {
   if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!(await ensureSiteFeature(req, res, "feature.tools"))) return;
   if (!isInstallationRootRequest()) {
     res.status(403).json({ error: "This is managed on the main site." });
     return;
@@ -193,6 +195,7 @@ router.post("/static-export/run", expensiveLimit, async (req, res) => {
 
 router.post("/static-export/clear", expensiveLimit, async (req, res) => {
   if (!(await ensureKeyCan(req, res, "settings:manage"))) return;
+  if (!(await ensureSiteFeature(req, res, "feature.tools"))) return;
   if (!isInstallationRootRequest()) {
     res.status(403).json({ error: "This is managed on the main site." });
     return;

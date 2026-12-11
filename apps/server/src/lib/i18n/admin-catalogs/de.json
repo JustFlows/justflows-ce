@@ -5441,7 +5441,11 @@
           "other": "{count} Menüs gibt es auf dieser Website bereits; sie blieben unverändert"
         },
         "homePageMissing": "Die gewählte Startseite wurde nicht importiert, daher hat sich die Startseite nicht geändert.",
-        "homePageDraft": "Die neue Startseite ist ein Entwurf. Veröffentlichen Sie sie, damit Besucher sie sehen."
+        "homePageDraft": "Die neue Startseite ist ein Entwurf. Veröffentlichen Sie sie, damit Besucher sie sehen.",
+        "menusUnavailable": {
+          "one": "{count} Menü wurde nicht importiert: Menüs sind im Tarif dieser Website nicht enthalten.",
+          "other": "{count} Menüs wurden nicht importiert: Menüs sind im Tarif dieser Website nicht enthalten."
+        }
       },
       "warningsTitle": "Bitte prüfen",
       "job": {

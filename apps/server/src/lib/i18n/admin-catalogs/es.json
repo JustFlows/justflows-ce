@@ -5441,7 +5441,11 @@
           "other": "{count} menús ya existen en este sitio y se dejaron como estaban"
         },
         "homePageMissing": "La página de inicio elegida no se importó, así que la página de inicio no cambió.",
-        "homePageDraft": "La nueva página de inicio es un borrador. Publícala para que los visitantes la vean."
+        "homePageDraft": "La nueva página de inicio es un borrador. Publícala para que los visitantes la vean.",
+        "menusUnavailable": {
+          "one": "{count} menú no se importó: los menús no están incluidos en el plan de este sitio.",
+          "other": "{count} menús no se importaron: los menús no están incluidos en el plan de este sitio."
+        }
       },
       "warningsTitle": "Revisa esto",
       "job": {

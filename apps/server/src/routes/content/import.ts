@@ -156,6 +156,8 @@ router.post(
       };
       /** A plan without Redirects would store rules the site never serves. */
       if (options.createRedirects && !(await siteFeatureEnabled("feature.redirects", session.siteId))) options.createRedirects = false;
+      /** Menus are part of Design; a plan without it gets none. */
+      if (!(await siteFeatureEnabled("feature.design", session.siteId))) options.importMenus = false;
       /** A WordPress post id from the preview's `homeCandidates`; anything else keeps the home page. */
       const homePage = param(body["homePage"]).trim();
       if (/^\d{1,20}$/.test(homePage)) options.homePage = homePage;

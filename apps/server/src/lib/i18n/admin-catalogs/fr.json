@@ -5441,7 +5441,11 @@
           "other": "{count} menus existent déjà sur ce site et n’ont pas été modifiés"
         },
         "homePageMissing": "La page d’accueil choisie n’a pas été importée ; la page d’accueil n’a donc pas changé.",
-        "homePageDraft": "La nouvelle page d’accueil est un brouillon. Publiez-la pour que les visiteurs la voient."
+        "homePageDraft": "La nouvelle page d’accueil est un brouillon. Publiez-la pour que les visiteurs la voient.",
+        "menusUnavailable": {
+          "one": "{count} menu n’a pas été importé : les menus ne sont pas inclus dans l’offre de ce site.",
+          "other": "{count} menus n’ont pas été importés : les menus ne sont pas inclus dans l’offre de ce site."
+        }
       },
       "warningsTitle": "À vérifier",
       "job": {

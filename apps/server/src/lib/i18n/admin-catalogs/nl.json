@@ -5438,7 +5438,11 @@
           "other": "{count} menu's bestaan al op deze site en zijn ongewijzigd gelaten"
         },
         "homePageMissing": "De gekozen homepage is niet geïmporteerd, dus de homepage is niet veranderd.",
-        "homePageDraft": "De nieuwe homepage is een concept. Publiceer hem zodat bezoekers hem zien."
+        "homePageDraft": "De nieuwe homepage is een concept. Publiceer hem zodat bezoekers hem zien.",
+        "menusUnavailable": {
+          "one": "{count} menu is niet geïmporteerd: menu's zitten niet in het abonnement van deze site.",
+          "other": "{count} menu's zijn niet geïmporteerd: menu's zitten niet in het abonnement van deze site."
+        }
       },
       "warningsTitle": "Controleer dit",
       "job": {

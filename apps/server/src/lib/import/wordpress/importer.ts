@@ -33,6 +33,8 @@ export interface WordPressImportOptions {
    * from the preview's `homeCandidates`. Empty or absent: the home page stays.
    */
   homePage?: string;
+  /** False when the site's plan has no Design: menus are then counted but not created. */
+  importMenus?: boolean;
 }
 
 export const DEFAULT_IMPORT_OPTIONS: WordPressImportOptions = {
@@ -133,7 +135,8 @@ export interface ImportWarning {
     | "menuItemsDropped"
     | "menusExisting"
     | "homePageMissing"
-    | "homePageDraft";
+    | "homePageDraft"
+    | "menusUnavailable";
   count: number;
   detail?: string;
 }
@@ -726,6 +729,10 @@ async function importMenus(
   }
   report.found.menus = menus.size;
   if (!menus.size) return;
+  if (options.importMenus === false) {
+    report.warnings.push({ code: "menusUnavailable", count: menus.size });
+    return;
+  }
 
   const byPostId = new Map(entries.map((entry) => [entry.postId, entry]));
   const byOldPath = new Map<string, WxrItem>();

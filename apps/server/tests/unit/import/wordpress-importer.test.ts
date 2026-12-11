@@ -147,6 +147,15 @@ describe("runWordPressImport menus", () => {
     expect(report.warnings).toContainEqual({ code: "menuItemsDropped", count: 1 });
   });
 
+  it("creates no menus when the plan has no Design, and says so", async () => {
+    const store = new FakeStore();
+    const report = await run(store, { importMenus: false });
+    expect(report.found.menus).toBe(1);
+    expect(report.created.menus).toBe(0);
+    expect(store.menus.has("main-menu")).toBe(false);
+    expect(report.warnings).toContainEqual({ code: "menusUnavailable", count: 1 });
+  });
+
   it("counts menus on a dry run without creating them", async () => {
     const store = new FakeStore();
     const report = await run(store, { dryRun: true });

@@ -5841,7 +5841,13 @@
           "other": "{count} menu już istnieje w tej witrynie i pozostało bez zmian"
         },
         "homePageMissing": "Wybrana strona główna nie została zaimportowana, więc strona główna się nie zmieniła.",
-        "homePageDraft": "Nowa strona główna jest szkicem. Opublikuj ją, aby odwiedzający ją widzieli."
+        "homePageDraft": "Nowa strona główna jest szkicem. Opublikuj ją, aby odwiedzający ją widzieli.",
+        "menusUnavailable": {
+          "one": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny.",
+          "few": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny.",
+          "many": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny.",
+          "other": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny."
+        }
       },
       "warningsTitle": "Sprawdź to",
       "job": {

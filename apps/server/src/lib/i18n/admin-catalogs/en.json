@@ -5631,7 +5631,11 @@
           "other": "{count} menus already exist on this site and were left as they are"
         },
         "homePageMissing": "The chosen home page was not imported, so the home page did not change.",
-        "homePageDraft": "The new home page is a draft. Publish it so visitors see it."
+        "homePageDraft": "The new home page is a draft. Publish it so visitors see it.",
+        "menusUnavailable": {
+          "one": "{count} menu was not imported: menus are not included in this site's plan.",
+          "other": "{count} menus were not imported: menus are not included in this site's plan."
+        }
       },
       "warningsTitle": "Check these",
       "job": {

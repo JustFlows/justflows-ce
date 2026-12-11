@@ -186,6 +186,12 @@ describe("POST /api/import/wordpress", () => {
     expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ createRedirects: false });
   });
 
+  it("leaves menus out when the plan has no Design", async () => {
+    features.off.add("feature.design");
+    await upload(fixture, "export.xml", { dryRun: "true" });
+    expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ importMenus: false });
+  });
+
   it("passes the chosen home page on, and ignores a value that is not a post id", async () => {
     await upload(fixture, "export.xml", { dryRun: "true", homePage: "20" });
     expect(runWordPressImport.mock.calls[0]![1]).toMatchObject({ homePage: "20" });

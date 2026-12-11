@@ -93,6 +93,8 @@ work done by hand in the admin, for the site it runs on:
   through the API (`403`).
 - Without **Redirects** on the plan, the redirect option is hidden and the API
   ignores `createRedirects`.
+- Without **Design** on the plan, menus are counted but not created, and the
+  report says so (`menusUnavailable`).
 
 ## Importing again
 
@@ -296,7 +298,7 @@ means the server stopped while it ran. A finished or cancelled job has `report`:
 `warnings[].code` is one of `passwordProtected`, `scheduled`, `pageParents`,
 `mediaOff`, `redirectsDraftsOnly`, `redirectsFailed`, `termsFailed`,
 `themeColors`, `menuItemsDropped`, `menusExisting` (with the menu names in
-`detail`), `homePageMissing` or `homePageDraft`. `homeCandidates` lists the
+`detail`), `menusUnavailable`, `homePageMissing` or `homePageDraft`. `homeCandidates` lists the
 published pages that `homePage` accepts; `suggested` marks one whose slug looks
 like a home page. `homePage` in the report is the title of the page made (or,
 on a dry run, to be made) the home page. `stopped`
