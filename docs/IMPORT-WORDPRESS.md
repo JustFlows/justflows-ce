@@ -42,10 +42,20 @@ Forms, shop products and SEO data from WordPress plugins are not moved either.
    and downloads nothing. It shows what would be created, how many files would
    be downloaded, which blocks and shortcodes would be kept as HTML, and the
    warnings.
-4. Click **Import**.
+4. Click **Import**. The import runs on the server in the background: the card
+   shows each step (categories and tags, images and files, posts and pages,
+   redirects) with a progress bar. You can leave the page; when you come back,
+   it shows the import again. When it is done, the card shows the report.
 
 Keep the WordPress site online until the import is done: images are downloaded
 from it.
+
+One import runs per site at a time. **Cancel import** stops it between files
+and entries; what was imported so far stays. If the server restarts during an
+import, the card says the import stopped. In both cases, run the import again
+with the same file: it skips what is already there and continues with the rest
+(see [Importing again](#importing-again)). **Dismiss** hides the last report;
+reports are kept for a day.
 
 ### Options
 
@@ -136,11 +146,33 @@ other. Forms and comments still need a running Justflows site to post to; set
 | `keepStatus`      | default `false`                                        |
 | `createRedirects` | default `false`                                        |
 
-Flags accept `true`/`false`, `1`/`0` or `on`/`off`. The answer is a report:
+Flags accept `true`/`false`, `1`/`0` or `on`/`off`.
+
+A dry run answers with the report straight away. A real import starts a
+background job and answers `202`:
+
+```json
+{ "ok": true, "jobId": "4f0c…", "job": { "id": "4f0c…", "status": "running", "phase": "parsing", "done": 0, "total": 0, "progress": 1 } }
+```
+
+`409` with the running `jobId` means an import is already running for this site.
+
+Job endpoints, administrator session:
+
+| Request                           | What it does                                                        |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `GET /api/import/jobs/current`    | The running import, or the latest finished one; `{ "job": null }` when there is none |
+| `GET /api/import/jobs/:id`        | One job                                                             |
+| `POST /api/import/jobs/:id/cancel` | Ask a running import to stop; `409` when it is not running         |
+| `DELETE /api/import/jobs/:id`     | Remove a finished job and its report; `409` while it runs           |
+
+A job has `status` (`running`, `done`, `failed` or `cancelled`), `phase`
+(`parsing`, `terms`, `media`, `entries` or `redirects`), `done` and `total` for
+that phase, and `progress` from 0 to 100. A failed job has `error`; `interrupted`
+means the server stopped while it ran. A finished or cancelled job has `report`:
 
 ```json
 {
-  "ok": true,
   "dryRun": false,
   "statusMode": "draft",
   "found": { "posts": 12, "pages": 4, "attachments": 30, "categories": 5, "tags": 9, "skipped": 7 },
@@ -157,9 +189,12 @@ Flags accept `true`/`false`, `1`/`0` or `on`/`off`. The answer is a report:
 
 `warnings[].code` is one of `passwordProtected`, `scheduled`, `pageParents`,
 `mediaOff`, `redirectsDraftsOnly`, `redirectsFailed` or `termsFailed`. `stopped`
-is set when a quota ended the import early. `imported` (`posts`, `pages`,
-`skipped`) is still returned for older callers.
+is set when a quota ended the import early, and `cancelled` when it was
+cancelled. The dry-run answer is the same report with `ok` and, for older
+callers, `imported` (`posts`, `pages`, `skipped`).
 
 A file that is not `.xml` answers `400`; a file that is not a WordPress export,
-or that has more than 50,000 items, answers `422`. The import runs during the
-request; very large sites with many images can take several minutes.
+or that has more than 50,000 items, answers `422`.
+
+Jobs are stored in the `import_jobs` table of the installation database, so
+any server process can report on them. They are not part of site backups.

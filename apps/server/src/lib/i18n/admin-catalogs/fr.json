@@ -5418,7 +5418,24 @@
           "other": "Impossible d’attribuer les catégories et étiquettes à {count} éléments"
         }
       },
-      "warningsTitle": "À vérifier"
+      "warningsTitle": "À vérifier",
+      "job": {
+        "phase": {
+          "parsing": "Lecture de l'export",
+          "terms": "Création des catégories et étiquettes",
+          "media": "Téléchargement des images et fichiers",
+          "entries": "Import des articles et des pages",
+          "redirects": "Ajout des redirections"
+        },
+        "count": "{done} sur {total}",
+        "progressLabel": "Progression de l'import",
+        "running": "L'import s'exécute sur le serveur. Vous pouvez quitter cette page ; il continue.",
+        "cancel": "Annuler l'import",
+        "cancelling": "Annulation…",
+        "cancelledTitle": "Import annulé. Ce qui a déjà été importé est conservé ; relancez l'import pour continuer.",
+        "interrupted": "L'import s'est arrêté avant la fin, car le serveur a redémarré. Relancez-le avec le même fichier : ce qui a déjà été importé est ignoré.",
+        "dismiss": "Masquer"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Seuls les administrateurs peuvent modifier les réglages des images responsives.",

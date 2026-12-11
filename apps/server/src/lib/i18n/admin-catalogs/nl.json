@@ -5415,7 +5415,24 @@
           "other": "Categorieën en tags konden niet worden ingesteld voor {count} items"
         }
       },
-      "warningsTitle": "Controleer dit"
+      "warningsTitle": "Controleer dit",
+      "job": {
+        "phase": {
+          "parsing": "Export lezen",
+          "terms": "Categorieën en tags aanmaken",
+          "media": "Afbeeldingen en bestanden downloaden",
+          "entries": "Berichten en pagina's importeren",
+          "redirects": "Doorverwijzingen toevoegen"
+        },
+        "count": "{done} van {total}",
+        "progressLabel": "Voortgang van de import",
+        "running": "De import loopt op de server. Je kunt deze pagina verlaten; hij gaat gewoon door.",
+        "cancel": "Import annuleren",
+        "cancelling": "Annuleren…",
+        "cancelledTitle": "Import geannuleerd. Wat al geïmporteerd is, blijft staan; start de import opnieuw om verder te gaan.",
+        "interrupted": "De import is gestopt voordat hij klaar was, omdat de server opnieuw is opgestart. Start hem opnieuw met hetzelfde bestand: wat al geïmporteerd is, wordt overgeslagen.",
+        "dismiss": "Sluiten"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Alleen beheerders kunnen de instellingen voor responsieve afbeeldingen wijzigen.",

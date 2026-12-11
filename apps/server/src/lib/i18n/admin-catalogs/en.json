@@ -5608,7 +5608,24 @@
           "other": "Categories and tags could not be set on {count} entries"
         }
       },
-      "warningsTitle": "Check these"
+      "warningsTitle": "Check these",
+      "job": {
+        "phase": {
+          "parsing": "Reading the export",
+          "terms": "Creating categories and tags",
+          "media": "Downloading images and files",
+          "entries": "Importing posts and pages",
+          "redirects": "Adding redirects"
+        },
+        "count": "{done} of {total}",
+        "progressLabel": "Import progress",
+        "running": "The import runs on the server. You can leave this page; it keeps going.",
+        "cancel": "Cancel import",
+        "cancelling": "Cancelling…",
+        "cancelledTitle": "Import cancelled. What was imported so far stays; run the import again to continue.",
+        "interrupted": "The import stopped before it finished because the server restarted. Run it again with the same file: what was already imported is skipped.",
+        "dismiss": "Dismiss"
+      }
     }
   },
   "updates": {

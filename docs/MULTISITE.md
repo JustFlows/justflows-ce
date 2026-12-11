@@ -208,6 +208,8 @@ Another site cannot uninstall a plugin. When it turns a plugin off, the host hon
 
 Enqueued plugin job runs (`ctx.jobs.enqueue`) are stored once for the whole installation, in the control database's `job_queue` table, with the site that enqueued them. A per-site job runs only on that site, inside its context and database. Diagnostics → Job queue on the main site lists every site's waiting, running, and failed runs.
 
+[WordPress imports](IMPORT-WORDPRESS.md) run as background jobs whose progress and report are kept in the control database's `import_jobs` table, with the site they belong to. The import itself writes to that site's own database.
+
 A plugin reads the workspace for the current request with `ctx.tenancy.current()`. That object has the workspace id, site id, hostname (the host the request arrived on: the site's subdomain or one of its custom domains), `primaryHostname` (the site's primary address, when it has one), user mode, database mode, and whether this is the main site. It never includes a database password. Build addresses that leave the site, such as search engine pings, feeds and email links, from `primaryHostname`, else `hostname`. Never use `APP_URL` for a site: it is the installation's own address.
 
 Work without a request (plugin jobs, network-admin user management, inbound mail) runs on the site's primary address, else its oldest active domain. A site other than the main site that has no active domain is unreachable; building one of its public URLs throws instead of falling back to the installation's address.

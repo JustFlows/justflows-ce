@@ -118,6 +118,8 @@ export interface WordPressImportReport {
   errors: string[];
   /** Set when a full quota ended the import early. */
   stopped?: string;
+  /** Set when the import was cancelled; what was created before that stays. */
+  cancelled?: boolean;
 }
 
 const CONTENT_TYPES = new Set(["post", "page"]);
@@ -226,6 +228,17 @@ function collectMedia(wxr: WxrExport, entries: WxrItem[], attachments: WxrItem[]
   return [...sources.values()];
 }
 
+/** The steps of an import, in order, as the admin shows them. */
+export type ImportPhase = "parsing" | "terms" | "media" | "entries" | "redirects";
+
+/** How a background job follows an import and stops it. */
+export interface ImportControl {
+  /** Called as work advances: `done` of `total` items in `phase`. */
+  progress?(phase: ImportPhase, done: number, total: number): void;
+  /** Aborting stops the import between items; what was created stays. */
+  signal?: AbortSignal;
+}
+
 /**
  * Run a WordPress import. Pass `parsed` to reuse an export already parsed by
  * the caller; otherwise `xml` is parsed here.
@@ -235,8 +248,11 @@ export async function runWordPressImport(
   options: WordPressImportOptions,
   store: ImportStore,
   parsed?: WxrExport,
+  control: ImportControl = {},
 ): Promise<WordPressImportReport> {
   const report = emptyReport(options);
+  const progress = (phase: ImportPhase, done: number, total: number) => control.progress?.(phase, done, total);
+  const cancelled = () => control.signal?.aborted === true;
   const wxr = parsed ?? parseWxr(xml);
   const skippedTypes = new Map<string, number>();
   const unmapped = new Map<string, number>();
@@ -296,6 +312,7 @@ export async function runWordPressImport(
 
   /* ---------------------------------- terms --------------------------------- */
   const termIds = { category: new Map<string, string>(), tag: new Map<string, string>() };
+  if (!options.dryRun) progress("terms", 0, categories.size + tags.size);
   for (const [taxonomy, declared] of [["category", categories], ["tag", tags]] as const) {
     const existing = await store.terms(taxonomy);
     const pendingTerms = [...declared.values()];
@@ -335,24 +352,40 @@ export async function runWordPressImport(
   }
 
   if (!options.dryRun) {
+    let fetched = 0;
+    /** A full media library refuses every later file too, so the rest is skipped. */
+    let libraryFull = "";
+    progress("media", 0, toFetch.length);
     await inPool(toFetch, MEDIA_CONCURRENCY, async (source) => {
-      let lastError = "";
-      for (const url of source.urls) {
-        try {
-          const file = await store.download(url);
-          const stored = await store.storeMedia(
-            { filename: mediaFilenameForKey(source.key), mimeType: file.mimeType, data: file.data },
-            { alt: source.alt, caption: source.caption },
-          );
-          byKey.set(source.key, stored.url);
-          report.created.media++;
+      if (cancelled()) return;
+      try {
+        if (libraryFull) {
+          report.media.failed.push({ url: source.urls[0]!, error: libraryFull });
           return;
-        } catch (err) {
-          lastError = message(err);
-          if (err instanceof ImportItemError && err.fatal) break;
         }
+        let lastError = "";
+        for (const url of source.urls) {
+          try {
+            const file = await store.download(url);
+            const stored = await store.storeMedia(
+              { filename: mediaFilenameForKey(source.key), mimeType: file.mimeType, data: file.data },
+              { alt: source.alt, caption: source.caption },
+            );
+            byKey.set(source.key, stored.url);
+            report.created.media++;
+            return;
+          } catch (err) {
+            lastError = message(err);
+            if (err instanceof ImportItemError && err.fatal) {
+              libraryFull = lastError;
+              break;
+            }
+          }
+        }
+        report.media.failed.push({ url: source.urls[source.urls.length - 1]!, error: lastError || "Download failed" });
+      } finally {
+        progress("media", ++fetched, toFetch.length);
       }
-      report.media.failed.push({ url: source.urls[source.urls.length - 1]!, error: lastError || "Download failed" });
     });
   }
 
@@ -381,7 +414,12 @@ export async function runWordPressImport(
   let protectedCount = 0;
   let scheduled = 0;
 
+  if (!options.dryRun) progress("entries", 0, pending.length);
+  let handled = 0;
   for (const entry of pending) {
+    if (cancelled()) break;
+    if (!options.dryRun && handled > 0) progress("entries", handled, pending.length);
+    handled++;
     const type = entry.postType as "post" | "page";
     const mapped = contentToBlocks(rewriteUploadUrls(entry.content, byKey), ctx);
     for (const [name, n] of mapped.unmapped) bump(unmapped, name, n);
@@ -467,7 +505,15 @@ export async function runWordPressImport(
   }
 
   /* -------------------------------- redirects ------------------------------- */
+  if (!options.dryRun) progress("entries", handled, pending.length);
+  if (cancelled()) {
+    report.cancelled = true;
+    report.unmapped = byCount(unmapped).map(([name, count]) => ({ name, count }));
+    return report;
+  }
+
   if (options.createRedirects && !options.dryRun) {
+    progress("redirects", 0, 1);
     const targets = new Map<string, WxrItem>();
     for (const entry of entries) {
       const done = already.get(entry.guid || `wp:${entry.postId}`);

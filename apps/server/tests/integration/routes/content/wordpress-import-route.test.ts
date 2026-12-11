@@ -27,6 +27,42 @@ vi.mock("../../../../src/lib/import/wordpress/store.js", () => ({
   createImportStore: (...args: unknown[]) => createImportStore(...(args as [])),
 }));
 
+const jobs = vi.hoisted(() => ({
+  running: null as null | { id: string },
+  started: [] as Array<{ input: unknown; context: { progress: unknown; signal: AbortSignal } }>,
+  job: {
+    id: "job-1",
+    siteId: "site-1",
+    kind: "wordpress",
+    status: "running",
+    phase: "media",
+    done: 2,
+    total: 4,
+    progress: 28,
+    options: { dryRun: false },
+    report: null as unknown,
+    error: null as string | null,
+    startedBy: "user-1",
+    createdAt: Date.UTC(2026, 11, 11),
+    updatedAt: Date.UTC(2026, 11, 11),
+  },
+  cancel: vi.fn(async () => true),
+  remove: vi.fn(async () => true),
+}));
+vi.mock("../../../../src/lib/import/import-jobs.js", () => ({
+  runningImportJob: async () => jobs.running,
+  startImportJob: async (input: unknown, work: (context: { progress: unknown; signal: AbortSignal }) => Promise<unknown>) => {
+    const context = { progress: () => undefined, signal: new AbortController().signal };
+    jobs.started.push({ input, context });
+    await work(context);
+    return "job-1";
+  },
+  getImportJob: async (id: string, siteId: string) => (id === jobs.job.id && siteId === jobs.job.siteId ? jobs.job : null),
+  currentImportJob: async (siteId: string) => (siteId === jobs.job.siteId ? jobs.job : null),
+  requestImportJobCancel: (...args: unknown[]) => jobs.cancel(...(args as [])),
+  deleteImportJob: (...args: unknown[]) => jobs.remove(...(args as [])),
+}));
+
 const { default: importRoutes } = await import("../../../../src/routes/content/import.js");
 const fixture = readFileSync(new URL("../../../fixtures/wordpress/sample-export.xml", import.meta.url));
 
@@ -48,6 +84,10 @@ afterAll(() => new Promise((resolve) => server.close(() => resolve(null))));
 
 beforeEach(() => {
   role = "administrator";
+  jobs.running = null;
+  jobs.started.length = 0;
+  jobs.cancel.mockClear().mockResolvedValue(true);
+  jobs.remove.mockClear().mockResolvedValue(true);
   runWordPressImport.mockReset();
   runWordPressImport.mockResolvedValue({
     dryRun: false,
@@ -65,13 +105,31 @@ function upload(body: Buffer | string, name: string, fields: Record<string, stri
 }
 
 describe("POST /api/import/wordpress", () => {
-  it("imports as drafts with media and without redirects by default", async () => {
+  it("starts a background job that imports as drafts with media and without redirects by default", async () => {
     const res = await upload(fixture, "export.xml");
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(202);
     expect(runWordPressImport.mock.calls[0]![1]).toEqual({ dryRun: false, keepStatus: false, importMedia: true, createRedirects: false });
     expect(createImportStore).toHaveBeenCalledWith({ siteId: "site-1", userId: "user-1", role: "administrator" });
+    expect(jobs.started[0]!.input).toMatchObject({ siteId: "site-1", kind: "wordpress", startedBy: "user-1" });
+    expect(runWordPressImport.mock.calls[0]![4]).toEqual({ progress: jobs.started[0]!.context.progress, signal: jobs.started[0]!.context.signal });
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ ok: true, jobId: "job-1", job: { id: "job-1", status: "running", phase: "media", done: 2, total: 4, progress: 28 } });
+  });
+
+  it("answers a dry run with the report straight away", async () => {
+    const res = await upload(fixture, "export.xml", { dryRun: "true" });
+    expect(res.status).toBe(200);
+    expect(jobs.started).toHaveLength(0);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body).toMatchObject({ ok: true, imported: { posts: 3, pages: 1, skipped: 3 }, created: { media: 2 } });
+  });
+
+  it("runs one import per site at a time", async () => {
+    jobs.running = { id: "job-0" };
+    const res = await upload(fixture, "export.xml");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ jobId: "job-0" });
+    expect(runWordPressImport).not.toHaveBeenCalled();
   });
 
   it("reads the option fields", async () => {
@@ -95,5 +153,32 @@ describe("POST /api/import/wordpress", () => {
     role = "editor";
     expect((await upload(fixture, "export.xml")).status).toBe(403);
     expect(runWordPressImport).not.toHaveBeenCalled();
+  });
+});
+
+describe("import jobs", () => {
+  it("reads the current job and a job by id for this site only", async () => {
+    const current = await fetch(`${base}/api/import/jobs/current`);
+    expect(await current.json()).toMatchObject({ job: { id: "job-1", status: "running", createdAt: "2026-12-11T00:00:00.000Z" } });
+    expect((await fetch(`${base}/api/import/jobs/job-1`)).status).toBe(200);
+    expect((await fetch(`${base}/api/import/jobs/other`)).status).toBe(404);
+  });
+
+  it("cancels a running job and dismisses a finished one", async () => {
+    expect((await fetch(`${base}/api/import/jobs/job-1/cancel`, { method: "POST" })).status).toBe(200);
+    expect(jobs.cancel).toHaveBeenCalledWith("job-1", "site-1");
+    jobs.cancel.mockResolvedValue(false);
+    expect((await fetch(`${base}/api/import/jobs/job-1/cancel`, { method: "POST" })).status).toBe(409);
+    expect((await fetch(`${base}/api/import/jobs/job-1`, { method: "DELETE" })).status).toBe(200);
+    expect(jobs.remove).toHaveBeenCalledWith("job-1", "site-1");
+    jobs.remove.mockResolvedValue(false);
+    expect((await fetch(`${base}/api/import/jobs/job-1`, { method: "DELETE" })).status).toBe(409);
+  });
+
+  it("is for administrators only", async () => {
+    role = "editor";
+    expect((await fetch(`${base}/api/import/jobs/current`)).status).toBe(403);
+    expect((await fetch(`${base}/api/import/jobs/job-1/cancel`, { method: "POST" })).status).toBe(403);
+    expect(jobs.cancel).not.toHaveBeenCalled();
   });
 });

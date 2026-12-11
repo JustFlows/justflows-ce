@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "../i18n/I18nProvider";
+import { ProgressBar } from "./ui/ProgressBar";
 
 /** What `POST /api/import/wordpress` answers; see `lib/import/wordpress/importer.ts`. */
 export interface WordPressImportReport {
@@ -17,6 +18,19 @@ export interface WordPressImportReport {
   warnings?: { code: string; count: number; detail?: string }[];
   errors?: string[];
   stopped?: string;
+  cancelled?: boolean;
+}
+
+/** A background import as `GET /api/import/jobs/:id` answers it; see `lib/import/import-jobs.ts`. */
+export interface ImportJob {
+  id: string;
+  status: "running" | "done" | "failed" | "cancelled";
+  phase: "parsing" | "terms" | "media" | "entries" | "redirects";
+  done: number;
+  total: number;
+  progress: number;
+  error?: string;
+  report?: WordPressImportReport;
 }
 
 interface Options {
@@ -27,11 +41,24 @@ interface Options {
 
 /** Long lists stay readable: the rest is summed up in one line. */
 const LIST_LIMIT = 10;
+/** How often a running import is read again. */
+export const POLL_MS = 2_000;
+/** The error a job carries when the server stopped while it ran. */
+const INTERRUPTED = "interrupted";
+
+async function readJob(url: string, init?: RequestInit): Promise<ImportJob | null> {
+  const res = await fetch(url, init);
+  if (!res.ok) return null;
+  const body = (await res.json().catch(() => ({}))) as { job?: ImportJob | null };
+  return body.job ?? null;
+}
 
 /**
  * Admin → Tools: import a WordPress export. The admin picks the file and the
  * options, can preview what the import will do (a dry run that writes
- * nothing), and then runs it.
+ * nothing), and then runs it. The import runs on the server as a background
+ * job: the card shows its progress, can cancel it, and picks it up again
+ * when the page is opened while it runs.
  */
 export function WordPressImportCard() {
   const { t } = useT();
@@ -40,11 +67,41 @@ export function WordPressImportCard() {
   const [options, setOptions] = useState<Options>({ importMedia: true, keepStatus: false, createRedirects: false });
   const [busy, setBusy] = useState<"preview" | "import" | null>(null);
   const [result, setResult] = useState<WordPressImportReport | null>(null);
+  const [job, setJob] = useState<ImportJob | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const running = job?.status === "running";
+
+  /** Show a job; while it runs, read it again every {@link POLL_MS}. */
+  const follow = useCallback((next: ImportJob | null) => {
+    setJob(next);
+    if (next?.status !== "running") setCancelling(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void readJob("/api/import/jobs/current")
+      .then((current) => active && current && follow(current))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [follow]);
+
+  useEffect(() => {
+    if (!running || !job) return;
+    const timer = setTimeout(() => {
+      void readJob(`/api/import/jobs/${encodeURIComponent(job.id)}`)
+        .then((next) => follow(next ?? { ...job }))
+        .catch(() => follow({ ...job }));
+    }, POLL_MS);
+    return () => clearTimeout(timer);
+  }, [job, running, follow]);
 
   async function run(dryRun: boolean) {
     if (!file) return;
     setBusy(dryRun ? "preview" : "import");
     setResult(null);
+    setJob(null);
     try {
       const form = new FormData();
       form.append("dryRun", String(dryRun));
@@ -53,7 +110,11 @@ export function WordPressImportCard() {
       form.append("createRedirects", String(options.createRedirects));
       form.append("file", file);
       const res = await fetch("/api/import/wordpress", { method: "POST", body: form });
-      const body = (await res.json().catch(() => ({}))) as WordPressImportReport;
+      const body = (await res.json().catch(() => ({}))) as WordPressImportReport & { jobId?: string; job?: ImportJob };
+      if (res.status === 202 || (res.status === 409 && body.jobId)) {
+        follow(body.job ?? (await readJob(`/api/import/jobs/${encodeURIComponent(body.jobId ?? "")}`)));
+        return;
+      }
       setResult(res.ok ? body : { ok: false, error: body.error ?? `HTTP ${res.status}` });
     } catch (e) {
       setResult({ ok: false, error: String(e) });
@@ -62,13 +123,25 @@ export function WordPressImportCard() {
     }
   }
 
+  async function cancel() {
+    if (!job) return;
+    setCancelling(true);
+    await fetch(`/api/import/jobs/${encodeURIComponent(job.id)}/cancel`, { method: "POST" }).catch(() => undefined);
+  }
+
+  async function dismiss() {
+    if (!job) return;
+    await fetch(`/api/import/jobs/${encodeURIComponent(job.id)}`, { method: "DELETE" }).catch(() => undefined);
+    setJob(null);
+  }
+
   function option(key: keyof Options) {
     return (
       <label className="jf-checkrow">
         <input
           type="checkbox"
           checked={options[key]}
-          disabled={busy !== null}
+          disabled={busy !== null || running}
           onChange={(e) => {
             setOptions((current) => ({ ...current, [key]: e.target.checked }));
             setResult(null);
@@ -103,7 +176,7 @@ export function WordPressImportCard() {
           }}
         />
         <div className="jf-row">
-          <button type="button" className="jf-btn" onClick={() => fileRef.current?.click()} disabled={busy !== null}>
+          <button type="button" className="jf-btn" onClick={() => fileRef.current?.click()} disabled={busy !== null || running}>
             {t("tools.wordpress.chooseFile")}
           </button>
           <span className="jf-field__hint">{file ? file.name : t("tools.wordpress.noFile")}</span>
@@ -117,16 +190,74 @@ export function WordPressImportCard() {
         </fieldset>
 
         <div className="jf-row">
-          <button type="button" className="jf-btn" onClick={() => run(true)} disabled={!file || busy !== null}>
+          <button type="button" className="jf-btn" onClick={() => run(true)} disabled={!file || busy !== null || running}>
             {busy === "preview" ? t("tools.wordpress.previewing") : t("tools.wordpress.preview")}
           </button>
-          <button type="button" className="jf-btn jf-btn--primary" onClick={() => run(false)} disabled={!file || busy !== null}>
-            {busy === "import" ? t("tools.wordpress.importing") : t("tools.wordpress.import")}
+          <button type="button" className="jf-btn jf-btn--primary" onClick={() => run(false)} disabled={!file || busy !== null || running}>
+            {busy === "import" || running ? t("tools.wordpress.importing") : t("tools.wordpress.import")}
           </button>
         </div>
 
+        {job && <JobStatus job={job} cancelling={cancelling} onCancel={cancel} onDismiss={dismiss} />}
         {result && <ImportResult result={result} />}
       </div>
+    </div>
+  );
+}
+
+function JobStatus({ job, cancelling, onCancel, onDismiss }: { job: ImportJob; cancelling: boolean; onCancel: () => void; onDismiss: () => void }) {
+  const { t } = useT();
+  if (job.status === "running") {
+    const label = t(`tools.wordpress.job.phase.${job.phase}`);
+    return (
+      <div className="jf-stack" aria-live="polite">
+        <div className="jf-row" style={{ justifyContent: "space-between" }}>
+          <strong>{label}</strong>
+          {job.total > 0 && <span className="jf-field__hint">{t("tools.wordpress.job.count", { done: job.done, total: job.total })}</span>}
+        </div>
+        <ProgressBar value={job.progress} max={100} label={t("tools.wordpress.job.progressLabel")} />
+        <p className="jf-field__hint" style={{ margin: 0 }}>{t("tools.wordpress.job.running")}</p>
+        <div className="jf-row">
+          <button type="button" className="jf-btn jf-btn--danger" onClick={onCancel} disabled={cancelling}>
+            {cancelling ? t("tools.wordpress.job.cancelling") : t("tools.wordpress.job.cancel")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  const dismiss = (
+    <div className="jf-row">
+      <button type="button" className="jf-btn" onClick={onDismiss}>
+        {t("tools.wordpress.job.dismiss")}
+      </button>
+    </div>
+  );
+  if (job.status === "failed") {
+    return (
+      <div className="jf-stack">
+        <div className="jf-alert jf-alert--error" role="alert">
+          {job.error === INTERRUPTED ? (
+            t("tools.wordpress.job.interrupted")
+          ) : (
+            <>
+              <strong>{t("tools.wordpress.importFailed")}</strong>&nbsp;{job.error}
+            </>
+          )}
+        </div>
+        {dismiss}
+      </div>
+    );
+  }
+  return (
+    <div className="jf-stack">
+      {job.report ? (
+        <ImportResult result={{ ...job.report, ok: true, cancelled: job.status === "cancelled" || job.report.cancelled }} />
+      ) : (
+        <div className="jf-alert jf-alert--warning" role="status">
+          {t("tools.wordpress.job.cancelledTitle")}
+        </div>
+      )}
+      {dismiss}
     </div>
   );
 }
@@ -157,9 +288,15 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
 
   return (
     <div className="jf-stack" aria-live="polite">
-      <div className={`jf-alert ${result.dryRun ? "jf-alert--warning" : "jf-alert--success"}`} role="status">
+      <div className={`jf-alert ${result.dryRun || result.cancelled ? "jf-alert--warning" : "jf-alert--success"}`} role="status">
         <div>
-          <strong>{result.dryRun ? t("tools.wordpress.previewTitle") : `✓ ${t("tools.wordpress.importComplete")}`}</strong>
+          <strong>
+            {result.dryRun
+              ? t("tools.wordpress.previewTitle")
+              : result.cancelled
+                ? t("tools.wordpress.job.cancelledTitle")
+                : `✓ ${t("tools.wordpress.importComplete")}`}
+          </strong>
           <p style={{ margin: "0.4rem 0 0" }}>
             {t(result.statusMode === "kept" ? "tools.wordpress.result.statusKept" : "tools.wordpress.result.statusDrafts")}
           </p>

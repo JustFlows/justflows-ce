@@ -5808,7 +5808,24 @@
           "other": "Nie udało się przypisać kategorii i tagów do {count} elementu"
         }
       },
-      "warningsTitle": "Sprawdź to"
+      "warningsTitle": "Sprawdź to",
+      "job": {
+        "phase": {
+          "parsing": "Odczytywanie eksportu",
+          "terms": "Tworzenie kategorii i tagów",
+          "media": "Pobieranie obrazów i plików",
+          "entries": "Importowanie wpisów i stron",
+          "redirects": "Dodawanie przekierowań"
+        },
+        "count": "{done} z {total}",
+        "progressLabel": "Postęp importu",
+        "running": "Import działa na serwerze. Możesz opuścić tę stronę; będzie kontynuowany.",
+        "cancel": "Anuluj import",
+        "cancelling": "Anulowanie…",
+        "cancelledTitle": "Import anulowany. To, co już zaimportowano, zostaje; uruchom import ponownie, aby kontynuować.",
+        "interrupted": "Import zatrzymał się przed końcem, ponieważ serwer został uruchomiony ponownie. Uruchom go ponownie z tym samym plikiem: to, co już zaimportowano, zostanie pominięte.",
+        "dismiss": "Zamknij"
+      }
     }
   },
   "updates": {

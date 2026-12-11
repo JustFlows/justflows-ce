@@ -5,6 +5,7 @@ import {
   DEFAULT_IMPORT_OPTIONS,
   ImportItemError,
   runWordPressImport,
+  type ImportPhase,
   type ImportStore,
   type NewEntry,
   type WordPressImportOptions,
@@ -21,6 +22,8 @@ class FakeStore implements ImportStore {
   downloads: string[] = [];
   redirects: RedirectInput[] = [];
   failDownloads = new Set<string>();
+  /** A message to fail every media save with, as a full library does. */
+  libraryFull = "";
   entryLimit = Infinity;
   users = new Map([["editor@example.com", "user-editor"]]);
 
@@ -52,6 +55,7 @@ class FakeStore implements ImportStore {
     return { data: Buffer.from("bytes"), mimeType: url.endsWith(".pdf") ? "application/pdf" : "image/jpeg" };
   }
   async storeMedia(file: { filename: string; mimeType: string; data: Buffer }, meta: { alt: string; caption: string }) {
+    if (this.libraryFull) throw new ImportItemError(this.libraryFull, true);
     const stored = { id: `media-${this.media.size + 1}`, url: `/uploads/site/${file.filename}`, ...meta };
     this.media.set(file.filename, stored);
     return stored;
@@ -244,5 +248,50 @@ describe("runWordPressImport", () => {
     expect(store.entries).toHaveLength(1);
     expect(report.stopped).toBe("Content quota reached");
     expect(report.errors).toHaveLength(1);
+  });
+
+  it("reports progress through each phase", async () => {
+    const store = new FakeStore();
+    const seen: [ImportPhase, number, number][] = [];
+    await runWordPressImport(fixture, { ...DEFAULT_IMPORT_OPTIONS, createRedirects: true }, store, undefined, {
+      progress: (phase, done, total) => seen.push([phase, done, total]),
+    });
+    const phases = [...new Set(seen.map(([phase]) => phase))];
+    expect(phases).toEqual(["terms", "media", "entries", "redirects"]);
+    const media = seen.filter(([phase]) => phase === "media");
+    expect(media.at(-1)).toEqual(["media", 2, 2]);
+    const entries = seen.filter(([phase]) => phase === "entries");
+    expect(entries.at(-1)![1]).toBe(entries.at(-1)![2]);
+    expect(entries.map(([, done]) => done)).toEqual([...entries.map(([, done]) => done)].sort((a, b) => a - b));
+  });
+
+  it("stops between entries when cancelled and keeps what it created", async () => {
+    const store = new FakeStore();
+    const controller = new AbortController();
+    const report = await runWordPressImport(fixture, DEFAULT_IMPORT_OPTIONS, store, undefined, {
+      signal: controller.signal,
+      progress: (phase, done) => {
+        if (phase === "entries" && done === 1) controller.abort();
+      },
+    });
+    expect(report.cancelled).toBe(true);
+    expect(store.entries.length).toBeGreaterThan(0);
+    expect(store.entries.length).toBeLessThan(4);
+    expect(report.created.redirects).toBe(0);
+
+    const again = await run(store);
+    expect(again.cancelled).toBeUndefined();
+    expect(again.alreadyImported).toBe(store.entries.length - again.created.posts - again.created.pages);
+    expect(store.entries).toHaveLength(4);
+  });
+
+  it("downloads nothing more once the media library is full", async () => {
+    const store = new FakeStore();
+    store.libraryFull = "Storage quota reached";
+    const report = await run(store);
+    expect(report.created.media).toBe(0);
+    expect(report.media.failed).toHaveLength(2);
+    expect(report.media.failed.every((failure) => failure.error === "Storage quota reached")).toBe(true);
+    expect(store.downloads.length).toBeLessThanOrEqual(4);
   });
 });

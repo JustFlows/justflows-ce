@@ -5418,7 +5418,24 @@
           "other": "Kategorien und Schlagwörter konnten für {count} Einträge nicht gesetzt werden"
         }
       },
-      "warningsTitle": "Bitte prüfen"
+      "warningsTitle": "Bitte prüfen",
+      "job": {
+        "phase": {
+          "parsing": "Export wird gelesen",
+          "terms": "Kategorien und Schlagwörter werden angelegt",
+          "media": "Bilder und Dateien werden heruntergeladen",
+          "entries": "Beiträge und Seiten werden importiert",
+          "redirects": "Weiterleitungen werden angelegt"
+        },
+        "count": "{done} von {total}",
+        "progressLabel": "Importfortschritt",
+        "running": "Der Import läuft auf dem Server. Du kannst diese Seite verlassen; er läuft weiter.",
+        "cancel": "Import abbrechen",
+        "cancelling": "Wird abgebrochen…",
+        "cancelledTitle": "Import abgebrochen. Was bereits importiert wurde, bleibt erhalten; starte den Import erneut, um fortzufahren.",
+        "interrupted": "Der Import wurde vor dem Ende unterbrochen, weil der Server neu gestartet wurde. Starte ihn mit derselben Datei erneut: Bereits Importiertes wird übersprungen.",
+        "dismiss": "Ausblenden"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Nur Administratoren können die Einstellungen für responsive Bilder ändern.",

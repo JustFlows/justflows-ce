@@ -28,11 +28,30 @@ const report = {
   errors: [],
 };
 
-function stubFetch(body: unknown, status = 200) {
-  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
+
+/**
+ * Answers the upload with `body`, and job reads from `jobs` in turn (the
+ * last one repeats). Returns the mock and the calls made to the upload.
+ */
+function stubFetch(body: unknown, status = 200, jobs: { current?: unknown; reads?: unknown[] } = {}) {
+  const reads = [...(jobs.reads ?? [])];
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (url === "/api/import/jobs/current") return json({ job: jobs.current ?? null });
+    if (url === "/api/import/wordpress") return json(body, status);
+    if (url.startsWith("/api/import/jobs/") && !url.endsWith("/cancel") && _init?.method !== "DELETE") {
+      return json({ job: reads.length > 1 ? reads.shift() : reads[0] });
+    }
+    return json({ ok: true });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const uploads = () => fetchMock.mock.calls.filter(([url]) => url === "/api/import/wordpress");
+  return Object.assign(fetchMock, { uploads });
+}
+
+const runningJob = { id: "job-1", status: "running", phase: "media", done: 2, total: 4, progress: 28 };
 
 function chooseFile() {
   const input = screen.getByTestId("wordpress-file") as HTMLInputElement;
@@ -54,8 +73,7 @@ describe("WordPress import card", () => {
     fireEvent.click(preview);
 
     await waitFor(() => expect(screen.getByText("tools.wordpress.previewTitle")).toBeTruthy());
-    const form = fetchMock.mock.calls[0]![1].body as FormData;
-    expect(fetchMock.mock.calls[0]![0]).toBe("/api/import/wordpress");
+    const form = fetchMock.uploads()[0]![1]!.body as FormData;
     expect(Object.fromEntries([...form.entries()].filter(([key]) => key !== "file"))).toEqual({
       dryRun: "true",
       importMedia: "true",
@@ -68,8 +86,8 @@ describe("WordPress import card", () => {
     expect(screen.getByText("acme/slider")).toBeTruthy();
   });
 
-  it("imports for real and shows what was created and what failed", async () => {
-    const fetchMock = stubFetch({
+  it("runs the import as a background job, shows its progress, then the report", async () => {
+    const finished = {
       ...report,
       dryRun: false,
       statusMode: "kept",
@@ -77,22 +95,54 @@ describe("WordPress import card", () => {
       created: { ...report.created, media: 1, redirects: 4 },
       media: { toImport: 2, reused: 0, failed: [{ url: "https://old.example.com/wp-content/uploads/a.pdf", error: "HTTP 404" }] },
       errors: Array.from({ length: 12 }, (_, i) => `Entry ${i}: failed`),
+    };
+    const fetchMock = stubFetch({ ok: true, jobId: "job-1", job: runningJob }, 202, {
+      reads: [{ ...runningJob, phase: "entries", done: 3, total: 4, progress: 84 }, { ...runningJob, status: "done", progress: 100, report: finished }],
     });
     render(<WordPressImportCard />);
     chooseFile();
     fireEvent.click(screen.getByRole("checkbox", { name: /^tools\.wordpress\.options\.keepStatus/ }));
     fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.import" }));
 
-    await waitFor(() => expect(screen.getByText(/tools\.wordpress\.importComplete/)).toBeTruthy());
-    const form = fetchMock.mock.calls[0]![1].body as FormData;
+    await waitFor(() => expect(screen.getByText("tools.wordpress.job.phase.media")).toBeTruthy());
+    const form = fetchMock.uploads()[0]![1]!.body as FormData;
     expect(form.get("dryRun")).toBe("false");
     expect(form.get("keepStatus")).toBe("true");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("28");
+    expect(screen.getByText('tools.wordpress.job.count {"done":2,"total":4}')).toBeTruthy();
+    expect((screen.getByRole("button", { name: "tools.wordpress.importing" }) as HTMLButtonElement).disabled).toBe(true);
+
+    await waitFor(() => expect(screen.getByText("tools.wordpress.job.phase.entries")).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText(/tools\.wordpress\.importComplete/)).toBeTruthy(), { timeout: 3000 });
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/import/jobs/job-1")).toBe(true);
     expect(screen.getByText('tools.wordpress.result.published {"count":2}')).toBeTruthy();
     expect(screen.getByText('tools.wordpress.result.redirects {"count":4}')).toBeTruthy();
     expect(screen.getByText("https://old.example.com/wp-content/uploads/a.pdf")).toBeTruthy();
     expect(screen.getByText("Entry 9: failed")).toBeTruthy();
     expect(screen.queryByText("Entry 10: failed")).toBeNull();
     expect(screen.getByText('tools.wordpress.more {"count":2}')).toBeTruthy();
+  }, 10_000);
+
+  it("picks up a running import when the page opens, and cancels it", async () => {
+    const fetchMock = stubFetch({}, 200, {
+      current: runningJob,
+      reads: [{ ...runningJob, status: "cancelled", report: { ...report, dryRun: false, cancelled: true } }],
+    });
+    render(<WordPressImportCard />);
+    await waitFor(() => expect(screen.getByText("tools.wordpress.job.phase.media")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.job.cancel" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "tools.wordpress.job.cancelling" })).toBeTruthy());
+    expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/import/jobs/job-1/cancel" && init?.method === "POST")).toBe(true);
+    await waitFor(() => expect(screen.getByText("tools.wordpress.job.cancelledTitle")).toBeTruthy(), { timeout: 3000 });
+  }, 10_000);
+
+  it("explains an interrupted import, and dismisses it", async () => {
+    const fetchMock = stubFetch({}, 200, { current: { ...runningJob, status: "failed", error: "interrupted" } });
+    render(<WordPressImportCard />);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("tools.wordpress.job.interrupted"));
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.job.dismiss" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/import/jobs/job-1" && init?.method === "DELETE")).toBe(true);
   });
 
   it("shows the server's error", async () => {

@@ -5418,7 +5418,24 @@
           "other": "No se pudieron asignar categorías y etiquetas a {count} elementos"
         }
       },
-      "warningsTitle": "Revisa esto"
+      "warningsTitle": "Revisa esto",
+      "job": {
+        "phase": {
+          "parsing": "Leyendo la exportación",
+          "terms": "Creando categorías y etiquetas",
+          "media": "Descargando imágenes y archivos",
+          "entries": "Importando entradas y páginas",
+          "redirects": "Añadiendo redirecciones"
+        },
+        "count": "{done} de {total}",
+        "progressLabel": "Progreso de la importación",
+        "running": "La importación se ejecuta en el servidor. Puedes salir de esta página; seguirá en marcha.",
+        "cancel": "Cancelar importación",
+        "cancelling": "Cancelando…",
+        "cancelledTitle": "Importación cancelada. Lo que ya se importó se conserva; vuelve a ejecutar la importación para continuar.",
+        "interrupted": "La importación se detuvo antes de terminar porque el servidor se reinició. Vuelve a ejecutarla con el mismo archivo: lo que ya se importó se omite.",
+        "dismiss": "Cerrar"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Solo los administradores pueden cambiar los ajustes de imágenes adaptables.",
