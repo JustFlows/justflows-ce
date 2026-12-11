@@ -46,7 +46,7 @@ import { RedirectValidationError, validateRedirect } from "../../lib/navigation/
 import { auditLog } from "../../lib/security/audit-log.js";
 import { clientIp } from "../../lib/security/rate-limit.js";
 import { sendServerError } from "../../lib/http/send-error.js";
-import { badRequest, ensureKeyCan, ensureSiteFeature, notFound, paginate, relay, sendJson } from "./envelope.js";
+import { badRequest, ensureKeyCan, notFound, paginate, relay, sendJson } from "./envelope.js";
 import type { Request, Response } from "express";
 
 const router = Router();
@@ -98,7 +98,6 @@ const MenuCreateSchema = z.object({
 
 router.post("/menus", async (req, res) => {
   if (!(await ensureKeyCan(req, res, "design:manage"))) return;
-  if (!(await ensureSiteFeature(req, res, "feature.design"))) return;
   const body = MenuCreateSchema.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error.issues[0]?.message ?? "Invalid menu");
   try {
@@ -112,7 +111,6 @@ router.post("/menus", async (req, res) => {
 
 router.put("/menus/:slug", async (req, res) => {
   if (!(await ensureKeyCan(req, res, "design:manage"))) return;
-  if (!(await ensureSiteFeature(req, res, "feature.design"))) return;
   try {
     const menu = await updateMenu(req.apiKeyOwner!.siteId, req.params.slug, req.body ?? {});
     if (!menu) return notFound(res, "Menu not found");
@@ -128,7 +126,6 @@ router.put("/menus/:slug", async (req, res) => {
 
 router.delete("/menus/:slug", async (req, res) => {
   if (!(await ensureKeyCan(req, res, "design:manage"))) return;
-  if (!(await ensureSiteFeature(req, res, "feature.design"))) return;
   try {
     const removed = await deleteMenu(req.apiKeyOwner!.siteId, req.params.slug, req.apiKeyOwner!.userId);
     if (!removed) return notFound(res, "Menu not found");

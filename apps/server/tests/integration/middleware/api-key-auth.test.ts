@@ -8,6 +8,8 @@ process.env.APP_SECRET = "test-secret-that-is-at-least-32-characters-long";
 
 const auditEntries: Record<string, unknown>[] = [];
 let manageEnabled = true;
+/** Plan features turned off for the key's website. */
+const planOff = new Set<string>();
 
 interface FakeVerified {
   record: {
@@ -33,6 +35,10 @@ vi.mock("../../../src/lib/auth/api-keys.js", () => ({
 }));
 vi.mock("../../../src/lib/http/manage-api-settings.js", () => ({
   isManageApiEnabled: async () => manageEnabled,
+}));
+vi.mock("../../../src/lib/tenancy/quotas.js", () => ({
+  enforceQuota: async (key: string) =>
+    planOff.has(key) ? { status: 403, error: "This feature is not included in your plan.", code: "feature_disabled", meter: key } : null,
 }));
 vi.mock("../../../src/lib/security/audit-log.js", () => ({
   auditLog: async (entry: Record<string, unknown>) => {
@@ -63,6 +69,7 @@ afterAll(() => new Promise<void>((r) => server.close(() => r())));
 beforeEach(() => {
   auditEntries.length = 0;
   manageEnabled = true;
+  planOff.clear();
   verifyResult = {
     record: { id: "key-1", allowedIps: [], allowedOrigins: [], rateLimitPerMin: null, scope: {} },
     owner: { userId: "u1", siteId: "s1", role: "administrator" },
@@ -71,6 +78,13 @@ beforeEach(() => {
 });
 
 describe("apiKeyAuth", () => {
+  it("refuses a good key when the website's plan has no API, and says why", async () => {
+    planOff.add("feature.api");
+    const res = await fetch(url, { headers: { authorization: "Bearer jfk_good" } });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "feature_disabled", meter: "feature.api" });
+  });
+
   it("rejects a request with no bearer token generically", async () => {
     const res = await fetch(url);
     expect(res.status).toBe(401);

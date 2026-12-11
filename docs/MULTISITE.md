@@ -264,14 +264,25 @@ A platform operator sets ceilings on the workspace page and on each website page
 | Website | `files.bytes` | Bytes of those private files |
 | Website | `feature.ownStorage` | Whether the website may save its own private-file storage. Off removes Settings → Storage from that website (menu and page) and it uses the root site's storage. The root site always keeps the page |
 
-Some features also guard API routes that the menu does not show, so a key or
-an MCP client gets the same `403` (`code: "feature_disabled"`) as the admin:
+Features also guard the matching API routes, so a key, an OAuth client or an
+MCP tool gets the same `403` (`code: "feature_disabled"`, `meter` names the
+feature) as the admin. The management API (`/api/manage/v1`) follows the same
+switches as the admin API:
 
-| Feature | Also blocks |
-| --- | --- |
-| `feature.design` | Creating, changing and deleting menus (`/api/menus`, `/api/manage/v1/menus`, the `menus_*` MCP tools). Reading menus stays open for the page builder. The WordPress importer counts menus but does not create them |
-| `feature.tools` | The WordPress importer (`/api/import`) and static export (`/api/static-export`, `/api/manage/v1/static-export`, the `static_export_*` MCP tools) |
-| `feature.redirects` | The WordPress importer's redirect option |
+| Feature | Admin API | Management API and MCP tools |
+| --- | --- | --- |
+| `feature.api` | API keys (`/api/api-keys`) | Every direct call with an API key or OAuth token. MCP tools follow `feature.mcp` instead |
+| `feature.comments` | `/api/comments`, comment rules, spam terms | `comments`, `comment-rules`, `comment-spam-terms`, `comment-spam-policy` |
+| `feature.trash` | `/api/trash` | `trash` |
+| `feature.emails` | `/api/emails` | `email-templates` |
+| `feature.languages` | `/api/languages` | `languages` |
+| `feature.redirects` | `/api/redirects`; the WordPress importer's redirect option | `redirects` |
+| `feature.webhooks` | `/api/webhooks` | `webhooks` |
+| `feature.plugins` | `/api/plugins` | `plugins` |
+| `feature.permalinks` | `/api/settings/permalinks` | `permalinks` |
+| `feature.tools` | The WordPress importer (`/api/import`) and static export (`/api/static-export`) | `static-export` |
+| `feature.design` | Creating, changing and deleting menus (`/api/menus`); the WordPress importer counts menus but does not create them | Creating, changing and deleting `menus`. Reading menus stays open for the page builder |
+| `feature.roles` | Creating roles | Creating `roles` |
 
 Plugins register their own meters with `ctx.quotas.register` and call `ctx.quotas.check` before they insert a row. The host does not count plugin tables, so the plugin passes `used`. `ctx.quotas.set` writes the same limits the operator edits and requires `platform:tenancy`. A subscription plugin uses that to apply a plan. Without a target it writes the plugin's own workspace or site; `ctx.quotas.set(key, limit, { siteId })` or `{ tenantId }` (and `ctx.quotas.get(key, target)`) reach another one, but only from the installation's root site, so a plugin on a hosted site cannot raise its own workspace's limits. `{ tenantId }` works for workspace meters; `{ siteId }` reaches a site meter on that site and a workspace meter through the site's workspace. `ctx.quotas.meters()` lists every meter with its owner. A subscription plugin can use these to give a workspace its limits while the subscription runs. The filter `quota.effectiveLimit` may lower a stored limit. It cannot raise one. The action `quota.updated` runs after a save. Both require `platform:tenancy` to listen. The same reads and writes are on `/api/manage/v1/tenants/:id/quotas` and `/api/manage/v1/sites/:id/quotas`.
 

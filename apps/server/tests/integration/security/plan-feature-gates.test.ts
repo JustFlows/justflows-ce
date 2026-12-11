@@ -49,8 +49,7 @@ vi.mock("../../../src/lib/security/audit-log.js", async (importOriginal) => ({
 }));
 
 const { default: menusRoutes } = await import("../../../src/routes/design/menus.js");
-const { default: taxonomyRoutes } = await import("../../../src/routes/manage-api/taxonomy.js");
-const { default: systemRoutes } = await import("../../../src/routes/manage-api/system.js");
+const { default: manageApiRoutes, manageApiFeature } = await import("../../../src/routes/manage-api/index.js");
 
 let server: Server;
 let base = "";
@@ -65,8 +64,7 @@ beforeAll(async () => {
     next();
   });
   app.use("/api/menus", menusRoutes);
-  app.use("/api/manage/v1", taxonomyRoutes);
-  app.use("/api/manage/v1", systemRoutes);
+  app.use("/api/manage/v1", manageApiRoutes);
   server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -112,6 +110,39 @@ describe("menus follow the Design plan feature", () => {
     expect(menuWrites).toEqual([]);
     plan.off.clear();
     expect((await send("POST", "/api/manage/v1/menus", { slug: "footer", name: "Footer" })).status).toBe(201);
+  });
+});
+
+describe("management API follows the same plan features as the admin API", () => {
+  it.each([
+    ["GET", "/comments", "feature.comments"],
+    ["POST", "/comment-rules", "feature.comments"],
+    ["DELETE", "/comment-spam-terms/x", "feature.comments"],
+    ["PATCH", "/comment-spam-policy", "feature.comments"],
+    ["GET", "/trash", "feature.trash"],
+    ["PUT", "/email-templates/welcome", "feature.emails"],
+    ["GET", "/languages", "feature.languages"],
+    ["POST", "/redirects", "feature.redirects"],
+    ["GET", "/webhooks", "feature.webhooks"],
+    ["POST", "/plugins/acme/activate", "feature.plugins"],
+    ["PUT", "/permalinks", "feature.permalinks"],
+    ["POST", "/static-export/run", "feature.tools"],
+    ["PUT", "/menus/main", "feature.design"],
+    ["POST", "/roles", "feature.roles"],
+  ])("%s %s needs %s", async (method, path, feature) => {
+    expect(manageApiFeature(method, path)).toBe(feature);
+    plan.off.add(feature);
+    const res = await send(method, `/api/manage/v1${path}`, method === "GET" || method === "DELETE" ? undefined : {});
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "feature_disabled", meter: feature });
+  });
+
+  it("leaves reads of menus and the rest of roles open, and routes without a plan feature alone", () => {
+    expect(manageApiFeature("GET", "/menus")).toBeNull();
+    expect(manageApiFeature("PATCH", "/roles/editor")).toBeNull();
+    expect(manageApiFeature("GET", "/content")).toBeNull();
+    /** A prefix only matches a whole path segment. */
+    expect(manageApiFeature("GET", "/commentsx")).toBeNull();
   });
 });
 
