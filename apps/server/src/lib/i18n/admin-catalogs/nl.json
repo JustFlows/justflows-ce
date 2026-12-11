@@ -196,6 +196,7 @@
     "listEmptyTitle": "Nog geen {section}",
     "listEmptyBody": "Maak de eerste {type} aan om te beginnen.",
     "listError": "{section} kon niet worden geladen.",
+    "trashFailed": "Sommige items zijn niet naar de prullenbak verplaatst",
     "edit": "Bewerken",
     "status": "Status",
     "updated": "Bijgewerkt",
@@ -5315,19 +5316,194 @@
     "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "wordpress": {
-      "title": "Importeren uit WordPress",
-      "description": "Upload een WordPress-exportbestand (.xml via Extra → Exporteren in het WordPress-beheer) om je berichten en pagina's over te zetten.",
-      "importing": "Importeren…",
-      "uploadButton": "WordPress-XML uploaden",
-      "importFailed": "Importeren mislukt:",
-      "itemsHadErrors": {
-        "one": "Bij {count} item zijn fouten opgetreden. Bekijk de serverlogs.",
-        "other": "Bij {count} items zijn fouten opgetreden. Bekijk de serverlogs."
-      },
+      "chooseFile": "WordPress-XML of -zip kiezen",
+      "description": "Upload het exportbestand uit je WordPress-beheer (Extra → Exporteren, Alle inhoud), of de .zip van de plugin Justflows Export (Extra → Export to Justflows), die ook de kleuren, lettertypen, header en footer van het thema meeneemt. Berichten en pagina's worden bewerkbare blokken met hun witruimte, kleuren en uitlijning, en afbeeldingen, categorieën, tags en menu's gaan mee. Paginabouwer-indelingen en pluginfuncties worden niet geïmporteerd; die bouw je hier opnieuw op.",
+      "errorsTitle": "Items met fouten",
+      "import": "Importeren",
       "importComplete": "Importeren voltooid",
-      "postsImported": "Berichten geïmporteerd: {count}",
-      "pagesImported": "Pagina's geïmporteerd: {count}",
-      "skipped": "Overgeslagen: {count}"
+      "importFailed": "Importeren mislukt:",
+      "importing": "Importeren…",
+      "mediaFailedTitle": "Bestanden die niet geïmporteerd konden worden",
+      "more": {
+        "one": "en nog {count}",
+        "other": "en nog {count}"
+      },
+      "noFile": "Geen bestand gekozen",
+      "options": {
+        "createRedirects": "Oude WordPress-adressen doorsturen",
+        "createRedirectsHint": "Stuurt links zoals /2024/01/mijn-bericht/ en /?p=12 door naar de nieuwe gepubliceerde pagina.",
+        "importMedia": "Afbeeldingen en bestanden importeren",
+        "importMediaHint": "Haalt ze van je WordPress-site naar de mediabibliotheek en laat elke link naar de nieuwe kopie wijzen.",
+        "keepStatus": "Publiceren wat in WordPress gepubliceerd is",
+        "keepStatusHint": "Laat dit uit om alles als concept binnen te halen en het te controleren voordat het live gaat.",
+        "legend": "Importopties",
+        "importDesign": "Ontwerp importeren",
+        "importDesignHint": "Vervangt de kleuren, lettertypen, het logo, het site-icoon, de header en de footer van deze site door die van de WordPress-site. Laat dit uit om het huidige ontwerp te houden."
+      },
+      "preview": "Voorbeeld",
+      "previewTitle": "Voorbeeld: er is nog niets geïmporteerd",
+      "previewing": "Controleren…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} item was al eerder geïmporteerd en is ongewijzigd gelaten",
+          "other": "{count} items waren al eerder geïmporteerd en zijn ongewijzigd gelaten"
+        },
+        "categories": {
+          "one": "{count} categorie",
+          "other": "{count} categorieën"
+        },
+        "media": {
+          "one": "{count} afbeelding of bestand",
+          "other": "{count} afbeeldingen en bestanden"
+        },
+        "mediaReused": {
+          "one": "{count} bestand stond al in de mediabibliotheek",
+          "other": "{count} bestanden stonden al in de mediabibliotheek"
+        },
+        "pages": {
+          "one": "{count} pagina",
+          "other": "{count} pagina's"
+        },
+        "posts": {
+          "one": "{count} bericht",
+          "other": "{count} berichten"
+        },
+        "published": {
+          "one": "{count} gepubliceerd",
+          "other": "{count} gepubliceerd"
+        },
+        "redirects": {
+          "one": "{count} doorverwijzing",
+          "other": "{count} doorverwijzingen"
+        },
+        "skipped": {
+          "one": "{count} ander item overgeslagen (revisies, andere inhoudstypen)",
+          "other": "{count} andere items overgeslagen (revisies, andere inhoudstypen)"
+        },
+        "statusDrafts": "Alles komt binnen als concept.",
+        "statusKept": "Wat in WordPress gepubliceerd is, wordt hier ook gepubliceerd.",
+        "tags": {
+          "one": "{count} tag",
+          "other": "{count} tags"
+        },
+        "mediaFromArchive": {
+          "one": "{count} daarvan uit de uploads-.zip",
+          "other": "{count} daarvan uit de uploads-.zip"
+        },
+        "menus": {
+          "one": "{count} menu",
+          "other": "{count} menu's"
+        },
+        "homePage": "Homepage: {title}",
+        "homePagePreview": "Homepage na de import: {title}",
+        "blogPage": "Blogpagina: {title}",
+        "blogPagePreview": "Blogpagina na de import: {title}",
+        "themeAssets": {
+          "one": "{count} thema-afbeelding",
+          "other": "{count} thema-afbeeldingen"
+        }
+      },
+      "stopped": "Het importeren is vroegtijdig gestopt: {reason}",
+      "title": "Importeren uit WordPress",
+      "unmappedHint": "Deze blokken en shortcodes hebben geen tegenhanger in Justflows. De inhoud staat in een HTML-blok; bouw ze opnieuw met blokken of een plugin.",
+      "unmappedTitle": "Bewaard als HTML-blokken",
+      "warnings": {
+        "mediaOff": "Media importeren staat uit: afbeeldingen en bestanden laden nog van je oude WordPress-site.",
+        "pageParents": {
+          "one": "{count} pagina had in WordPress een bovenliggende pagina. De paginastructuur wordt niet geïmporteerd, dus controleer het adres.",
+          "other": "{count} pagina's hadden in WordPress een bovenliggende pagina. De paginastructuur wordt niet geïmporteerd, dus controleer hun adressen."
+        },
+        "passwordProtected": {
+          "one": "{count} met een wachtwoord beveiligd item is als concept binnengekomen. Stel in wie het mag zien voordat je publiceert.",
+          "other": "{count} met een wachtwoord beveiligde items zijn als concept binnengekomen. Stel in wie ze mogen zien voordat je publiceert."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Doorverwijzingen worden alleen gemaakt voor gepubliceerde items. Publiceer het resterende item en importeer daarna hetzelfde bestand opnieuw met doorverwijzingen aan.",
+          "other": "Doorverwijzingen worden alleen gemaakt voor gepubliceerde items. Publiceer de andere {count} en importeer daarna hetzelfde bestand opnieuw met doorverwijzingen aan."
+        },
+        "redirectsFailed": {
+          "one": "{count} doorverwijzing kon niet worden opgeslagen",
+          "other": "{count} doorverwijzingen konden niet worden opgeslagen"
+        },
+        "scheduled": {
+          "one": "{count} ingepland item is als concept binnengekomen. Plan het opnieuw in de editor.",
+          "other": "{count} ingeplande items zijn als concept binnengekomen. Plan ze opnieuw in de editor."
+        },
+        "termsFailed": {
+          "one": "Categorieën en tags konden niet worden ingesteld voor {count} item",
+          "other": "Categorieën en tags konden niet worden ingesteld voor {count} items"
+        },
+        "themeColors": {
+          "one": "{count} blok gebruikte een themakleur die de export niet bevat, dus die kleur is weggelaten.",
+          "other": "{count} blokken gebruikten themakleuren die de export niet bevat, dus die kleuren zijn weggelaten."
+        },
+        "menuItemsDropped": {
+          "one": "{count} menulink is weggelaten: de pagina of het bericht is niet geïmporteerd, of het menu was te diep of te lang.",
+          "other": "{count} menulinks zijn weggelaten: de pagina's of berichten zijn niet geïmporteerd, of het menu was te diep of te lang."
+        },
+        "menusExisting": {
+          "one": "{count} menu bestaat al op deze site en is ongewijzigd gelaten",
+          "other": "{count} menu's bestaan al op deze site en zijn ongewijzigd gelaten"
+        },
+        "homePageMissing": "De gekozen homepage is niet geïmporteerd, dus de homepage is niet veranderd.",
+        "homePageDraft": "De nieuwe homepage is een concept. Publiceer hem zodat bezoekers hem zien.",
+        "menusUnavailable": {
+          "one": "{count} menu is niet geïmporteerd: menu's zitten niet in het abonnement van deze site.",
+          "other": "{count} menu's zijn niet geïmporteerd: menu's zitten niet in het abonnement van deze site."
+        },
+        "classicTheme": "Deze WordPress-site gebruikt een klassiek thema. De header en footer zijn themacode die de import niet kan lezen; stel ze in onder Design.",
+        "designUnavailable": "Het ontwerp is niet geïmporteerd: het ontwerp zit niet in het abonnement van deze site."
+      },
+      "warningsTitle": "Controleer dit",
+      "job": {
+        "phase": {
+          "parsing": "Export lezen",
+          "terms": "Categorieën en tags aanmaken",
+          "media": "Afbeeldingen en bestanden downloaden",
+          "entries": "Berichten en pagina's importeren",
+          "redirects": "Doorverwijzingen toevoegen",
+          "design": "Ontwerp toepassen"
+        },
+        "count": "{done} van {total}",
+        "progressLabel": "Voortgang van de import",
+        "running": "De import loopt op de server. Je kunt deze pagina verlaten; hij gaat gewoon door.",
+        "cancel": "Import annuleren",
+        "cancelling": "Annuleren…",
+        "cancelledTitle": "Import geannuleerd. Wat al geïmporteerd is, blijft staan; start de import opnieuw om verder te gaan.",
+        "interrupted": "De import is gestopt voordat hij klaar was, omdat de server opnieuw is opgestart. Start hem opnieuw met hetzelfde bestand: wat al geïmporteerd is, wordt overgeslagen.",
+        "dismiss": "Sluiten"
+      },
+      "uploads": {
+        "choose": "Uploadmap toevoegen (.zip)",
+        "hint": "Is de oude site offline, of blokkeert hij downloads? Zip de map wp-content/uploads (via de bestandsbeheerder van je host, FTP of een back-up) en voeg hem hier toe. Afbeeldingen en bestanden komen dan uit de .zip.",
+        "none": "Optioneel: zonder zip worden bestanden van je WordPress-site gedownload.",
+        "remove": "Verwijderen"
+      },
+      "uploading": "Uploaden…",
+      "homePage": {
+        "label": "Homepage",
+        "keep": "Huidige homepage houden",
+        "suggested": "{title} (lijkt de oude homepage)",
+        "hint": "De export zegt niet welke pagina de voorpagina was. Kies er een om de homepage van deze site te maken."
+      },
+      "design": {
+        "title": "Wijzigingen in het ontwerp",
+        "previewTitle": "Wijzigingen die de import in het ontwerp maakt",
+        "siteTitle": "Sitetitel: {title}",
+        "tagline": "Slogan: {tagline}",
+        "logo": "Logo",
+        "favicon": "Site-icoon",
+        "colors": "Kleuren: {values}",
+        "fonts": "Lettertypen: {names}",
+        "fontFiles": {
+          "one": "{count} lettertypebestand",
+          "other": "{count} lettertypebestanden"
+        },
+        "header": "Header uit WordPress, als standaardheader",
+        "headerMenu": "Menu in de header: {name}",
+        "footer": "Footer uit WordPress",
+        "footerMenu": "Menu in de footer: {name}"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Alleen beheerders kunnen de instellingen voor responsieve afbeeldingen wijzigen.",

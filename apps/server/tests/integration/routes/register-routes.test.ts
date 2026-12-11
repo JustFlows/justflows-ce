@@ -51,3 +51,12 @@ describe("/jf-plugins.<hash>.<ext> bundle route", () => {
     expect(seen).toEqual({ hash: "2be45ccd9c2478f4", ext: "js" });
   });
 });
+
+describe("plan features on API routes", () => {
+  /** The mount lines themselves: a plan that turns Tools off must not reach the importer through the API. */
+  it("puts the import API behind the Tools feature", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("../../../src/register-routes.ts", import.meta.url), "utf8");
+    expect(source).toMatch(/app\.use\("\/api\/import", requireInstalled, requireSiteFeature\("feature\.tools"\), importRoutes\)/);
+  });
+});

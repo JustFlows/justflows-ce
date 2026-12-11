@@ -1,17 +1,11 @@
 import { readStaticExportJson, pollStaticExportJob } from "../../../lib/static-export-request";
 import { SearchToolsCard } from "../../../components/SearchToolsCard";
+import { WordPressImportCard } from "../../../components/WordPressImportCard";
 import { useEffect, useRef, useState } from "react";
 import { manualRestartKey, serviceUnitName } from "../../../lib/restart-notice.js";
 import { waitForSiteRestart } from "../../../lib/wait-for-restart.js";
 import { useFeatureEnabled, useSession } from "@components/SessionProvider";
 import { useT } from "../../../i18n/I18nProvider";
-
-interface ImportResult {
-  ok: boolean;
-  imported?: { posts: number; pages: number; skipped: number };
-  errors?: string[];
-  error?: string;
-}
 
 interface CacheSettings {
   enabled: boolean;
@@ -191,10 +185,6 @@ function logVariant(line: string): string {
 export default function ToolsPage() {
   const { t } = useT();
   const installationRoot = useSession().session?.installationRoot === true;
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [importing, setImporting] = useState(false);
-  const [result, setResult] = useState<ImportResult | null>(null);
-
   const [perfLoading, setPerfLoading] = useState(true);
   const [cache, setCache] = useState<CacheSettings>({
     enabled: false,
@@ -495,22 +485,6 @@ export default function ToolsPage() {
   function addLog(line: string) {
     setLog((l) => [...l, line]);
   }
-
-  async function importWordPress(file: File) {
-    setImporting(true);
-    setResult(null);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/import/wordpress", { method: "POST", body: form });
-      setResult((await res.json()) as ImportResult);
-    } catch (e) {
-      setResult({ ok: false, error: String(e) });
-    } finally {
-      setImporting(false);
-    }
-  }
-
 
   async function savePerformanceSettings() {
     setPerfError(null);
@@ -1164,64 +1138,7 @@ export default function ToolsPage() {
         </div>
       )}
 
-      <div className="jf-card">
-        <div className="jf-card__head">
-          <h2 className="jf-card__title">{t("tools.wordpress.title")}</h2>
-        </div>
-        <div className="jf-card__body jf-stack">
-          <p className="jf-prose">{t("tools.wordpress.description")}</p>
-
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".xml"
-            style={{ display: "none" }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importWordPress(f);
-            }}
-          />
-
-          <div className="jf-row">
-            <button
-              className="jf-btn jf-btn--primary"
-              onClick={() => fileRef.current?.click()}
-              disabled={importing}
-            >
-              {importing ? t("tools.wordpress.importing") : t("tools.wordpress.uploadButton")}
-            </button>
-          </div>
-
-          {result &&
-            (result.ok ? (
-              <div className="jf-alert jf-alert--success">
-                <div>
-                  <strong>✓ {t("tools.wordpress.importComplete")}</strong>
-                  <ul style={{ margin: "0.4rem 0 0", paddingInlineStart: "1.1rem" }}>
-                    <li>
-                      {t("tools.wordpress.postsImported", { count: result.imported?.posts ?? 0 })}
-                    </li>
-                    <li>
-                      {t("tools.wordpress.pagesImported", { count: result.imported?.pages ?? 0 })}
-                    </li>
-                    <li>
-                      {t("tools.wordpress.skipped", { count: result.imported?.skipped ?? 0 })}
-                    </li>
-                  </ul>
-                  {result.errors && result.errors.length > 0 && (
-                    <p style={{ margin: "0.4rem 0 0" }}>
-                      {t("tools.wordpress.itemsHadErrors", { count: result.errors.length })}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="jf-alert jf-alert--error" role="alert">
-                <strong>{t("tools.wordpress.importFailed")}</strong>&nbsp;{result.error}
-              </div>
-            ))}
-        </div>
-      </div>
+      <WordPressImportCard />
 
       {(installationRoot || sxSettings?.enabled) && (
       <div className="jf-card">

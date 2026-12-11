@@ -202,6 +202,7 @@
     "listEmptyTitle": "Nie ma jeszcze {section}",
     "listEmptyBody": "Aby rozpocząć, utwórz pierwszy {type}.",
     "listError": "Nie można załadować {section}.",
+    "trashFailed": "Niektóre wpisy nie zostały przeniesione do kosza",
     "edit": "Edytuj",
     "status": "Stan",
     "updated": "Zaktualizowano",
@@ -5674,21 +5675,244 @@
     "subtitle": "Import, eksport i narzędzia witryny",
     "title": "Narzędzia",
     "wordpress": {
-      "description": "Prześlij plik eksportu WordPress (.xml z Narzędzia → Eksportuj w panelu administracyjnym WordPress), aby przenieść swoje posty i strony do innych odbiorców.",
+      "chooseFile": "Wybierz plik .xml lub .zip z WordPress",
+      "description": "Prześlij plik eksportu z panelu WordPress (Narzędzia → Eksportuj, Cała zawartość) albo plik .zip z wtyczki Justflows Export (Narzędzia → Export to Justflows), który przenosi też kolory, czcionki, nagłówek i stopkę motywu. Wpisy i strony stają się edytowalnymi blokami z odstępami, kolorami i wyrównaniem, a obrazy, kategorie, tagi i menu są przenoszone razem z nimi. Układy z kreatorów stron i funkcje wtyczek nie są importowane; odtwórz je tutaj.",
+      "errorsTitle": "Elementy z błędami",
+      "import": "Importuj",
       "importComplete": "Import zakończony",
       "importFailed": "Import nie powiódł się:",
-      "importing": "Importuję…",
-      "itemsHadErrors": {
-        "one": "{count} element zawierał błędy. Sprawdź logi serwera.",
-        "few": "{count} elementy zawierały błędy. Sprawdź logi serwera.",
-        "many": "{count} elementów zawierało błędy. Sprawdź logi serwera.",
-        "other": "{count} elementy zawierały błędy. Sprawdź logi serwera."
+      "importing": "Importowanie…",
+      "mediaFailedTitle": "Pliki, których nie udało się zaimportować",
+      "more": {
+        "few": "i {count} więcej",
+        "many": "i {count} więcej",
+        "one": "i {count} więcej",
+        "other": "i {count} więcej"
       },
-      "pagesImported": "Zaimportowane strony: {count}",
-      "postsImported": "Zaimportowane posty: {count}",
-      "skipped": "Pominięte: {count}",
+      "noFile": "Nie wybrano pliku",
+      "options": {
+        "createRedirects": "Przekierowuj stare adresy WordPress",
+        "createRedirectsHint": "Kieruje linki takie jak /2024/01/moj-wpis/ i /?p=12 do nowej opublikowanej strony.",
+        "importMedia": "Importuj obrazy i pliki",
+        "importMediaHint": "Pobiera je z Twojej witryny WordPress do biblioteki mediów i kieruje każdy link do nowej kopii.",
+        "keepStatus": "Opublikuj to, co jest opublikowane w WordPress",
+        "keepStatusHint": "Pozostaw wyłączone, aby zaimportować wszystko jako szkice i sprawdzić przed publikacją.",
+        "legend": "Opcje importu",
+        "importDesign": "Importuj wygląd",
+        "importDesignHint": "Zastępuje kolory, czcionki, logo, ikonę witryny, nagłówek i stopkę tej witryny tymi z witryny WordPress. Pozostaw wyłączone, aby zachować obecny wygląd."
+      },
+      "preview": "Podgląd",
+      "previewTitle": "Podgląd: nic jeszcze nie zostało zaimportowane",
+      "previewing": "Sprawdzanie…",
+      "result": {
+        "alreadyImported": {
+          "few": "{count} elementy zostały zaimportowane wcześniej i pozostawione bez zmian",
+          "many": "{count} elementów zostało zaimportowanych wcześniej i pozostawionych bez zmian",
+          "one": "{count} element został zaimportowany wcześniej i pozostawiony bez zmian",
+          "other": "{count} elementu zaimportowano wcześniej i pozostawiono bez zmian"
+        },
+        "categories": {
+          "few": "{count} kategorie",
+          "many": "{count} kategorii",
+          "one": "{count} kategoria",
+          "other": "{count} kategorii"
+        },
+        "media": {
+          "few": "{count} obrazy i pliki",
+          "many": "{count} obrazów i plików",
+          "one": "{count} obraz lub plik",
+          "other": "{count} obrazu lub pliku"
+        },
+        "mediaReused": {
+          "few": "{count} pliki były już w bibliotece mediów",
+          "many": "{count} plików było już w bibliotece mediów",
+          "one": "{count} plik był już w bibliotece mediów",
+          "other": "{count} pliku było już w bibliotece mediów"
+        },
+        "pages": {
+          "few": "{count} strony",
+          "many": "{count} stron",
+          "one": "{count} strona",
+          "other": "{count} strony"
+        },
+        "posts": {
+          "few": "{count} wpisy",
+          "many": "{count} wpisów",
+          "one": "{count} wpis",
+          "other": "{count} wpisu"
+        },
+        "published": {
+          "few": "{count} opublikowane",
+          "many": "{count} opublikowanych",
+          "one": "{count} opublikowany",
+          "other": "{count} opublikowanego"
+        },
+        "redirects": {
+          "few": "{count} przekierowania",
+          "many": "{count} przekierowań",
+          "one": "{count} przekierowanie",
+          "other": "{count} przekierowania"
+        },
+        "skipped": {
+          "one": "Pominięto {count} inny element (wersje, inne typy treści)",
+          "few": "Pominięto {count} inne elementy (wersje, inne typy treści)",
+          "many": "Pominięto {count} innych elementów (wersje, inne typy treści)",
+          "other": "Pominięto {count} innego elementu (wersje, inne typy treści)"
+        },
+        "statusDrafts": "Wszystko trafia jako szkic.",
+        "statusKept": "To, co jest opublikowane w WordPress, zostanie opublikowane także tutaj.",
+        "tags": {
+          "few": "{count} tagi",
+          "many": "{count} tagów",
+          "one": "{count} tag",
+          "other": "{count} tagu"
+        },
+        "mediaFromArchive": {
+          "one": "w tym {count} z pliku .zip z uploads",
+          "few": "w tym {count} z pliku .zip z uploads",
+          "many": "w tym {count} z pliku .zip z uploads",
+          "other": "w tym {count} z pliku .zip z uploads"
+        },
+        "menus": {
+          "one": "{count} menu",
+          "few": "{count} menu",
+          "many": "{count} menu",
+          "other": "{count} menu"
+        },
+        "homePage": "Strona główna: {title}",
+        "homePagePreview": "Strona główna po imporcie: {title}",
+        "blogPage": "Strona bloga: {title}",
+        "blogPagePreview": "Strona bloga po imporcie: {title}",
+        "themeAssets": {
+          "one": "{count} obraz motywu",
+          "few": "{count} obrazy motywu",
+          "many": "{count} obrazów motywu",
+          "other": "{count} obrazu motywu"
+        }
+      },
+      "stopped": "Import zatrzymał się przedwcześnie: {reason}",
       "title": "Import z WordPress",
-      "uploadButton": "Prześlij WordPress .xml"
+      "unmappedHint": "Te bloki i shortcode’y nie mają odpowiednika w Justflows. Ich treść trafiła do bloku HTML; odtwórz je za pomocą bloków lub wtyczki.",
+      "unmappedTitle": "Zachowane jako bloki HTML",
+      "warnings": {
+        "mediaOff": "Import mediów jest wyłączony: obrazy i pliki nadal ładują się ze starej witryny WordPress.",
+        "pageParents": {
+          "few": "{count} strony miały w WordPress stronę nadrzędną. Hierarchia stron nie jest importowana, więc sprawdź ich adresy.",
+          "many": "{count} stron miało w WordPress stronę nadrzędną. Hierarchia stron nie jest importowana, więc sprawdź ich adresy.",
+          "one": "{count} strona miała w WordPress stronę nadrzędną. Hierarchia stron nie jest importowana, więc sprawdź jej adres.",
+          "other": "{count} strony miało w WordPress stronę nadrzędną. Hierarchia stron nie jest importowana, więc sprawdź ich adresy."
+        },
+        "passwordProtected": {
+          "few": "{count} elementy chronione hasłem trafiły jako szkice. Ustaw, kto może je widzieć, zanim je opublikujesz.",
+          "many": "{count} elementów chronionych hasłem trafiło jako szkice. Ustaw, kto może je widzieć, zanim je opublikujesz.",
+          "one": "{count} element chroniony hasłem trafił jako szkic. Ustaw, kto może go widzieć, zanim go opublikujesz.",
+          "other": "{count} elementu chronionego hasłem trafiło jako szkice. Ustaw, kto może je widzieć, zanim je opublikujesz."
+        },
+        "redirectsDraftsOnly": {
+          "few": "Przekierowania są tworzone tylko dla opublikowanych elementów. Opublikuj pozostałe {count}, a potem zaimportuj ten sam plik ponownie z włączonymi przekierowaniami.",
+          "many": "Przekierowania są tworzone tylko dla opublikowanych elementów. Opublikuj pozostałych {count}, a potem zaimportuj ten sam plik ponownie z włączonymi przekierowaniami.",
+          "one": "Przekierowania są tworzone tylko dla opublikowanych elementów. Opublikuj pozostały element, a potem zaimportuj ten sam plik ponownie z włączonymi przekierowaniami.",
+          "other": "Przekierowania są tworzone tylko dla opublikowanych elementów. Opublikuj pozostałe {count}, a potem zaimportuj ten sam plik ponownie z włączonymi przekierowaniami."
+        },
+        "redirectsFailed": {
+          "few": "Nie udało się zapisać {count} przekierowań",
+          "many": "Nie udało się zapisać {count} przekierowań",
+          "one": "Nie udało się zapisać {count} przekierowania",
+          "other": "Nie udało się zapisać {count} przekierowania"
+        },
+        "scheduled": {
+          "few": "{count} zaplanowane elementy trafiły jako szkice. Zaplanuj je ponownie w edytorze.",
+          "many": "{count} zaplanowanych elementów trafiło jako szkice. Zaplanuj je ponownie w edytorze.",
+          "one": "{count} zaplanowany element trafił jako szkic. Zaplanuj go ponownie w edytorze.",
+          "other": "{count} zaplanowanego elementu trafiło jako szkice. Zaplanuj je ponownie w edytorze."
+        },
+        "termsFailed": {
+          "few": "Nie udało się przypisać kategorii i tagów do {count} elementów",
+          "many": "Nie udało się przypisać kategorii i tagów do {count} elementów",
+          "one": "Nie udało się przypisać kategorii i tagów do {count} elementu",
+          "other": "Nie udało się przypisać kategorii i tagów do {count} elementu"
+        },
+        "themeColors": {
+          "one": "{count} blok używał koloru motywu, którego nie ma w eksporcie, więc ten kolor pominięto.",
+          "few": "{count} bloki używały kolorów motywu, których nie ma w eksporcie, więc te kolory pominięto.",
+          "many": "{count} bloków używało kolorów motywu, których nie ma w eksporcie, więc te kolory pominięto.",
+          "other": "{count} bloku używało kolorów motywu, których nie ma w eksporcie, więc te kolory pominięto."
+        },
+        "menuItemsDropped": {
+          "one": "Pominięto {count} link menu: jego strona lub wpis nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie.",
+          "few": "Pominięto {count} linki menu: ich strony lub wpisy nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie.",
+          "many": "Pominięto {count} linków menu: ich strony lub wpisy nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie.",
+          "other": "Pominięto {count} linku menu: ich strony lub wpisy nie zostały zaimportowane albo menu było zbyt głębokie lub zbyt długie."
+        },
+        "menusExisting": {
+          "one": "{count} menu już istnieje w tej witrynie i pozostało bez zmian",
+          "few": "{count} menu już istnieją w tej witrynie i pozostały bez zmian",
+          "many": "{count} menu już istnieje w tej witrynie i pozostało bez zmian",
+          "other": "{count} menu już istnieje w tej witrynie i pozostało bez zmian"
+        },
+        "homePageMissing": "Wybrana strona główna nie została zaimportowana, więc strona główna się nie zmieniła.",
+        "homePageDraft": "Nowa strona główna jest szkicem. Opublikuj ją, aby odwiedzający ją widzieli.",
+        "menusUnavailable": {
+          "one": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny.",
+          "few": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny.",
+          "many": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny.",
+          "other": "Nie zaimportowano {count} menu: menu nie są objęte planem tej witryny."
+        },
+        "classicTheme": "Ta witryna WordPress używa klasycznego motywu. Jej nagłówek i stopka to kod motywu, którego import nie potrafi odczytać; ustaw je w sekcji Projekt.",
+        "designUnavailable": "Wygląd nie został zaimportowany: wygląd nie jest częścią planu tej witryny."
+      },
+      "warningsTitle": "Sprawdź to",
+      "job": {
+        "phase": {
+          "parsing": "Odczytywanie eksportu",
+          "terms": "Tworzenie kategorii i tagów",
+          "media": "Pobieranie obrazów i plików",
+          "entries": "Importowanie wpisów i stron",
+          "redirects": "Dodawanie przekierowań",
+          "design": "Stosowanie wyglądu"
+        },
+        "count": "{done} z {total}",
+        "progressLabel": "Postęp importu",
+        "running": "Import działa na serwerze. Możesz opuścić tę stronę; będzie kontynuowany.",
+        "cancel": "Anuluj import",
+        "cancelling": "Anulowanie…",
+        "cancelledTitle": "Import anulowany. To, co już zaimportowano, zostaje; uruchom import ponownie, aby kontynuować.",
+        "interrupted": "Import zatrzymał się przed końcem, ponieważ serwer został uruchomiony ponownie. Uruchom go ponownie z tym samym plikiem: to, co już zaimportowano, zostanie pominięte.",
+        "dismiss": "Zamknij"
+      },
+      "uploads": {
+        "choose": "Dodaj folder uploads (.zip)",
+        "hint": "Stara witryna jest offline albo blokuje pobieranie? Spakuj folder wp-content/uploads (w menedżerze plików hostingu, przez FTP lub z kopii zapasowej) i dodaj go tutaj. Obrazy i pliki zostaną wtedy wzięte z pliku .zip.",
+        "none": "Opcjonalnie: bez niego pliki są pobierane z witryny WordPress.",
+        "remove": "Usuń"
+      },
+      "uploading": "Przesyłanie…",
+      "homePage": {
+        "label": "Strona główna",
+        "keep": "Zachowaj obecną stronę główną",
+        "suggested": "{title} (wygląda na dawną stronę główną)",
+        "hint": "Eksport nie mówi, która strona była stroną główną. Wybierz jedną, aby stała się stroną główną tej witryny."
+      },
+      "design": {
+        "title": "Zmiany wyglądu",
+        "previewTitle": "Zmiany wyglądu, które wprowadzi import",
+        "siteTitle": "Tytuł witryny: {title}",
+        "tagline": "Opis: {tagline}",
+        "logo": "Logo",
+        "favicon": "Ikona witryny",
+        "colors": "Kolory: {values}",
+        "fonts": "Czcionki: {names}",
+        "fontFiles": {
+          "one": "{count} plik czcionki",
+          "few": "{count} pliki czcionek",
+          "many": "{count} plików czcionek",
+          "other": "{count} pliku czcionek"
+        },
+        "header": "Nagłówek z WordPress jako domyślny nagłówek",
+        "headerMenu": "Menu w nagłówku: {name}",
+        "footer": "Stopka z WordPress",
+        "footerMenu": "Menu w stopce: {name}"
+      }
     }
   },
   "updates": {

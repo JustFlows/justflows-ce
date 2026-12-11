@@ -26,8 +26,11 @@ in one of two ways:
 
 ## Connect an AI agent (MCP)
 
-1. **Admin → Settings → API.** Turn on the management API, then **Let AI
-   agents connect over MCP**. Both switches apply immediately.
+1. **Settings → API** (under Developer). Turn on the management API, then
+   **Let AI agents connect over MCP**. Both switches apply immediately. The
+   management API is the master switch: while it is off, no agent can connect,
+   even with the MCP switch on. On a hosted website, the plan must include
+   both API and MCP.
 2. Copy the **MCP server URL**: `https://your-site.example/api/mcp`.
 3. Pick your app under **Connect an AI agent** and follow its instructions.
 

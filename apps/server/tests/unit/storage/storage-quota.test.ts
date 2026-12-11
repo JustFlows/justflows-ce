@@ -6,9 +6,18 @@ const mocks = vi.hoisted(() => ({
   enforce: vi.fn(),
   bytes: 0,
   tail: Promise.resolve(),
+  log: [] as string[],
 }));
 vi.mock("../../../src/lib/database/db.js", () => ({
   getControlDb: async () => ({
+    query: (sql: string, params: unknown[]) => {
+      mocks.log.push(`query ${sql}`);
+      return mocks.query(sql, params);
+    },
+    run: (sql: string, params: unknown[]) => {
+      mocks.log.push(`run ${sql}`);
+      return mocks.run(sql, params);
+    },
     transaction: async (
       work: (tx: { query: typeof mocks.query; run: typeof mocks.run }) => Promise<unknown>,
     ) => {
@@ -18,8 +27,15 @@ vi.mock("../../../src/lib/database/db.js", () => ({
         release = resolve;
       });
       await previous;
+      mocks.log.push("begin");
       try {
-        return await work({ query: mocks.query, run: mocks.run });
+        return await work({
+          query: ((sql: string, params: unknown[]) => {
+            mocks.log.push(`query ${sql}`);
+            return mocks.query(sql, params);
+          }) as typeof mocks.query,
+          run: mocks.run,
+        });
       } finally {
         release();
       }
@@ -46,6 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.bytes = 0;
   mocks.tail = Promise.resolve();
+  mocks.log = [];
   mocks.query.mockResolvedValue([{ id: "site" }]);
   mocks.enforce.mockImplementation(async (_key: string, _site: string, delta: number) =>
     mocks.bytes + delta <= 10 ? null : { error: "Storage limit exceeded" },
@@ -86,5 +103,14 @@ describe("storage admission", () => {
     await expect(withSiteStorageLock("missing", async () => undefined)).rejects.toThrow(
       "Storage site was not found",
     );
+  });
+  it("creates the lock row before the transaction, so writers never deadlock on it", async () => {
+    await withSiteStorageLock("site", async () => undefined);
+    const insert = mocks.log.findIndex((entry) => entry.startsWith("run INSERT"));
+    const begin = mocks.log.indexOf("begin");
+    const forUpdate = mocks.log.findIndex((entry) => entry.endsWith("FOR UPDATE"));
+    expect(insert).toBeGreaterThanOrEqual(0);
+    expect(insert).toBeLessThan(begin);
+    expect(forUpdate).toBeGreaterThan(begin);
   });
 });

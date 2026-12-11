@@ -53,3 +53,4 @@ Justflows Community Edition is extended with plugins, themes, and CSS providers.
 | [Static / edge export](STATIC-EXPORT.md)              | Export published pages to files for object storage or a CDN           |
 | [Progressive Web App](PWA.md)                         | Installable public-site PWA: manifest, icons, offline, updates        |
 | [Trash and retention](TRASH.md)                       | Recoverable deletion, restore, purge, and media warnings              |
+| [Importing from WordPress](IMPORT-WORDPRESS.md)       | What the importer moves, options, media, redirects, re-imports, and the Justflows Export plugin |

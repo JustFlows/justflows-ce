@@ -196,6 +196,7 @@
     "listEmptyTitle": "Aucun élément ({section}) pour le moment",
     "listEmptyBody": "Créez le premier élément ({type}) pour commencer.",
     "listError": "Impossible de charger {section}.",
+    "trashFailed": "Certaines entrées n’ont pas été placées dans la corbeille",
     "edit": "Modifier",
     "status": "Statut",
     "updated": "Mis à jour",
@@ -5318,19 +5319,194 @@
     "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "wordpress": {
-      "title": "Importer depuis WordPress",
-      "description": "Téléversez un fichier d’export WordPress (.xml via Outils → Exporter dans l’administration WordPress) pour importer vos articles et vos pages.",
-      "importing": "Importation…",
-      "uploadButton": "Téléverser le .xml WordPress",
-      "importFailed": "L'importation a échoué :",
-      "itemsHadErrors": {
-        "one": "{count} élément comportait des erreurs. Consultez les journaux du serveur.",
-        "other": "{count} éléments comportaient des erreurs. Consultez les journaux du serveur."
+      "chooseFile": "Choisir le .xml ou le .zip WordPress",
+      "description": "Téléversez le fichier d’export de votre administration WordPress (Outils → Exporter, Tout le contenu), ou le .zip de l’extension Justflows Export (Outils → Export to Justflows), qui reprend aussi les couleurs, polices, en-tête et pied de page du thème. Les articles et les pages deviennent des blocs modifiables avec leurs espacements, couleurs et alignements, et les images, catégories, étiquettes et menus suivent. Les mises en page de constructeurs de pages et les fonctions des extensions ne sont pas importées ; recréez-les ici.",
+      "errorsTitle": "Éléments en erreur",
+      "import": "Importer",
+      "importComplete": "Import terminé",
+      "importFailed": "Échec de l’import :",
+      "importing": "Import en cours…",
+      "mediaFailedTitle": "Fichiers qui n’ont pas pu être importés",
+      "more": {
+        "one": "et {count} autre",
+        "other": "et {count} autres"
       },
-      "importComplete": "Importation terminée",
-      "postsImported": "Articles importés : {count}",
-      "pagesImported": "Pages importées : {count}",
-      "skipped": "Ignorés : {count}"
+      "noFile": "Aucun fichier choisi",
+      "options": {
+        "createRedirects": "Rediriger les anciennes adresses WordPress",
+        "createRedirectsHint": "Envoie les liens comme /2024/01/mon-article/ et /?p=12 vers la nouvelle page publiée.",
+        "importMedia": "Importer les images et les fichiers",
+        "importMediaHint": "Les télécharge depuis votre site WordPress dans la médiathèque et fait pointer chaque lien vers la nouvelle copie.",
+        "keepStatus": "Publier ce qui est publié dans WordPress",
+        "keepStatusHint": "Laissez cette option désactivée pour tout importer en brouillon et le vérifier avant la mise en ligne.",
+        "legend": "Options d’import",
+        "importDesign": "Importer le design",
+        "importDesignHint": "Remplace les couleurs, polices, logo, icône du site, en-tête et pied de page de ce site par ceux du site WordPress. Laissez désactivé pour garder le design actuel."
+      },
+      "preview": "Aperçu",
+      "previewTitle": "Aperçu : rien n’a encore été importé",
+      "previewing": "Vérification…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} élément avait déjà été importé et n’a pas été modifié",
+          "other": "{count} éléments avaient déjà été importés et n’ont pas été modifiés"
+        },
+        "categories": {
+          "one": "{count} catégorie",
+          "other": "{count} catégories"
+        },
+        "media": {
+          "one": "{count} image ou fichier",
+          "other": "{count} images et fichiers"
+        },
+        "mediaReused": {
+          "one": "{count} fichier était déjà dans la médiathèque",
+          "other": "{count} fichiers étaient déjà dans la médiathèque"
+        },
+        "pages": {
+          "one": "{count} page",
+          "other": "{count} pages"
+        },
+        "posts": {
+          "one": "{count} article",
+          "other": "{count} articles"
+        },
+        "published": {
+          "one": "{count} publié",
+          "other": "{count} publiés"
+        },
+        "redirects": {
+          "one": "{count} redirection",
+          "other": "{count} redirections"
+        },
+        "skipped": {
+          "one": "{count} autre élément ignoré (révisions, autres types de contenu)",
+          "other": "{count} autres éléments ignorés (révisions, autres types de contenu)"
+        },
+        "statusDrafts": "Tout arrive en brouillon.",
+        "statusKept": "Ce qui est publié dans WordPress est aussi publié ici.",
+        "tags": {
+          "one": "{count} étiquette",
+          "other": "{count} étiquettes"
+        },
+        "mediaFromArchive": {
+          "one": "dont {count} depuis le .zip des uploads",
+          "other": "dont {count} depuis le .zip des uploads"
+        },
+        "menus": {
+          "one": "{count} menu",
+          "other": "{count} menus"
+        },
+        "homePage": "Page d’accueil : {title}",
+        "homePagePreview": "Page d’accueil après l’import : {title}",
+        "blogPage": "Page du blog : {title}",
+        "blogPagePreview": "Page du blog après l’import : {title}",
+        "themeAssets": {
+          "one": "{count} image du thème",
+          "other": "{count} images du thème"
+        }
+      },
+      "stopped": "L’import s’est arrêté avant la fin : {reason}",
+      "title": "Importer depuis WordPress",
+      "unmappedHint": "Ces blocs et codes courts n’ont pas d’équivalent dans Justflows. Leur contenu est conservé dans un bloc HTML ; recréez-les avec des blocs ou une extension.",
+      "unmappedTitle": "Conservés en blocs HTML",
+      "warnings": {
+        "mediaOff": "L’import des médias est désactivé : les images et les fichiers se chargent toujours depuis votre ancien site WordPress.",
+        "pageParents": {
+          "one": "{count} page avait une page parente dans WordPress. La hiérarchie des pages n’est pas importée ; vérifiez son adresse.",
+          "other": "{count} pages avaient une page parente dans WordPress. La hiérarchie des pages n’est pas importée ; vérifiez leurs adresses."
+        },
+        "passwordProtected": {
+          "one": "{count} élément protégé par mot de passe est arrivé en brouillon. Définissez qui peut le voir avant de publier.",
+          "other": "{count} éléments protégés par mot de passe sont arrivés en brouillon. Définissez qui peut les voir avant de publier."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Les redirections ne sont créées que pour les éléments publiés. Publiez l’élément restant, puis importez de nouveau le même fichier avec les redirections activées.",
+          "other": "Les redirections ne sont créées que pour les éléments publiés. Publiez les {count} autres, puis importez de nouveau le même fichier avec les redirections activées."
+        },
+        "redirectsFailed": {
+          "one": "{count} redirection n’a pas pu être enregistrée",
+          "other": "{count} redirections n’ont pas pu être enregistrées"
+        },
+        "scheduled": {
+          "one": "{count} élément programmé est arrivé en brouillon. Programmez-le à nouveau dans l’éditeur.",
+          "other": "{count} éléments programmés sont arrivés en brouillon. Programmez-les à nouveau dans l’éditeur."
+        },
+        "termsFailed": {
+          "one": "Impossible d’attribuer les catégories et étiquettes à {count} élément",
+          "other": "Impossible d’attribuer les catégories et étiquettes à {count} éléments"
+        },
+        "themeColors": {
+          "one": "{count} bloc utilisait une couleur du thème absente de l’export ; cette couleur a été omise.",
+          "other": "{count} blocs utilisaient des couleurs du thème absentes de l’export ; ces couleurs ont été omises."
+        },
+        "menuItemsDropped": {
+          "one": "{count} lien de menu a été omis : sa page ou son article n’a pas été importé, ou le menu était trop profond ou trop long.",
+          "other": "{count} liens de menu ont été omis : leurs pages ou articles n’ont pas été importés, ou le menu était trop profond ou trop long."
+        },
+        "menusExisting": {
+          "one": "{count} menu existe déjà sur ce site et n’a pas été modifié",
+          "other": "{count} menus existent déjà sur ce site et n’ont pas été modifiés"
+        },
+        "homePageMissing": "La page d’accueil choisie n’a pas été importée ; la page d’accueil n’a donc pas changé.",
+        "homePageDraft": "La nouvelle page d’accueil est un brouillon. Publiez-la pour que les visiteurs la voient.",
+        "menusUnavailable": {
+          "one": "{count} menu n’a pas été importé : les menus ne sont pas inclus dans l’offre de ce site.",
+          "other": "{count} menus n’ont pas été importés : les menus ne sont pas inclus dans l’offre de ce site."
+        },
+        "classicTheme": "Ce site WordPress utilise un thème classique. Son en-tête et son pied de page sont du code de thème que l’import ne peut pas lire ; configurez-les dans Design.",
+        "designUnavailable": "Le design n’a pas été importé : le design n’est pas inclus dans l’offre de ce site."
+      },
+      "warningsTitle": "À vérifier",
+      "job": {
+        "phase": {
+          "parsing": "Lecture de l'export",
+          "terms": "Création des catégories et étiquettes",
+          "media": "Téléchargement des images et fichiers",
+          "entries": "Import des articles et des pages",
+          "redirects": "Ajout des redirections",
+          "design": "Application du design"
+        },
+        "count": "{done} sur {total}",
+        "progressLabel": "Progression de l'import",
+        "running": "L'import s'exécute sur le serveur. Vous pouvez quitter cette page ; il continue.",
+        "cancel": "Annuler l'import",
+        "cancelling": "Annulation…",
+        "cancelledTitle": "Import annulé. Ce qui a déjà été importé est conservé ; relancez l'import pour continuer.",
+        "interrupted": "L'import s'est arrêté avant la fin, car le serveur a redémarré. Relancez-le avec le même fichier : ce qui a déjà été importé est ignoré.",
+        "dismiss": "Masquer"
+      },
+      "uploads": {
+        "choose": "Ajouter le dossier uploads (.zip)",
+        "hint": "L'ancien site est hors ligne ou bloque les téléchargements ? Compressez le dossier wp-content/uploads (via le gestionnaire de fichiers de votre hébergeur, FTP ou une sauvegarde) et ajoutez-le ici. Les images et fichiers viennent alors du .zip.",
+        "none": "Facultatif : sans lui, les fichiers sont téléchargés depuis votre site WordPress.",
+        "remove": "Retirer"
+      },
+      "uploading": "Envoi…",
+      "homePage": {
+        "label": "Page d’accueil",
+        "keep": "Garder la page d’accueil actuelle",
+        "suggested": "{title} (semble être l’ancienne page d’accueil)",
+        "hint": "L’export n’indique pas quelle page était la page d’accueil. Choisissez-en une pour en faire la page d’accueil de ce site."
+      },
+      "design": {
+        "title": "Modifications du design",
+        "previewTitle": "Modifications que l’import apportera au design",
+        "siteTitle": "Titre du site : {title}",
+        "tagline": "Slogan : {tagline}",
+        "logo": "Logo",
+        "favicon": "Icône du site",
+        "colors": "Couleurs : {values}",
+        "fonts": "Polices : {names}",
+        "fontFiles": {
+          "one": "{count} fichier de police",
+          "other": "{count} fichiers de police"
+        },
+        "header": "En-tête de WordPress, comme en-tête par défaut",
+        "headerMenu": "Menu de l’en-tête : {name}",
+        "footer": "Pied de page de WordPress",
+        "footerMenu": "Menu du pied de page : {name}"
+      }
     },
     "responsiveImages": {
       "adminOnlySettings": "Seuls les administrateurs peuvent modifier les réglages des images responsives.",

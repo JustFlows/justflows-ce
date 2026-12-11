@@ -208,6 +208,8 @@ Another site cannot uninstall a plugin. When it turns a plugin off, the host hon
 
 Enqueued plugin job runs (`ctx.jobs.enqueue`) are stored once for the whole installation, in the control database's `job_queue` table, with the site that enqueued them. A per-site job runs only on that site, inside its context and database. Diagnostics → Job queue on the main site lists every site's waiting, running, and failed runs.
 
+[WordPress imports](IMPORT-WORDPRESS.md) run as background jobs whose progress and report are kept in the control database's `import_jobs` table, with the site they belong to. The import itself writes to that site's own database.
+
 A plugin reads the workspace for the current request with `ctx.tenancy.current()`. That object has the workspace id, site id, hostname (the host the request arrived on: the site's subdomain or one of its custom domains), `primaryHostname` (the site's primary address, when it has one), user mode, database mode, and whether this is the main site. It never includes a database password. Build addresses that leave the site, such as search engine pings, feeds and email links, from `primaryHostname`, else `hostname`. Never use `APP_URL` for a site: it is the installation's own address.
 
 Work without a request (plugin jobs, network-admin user management, inbound mail) runs on the site's primary address, else its oldest active domain. A site other than the main site that has no active domain is unreachable; building one of its public URLs throws instead of falling back to the installation's address.
@@ -261,6 +263,26 @@ A platform operator sets ceilings on the workspace page and on each website page
 | Website | `files.count` | Private files plugins store with `ctx.files`, such as downloads |
 | Website | `files.bytes` | Bytes of those private files |
 | Website | `feature.ownStorage` | Whether the website may save its own private-file storage. Off removes Settings → Storage from that website (menu and page) and it uses the root site's storage. The root site always keeps the page |
+
+Features also guard the matching API routes, so a key, an OAuth client or an
+MCP tool gets the same `403` (`code: "feature_disabled"`, `meter` names the
+feature) as the admin. The management API (`/api/manage/v1`) follows the same
+switches as the admin API:
+
+| Feature | Admin API | Management API and MCP tools |
+| --- | --- | --- |
+| `feature.api` | API keys (`/api/api-keys`) | Every call with an API key or OAuth token, and MCP (`/api/mcp`), which runs on the management API. MCP also needs `feature.mcp` |
+| `feature.comments` | `/api/comments`, comment rules, spam terms | `comments`, `comment-rules`, `comment-spam-terms`, `comment-spam-policy` |
+| `feature.trash` | `/api/trash` | `trash` |
+| `feature.emails` | `/api/emails` | `email-templates` |
+| `feature.languages` | `/api/languages` | `languages` |
+| `feature.redirects` | `/api/redirects`; the WordPress importer's redirect option | `redirects` |
+| `feature.webhooks` | `/api/webhooks` | `webhooks` |
+| `feature.plugins` | `/api/plugins` | `plugins` |
+| `feature.permalinks` | `/api/settings/permalinks` | `permalinks` |
+| `feature.tools` | The WordPress importer (`/api/import`) and static export (`/api/static-export`) | `static-export` |
+| `feature.design` | Creating, changing and deleting menus (`/api/menus`); the WordPress importer counts menus but does not create them | Creating, changing and deleting `menus`. Reading menus stays open for the page builder |
+| `feature.roles` | Creating roles | Creating `roles` |
 
 Plugins register their own meters with `ctx.quotas.register` and call `ctx.quotas.check` before they insert a row. The host does not count plugin tables, so the plugin passes `used`. `ctx.quotas.set` writes the same limits the operator edits and requires `platform:tenancy`. A subscription plugin uses that to apply a plan. Without a target it writes the plugin's own workspace or site; `ctx.quotas.set(key, limit, { siteId })` or `{ tenantId }` (and `ctx.quotas.get(key, target)`) reach another one, but only from the installation's root site, so a plugin on a hosted site cannot raise its own workspace's limits. `{ tenantId }` works for workspace meters; `{ siteId }` reaches a site meter on that site and a workspace meter through the site's workspace. `ctx.quotas.meters()` lists every meter with its owner. A subscription plugin can use these to give a workspace its limits while the subscription runs. The filter `quota.effectiveLimit` may lower a stored limit. It cannot raise one. The action `quota.updated` runs after a save. Both require `platform:tenancy` to listen. The same reads and writes are on `/api/manage/v1/tenants/:id/quotas` and `/api/manage/v1/sites/:id/quotas`.
 

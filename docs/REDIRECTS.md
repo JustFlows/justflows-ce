@@ -108,6 +108,10 @@ effort: no more than 32 writes are in flight per process, and the public request
 limiter runs before matching. Counts may underreport during overload or a database
 outage. Logging failure does not change the public response.
 
+The [WordPress importer](IMPORT-WORDPRESS.md) can add exact `301` rules from
+each imported entry's old WordPress path and `/?p=<id>` to the new entry. They
+are ordinary managed rules: edit or disable them here.
+
 ## CSV and API
 
 Export downloads the current managed rules, including disabled ones. Import
