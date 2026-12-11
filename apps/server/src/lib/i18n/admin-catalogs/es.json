@@ -5318,19 +5318,107 @@
     "manualRestartBodyLiteSpeed": "Reinicia la aplicación en tu panel de hosting (por ejemplo cPanel → Setup Node.js App → Restart) o modifica tmp/restart.txt y luego actualiza esta página.",
     "manualRestartBodySystemd": "Reinicia el servicio {unit} y luego actualiza esta página.",
     "wordpress": {
-      "title": "Importar desde WordPress",
-      "description": "Sube un archivo de exportación de WordPress (.xml desde Herramientas → Exportar en la administración de WordPress) para traer tus entradas y páginas.",
+      "chooseFile": "Elegir el .xml de WordPress",
+      "description": "Sube el archivo de exportación de tu administración de WordPress (Herramientas → Exportar, Todo el contenido). Las entradas y páginas se convierten en bloques editables, y las imágenes, categorías y etiquetas vienen con ellas. Los temas, los diseños de maquetadores y las funciones de plugins no se importan; vuelve a crearlos aquí.",
+      "errorsTitle": "Elementos con errores",
+      "import": "Importar",
+      "importComplete": "Importación completada",
+      "importFailed": "Error en la importación:",
       "importing": "Importando…",
-      "uploadButton": "Subir WordPress .xml",
-      "importFailed": "La importación falló:",
-      "itemsHadErrors": {
-        "one": "{count} elemento tuvo errores. Revisa los registros del servidor.",
-        "other": "{count} elementos tuvieron errores. Revisa los registros del servidor."
+      "mediaFailedTitle": "Archivos que no se pudieron importar",
+      "more": {
+        "one": "y {count} más",
+        "other": "y {count} más"
       },
-      "importComplete": "Importación completa",
-      "postsImported": "Entradas importadas: {count}",
-      "pagesImported": "Páginas importadas: {count}",
-      "skipped": "Omitidas: {count}"
+      "noFile": "Ningún archivo elegido",
+      "options": {
+        "createRedirects": "Redirigir las direcciones antiguas de WordPress",
+        "createRedirectsHint": "Envía enlaces como /2024/01/mi-entrada/ y /?p=12 a la nueva página publicada.",
+        "importMedia": "Importar imágenes y archivos",
+        "importMediaHint": "Los descarga de tu sitio WordPress a la biblioteca de medios y hace que cada enlace apunte a la nueva copia.",
+        "keepStatus": "Publicar lo que está publicado en WordPress",
+        "keepStatusHint": "Déjalo desactivado para traer todo como borrador y revisarlo antes de publicarlo.",
+        "legend": "Opciones de importación"
+      },
+      "preview": "Vista previa",
+      "previewTitle": "Vista previa: todavía no se ha importado nada",
+      "previewing": "Comprobando…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} elemento ya se había importado y se ha dejado como estaba",
+          "other": "{count} elementos ya se habían importado y se han dejado como estaban"
+        },
+        "categories": {
+          "one": "{count} categoría",
+          "other": "{count} categorías"
+        },
+        "media": {
+          "one": "{count} imagen o archivo",
+          "other": "{count} imágenes y archivos"
+        },
+        "mediaReused": {
+          "one": "{count} archivo ya estaba en la biblioteca de medios",
+          "other": "{count} archivos ya estaban en la biblioteca de medios"
+        },
+        "pages": {
+          "one": "{count} página",
+          "other": "{count} páginas"
+        },
+        "posts": {
+          "one": "{count} entrada",
+          "other": "{count} entradas"
+        },
+        "published": {
+          "one": "{count} publicada",
+          "other": "{count} publicadas"
+        },
+        "redirects": {
+          "one": "{count} redirección",
+          "other": "{count} redirecciones"
+        },
+        "skipped": {
+          "one": "{count} elemento más omitido (menús, revisiones, otros tipos de contenido)",
+          "other": "{count} elementos más omitidos (menús, revisiones, otros tipos de contenido)"
+        },
+        "statusDrafts": "Todo llega como borrador.",
+        "statusKept": "Lo que está publicado en WordPress también se publica aquí.",
+        "tags": {
+          "one": "{count} etiqueta",
+          "other": "{count} etiquetas"
+        }
+      },
+      "stopped": "La importación se detuvo antes de terminar: {reason}",
+      "title": "Importar desde WordPress",
+      "unmappedHint": "Estos bloques y shortcodes no tienen equivalente en Justflows. Su contenido se conserva en un bloque HTML; vuelve a crearlos con bloques o un plugin.",
+      "unmappedTitle": "Conservados como bloques HTML",
+      "warnings": {
+        "mediaOff": "La importación de medios está desactivada: las imágenes y los archivos siguen cargándose desde tu antiguo sitio WordPress.",
+        "pageParents": {
+          "one": "{count} página tenía una página superior en WordPress. La jerarquía de páginas no se importa, así que revisa su dirección.",
+          "other": "{count} páginas tenían una página superior en WordPress. La jerarquía de páginas no se importa, así que revisa sus direcciones."
+        },
+        "passwordProtected": {
+          "one": "{count} elemento protegido con contraseña ha llegado como borrador. Decide quién puede verlo antes de publicarlo.",
+          "other": "{count} elementos protegidos con contraseña han llegado como borradores. Decide quién puede verlos antes de publicarlos."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Las redirecciones solo se crean para elementos publicados. Publica el elemento que falta y vuelve a importar el mismo archivo con las redirecciones activadas.",
+          "other": "Las redirecciones solo se crean para elementos publicados. Publica los otros {count} y vuelve a importar el mismo archivo con las redirecciones activadas."
+        },
+        "redirectsFailed": {
+          "one": "No se pudo guardar {count} redirección",
+          "other": "No se pudieron guardar {count} redirecciones"
+        },
+        "scheduled": {
+          "one": "{count} elemento programado ha llegado como borrador. Vuelve a programarlo en el editor.",
+          "other": "{count} elementos programados han llegado como borradores. Vuelve a programarlos en el editor."
+        },
+        "termsFailed": {
+          "one": "No se pudieron asignar categorías y etiquetas a {count} elemento",
+          "other": "No se pudieron asignar categorías y etiquetas a {count} elementos"
+        }
+      },
+      "warningsTitle": "Revisa esto"
     },
     "responsiveImages": {
       "adminOnlySettings": "Solo los administradores pueden cambiar los ajustes de imágenes adaptables.",

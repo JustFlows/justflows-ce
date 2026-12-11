@@ -5508,19 +5508,107 @@
     "subtitle": "Import, export, and site utilities",
     "title": "Tools",
     "wordpress": {
-      "description": "Upload a WordPress export file (.xml from Tools → Export in the WordPress admin) to bring your posts and pages across.",
+      "chooseFile": "Choose WordPress .xml",
+      "description": "Upload the export file from your WordPress admin (Tools → Export, All content). Posts and pages become editable blocks, and images, categories and tags come along. Themes, page-builder layouts and plugin features are not imported; rebuild those here.",
+      "errorsTitle": "Items with errors",
+      "import": "Import",
       "importComplete": "Import complete",
       "importFailed": "Import failed:",
       "importing": "Importing…",
-      "itemsHadErrors": {
-        "one": "{count} item had errors. Check the server logs.",
-        "other": "{count} items had errors. Check the server logs."
+      "mediaFailedTitle": "Files that could not be imported",
+      "more": {
+        "one": "and {count} more",
+        "other": "and {count} more"
       },
-      "pagesImported": "Pages imported: {count}",
-      "postsImported": "Posts imported: {count}",
-      "skipped": "Skipped: {count}",
+      "noFile": "No file chosen",
+      "options": {
+        "createRedirects": "Redirect old WordPress addresses",
+        "createRedirectsHint": "Sends links such as /2024/01/my-post/ and /?p=12 to the new published page.",
+        "importMedia": "Import images and files",
+        "importMediaHint": "Downloads them from your WordPress site into the media library and points every link at the new copy.",
+        "keepStatus": "Publish what is published in WordPress",
+        "keepStatusHint": "Leave this off to bring everything in as a draft and check it before it goes live.",
+        "legend": "Import options"
+      },
+      "preview": "Preview",
+      "previewTitle": "Preview: nothing has been imported yet",
+      "previewing": "Checking…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} entry was imported before and left as it is",
+          "other": "{count} entries were imported before and left as they are"
+        },
+        "categories": {
+          "one": "{count} category",
+          "other": "{count} categories"
+        },
+        "media": {
+          "one": "{count} image or file",
+          "other": "{count} images and files"
+        },
+        "mediaReused": {
+          "one": "{count} file was already in the media library",
+          "other": "{count} files were already in the media library"
+        },
+        "pages": {
+          "one": "{count} page",
+          "other": "{count} pages"
+        },
+        "posts": {
+          "one": "{count} post",
+          "other": "{count} posts"
+        },
+        "published": {
+          "one": "{count} published",
+          "other": "{count} published"
+        },
+        "redirects": {
+          "one": "{count} redirect",
+          "other": "{count} redirects"
+        },
+        "skipped": {
+          "one": "{count} other item skipped (menus, revisions, other content types)",
+          "other": "{count} other items skipped (menus, revisions, other content types)"
+        },
+        "statusDrafts": "Everything arrives as a draft.",
+        "statusKept": "Entries published in WordPress are published here too.",
+        "tags": {
+          "one": "{count} tag",
+          "other": "{count} tags"
+        }
+      },
+      "stopped": "The import stopped early: {reason}",
       "title": "Import from WordPress",
-      "uploadButton": "Upload WordPress .xml"
+      "unmappedHint": "These blocks and shortcodes have no Justflows counterpart. Their content is kept in an HTML block; rebuild them with blocks or a plugin.",
+      "unmappedTitle": "Kept as HTML blocks",
+      "warnings": {
+        "mediaOff": "Media import is off: images and files still load from your old WordPress site.",
+        "pageParents": {
+          "one": "{count} page had a parent page in WordPress. Page hierarchy is not imported, so check its address.",
+          "other": "{count} pages had a parent page in WordPress. Page hierarchy is not imported, so check their addresses."
+        },
+        "passwordProtected": {
+          "one": "{count} password-protected entry came in as a draft. Set who can see it before you publish.",
+          "other": "{count} password-protected entries came in as drafts. Set who can see them before you publish."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Redirects are only made for published entries. Publish the remaining entry, then import the same file again with redirects on.",
+          "other": "Redirects are only made for published entries. Publish the other {count}, then import the same file again with redirects on."
+        },
+        "redirectsFailed": {
+          "one": "{count} redirect could not be saved",
+          "other": "{count} redirects could not be saved"
+        },
+        "scheduled": {
+          "one": "{count} scheduled entry came in as a draft. Schedule it again in the editor.",
+          "other": "{count} scheduled entries came in as drafts. Schedule them again in the editor."
+        },
+        "termsFailed": {
+          "one": "Categories and tags could not be set on {count} entry",
+          "other": "Categories and tags could not be set on {count} entries"
+        }
+      },
+      "warningsTitle": "Check these"
     }
   },
   "updates": {

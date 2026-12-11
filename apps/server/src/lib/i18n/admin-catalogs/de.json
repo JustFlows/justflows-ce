@@ -5318,19 +5318,107 @@
     "manualRestartBodyLiteSpeed": "Starten Sie die App in Ihrem Hosting-Panel neu (zum Beispiel cPanel → Setup Node.js App → Restart) oder ändern Sie tmp/restart.txt, und laden Sie diese Seite dann neu.",
     "manualRestartBodySystemd": "Starten Sie den Dienst {unit} neu und aktualisieren Sie dann diese Seite.",
     "wordpress": {
-      "title": "Import aus WordPress",
-      "description": "Laden Sie eine WordPress-Exportdatei hoch (.xml über Werkzeuge → Daten exportieren in der WordPress-Verwaltung), um Ihre Beiträge und Seiten zu übernehmen.",
-      "importing": "Wird importiert…",
-      "uploadButton": "WordPress-.xml hochladen",
-      "importFailed": "Import fehlgeschlagen:",
-      "itemsHadErrors": {
-        "one": "Bei {count} Element sind Fehler aufgetreten. Prüfen Sie die Serverprotokolle.",
-        "other": "Bei {count} Elementen sind Fehler aufgetreten. Prüfen Sie die Serverprotokolle."
-      },
+      "chooseFile": "WordPress-.xml auswählen",
+      "description": "Laden Sie die Exportdatei aus Ihrer WordPress-Verwaltung hoch (Werkzeuge → Daten exportieren, Alle Inhalte). Beiträge und Seiten werden zu bearbeitbaren Blöcken, und Bilder, Kategorien und Schlagwörter werden mit übernommen. Themes, Page-Builder-Layouts und Plugin-Funktionen werden nicht importiert; diese bauen Sie hier neu auf.",
+      "errorsTitle": "Elemente mit Fehlern",
+      "import": "Importieren",
       "importComplete": "Import abgeschlossen",
-      "postsImported": "Importierte Beiträge: {count}",
-      "pagesImported": "Importierte Seiten: {count}",
-      "skipped": "Übersprungen: {count}"
+      "importFailed": "Import fehlgeschlagen:",
+      "importing": "Wird importiert…",
+      "mediaFailedTitle": "Dateien, die nicht importiert werden konnten",
+      "more": {
+        "one": "und {count} weiteres",
+        "other": "und {count} weitere"
+      },
+      "noFile": "Keine Datei ausgewählt",
+      "options": {
+        "createRedirects": "Alte WordPress-Adressen weiterleiten",
+        "createRedirectsHint": "Leitet Links wie /2024/01/mein-beitrag/ und /?p=12 auf die neue veröffentlichte Seite um.",
+        "importMedia": "Bilder und Dateien importieren",
+        "importMediaHint": "Lädt sie von Ihrer WordPress-Website in die Mediathek und lässt jeden Link auf die neue Kopie zeigen.",
+        "keepStatus": "Veröffentlichen, was in WordPress veröffentlicht ist",
+        "keepStatusHint": "Lassen Sie dies aus, um alles als Entwurf zu übernehmen und vor der Veröffentlichung zu prüfen.",
+        "legend": "Importoptionen"
+      },
+      "preview": "Vorschau",
+      "previewTitle": "Vorschau: Es wurde noch nichts importiert",
+      "previewing": "Wird geprüft…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} Eintrag wurde bereits früher importiert und unverändert gelassen",
+          "other": "{count} Einträge wurden bereits früher importiert und unverändert gelassen"
+        },
+        "categories": {
+          "one": "{count} Kategorie",
+          "other": "{count} Kategorien"
+        },
+        "media": {
+          "one": "{count} Bild oder Datei",
+          "other": "{count} Bilder und Dateien"
+        },
+        "mediaReused": {
+          "one": "{count} Datei war bereits in der Mediathek",
+          "other": "{count} Dateien waren bereits in der Mediathek"
+        },
+        "pages": {
+          "one": "{count} Seite",
+          "other": "{count} Seiten"
+        },
+        "posts": {
+          "one": "{count} Beitrag",
+          "other": "{count} Beiträge"
+        },
+        "published": {
+          "one": "{count} veröffentlicht",
+          "other": "{count} veröffentlicht"
+        },
+        "redirects": {
+          "one": "{count} Weiterleitung",
+          "other": "{count} Weiterleitungen"
+        },
+        "skipped": {
+          "one": "{count} weiteres Element übersprungen (Menüs, Revisionen, andere Inhaltstypen)",
+          "other": "{count} weitere Elemente übersprungen (Menüs, Revisionen, andere Inhaltstypen)"
+        },
+        "statusDrafts": "Alles wird als Entwurf übernommen.",
+        "statusKept": "Was in WordPress veröffentlicht ist, wird auch hier veröffentlicht.",
+        "tags": {
+          "one": "{count} Schlagwort",
+          "other": "{count} Schlagwörter"
+        }
+      },
+      "stopped": "Der Import wurde vorzeitig beendet: {reason}",
+      "title": "Import aus WordPress",
+      "unmappedHint": "Für diese Blöcke und Shortcodes gibt es in Justflows keine Entsprechung. Ihr Inhalt steht in einem HTML-Block; bauen Sie sie mit Blöcken oder einem Plugin neu auf.",
+      "unmappedTitle": "Als HTML-Blöcke übernommen",
+      "warnings": {
+        "mediaOff": "Der Medienimport ist aus: Bilder und Dateien werden weiterhin von Ihrer alten WordPress-Website geladen.",
+        "pageParents": {
+          "one": "{count} Seite hatte in WordPress eine übergeordnete Seite. Die Seitenhierarchie wird nicht importiert; prüfen Sie daher ihre Adresse.",
+          "other": "{count} Seiten hatten in WordPress eine übergeordnete Seite. Die Seitenhierarchie wird nicht importiert; prüfen Sie daher ihre Adressen."
+        },
+        "passwordProtected": {
+          "one": "{count} passwortgeschützter Eintrag wurde als Entwurf übernommen. Legen Sie vor dem Veröffentlichen fest, wer ihn sehen darf.",
+          "other": "{count} passwortgeschützte Einträge wurden als Entwürfe übernommen. Legen Sie vor dem Veröffentlichen fest, wer sie sehen darf."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Weiterleitungen werden nur für veröffentlichte Einträge angelegt. Veröffentlichen Sie den verbleibenden Eintrag und importieren Sie dieselbe Datei dann erneut mit aktivierten Weiterleitungen.",
+          "other": "Weiterleitungen werden nur für veröffentlichte Einträge angelegt. Veröffentlichen Sie die übrigen {count} und importieren Sie dieselbe Datei dann erneut mit aktivierten Weiterleitungen."
+        },
+        "redirectsFailed": {
+          "one": "{count} Weiterleitung konnte nicht gespeichert werden",
+          "other": "{count} Weiterleitungen konnten nicht gespeichert werden"
+        },
+        "scheduled": {
+          "one": "{count} geplanter Eintrag wurde als Entwurf übernommen. Planen Sie ihn im Editor erneut.",
+          "other": "{count} geplante Einträge wurden als Entwürfe übernommen. Planen Sie sie im Editor erneut."
+        },
+        "termsFailed": {
+          "one": "Kategorien und Schlagwörter konnten für {count} Eintrag nicht gesetzt werden",
+          "other": "Kategorien und Schlagwörter konnten für {count} Einträge nicht gesetzt werden"
+        }
+      },
+      "warningsTitle": "Bitte prüfen"
     },
     "responsiveImages": {
       "adminOnlySettings": "Nur Administratoren können die Einstellungen für responsive Bilder ändern.",

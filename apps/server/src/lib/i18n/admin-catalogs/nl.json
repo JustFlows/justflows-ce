@@ -5315,19 +5315,107 @@
     "manualRestartBodyLiteSpeed": "Herstart de app in je hostingpaneel (bijvoorbeeld cPanel → Setup Node.js App → Restart) of wijzig tmp/restart.txt, en vernieuw daarna deze pagina.",
     "manualRestartBodySystemd": "Herstart de service {unit} en vernieuw daarna deze pagina.",
     "wordpress": {
-      "title": "Importeren uit WordPress",
-      "description": "Upload een WordPress-exportbestand (.xml via Extra → Exporteren in het WordPress-beheer) om je berichten en pagina's over te zetten.",
-      "importing": "Importeren…",
-      "uploadButton": "WordPress-XML uploaden",
-      "importFailed": "Importeren mislukt:",
-      "itemsHadErrors": {
-        "one": "Bij {count} item zijn fouten opgetreden. Bekijk de serverlogs.",
-        "other": "Bij {count} items zijn fouten opgetreden. Bekijk de serverlogs."
-      },
+      "chooseFile": "WordPress-XML kiezen",
+      "description": "Upload het exportbestand uit je WordPress-beheer (Extra → Exporteren, Alle inhoud). Berichten en pagina's worden bewerkbare blokken, en afbeeldingen, categorieën en tags gaan mee. Thema's, paginabouwer-indelingen en pluginfuncties worden niet geïmporteerd; die bouw je hier opnieuw op.",
+      "errorsTitle": "Items met fouten",
+      "import": "Importeren",
       "importComplete": "Importeren voltooid",
-      "postsImported": "Berichten geïmporteerd: {count}",
-      "pagesImported": "Pagina's geïmporteerd: {count}",
-      "skipped": "Overgeslagen: {count}"
+      "importFailed": "Importeren mislukt:",
+      "importing": "Importeren…",
+      "mediaFailedTitle": "Bestanden die niet geïmporteerd konden worden",
+      "more": {
+        "one": "en nog {count}",
+        "other": "en nog {count}"
+      },
+      "noFile": "Geen bestand gekozen",
+      "options": {
+        "createRedirects": "Oude WordPress-adressen doorsturen",
+        "createRedirectsHint": "Stuurt links zoals /2024/01/mijn-bericht/ en /?p=12 door naar de nieuwe gepubliceerde pagina.",
+        "importMedia": "Afbeeldingen en bestanden importeren",
+        "importMediaHint": "Haalt ze van je WordPress-site naar de mediabibliotheek en laat elke link naar de nieuwe kopie wijzen.",
+        "keepStatus": "Publiceren wat in WordPress gepubliceerd is",
+        "keepStatusHint": "Laat dit uit om alles als concept binnen te halen en het te controleren voordat het live gaat.",
+        "legend": "Importopties"
+      },
+      "preview": "Voorbeeld",
+      "previewTitle": "Voorbeeld: er is nog niets geïmporteerd",
+      "previewing": "Controleren…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} item was al eerder geïmporteerd en is ongewijzigd gelaten",
+          "other": "{count} items waren al eerder geïmporteerd en zijn ongewijzigd gelaten"
+        },
+        "categories": {
+          "one": "{count} categorie",
+          "other": "{count} categorieën"
+        },
+        "media": {
+          "one": "{count} afbeelding of bestand",
+          "other": "{count} afbeeldingen en bestanden"
+        },
+        "mediaReused": {
+          "one": "{count} bestand stond al in de mediabibliotheek",
+          "other": "{count} bestanden stonden al in de mediabibliotheek"
+        },
+        "pages": {
+          "one": "{count} pagina",
+          "other": "{count} pagina's"
+        },
+        "posts": {
+          "one": "{count} bericht",
+          "other": "{count} berichten"
+        },
+        "published": {
+          "one": "{count} gepubliceerd",
+          "other": "{count} gepubliceerd"
+        },
+        "redirects": {
+          "one": "{count} doorverwijzing",
+          "other": "{count} doorverwijzingen"
+        },
+        "skipped": {
+          "one": "{count} ander item overgeslagen (menu's, revisies, andere inhoudstypen)",
+          "other": "{count} andere items overgeslagen (menu's, revisies, andere inhoudstypen)"
+        },
+        "statusDrafts": "Alles komt binnen als concept.",
+        "statusKept": "Wat in WordPress gepubliceerd is, wordt hier ook gepubliceerd.",
+        "tags": {
+          "one": "{count} tag",
+          "other": "{count} tags"
+        }
+      },
+      "stopped": "Het importeren is vroegtijdig gestopt: {reason}",
+      "title": "Importeren uit WordPress",
+      "unmappedHint": "Deze blokken en shortcodes hebben geen tegenhanger in Justflows. De inhoud staat in een HTML-blok; bouw ze opnieuw met blokken of een plugin.",
+      "unmappedTitle": "Bewaard als HTML-blokken",
+      "warnings": {
+        "mediaOff": "Media importeren staat uit: afbeeldingen en bestanden laden nog van je oude WordPress-site.",
+        "pageParents": {
+          "one": "{count} pagina had in WordPress een bovenliggende pagina. De paginastructuur wordt niet geïmporteerd, dus controleer het adres.",
+          "other": "{count} pagina's hadden in WordPress een bovenliggende pagina. De paginastructuur wordt niet geïmporteerd, dus controleer hun adressen."
+        },
+        "passwordProtected": {
+          "one": "{count} met een wachtwoord beveiligd item is als concept binnengekomen. Stel in wie het mag zien voordat je publiceert.",
+          "other": "{count} met een wachtwoord beveiligde items zijn als concept binnengekomen. Stel in wie ze mogen zien voordat je publiceert."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Doorverwijzingen worden alleen gemaakt voor gepubliceerde items. Publiceer het resterende item en importeer daarna hetzelfde bestand opnieuw met doorverwijzingen aan.",
+          "other": "Doorverwijzingen worden alleen gemaakt voor gepubliceerde items. Publiceer de andere {count} en importeer daarna hetzelfde bestand opnieuw met doorverwijzingen aan."
+        },
+        "redirectsFailed": {
+          "one": "{count} doorverwijzing kon niet worden opgeslagen",
+          "other": "{count} doorverwijzingen konden niet worden opgeslagen"
+        },
+        "scheduled": {
+          "one": "{count} ingepland item is als concept binnengekomen. Plan het opnieuw in de editor.",
+          "other": "{count} ingeplande items zijn als concept binnengekomen. Plan ze opnieuw in de editor."
+        },
+        "termsFailed": {
+          "one": "Categorieën en tags konden niet worden ingesteld voor {count} item",
+          "other": "Categorieën en tags konden niet worden ingesteld voor {count} items"
+        }
+      },
+      "warningsTitle": "Controleer dit"
     },
     "responsiveImages": {
       "adminOnlySettings": "Alleen beheerders kunnen de instellingen voor responsieve afbeeldingen wijzigen.",

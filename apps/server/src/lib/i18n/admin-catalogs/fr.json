@@ -5318,19 +5318,107 @@
     "manualRestartBodyLiteSpeed": "Redémarrez l'application dans votre panneau d'hébergement (par exemple cPanel → Setup Node.js App → Restart) ou modifiez tmp/restart.txt, puis actualisez cette page.",
     "manualRestartBodySystemd": "Redémarrez le service {unit}, puis actualisez cette page.",
     "wordpress": {
-      "title": "Importer depuis WordPress",
-      "description": "Téléversez un fichier d’export WordPress (.xml via Outils → Exporter dans l’administration WordPress) pour importer vos articles et vos pages.",
-      "importing": "Importation…",
-      "uploadButton": "Téléverser le .xml WordPress",
-      "importFailed": "L'importation a échoué :",
-      "itemsHadErrors": {
-        "one": "{count} élément comportait des erreurs. Consultez les journaux du serveur.",
-        "other": "{count} éléments comportaient des erreurs. Consultez les journaux du serveur."
+      "chooseFile": "Choisir le .xml WordPress",
+      "description": "Téléversez le fichier d’export de votre administration WordPress (Outils → Exporter, Tout le contenu). Les articles et les pages deviennent des blocs modifiables, et les images, catégories et étiquettes suivent. Les thèmes, les mises en page de constructeurs de pages et les fonctions des extensions ne sont pas importés ; recréez-les ici.",
+      "errorsTitle": "Éléments en erreur",
+      "import": "Importer",
+      "importComplete": "Import terminé",
+      "importFailed": "Échec de l’import :",
+      "importing": "Import en cours…",
+      "mediaFailedTitle": "Fichiers qui n’ont pas pu être importés",
+      "more": {
+        "one": "et {count} autre",
+        "other": "et {count} autres"
       },
-      "importComplete": "Importation terminée",
-      "postsImported": "Articles importés : {count}",
-      "pagesImported": "Pages importées : {count}",
-      "skipped": "Ignorés : {count}"
+      "noFile": "Aucun fichier choisi",
+      "options": {
+        "createRedirects": "Rediriger les anciennes adresses WordPress",
+        "createRedirectsHint": "Envoie les liens comme /2024/01/mon-article/ et /?p=12 vers la nouvelle page publiée.",
+        "importMedia": "Importer les images et les fichiers",
+        "importMediaHint": "Les télécharge depuis votre site WordPress dans la médiathèque et fait pointer chaque lien vers la nouvelle copie.",
+        "keepStatus": "Publier ce qui est publié dans WordPress",
+        "keepStatusHint": "Laissez cette option désactivée pour tout importer en brouillon et le vérifier avant la mise en ligne.",
+        "legend": "Options d’import"
+      },
+      "preview": "Aperçu",
+      "previewTitle": "Aperçu : rien n’a encore été importé",
+      "previewing": "Vérification…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} élément avait déjà été importé et n’a pas été modifié",
+          "other": "{count} éléments avaient déjà été importés et n’ont pas été modifiés"
+        },
+        "categories": {
+          "one": "{count} catégorie",
+          "other": "{count} catégories"
+        },
+        "media": {
+          "one": "{count} image ou fichier",
+          "other": "{count} images et fichiers"
+        },
+        "mediaReused": {
+          "one": "{count} fichier était déjà dans la médiathèque",
+          "other": "{count} fichiers étaient déjà dans la médiathèque"
+        },
+        "pages": {
+          "one": "{count} page",
+          "other": "{count} pages"
+        },
+        "posts": {
+          "one": "{count} article",
+          "other": "{count} articles"
+        },
+        "published": {
+          "one": "{count} publié",
+          "other": "{count} publiés"
+        },
+        "redirects": {
+          "one": "{count} redirection",
+          "other": "{count} redirections"
+        },
+        "skipped": {
+          "one": "{count} autre élément ignoré (menus, révisions, autres types de contenu)",
+          "other": "{count} autres éléments ignorés (menus, révisions, autres types de contenu)"
+        },
+        "statusDrafts": "Tout arrive en brouillon.",
+        "statusKept": "Ce qui est publié dans WordPress est aussi publié ici.",
+        "tags": {
+          "one": "{count} étiquette",
+          "other": "{count} étiquettes"
+        }
+      },
+      "stopped": "L’import s’est arrêté avant la fin : {reason}",
+      "title": "Importer depuis WordPress",
+      "unmappedHint": "Ces blocs et codes courts n’ont pas d’équivalent dans Justflows. Leur contenu est conservé dans un bloc HTML ; recréez-les avec des blocs ou une extension.",
+      "unmappedTitle": "Conservés en blocs HTML",
+      "warnings": {
+        "mediaOff": "L’import des médias est désactivé : les images et les fichiers se chargent toujours depuis votre ancien site WordPress.",
+        "pageParents": {
+          "one": "{count} page avait une page parente dans WordPress. La hiérarchie des pages n’est pas importée ; vérifiez son adresse.",
+          "other": "{count} pages avaient une page parente dans WordPress. La hiérarchie des pages n’est pas importée ; vérifiez leurs adresses."
+        },
+        "passwordProtected": {
+          "one": "{count} élément protégé par mot de passe est arrivé en brouillon. Définissez qui peut le voir avant de publier.",
+          "other": "{count} éléments protégés par mot de passe sont arrivés en brouillon. Définissez qui peut les voir avant de publier."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Les redirections ne sont créées que pour les éléments publiés. Publiez l’élément restant, puis importez de nouveau le même fichier avec les redirections activées.",
+          "other": "Les redirections ne sont créées que pour les éléments publiés. Publiez les {count} autres, puis importez de nouveau le même fichier avec les redirections activées."
+        },
+        "redirectsFailed": {
+          "one": "{count} redirection n’a pas pu être enregistrée",
+          "other": "{count} redirections n’ont pas pu être enregistrées"
+        },
+        "scheduled": {
+          "one": "{count} élément programmé est arrivé en brouillon. Programmez-le à nouveau dans l’éditeur.",
+          "other": "{count} éléments programmés sont arrivés en brouillon. Programmez-les à nouveau dans l’éditeur."
+        },
+        "termsFailed": {
+          "one": "Impossible d’attribuer les catégories et étiquettes à {count} élément",
+          "other": "Impossible d’attribuer les catégories et étiquettes à {count} éléments"
+        }
+      },
+      "warningsTitle": "À vérifier"
     },
     "responsiveImages": {
       "adminOnlySettings": "Seuls les administrateurs peuvent modifier les réglages des images responsives.",

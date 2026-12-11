@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: MIT
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+vi.mock("../../src/i18n/I18nProvider", () => ({
+  useT: () => ({
+    t: (key: string, vars?: Record<string, string | number>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
+  }),
+}));
+import { WordPressImportCard } from "../../src/components/WordPressImportCard";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const report = {
+  ok: true,
+  dryRun: true,
+  statusMode: "draft",
+  found: { posts: 3, pages: 1, attachments: 1, categories: 2, tags: 2, skipped: 2 },
+  created: { posts: 3, pages: 1, media: 0, categories: 2, tags: 2, redirects: 0 },
+  published: 0,
+  alreadyImported: 0,
+  media: { toImport: 2, reused: 0, failed: [] },
+  unmapped: [{ name: "acme/slider", count: 4 }],
+  warnings: [{ code: "pageParents", count: 1 }],
+  errors: [],
+};
+
+function stubFetch(body: unknown, status = 200) {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function chooseFile() {
+  const input = screen.getByTestId("wordpress-file") as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(["<rss/>"], "export.xml", { type: "text/xml" })] } });
+}
+
+describe("WordPress import card", () => {
+  it("waits for a file, then previews with the chosen options", async () => {
+    const fetchMock = stubFetch(report);
+    render(<WordPressImportCard />);
+    const preview = screen.getByRole("button", { name: "tools.wordpress.preview" });
+    const run = screen.getByRole("button", { name: "tools.wordpress.import" });
+    expect((preview as HTMLButtonElement).disabled).toBe(true);
+    expect((run as HTMLButtonElement).disabled).toBe(true);
+
+    chooseFile();
+    expect(screen.getByText("export.xml")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^tools\.wordpress\.options\.createRedirects/ }));
+    fireEvent.click(preview);
+
+    await waitFor(() => expect(screen.getByText("tools.wordpress.previewTitle")).toBeTruthy());
+    const form = fetchMock.mock.calls[0]![1].body as FormData;
+    expect(fetchMock.mock.calls[0]![0]).toBe("/api/import/wordpress");
+    expect(Object.fromEntries([...form.entries()].filter(([key]) => key !== "file"))).toEqual({
+      dryRun: "true",
+      importMedia: "true",
+      keepStatus: "false",
+      createRedirects: "true",
+    });
+    expect(screen.getByText("tools.wordpress.result.statusDrafts")).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.result.media {"count":2}')).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.warnings.pageParents {"count":1}')).toBeTruthy();
+    expect(screen.getByText("acme/slider")).toBeTruthy();
+  });
+
+  it("imports for real and shows what was created and what failed", async () => {
+    const fetchMock = stubFetch({
+      ...report,
+      dryRun: false,
+      statusMode: "kept",
+      published: 2,
+      created: { ...report.created, media: 1, redirects: 4 },
+      media: { toImport: 2, reused: 0, failed: [{ url: "https://old.example.com/wp-content/uploads/a.pdf", error: "HTTP 404" }] },
+      errors: Array.from({ length: 12 }, (_, i) => `Entry ${i}: failed`),
+    });
+    render(<WordPressImportCard />);
+    chooseFile();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^tools\.wordpress\.options\.keepStatus/ }));
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.import" }));
+
+    await waitFor(() => expect(screen.getByText(/tools\.wordpress\.importComplete/)).toBeTruthy());
+    const form = fetchMock.mock.calls[0]![1].body as FormData;
+    expect(form.get("dryRun")).toBe("false");
+    expect(form.get("keepStatus")).toBe("true");
+    expect(screen.getByText('tools.wordpress.result.published {"count":2}')).toBeTruthy();
+    expect(screen.getByText('tools.wordpress.result.redirects {"count":4}')).toBeTruthy();
+    expect(screen.getByText("https://old.example.com/wp-content/uploads/a.pdf")).toBeTruthy();
+    expect(screen.getByText("Entry 9: failed")).toBeTruthy();
+    expect(screen.queryByText("Entry 10: failed")).toBeNull();
+    expect(screen.getByText('tools.wordpress.more {"count":2}')).toBeTruthy();
+  });
+
+  it("shows the server's error", async () => {
+    stubFetch({ error: "File does not appear to be a WordPress WXR export" }, 422);
+    render(<WordPressImportCard />);
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.import" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("File does not appear to be a WordPress WXR export"));
+  });
+});

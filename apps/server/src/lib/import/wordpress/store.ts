@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: MIT
+import { getDb } from "../../database/db.js";
+import { createContentEntry, publishRow, type ContentActor } from "../../content/content-write.js";
+import { createTerm, ensureBuiltinTaxonomies, listTerms, setContentTerms } from "../../content/taxonomies-db.js";
+import { MEDIA_ALLOWED_TYPES, storeMediaUpload, updateMediaMetadata } from "../../media/media-write.js";
+import { maxUploadBytes } from "../../media/media-quota.js";
+import { guardedFetch, readLimited } from "../../ai/safe-fetch.js";
+import { listRedirects, redirectContext, saveRedirects } from "../../navigation/redirects-db.js";
+import type { RedirectInput } from "../../navigation/redirects.js";
+import { ImportItemError, type ImportedEntry, type ImportStore } from "./importer.js";
+
+/**
+ * The database-backed `ImportStore`. Every write goes through the same
+ * functions the admin and the management API use, so hooks, quotas, slug
+ * rules, sanitising, media checks and the outbound-URL guard all apply.
+ */
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  ico: "image/x-icon",
+  pdf: "application/pdf",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg",
+};
+
+/** The type to store a download as: the server's, unless it is generic and the extension says more. */
+export function downloadMimeType(header: string, url: string): string {
+  const declared = header.split(";")[0]!.trim().toLowerCase();
+  if (MEDIA_ALLOWED_TYPES.has(declared)) return declared;
+  const extension = /\.([a-z0-9]{2,5})(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[extension] ?? declared;
+}
+
+function isQuotaError(body: unknown): boolean {
+  const code = (body as { code?: unknown } | null)?.code;
+  return code === "quota_exceeded" || code === "quota_unavailable" || code === "feature_disabled";
+}
+
+function errorOf(body: unknown, fallback: string): string {
+  const error = (body as { error?: unknown } | null)?.error;
+  return typeof error === "string" ? error : fallback;
+}
+
+/** WordPress dates to the database's timestamp text. */
+function sqlTime(iso: string): string | null {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
+}
+
+export function createImportStore(actor: ContentActor): ImportStore {
+  const siteId = actor.siteId;
+
+  return {
+    async importedEntries() {
+      const db = await getDb();
+      const rows = await db.query<{ id: string; type: string; status: string; fields: unknown }>(
+        "SELECT id, type, status, fields FROM content WHERE site_id = ? AND trashed_at IS NULL AND type IN ('post', 'page')",
+        [siteId],
+      );
+      const found = new Map<string, ImportedEntry>();
+      for (const row of rows) {
+        let fields: unknown = row.fields;
+        if (typeof fields === "string") {
+          try {
+            fields = JSON.parse(fields);
+          } catch {
+            continue;
+          }
+        }
+        const from = (fields as { importedFrom?: { source?: unknown; guid?: unknown } } | null)?.importedFrom;
+        if (from?.source === "wordpress" && typeof from.guid === "string") {
+          found.set(from.guid, { id: String(row.id), type: String(row.type), status: String(row.status) });
+        }
+      }
+      return found;
+    },
+
+    async userIdForEmail(email) {
+      const db = await getDb();
+      const rows = await db.query<{ id: string }>("SELECT id FROM users WHERE site_id = ? AND LOWER(email) = ? LIMIT 1", [
+        siteId,
+        email.trim().toLowerCase(),
+      ]);
+      return rows[0] ? String(rows[0].id) : null;
+    },
+
+    async terms(taxonomy) {
+      await ensureBuiltinTaxonomies(siteId);
+      return new Map((await listTerms(siteId, taxonomy)).map((term) => [term.slug, term.id]));
+    },
+
+    async createTerm(taxonomy, term) {
+      const created = await createTerm(siteId, taxonomy, {
+        name: term.name.slice(0, 255),
+        description: term.description.slice(0, 2000),
+        parentId: taxonomy === "category" ? term.parentId : null,
+        ...(term.slug ? { slug: term.slug } : {}),
+      });
+      return created.id;
+    },
+
+    async existingMedia(filenames) {
+      const found = new Map<string, { id: string; url: string }>();
+      if (!filenames.length) return found;
+      const db = await getDb();
+      for (let at = 0; at < filenames.length; at += 200) {
+        const chunk = filenames.slice(at, at + 200);
+        const rows = await db.query<{ id: string; url: string; filename: string }>(
+          `SELECT id, url, filename FROM media WHERE site_id = ? AND trashed_at IS NULL AND filename IN (${chunk.map(() => "?").join(", ")})`,
+          [siteId, ...chunk],
+        );
+        for (const row of rows) found.set(String(row.filename), { id: String(row.id), url: String(row.url) });
+      }
+      return found;
+    },
+
+    async download(url) {
+      /** Never with allowPrivate: an export must not be able to read the server's own network. */
+      const response = await guardedFetch(url, { timeoutMs: 60_000 });
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await readLimited(response, maxUploadBytes());
+      return { data, mimeType: downloadMimeType(response.headers.get("content-type") ?? "", response.url || url) };
+    },
+
+    async storeMedia(file, meta) {
+      const result = await storeMediaUpload(
+        { originalname: file.filename, mimetype: file.mimeType, size: file.data.length, buffer: file.data },
+        { siteId, userId: actor.userId, role: actor.role },
+      );
+      if (result.status >= 400) throw new ImportItemError(errorOf(result.body, "Upload refused"), result.status === 413 || isQuotaError(result.body));
+      const body = result.body as { id: string; url: string };
+      if (meta.alt || meta.caption) {
+        await updateMediaMetadata(body.id, { siteId, userId: actor.userId, role: actor.role }, {
+          ...(meta.alt ? { altText: meta.alt } : {}),
+          ...(meta.caption ? { caption: meta.caption } : {}),
+        });
+      }
+      return { id: body.id, url: body.url };
+    },
+
+    async createEntry(entry) {
+      const result = await createContentEntry(
+        {
+          type: entry.type,
+          title: entry.title.slice(0, 500),
+          ...(entry.slug ? { slug: entry.slug } : {}),
+          ...(entry.excerpt ? { excerpt: entry.excerpt } : {}),
+          blocks: entry.blocks,
+          fields: entry.fields,
+        },
+        actor,
+      );
+      if (result.status >= 400) throw new ImportItemError(errorOf(result.body, "Could not create the entry"), isQuotaError(result.body));
+      const id = String((result.body as { id: string }).id);
+      const publishedAt = sqlTime(entry.publishedAt);
+      if (publishedAt || entry.authorId) {
+        const db = await getDb();
+        const sets: string[] = [];
+        const params: string[] = [];
+        if (publishedAt) {
+          sets.push("published_at = ?");
+          params.push(publishedAt);
+        }
+        if (entry.authorId) {
+          sets.push("author_id = ?");
+          params.push(entry.authorId);
+        }
+        await db.run(`UPDATE content SET ${sets.join(", ")} WHERE id = ? AND site_id = ?`, [...params, id, siteId]);
+      }
+      return id;
+    },
+
+    async publishEntry(id) {
+      const db = await getDb();
+      const rows = await db.query<Record<string, unknown>>("SELECT * FROM content WHERE id = ? AND site_id = ? LIMIT 1", [id, siteId]);
+      if (!rows[0]) throw new Error("Entry not found");
+      let failure: string | null = null;
+      await publishRow(rows[0], {}, actor, {
+        json: () => undefined,
+        status: (code: number) => ({
+          json: (body: unknown) => {
+            if (code >= 400) failure = errorOf(body, `HTTP ${code}`);
+          },
+        }),
+      });
+      if (failure) throw new Error(failure);
+    },
+
+    async setTerms(id, type, terms) {
+      await setContentTerms(siteId, { id, type }, terms);
+    },
+
+    async paths(ids) {
+      const context = await redirectContext(siteId);
+      const wanted = new Set(ids);
+      const byId = new Map(context.content.filter((item) => wanted.has(item.id)).map((item) => [item.id, item.path]));
+      const taken = new Set<string>([...context.canonicalPaths, ...(await listRedirects(siteId)).map((rule) => rule.source)]);
+      return { byId, taken };
+    },
+
+    async saveRedirects(rules: RedirectInput[]) {
+      let saved = 0;
+      for (let at = 0; at < rules.length; at += 500) {
+        const chunk = rules.slice(at, at + 500);
+        try {
+          saved += (await saveRedirects(siteId, chunk)).length;
+        } catch {
+          /** One bad rule refuses the whole batch; save the rest one at a time. */
+          for (const rule of chunk) {
+            try {
+              saved += (await saveRedirects(siteId, [rule])).length;
+            } catch {
+              /** Skipped: conflicts with a platform route or an existing redirect. */
+            }
+          }
+        }
+      }
+      return saved;
+    },
+  };
+}
