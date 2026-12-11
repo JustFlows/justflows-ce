@@ -196,6 +196,7 @@
     "listEmptyTitle": "Noch keine {section}",
     "listEmptyBody": "Legen Sie das erste Element vom Typ {type} an, um zu beginnen.",
     "listError": "{section} konnte nicht geladen werden.",
+    "trashFailed": "Einige Einträge wurden nicht in den Papierkorb verschoben",
     "edit": "Bearbeiten",
     "status": "Status",
     "updated": "Aktualisiert",

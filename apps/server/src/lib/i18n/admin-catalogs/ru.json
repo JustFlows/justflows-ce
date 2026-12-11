@@ -202,6 +202,7 @@
     "listEmptyTitle": "{section} пока нет",
     "listEmptyBody": "Для начала создайте первый {type}.",
     "listError": "Не удалось загрузить {section}.",
+    "trashFailed": "Некоторые записи не были перемещены в корзину",
     "edit": "Редактировать",
     "status": "Статус",
     "updated": "Обновлено",

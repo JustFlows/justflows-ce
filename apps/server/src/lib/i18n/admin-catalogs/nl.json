@@ -196,6 +196,7 @@
     "listEmptyTitle": "Nog geen {section}",
     "listEmptyBody": "Maak de eerste {type} aan om te beginnen.",
     "listError": "{section} kon niet worden geladen.",
+    "trashFailed": "Sommige items zijn niet naar de prullenbak verplaatst",
     "edit": "Bewerken",
     "status": "Status",
     "updated": "Bijgewerkt",

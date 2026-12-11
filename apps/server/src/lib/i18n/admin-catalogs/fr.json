@@ -196,6 +196,7 @@
     "listEmptyTitle": "Aucun élément ({section}) pour le moment",
     "listEmptyBody": "Créez le premier élément ({type}) pour commencer.",
     "listError": "Impossible de charger {section}.",
+    "trashFailed": "Certaines entrées n’ont pas été placées dans la corbeille",
     "edit": "Modifier",
     "status": "Statut",
     "updated": "Mis à jour",

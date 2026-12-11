@@ -196,6 +196,7 @@
     "listEmptyTitle": "No {section} yet",
     "listEmptyBody": "Create the first {type} to get started.",
     "listError": "Could not load {section}.",
+    "trashFailed": "Some entries were not moved to trash",
     "edit": "Edit",
     "status": "Status",
     "updated": "Updated",

@@ -202,6 +202,7 @@
     "listEmptyTitle": "Nie ma jeszcze {section}",
     "listEmptyBody": "Aby rozpocząć, utwórz pierwszy {type}.",
     "listError": "Nie można załadować {section}.",
+    "trashFailed": "Niektóre wpisy nie zostały przeniesione do kosza",
     "edit": "Edytuj",
     "status": "Stan",
     "updated": "Zaktualizowano",

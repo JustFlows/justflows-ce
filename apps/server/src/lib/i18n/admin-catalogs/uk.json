@@ -202,6 +202,7 @@
     "listEmptyTitle": "{section} ще немає",
     "listEmptyBody": "Щоб почати, створіть перший {type}.",
     "listError": "Не вдалося завантажити {section}.",
+    "trashFailed": "Деякі записи не було переміщено до кошика",
     "edit": "Редагувати",
     "status": "Статус",
     "updated": "Оновлено",

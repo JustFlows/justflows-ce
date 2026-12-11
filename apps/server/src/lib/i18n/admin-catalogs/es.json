@@ -196,6 +196,7 @@
     "listEmptyTitle": "Aún no hay elementos ({section})",
     "listEmptyBody": "Crea el primer elemento ({type}) para empezar.",
     "listError": "No se pudo cargar {section}.",
+    "trashFailed": "Algunas entradas no se movieron a la papelera",
     "edit": "Editar",
     "status": "Estado",
     "updated": "Actualizado",
