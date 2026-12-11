@@ -70,6 +70,23 @@ describe("DNS instructions", () => {
       settings,
     );
     expect(list.map((item) => item.type)).toEqual(["TXT", "ALIAS", "A"]);
+    expect(list.map((item) => item.option)).toEqual([undefined, "alias", "address"]);
+  });
+
+  it("asks for a CNAME on the www. row of a bare domain in records mode", () => {
+    const www = { hostname: "www.example.com", verification_token: null, parent_id: "p" };
+    expect(dnsInstructions({ ...www, connect_mode: "records" }, settings)).toEqual([
+      { type: "CNAME", name: "www.example.com", value: "justflows.b-cdn.net", purpose: "route" },
+    ]);
+    expect(dnsInstructions({ ...www, connect_mode: "nameservers" }, settings)).toEqual([]);
+  });
+
+  it("offers only ALIAS on a bare domain when the platform lists no addresses", () => {
+    const list = dnsInstructions(
+      { hostname: "example.com", connect_mode: "records", verification_token: "t1", parent_id: null },
+      { ...settings, apexAddresses: [] },
+    );
+    expect(list.map((item) => `${item.type}:${item.option ?? ""}`)).toEqual(["TXT:", "ALIAS:alias"]);
   });
 
   it("lists Bunny's nameservers unless the platform has its own", () => {

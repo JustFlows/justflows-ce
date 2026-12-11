@@ -13,6 +13,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A bare domain connects through `www.` when its DNS host has no ALIAS.** Most DNS hosts refuse a CNAME on a bare domain such as `example.com` (or accept it and never serve it), so connecting one by DNS records could never finish. A bare domain is now always added with `www.<domain>`, which takes a plain CNAME. One TXT record proves ownership of both, and each name connects on its own, so the website works on `www.` while the bare domain waits. **Settings → Domains & addresses → Domains** explains the choice for the bare domain: ALIAS where the DNS host has it, the platform's A records where the operator lists them, or forwarding to `www.` at the registrar. Bare domains connected earlier get their `www.` on the next check. **Check now** also shows on a `www.` that is still waiting. See [Multisite](docs/MULTISITE.md#custom-domains). ([#23](https://github.com/JustFlows/justflows-ce/issues/23))
+- **Apex addresses connect a bare domain without the CDN.** When a bare domain points at one of the A or AAAA addresses under Platform → Custom domains, it is now connected straight away with the certificate left to the reverse proxy there, instead of waiting forever for a Bunny.net certificate. [Multisite](docs/MULTISITE.md#apex-addresses) has a Caddy setup with on-demand TLS. ([#23](https://github.com/JustFlows/justflows-ce/issues/23))
 - **The register form asks for the password twice.** `/register` has a **Confirm password** field, like the reset-password form, and says "The passwords do not match." instead of creating an account with a mistyped password. See [Authentication](docs/AUTH.md).
 
 ### Fixed

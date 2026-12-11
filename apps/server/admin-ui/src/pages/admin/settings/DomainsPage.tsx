@@ -10,6 +10,8 @@ interface Instruction {
   name: string;
   value: string;
   purpose: "verify" | "route" | "nameserver";
+  /** Bare-domain alternatives: ALIAS-style, or plain A/AAAA addresses. */
+  option?: "alias" | "address";
 }
 
 interface SiteDomain {
@@ -358,9 +360,7 @@ export default function DomainsPage() {
                               )}
                         </td>
                         <td className="jf-td--actions">
-                          {domain.kind === "custom" &&
-                            !domain.parentId &&
-                            domain.status !== "active" && (
+                          {domain.kind === "custom" && domain.status !== "active" && (
                               <button
                                 type="button"
                                 className="jf-btn jf-btn--sm"
@@ -476,8 +476,12 @@ function Instructions({ domain }: { domain: SiteDomain }) {
           </tbody>
         </table>
       </div>
-      {!nameservers && domain.instructions.some((item) => item.type === "ALIAS") && (
-        <p className="jf-field__hint">{t("customDomains.aliasHint")}</p>
+      {!nameservers && domain.instructions.some((item) => item.option === "alias") && (
+        <p className="jf-field__hint">
+          {domain.instructions.some((item) => item.option === "address")
+            ? t("customDomains.apexChoiceHint")
+            : t("customDomains.apexWwwHint", { hostname: domain.hostname })}
+        </p>
       )}
       <p className="jf-field__hint">{t("customDomains.propagation")}</p>
     </div>

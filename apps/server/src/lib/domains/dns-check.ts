@@ -189,6 +189,58 @@ export interface DnsCheckResult {
 }
 
 /**
+ * How a hostname reaches the platform: a CNAME to the target, addresses of
+ * the target (a flattened ALIAS), or one of the operator's apex addresses,
+ * which a reverse proxy serves without the CDN.
+ */
+export type RouteVia = "cname" | "target" | "address";
+
+export interface RouteCheckInput {
+  hostname: string;
+  cnameTarget: string;
+  apexAddresses: readonly string[];
+}
+
+export interface RouteCheckResult {
+  routing: boolean;
+  via: RouteVia | null;
+  /** Why the hostname does not route yet. Empty when it does. */
+  problem: string;
+}
+
+/** Whether one hostname points at the platform, and how. */
+export async function checkRoute(
+  input: RouteCheckInput,
+  resolver: DnsResolver,
+  openResolver: (server: string) => DnsResolver = resolverAt,
+): Promise<RouteCheckResult> {
+  const target = clean(input.cnameTarget);
+  const cnames = (await safe(resolver.resolveCname(input.hostname), [] as string[])).map(clean);
+  if (target && cnames.includes(target)) return { routing: true, via: "cname", problem: "" };
+  const [ownPublic, ownAuth] = await Promise.all([
+    addressesOf(resolver, input.hostname),
+    authoritativeAddresses(resolver, input.hostname, openResolver),
+  ]);
+  const own = new Set([...ownPublic, ...ownAuth]);
+  const targetAddresses = new Set<string>();
+  if (target && own.size > 0) {
+    const [targetPublic, targetAuth] = await Promise.all([
+      addressesOf(resolver, target),
+      authoritativeAddresses(resolver, target, openResolver),
+    ]);
+    for (const ip of [...targetPublic, ...targetAuth]) targetAddresses.add(ip);
+  }
+  const apex = new Set(input.apexAddresses.map((ip) => ip.toLowerCase()));
+  if ([...own].some((ip) => targetAddresses.has(ip))) return { routing: true, via: "target", problem: "" };
+  if ([...own].some((ip) => apex.has(ip))) return { routing: true, via: "address", problem: "" };
+  return {
+    routing: false,
+    via: null,
+    problem: `${input.hostname} does not point at ${target || "this platform"} yet.`,
+  };
+}
+
+/**
  * Records mode: the TXT challenge proves ownership, and the hostname has to
  * reach the platform — a CNAME to the target, or addresses that match the
  * target's (a flattened apex) or the configured apex addresses.
@@ -197,36 +249,13 @@ export async function checkRecords(
   input: RecordsCheckInput,
   resolver: DnsResolver,
   openResolver: (server: string) => DnsResolver = resolverAt,
-): Promise<DnsCheckResult> {
-  const txt = await safe(resolver.resolveTxt(challengeName(input.hostname)), [] as string[][]);
-  const expected = challengeValue(input.token);
-  const ownership = txt.some((chunks) => chunks.join("").trim() === expected);
-
-  const target = clean(input.cnameTarget);
-  const cnames = (await safe(resolver.resolveCname(input.hostname), [] as string[])).map(clean);
-  let routing = Boolean(target) && cnames.includes(target);
-  if (!routing) {
-    const [ownPublic, ownAuth] = await Promise.all([
-      addressesOf(resolver, input.hostname),
-      authoritativeAddresses(resolver, input.hostname, openResolver),
-    ]);
-    const own = new Set([...ownPublic, ...ownAuth]);
-    const allowed = new Set(input.apexAddresses.map((ip) => ip.toLowerCase()));
-    if (target) {
-      const [targetPublic, targetAuth] = await Promise.all([
-        addressesOf(resolver, target),
-        authoritativeAddresses(resolver, target, openResolver),
-      ]);
-      for (const ip of [...targetPublic, ...targetAuth]) allowed.add(ip);
-    }
-    routing = own.size > 0 && [...own].some((ip) => allowed.has(ip));
-  }
-
+): Promise<DnsCheckResult & { via: RouteVia | null }> {
+  const ownership = await hasChallenge(input.hostname, input.token, resolver);
+  const route = await checkRoute(input, resolver, openResolver);
   let problem = "";
   if (!ownership) problem = `The TXT record ${challengeName(input.hostname)} was not found yet.`;
-  else if (!routing)
-    problem = `${input.hostname} does not point at ${target || "this platform"} yet.`;
-  return { ownership, routing, problem };
+  else if (!route.routing) problem = route.problem;
+  return { ownership, routing: route.routing, via: route.via, problem };
 }
 
 /** Whether the domain's public NS set is the expected one. Delegation alone never proves ownership. */
