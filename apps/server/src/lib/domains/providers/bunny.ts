@@ -77,6 +77,39 @@ async function errorText(response: Response): Promise<string> {
   }
 }
 
+/** Bunny's public lists of edge server addresses. */
+const EDGE_LISTS = [
+  "https://bunnycdn.com/api/system/edgeserverlist",
+  "https://bunnycdn.com/api/system/edgeserverlist/ipv6",
+] as const;
+const EDGE_TTL_MS = 60 * 60 * 1000;
+let edgeCache: { at: number; addresses: string[] } | null = null;
+
+/** Bunny's edge addresses, cached for an hour. An unreachable list gives the last known one, or none. */
+export async function bunnyEdgeAddresses(fetchImpl: Fetch = fetch, now = Date.now()): Promise<string[]> {
+  if (edgeCache && now - edgeCache.at < EDGE_TTL_MS) return edgeCache.addresses;
+  const found: string[] = [];
+  for (const url of EDGE_LISTS) {
+    try {
+      const response = await fetchImpl(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (!response.ok) continue;
+      const body = (await response.json()) as unknown;
+      if (Array.isArray(body))
+        for (const item of body) if (typeof item === "string" && item.length <= 45) found.push(item.trim().toLowerCase());
+    } catch {
+      /** Keep whatever the other list or the cache has. */
+    }
+  }
+  if (found.length === 0) return edgeCache?.addresses ?? [];
+  edgeCache = { at: now, addresses: found };
+  return found;
+}
+
+/** For tests. */
+export function resetBunnyEdgeCache(): void {
+  edgeCache = null;
+}
+
 export function createBunnyDomainProvider(
   config: BunnyDomainConfig,
   fetchImpl: Fetch = fetch,
@@ -144,6 +177,7 @@ export function createBunnyDomainProvider(
 
   return {
     id: "bunny",
+    edgeAddresses: () => bunnyEdgeAddresses(fetchImpl),
     hostsZones: true,
 
     async verify() {

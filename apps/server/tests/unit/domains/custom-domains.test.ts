@@ -30,64 +30,73 @@ describe("custom hostname input", () => {
 });
 
 describe("DNS instructions", () => {
-  const settings = {
+  /** Bunny.net only: DNS-records domains CNAME to the pull zone. */
+  const bunny = {
     ...defaultDomainSettings(),
     provider: "bunny" as const,
     cnameTarget: "justflows.b-cdn.net",
-    apexAddresses: ["203.0.113.10"],
   };
+  /** Bunny.net plus the operator's proxy: DNS-records domains go through the proxy. */
+  const proxied = { ...bunny, apexAddresses: ["203.0.113.10", "2001:db8::10"], proxyHostname: "connect.justflows.com" };
+  const record = (hostname: string, parent_id: string | null = null) => ({
+    hostname,
+    connect_mode: "records",
+    verification_token: parent_id ? null : "t1",
+    parent_id,
+  });
+  const brief = (list: Array<{ type: string; name: string; value: string }>) =>
+    list.map((item) => `${item.type} ${item.name} ${item.value}`);
 
-  it("asks for a TXT challenge and a CNAME on a subdomain", () => {
-    expect(
-      dnsInstructions(
-        {
-          hostname: "shop.example.com",
-          connect_mode: "records",
-          verification_token: "t1",
-          parent_id: null,
-        },
-        settings,
-      ),
-    ).toEqual([
-      {
-        type: "TXT",
-        name: "_justflows.shop.example.com",
-        value: "justflows-verify=t1",
-        purpose: "verify",
-      },
+  it("asks for a TXT challenge and a CNAME to the pull zone on a subdomain", () => {
+    expect(dnsInstructions(record("shop.example.com"), bunny)).toEqual([
+      { type: "TXT", name: "_justflows.shop.example.com", value: "justflows-verify=t1", purpose: "verify" },
       { type: "CNAME", name: "shop.example.com", value: "justflows.b-cdn.net", purpose: "route" },
     ]);
   });
 
-  it("offers ALIAS and A records on a bare domain", () => {
-    const list = dnsInstructions(
-      {
-        hostname: "example.com",
-        connect_mode: "records",
-        verification_token: "t1",
-        parent_id: null,
-      },
-      settings,
-    );
-    expect(list.map((item) => item.type)).toEqual(["TXT", "ALIAS", "A"]);
+  it("offers ALIAS on a bare domain, and a CNAME on its www., without a proxy", () => {
+    expect(brief(dnsInstructions(record("example.com"), bunny))).toEqual([
+      "TXT _justflows.example.com justflows-verify=t1",
+      "ALIAS example.com justflows.b-cdn.net",
+    ]);
+    expect(brief(dnsInstructions(record("www.example.com", "p"), bunny))).toEqual([
+      "CNAME www.example.com justflows.b-cdn.net",
+    ]);
+  });
+
+  it("points DNS-records domains at the proxy: A/AAAA on the bare domain, CNAME elsewhere", () => {
+    expect(brief(dnsInstructions(record("example.com"), proxied))).toEqual([
+      "TXT _justflows.example.com justflows-verify=t1",
+      "A example.com 203.0.113.10",
+      "AAAA example.com 2001:db8::10",
+    ]);
+    expect(dnsInstructions(record("example.com"), proxied)[1]?.option).toBe("address");
+    expect(brief(dnsInstructions(record("www.example.com", "p"), proxied))).toEqual([
+      "CNAME www.example.com connect.justflows.com",
+    ]);
+    expect(brief(dnsInstructions(record("shop.example.com"), proxied)).slice(1)).toEqual([
+      "CNAME shop.example.com connect.justflows.com",
+    ]);
+  });
+
+  it("uses the proxy's addresses on www. when it has no hostname", () => {
+    expect(brief(dnsInstructions(record("www.example.com", "p"), { ...proxied, proxyHostname: "" }))).toEqual([
+      "A www.example.com 203.0.113.10",
+      "AAAA www.example.com 2001:db8::10",
+    ]);
+  });
+
+  it("gives a nameservers-mode www. no records of its own", () => {
+    expect(dnsInstructions({ ...record("www.example.com", "p"), connect_mode: "nameservers" }, proxied)).toEqual([]);
   });
 
   it("lists Bunny's nameservers unless the platform has its own", () => {
-    const row = {
-      hostname: "example.com",
-      connect_mode: "nameservers",
-      verification_token: null,
-      parent_id: null,
-    };
-    expect(dnsInstructions(row, settings).map((item) => item.value)).toEqual([
-      "kiki.bunny.net",
-      "coco.bunny.net",
-    ]);
+    const row = { hostname: "example.com", connect_mode: "nameservers", verification_token: null, parent_id: null };
+    expect(dnsInstructions(row, proxied).map((item) => item.value)).toEqual(["kiki.bunny.net", "coco.bunny.net"]);
     expect(
-      dnsInstructions(row, {
-        ...settings,
-        nameservers: ["ns1.justflows.com", "ns2.justflows.com"],
-      }).map((item) => item.value),
+      dnsInstructions(row, { ...proxied, nameservers: ["ns1.justflows.com", "ns2.justflows.com"] }).map(
+        (item) => item.value,
+      ),
     ).toEqual(["ns1.justflows.com", "ns2.justflows.com"]);
   });
 });
