@@ -92,10 +92,9 @@ describe("import temp folder", () => {
     expect(importTempDir()).toBe(path.join(tmpdir(), "justflows-import"));
     /** A private folder of its own, so the test never writes into the shared temp folder. */
     const own = mkdtempSync(path.join(tmpdir(), "jf-import-test-"));
-    const folder = await prepareImportTempDir(Date.now(), own);
-    expect(folder).toBe(own);
-    const stale = path.join(folder, "stale-test.zip");
-    const fresh = path.join(folder, "fresh-test.zip");
+    expect(await prepareImportTempDir(Date.now(), own)).toBe(own);
+    const stale = path.join(own, "stale-test.zip");
+    const fresh = path.join(own, "fresh-test.zip");
     writeFileSync(stale, "x");
     writeFileSync(fresh, "x");
     const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
