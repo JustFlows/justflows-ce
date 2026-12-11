@@ -5763,6 +5763,12 @@
           "many": "{count} tagów",
           "one": "{count} tag",
           "other": "{count} tagu"
+        },
+        "mediaFromArchive": {
+          "one": "w tym {count} z pliku .zip z uploads",
+          "few": "w tym {count} z pliku .zip z uploads",
+          "many": "w tym {count} z pliku .zip z uploads",
+          "other": "w tym {count} z pliku .zip z uploads"
         }
       },
       "stopped": "Import zatrzymał się przedwcześnie: {reason}",
@@ -5825,7 +5831,14 @@
         "cancelledTitle": "Import anulowany. To, co już zaimportowano, zostaje; uruchom import ponownie, aby kontynuować.",
         "interrupted": "Import zatrzymał się przed końcem, ponieważ serwer został uruchomiony ponownie. Uruchom go ponownie z tym samym plikiem: to, co już zaimportowano, zostanie pominięte.",
         "dismiss": "Zamknij"
-      }
+      },
+      "uploads": {
+        "choose": "Dodaj folder uploads (.zip)",
+        "hint": "Stara witryna jest offline albo blokuje pobieranie? Spakuj folder wp-content/uploads (w menedżerze plików hostingu, przez FTP lub z kopii zapasowej) i dodaj go tutaj. Obrazy i pliki zostaną wtedy wzięte z pliku .zip.",
+        "none": "Opcjonalnie: bez niego pliki są pobierane z witryny WordPress.",
+        "remove": "Usuń"
+      },
+      "uploading": "Przesyłanie…"
     }
   },
   "updates": {

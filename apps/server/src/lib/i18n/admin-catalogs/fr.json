@@ -5385,6 +5385,10 @@
         "tags": {
           "one": "{count} étiquette",
           "other": "{count} étiquettes"
+        },
+        "mediaFromArchive": {
+          "one": "dont {count} depuis le .zip des uploads",
+          "other": "dont {count} depuis le .zip des uploads"
         }
       },
       "stopped": "L’import s’est arrêté avant la fin : {reason}",
@@ -5435,7 +5439,14 @@
         "cancelledTitle": "Import annulé. Ce qui a déjà été importé est conservé ; relancez l'import pour continuer.",
         "interrupted": "L'import s'est arrêté avant la fin, car le serveur a redémarré. Relancez-le avec le même fichier : ce qui a déjà été importé est ignoré.",
         "dismiss": "Masquer"
-      }
+      },
+      "uploads": {
+        "choose": "Ajouter le dossier uploads (.zip)",
+        "hint": "L'ancien site est hors ligne ou bloque les téléchargements ? Compressez le dossier wp-content/uploads (via le gestionnaire de fichiers de votre hébergeur, FTP ou une sauvegarde) et ajoutez-le ici. Les images et fichiers viennent alors du .zip.",
+        "none": "Facultatif : sans lui, les fichiers sont téléchargés depuis votre site WordPress.",
+        "remove": "Retirer"
+      },
+      "uploading": "Envoi…"
     },
     "responsiveImages": {
       "adminOnlySettings": "Seuls les administrateurs peuvent modifier les réglages des images responsives.",

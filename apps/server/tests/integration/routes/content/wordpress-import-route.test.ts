@@ -1,11 +1,40 @@
 // SPDX-License-Identifier: MIT
 import express from "express";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.APP_SECRET = "test-secret-that-is-at-least-32-characters-long";
+/** Uploads land in `<tmpdir>/justflows-import`; a folder of its own shows what is left behind. */
+const testTmp = mkdtempSync(path.join(tmpdir(), "jf-import-route-"));
+process.env.TMPDIR = testTmp;
+const leftFiles = () => {
+  try {
+    return readdirSync(path.join(testTmp, "justflows-import"));
+  } catch {
+    return [];
+  }
+};
+
+const archives = vi.hoisted(() => ({
+  opened: [] as Array<{ path: string; closed: boolean }>,
+  fail: "",
+}));
+vi.mock("../../../../src/lib/import/wordpress/uploads-archive.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../src/lib/import/wordpress/uploads-archive.js")>();
+  return {
+    ...actual,
+    openUploadsArchive: async (zipPath: string) => {
+      if (archives.fail) throw new actual.UploadsArchiveError(archives.fail);
+      const record = { path: zipPath, closed: false };
+      archives.opened.push(record);
+      return { files: 1, has: () => true, read: async () => ({ data: Buffer.alloc(0), mimeType: "image/jpeg" }), close: () => (record.closed = true) };
+    },
+  };
+});
 
 let role = "administrator";
 vi.mock("../../../../src/middleware/auth.js", () => ({
@@ -80,11 +109,16 @@ beforeAll(async () => {
   await new Promise((resolve) => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-afterAll(() => new Promise((resolve) => server.close(() => resolve(null))));
+afterAll(async () => {
+  await new Promise((resolve) => server.close(() => resolve(null)));
+  rmSync(testTmp, { recursive: true, force: true });
+});
 
 beforeEach(() => {
   role = "administrator";
   jobs.running = null;
+  archives.opened.length = 0;
+  archives.fail = "";
   jobs.started.length = 0;
   jobs.cancel.mockClear().mockResolvedValue(true);
   jobs.remove.mockClear().mockResolvedValue(true);
@@ -97,10 +131,11 @@ beforeEach(() => {
   });
 });
 
-function upload(body: Buffer | string, name: string, fields: Record<string, string> = {}) {
+function upload(body: Buffer | string, name: string, fields: Record<string, string> = {}, zip?: { name: string; body: string }) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   form.append("file", new Blob([typeof body === "string" ? body : new Uint8Array(body)]), name);
+  if (zip) form.append("uploads", new Blob([zip.body]), zip.name);
   return fetch(`${base}/api/import/wordpress`, { method: "POST", body: form });
 }
 
@@ -180,5 +215,52 @@ describe("import jobs", () => {
     expect((await fetch(`${base}/api/import/jobs/current`)).status).toBe(403);
     expect((await fetch(`${base}/api/import/jobs/job-1/cancel`, { method: "POST" })).status).toBe(403);
     expect(jobs.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/import/wordpress with an uploads .zip", () => {
+  const zip = { name: "uploads.zip", body: "PK fake" };
+
+  it("hands the .zip to the job, which closes and removes it when done", async () => {
+    const res = await upload(fixture, "export.xml", {}, zip);
+    expect(res.status).toBe(202);
+    expect(archives.opened).toHaveLength(1);
+    const control = runWordPressImport.mock.calls[0]![4] as { uploads?: unknown };
+    expect(control.uploads).toBeDefined();
+    expect(jobs.started[0]!.input).toMatchObject({ options: { uploadsArchive: true } });
+    await vi.waitFor(() => expect(archives.opened[0]!.closed).toBe(true));
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+
+  it("uses the .zip for a preview, then removes it", async () => {
+    const res = await upload(fixture, "export.xml", { dryRun: "true" }, zip);
+    expect(res.status).toBe(200);
+    expect((runWordPressImport.mock.calls[0]![4] as { uploads?: unknown }).uploads).toBeDefined();
+    await vi.waitFor(() => expect(archives.opened[0]!.closed).toBe(true));
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+
+  it("ignores the .zip when media import is off", async () => {
+    const res = await upload(fixture, "export.xml", { importMedia: "false" }, zip);
+    expect(res.status).toBe(202);
+    expect(archives.opened).toHaveLength(0);
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+
+  it("refuses a file that is not a .zip, or a .zip it cannot read, and keeps nothing", async () => {
+    expect((await upload(fixture, "export.xml", {}, { name: "uploads.tar", body: "x" })).status).toBe(400);
+    archives.fail = "The uploads file is not a readable .zip";
+    const bad = await upload(fixture, "export.xml", {}, zip);
+    expect(bad.status).toBe(422);
+    expect(((await bad.json()) as { error: string }).error).toMatch(/not a readable \.zip/);
+    expect(runWordPressImport).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
+  });
+
+  it("removes the uploaded files when an import is already running", async () => {
+    jobs.running = { id: "job-0" };
+    expect((await upload(fixture, "export.xml", {}, zip)).status).toBe(409);
+    await vi.waitFor(() => expect(archives.opened[0]!.closed).toBe(true));
+    await vi.waitFor(() => expect(leftFiles()).toEqual([]));
   });
 });

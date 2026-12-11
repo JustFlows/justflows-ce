@@ -5385,6 +5385,10 @@
         "tags": {
           "one": "{count} Schlagwort",
           "other": "{count} Schlagwörter"
+        },
+        "mediaFromArchive": {
+          "one": "davon {count} aus der Uploads-ZIP",
+          "other": "davon {count} aus der Uploads-ZIP"
         }
       },
       "stopped": "Der Import wurde vorzeitig beendet: {reason}",
@@ -5435,7 +5439,14 @@
         "cancelledTitle": "Import abgebrochen. Was bereits importiert wurde, bleibt erhalten; starte den Import erneut, um fortzufahren.",
         "interrupted": "Der Import wurde vor dem Ende unterbrochen, weil der Server neu gestartet wurde. Starte ihn mit derselben Datei erneut: Bereits Importiertes wird übersprungen.",
         "dismiss": "Ausblenden"
-      }
+      },
+      "uploads": {
+        "choose": "Uploads-Ordner hinzufügen (.zip)",
+        "hint": "Ist die alte Website offline oder blockiert sie Downloads? Packe den Ordner wp-content/uploads als ZIP (über den Dateimanager deines Hosters, FTP oder ein Backup) und füge ihn hier hinzu. Bilder und Dateien kommen dann aus der ZIP-Datei.",
+        "none": "Optional: ohne ZIP werden Dateien von deiner WordPress-Website heruntergeladen.",
+        "remove": "Entfernen"
+      },
+      "uploading": "Wird hochgeladen…"
     },
     "responsiveImages": {
       "adminOnlySettings": "Nur Administratoren können die Einstellungen für responsive Bilder ändern.",

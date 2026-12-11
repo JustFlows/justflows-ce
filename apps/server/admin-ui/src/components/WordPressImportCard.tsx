@@ -13,7 +13,7 @@ export interface WordPressImportReport {
   created?: { posts: number; pages: number; media: number; categories: number; tags: number; redirects: number };
   published?: number;
   alreadyImported?: number;
-  media?: { toImport: number; reused: number; failed: { url: string; error: string }[] };
+  media?: { toImport: number; reused: number; fromArchive?: number; failed: { url: string; error: string }[] };
   unmapped?: { name: string; count: number }[];
   warnings?: { code: string; count: number; detail?: string }[];
   errors?: string[];
@@ -63,7 +63,9 @@ async function readJob(url: string, init?: RequestInit): Promise<ImportJob | nul
 export function WordPressImportCard() {
   const { t } = useT();
   const fileRef = useRef<HTMLInputElement>(null);
+  const zipRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [zip, setZip] = useState<File | null>(null);
   const [options, setOptions] = useState<Options>({ importMedia: true, keepStatus: false, createRedirects: false });
   const [busy, setBusy] = useState<"preview" | "import" | null>(null);
   const [result, setResult] = useState<WordPressImportReport | null>(null);
@@ -109,6 +111,7 @@ export function WordPressImportCard() {
       form.append("keepStatus", String(options.keepStatus));
       form.append("createRedirects", String(options.createRedirects));
       form.append("file", file);
+      if (zip && options.importMedia) form.append("uploads", zip);
       const res = await fetch("/api/import/wordpress", { method: "POST", body: form });
       const body = (await res.json().catch(() => ({}))) as WordPressImportReport & { jobId?: string; job?: ImportJob };
       if (res.status === 202 || (res.status === 409 && body.jobId)) {
@@ -185,16 +188,60 @@ export function WordPressImportCard() {
         <fieldset className="jf-stack" style={{ border: 0, margin: 0, padding: 0 }}>
           <legend className="jf-sr-only">{t("tools.wordpress.options.legend")}</legend>
           {option("importMedia")}
+          {options.importMedia && (
+            <div className="jf-stack" style={{ paddingInlineStart: "1.6rem" }}>
+              <input
+                ref={zipRef}
+                type="file"
+                accept=".zip,application/zip"
+                style={{ display: "none" }}
+                data-testid="wordpress-uploads"
+                onChange={(e) => {
+                  setZip(e.target.files?.[0] ?? null);
+                  setResult(null);
+                }}
+              />
+              <div className="jf-row">
+                <button type="button" className="jf-btn" onClick={() => zipRef.current?.click()} disabled={busy !== null || running}>
+                  {t("tools.wordpress.uploads.choose")}
+                </button>
+                {zip ? (
+                  <>
+                    <span className="jf-field__hint">{zip.name}</span>
+                    <button
+                      type="button"
+                      className="jf-btn jf-btn--ghost"
+                      disabled={busy !== null || running}
+                      onClick={() => {
+                        setZip(null);
+                        if (zipRef.current) zipRef.current.value = "";
+                        setResult(null);
+                      }}
+                    >
+                      {t("tools.wordpress.uploads.remove")}
+                    </button>
+                  </>
+                ) : (
+                  <span className="jf-field__hint">{t("tools.wordpress.uploads.none")}</span>
+                )}
+              </div>
+              <span className="jf-field__hint">{t("tools.wordpress.uploads.hint")}</span>
+            </div>
+          )}
           {option("keepStatus")}
           {option("createRedirects")}
         </fieldset>
 
         <div className="jf-row">
           <button type="button" className="jf-btn" onClick={() => run(true)} disabled={!file || busy !== null || running}>
-            {busy === "preview" ? t("tools.wordpress.previewing") : t("tools.wordpress.preview")}
+            {busy === "preview" ? t(zip && options.importMedia ? "tools.wordpress.uploading" : "tools.wordpress.previewing") : t("tools.wordpress.preview")}
           </button>
           <button type="button" className="jf-btn jf-btn--primary" onClick={() => run(false)} disabled={!file || busy !== null || running}>
-            {busy === "import" || running ? t("tools.wordpress.importing") : t("tools.wordpress.import")}
+            {busy === "import" && zip && options.importMedia
+              ? t("tools.wordpress.uploading")
+              : busy === "import" || running
+                ? t("tools.wordpress.importing")
+                : t("tools.wordpress.import")}
           </button>
         </div>
 
@@ -282,6 +329,7 @@ function ImportResult({ result }: { result: WordPressImportReport }) {
   ];
   if (result.statusMode === "kept") lines.push(t("tools.wordpress.result.published", { count: result.published ?? 0 }));
   if (!result.dryRun && created.redirects) lines.push(t("tools.wordpress.result.redirects", { count: created.redirects }));
+  if (media.fromArchive) lines.push(t("tools.wordpress.result.mediaFromArchive", { count: media.fromArchive }));
   if (media.reused) lines.push(t("tools.wordpress.result.mediaReused", { count: media.reused }));
   if (result.alreadyImported) lines.push(t("tools.wordpress.result.alreadyImported", { count: result.alreadyImported }));
   if (result.found?.skipped) lines.push(t("tools.wordpress.result.skipped", { count: result.found.skipped }));

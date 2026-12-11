@@ -5575,6 +5575,10 @@
         "tags": {
           "one": "{count} tag",
           "other": "{count} tags"
+        },
+        "mediaFromArchive": {
+          "one": "{count} of them from the uploads .zip",
+          "other": "{count} of them from the uploads .zip"
         }
       },
       "stopped": "The import stopped early: {reason}",
@@ -5625,7 +5629,14 @@
         "cancelledTitle": "Import cancelled. What was imported so far stays; run the import again to continue.",
         "interrupted": "The import stopped before it finished because the server restarted. Run it again with the same file: what was already imported is skipped.",
         "dismiss": "Dismiss"
-      }
+      },
+      "uploads": {
+        "choose": "Add uploads folder (.zip)",
+        "hint": "Is the old site offline, or does it block downloads? Zip the wp-content/uploads folder (from your host's file manager, FTP or a backup) and add it here. Images and files then come from the .zip instead.",
+        "none": "Optional: without it, files are downloaded from your WordPress site.",
+        "remove": "Remove"
+      },
+      "uploading": "Uploading…"
     }
   },
   "updates": {

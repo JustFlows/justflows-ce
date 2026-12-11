@@ -7,7 +7,9 @@ import {
   mediaFilenameForKey,
   rewriteUploadUrls,
   uploadKey,
+  uploadPath,
 } from "./media-urls.js";
+import type { UploadsArchive } from "./uploads-archive.js";
 import { parseWxr, type WxrExport, type WxrItem } from "./wxr-parse.js";
 
 /**
@@ -109,7 +111,13 @@ export interface WordPressImportReport {
   /** Entries a previous import already created; left as they are. */
   alreadyImported: number;
   /** Files the import would download (dry run) or reused from the library. */
-  media: { toImport: number; reused: number; failed: { url: string; error: string }[] };
+  media: {
+    toImport: number;
+    reused: number;
+    /** Files taken (or, on a dry run, found) in the uploads .zip instead of downloaded. */
+    fromArchive: number;
+    failed: { url: string; error: string }[];
+  };
   /** Block and shortcode names kept as HTML blocks. */
   unmapped: { name: string; count: number }[];
   /** Item types the import skips, such as menu items, with how many of each. */
@@ -134,7 +142,7 @@ function emptyReport(options: WordPressImportOptions): WordPressImportReport {
     created: { posts: 0, pages: 0, media: 0, categories: 0, tags: 0, redirects: 0 },
     published: 0,
     alreadyImported: 0,
-    media: { toImport: 0, reused: 0, failed: [] },
+    media: { toImport: 0, reused: 0, fromArchive: 0, failed: [] },
     unmapped: [],
     skippedTypes: [],
     warnings: [],
@@ -231,8 +239,15 @@ function collectMedia(wxr: WxrExport, entries: WxrItem[], attachments: WxrItem[]
 /** The steps of an import, in order, as the admin shows them. */
 export type ImportPhase = "parsing" | "terms" | "media" | "entries" | "redirects";
 
-/** How a background job follows an import and stops it. */
+/** What the caller adds besides options and store: an uploads archive, and how a background job follows and stops the import. */
 export interface ImportControl {
+  /**
+   * The old site's `wp-content/uploads` folder as a .zip. Files come from it
+   * instead of being downloaded; a file it does not hold is reported as
+   * missing, not downloaded, because the archive is there for when the old
+   * site cannot be reached.
+   */
+  uploads?: UploadsArchive;
   /** Called as work advances: `done` of `total` items in `phase`. */
   progress?(phase: ImportPhase, done: number, total: number): void;
   /** Aborting stops the import between items; what was created stays. */
@@ -309,6 +324,22 @@ export async function runWordPressImport(
     }
   }
   report.media.toImport = toFetch.length;
+  const archive = control.uploads;
+  const NOT_IN_ARCHIVE = "Not in the uploads .zip";
+  /** The first path below `uploads/`, of the source's URLs in order, that the archive holds. */
+  const archivePath = (source: MediaSource) => {
+    for (const url of source.urls) {
+      const at = uploadPath(url);
+      if (at && archive?.has(at)) return at;
+    }
+    return null;
+  };
+  if (archive && options.dryRun) {
+    for (const source of toFetch) {
+      if (archivePath(source)) report.media.fromArchive++;
+      else report.media.failed.push({ url: source.urls[0]!, error: NOT_IN_ARCHIVE });
+    }
+  }
 
   /* ---------------------------------- terms --------------------------------- */
   const termIds = { category: new Map<string, string>(), tag: new Map<string, string>() };
@@ -361,6 +392,27 @@ export async function runWordPressImport(
       try {
         if (libraryFull) {
           report.media.failed.push({ url: source.urls[0]!, error: libraryFull });
+          return;
+        }
+        if (archive) {
+          const at = archivePath(source);
+          if (!at) {
+            report.media.failed.push({ url: source.urls[0]!, error: NOT_IN_ARCHIVE });
+            return;
+          }
+          try {
+            const file = await archive.read(at);
+            const stored = await store.storeMedia(
+              { filename: mediaFilenameForKey(source.key), mimeType: file.mimeType, data: file.data },
+              { alt: source.alt, caption: source.caption },
+            );
+            byKey.set(source.key, stored.url);
+            report.created.media++;
+            report.media.fromArchive++;
+          } catch (err) {
+            if (err instanceof ImportItemError && err.fatal) libraryFull = message(err);
+            report.media.failed.push({ url: source.urls[0]!, error: message(err) });
+          }
           return;
         }
         let lastError = "";

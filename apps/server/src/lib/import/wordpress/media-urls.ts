@@ -23,11 +23,11 @@ const UPLOAD_URL_RE = /(?:(?:https?:)?\/\/[^\s"'<>()\\]+?)?\/wp-content\/uploads
 const SIZE_SUFFIX_RE = /(?:-\d{1,5}x\d{1,5}|-scaled|-rotated)+(?=\.[a-z0-9]{2,5}$)/i;
 
 /**
- * The key shared by an original upload and all its resized copies: the path
- * below `wp-content/uploads/`, without query, fragment or size suffix.
- * Returns null for URLs outside the uploads folder.
+ * The file's path below `wp-content/uploads/` (`2024/01/photo-300x200.jpg`),
+ * decoded and without query or fragment. Returns null for URLs outside the
+ * uploads folder.
  */
-export function uploadKey(url: string): string | null {
+export function uploadPath(url: string): string | null {
   const at = url.toLowerCase().indexOf(UPLOADS_MARKER);
   if (at < 0) return null;
   let rest = url.slice(at + UPLOADS_MARKER.length).split(/[?#]/)[0] ?? "";
@@ -36,9 +36,41 @@ export function uploadKey(url: string): string | null {
   } catch {
     /** Keep the raw path when it holds a stray `%`. */
   }
-  rest = rest.replace(/^\/+/, "").replace(SIZE_SUFFIX_RE, "");
+  rest = rest.replace(/^\/+/, "");
   if (!rest || rest.includes("..") || !/\.[a-z0-9]{2,5}$/i.test(rest)) return null;
   return rest;
+}
+
+/**
+ * The key shared by an original upload and all its resized copies: the path
+ * below `wp-content/uploads/`, without query, fragment or size suffix.
+ * Returns null for URLs outside the uploads folder.
+ */
+export function uploadKey(url: string): string | null {
+  const path = uploadPath(url)?.replace(SIZE_SUFFIX_RE, "");
+  return path && /\.[a-z0-9]{2,5}$/i.test(path) ? path : null;
+}
+
+/** Media types by file extension, for files whose type nobody declared. */
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  ico: "image/x-icon",
+  pdf: "application/pdf",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg",
+};
+
+/** The media type a file name's extension stands for, or undefined. */
+export function mimeTypeForPath(path: string): string | undefined {
+  const extension = /\.([a-z0-9]{2,5})$/i.exec(path)?.[1]?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[extension];
 }
 
 /** Every distinct upload URL in a piece of HTML or text, in order of first appearance. */

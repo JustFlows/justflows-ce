@@ -4,8 +4,10 @@ import {
   absoluteUploadUrl,
   findUploadUrls,
   mediaFilenameForKey,
+  mimeTypeForPath,
   rewriteUploadUrls,
   uploadKey,
+  uploadPath,
 } from "../../../src/lib/import/wordpress/media-urls.js";
 
 describe("uploadKey", () => {
@@ -58,5 +60,22 @@ describe("media file names and absolute URLs", () => {
     expect(absoluteUploadUrl("/wp-content/uploads/a.jpg", "https://old.example.com")).toBe("https://old.example.com/wp-content/uploads/a.jpg");
     expect(absoluteUploadUrl("//cdn.example.net/wp-content/uploads/a.jpg", "http://old.example.com")).toBe("http://cdn.example.net/wp-content/uploads/a.jpg");
     expect(absoluteUploadUrl("javascript:alert(1)", "https://old.example.com")).toBeNull();
+  });
+});
+
+describe("uploadPath", () => {
+  it("keeps the size suffix that uploadKey drops", () => {
+    expect(uploadPath("https://old.example.com/wp-content/uploads/2024/01/sunset-300x200.jpg?ver=2")).toBe("2024/01/sunset-300x200.jpg");
+    expect(uploadPath("/wp-content/uploads/2024/01/caf%C3%A9.jpg")).toBe("2024/01/café.jpg");
+    expect(uploadPath("https://old.example.com/wp-content/themes/x/a.jpg")).toBeNull();
+    expect(uploadPath("https://old.example.com/wp-content/uploads/../wp-config.php")).toBeNull();
+  });
+});
+
+describe("mimeTypeForPath", () => {
+  it("knows common media extensions only", () => {
+    expect(mimeTypeForPath("2024/01/Photo.JPG")).toBe("image/jpeg");
+    expect(mimeTypeForPath("guide.pdf")).toBe("application/pdf");
+    expect(mimeTypeForPath("notes.txt")).toBeUndefined();
   });
 });

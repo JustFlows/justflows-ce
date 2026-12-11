@@ -152,4 +152,34 @@ describe("WordPress import card", () => {
     fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.import" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("File does not appear to be a WordPress WXR export"));
   });
+
+  it("sends an uploads .zip with the export, and drops it when media import is off", async () => {
+    const fetchMock = stubFetch({ ...report, media: { toImport: 2, reused: 0, fromArchive: 2, failed: [] } });
+    render(<WordPressImportCard />);
+    chooseFile();
+    expect(screen.getByText("tools.wordpress.uploads.none")).toBeTruthy();
+    const zip = new File(["PK"], "uploads.zip", { type: "application/zip" });
+    fireEvent.change(screen.getByTestId("wordpress-uploads"), { target: { files: [zip] } });
+    expect(screen.getByText("uploads.zip")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(screen.getByText("tools.wordpress.previewTitle")).toBeTruthy());
+    expect((fetchMock.uploads()[0]![1]!.body as FormData).get("uploads")).toBeInstanceOf(File);
+    expect(screen.getByText('tools.wordpress.result.mediaFromArchive {"count":2}')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /^tools\.wordpress\.options\.importMedia/ }));
+    expect(screen.queryByTestId("wordpress-uploads")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.preview" }));
+    await waitFor(() => expect(fetchMock.uploads()).toHaveLength(2));
+    expect((fetchMock.uploads()[1]![1]!.body as FormData).get("uploads")).toBeNull();
+  });
+
+  it("removes a chosen .zip", () => {
+    stubFetch({});
+    render(<WordPressImportCard />);
+    fireEvent.change(screen.getByTestId("wordpress-uploads"), { target: { files: [new File(["PK"], "uploads.zip")] } });
+    fireEvent.click(screen.getByRole("button", { name: "tools.wordpress.uploads.remove" }));
+    expect(screen.queryByText("uploads.zip")).toBeNull();
+    expect(screen.getByText("tools.wordpress.uploads.none")).toBeTruthy();
+  });
 });

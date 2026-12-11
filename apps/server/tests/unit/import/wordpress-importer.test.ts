@@ -11,6 +11,22 @@ import {
   type WordPressImportOptions,
 } from "../../../src/lib/import/wordpress/importer.js";
 import type { RedirectInput } from "../../../src/lib/navigation/redirects.js";
+import type { UploadsArchive } from "../../../src/lib/import/wordpress/uploads-archive.js";
+
+/** An uploads .zip holding these paths below `uploads/`. */
+function fakeArchive(paths: string[]): UploadsArchive & { reads: string[] } {
+  const reads: string[] = [];
+  return {
+    files: paths.length,
+    reads,
+    has: (path) => paths.includes(path),
+    async read(path) {
+      reads.push(path);
+      return { data: Buffer.from(`zip:${path}`), mimeType: path.endsWith(".pdf") ? "application/pdf" : "image/jpeg" };
+    },
+    close() {},
+  };
+}
 
 const fixture = readFileSync(new URL("../../fixtures/wordpress/sample-export.xml", import.meta.url));
 
@@ -293,5 +309,36 @@ describe("runWordPressImport", () => {
     expect(report.media.failed).toHaveLength(2);
     expect(report.media.failed.every((failure) => failure.error === "Storage quota reached")).toBe(true);
     expect(store.downloads.length).toBeLessThanOrEqual(4);
+  });
+
+  it("takes media from the uploads .zip and downloads nothing", async () => {
+    const store = new FakeStore();
+    const uploads = fakeArchive(["2024/01/sunset.jpg", "2024/01/guide.pdf"]);
+    const report = await runWordPressImport(fixture, DEFAULT_IMPORT_OPTIONS, store, undefined, { uploads });
+    expect(store.downloads).toEqual([]);
+    expect(uploads.reads.sort()).toEqual(["2024/01/guide.pdf", "2024/01/sunset.jpg"]);
+    expect([...store.media.keys()].sort()).toEqual(["2024-01-guide.pdf", "2024-01-sunset.jpg"]);
+    expect(report.created.media).toBe(2);
+    expect(report.media.fromArchive).toBe(2);
+    expect(report.media.failed).toEqual([]);
+  });
+
+  it("uses a resized copy from the .zip when the original is missing, and reports files it does not hold", async () => {
+    const store = new FakeStore();
+    const uploads = fakeArchive(["2024/01/sunset-1024x683.jpg"]);
+    const report = await runWordPressImport(fixture, DEFAULT_IMPORT_OPTIONS, store, undefined, { uploads });
+    expect(store.downloads).toEqual([]);
+    expect(uploads.reads).toEqual(["2024/01/sunset-1024x683.jpg"]);
+    expect(store.media.has("2024-01-sunset.jpg")).toBe(true);
+    expect(report.media.failed).toEqual([{ url: "https://old.example.com/wp-content/uploads/2024/01/guide.pdf", error: "Not in the uploads .zip" }]);
+  });
+
+  it("previews which files the .zip holds without reading them", async () => {
+    const store = new FakeStore();
+    const uploads = fakeArchive(["2024/01/sunset.jpg"]);
+    const report = await runWordPressImport(fixture, { ...DEFAULT_IMPORT_OPTIONS, dryRun: true }, store, undefined, { uploads });
+    expect(uploads.reads).toEqual([]);
+    expect(store.media.size).toBe(0);
+    expect(report.media).toMatchObject({ toImport: 2, fromArchive: 1, failed: [{ url: "https://old.example.com/wp-content/uploads/2024/01/guide.pdf", error: "Not in the uploads .zip" }] });
   });
 });

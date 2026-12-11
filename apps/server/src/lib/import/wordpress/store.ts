@@ -8,34 +8,18 @@ import { guardedFetch, readLimited } from "../../ai/safe-fetch.js";
 import { listRedirects, redirectContext, saveRedirects } from "../../navigation/redirects-db.js";
 import type { RedirectInput } from "../../navigation/redirects.js";
 import { ImportItemError, type ImportedEntry, type ImportStore } from "./importer.js";
+import { mimeTypeForPath } from "./media-urls.js";
 
 /**
  * The database-backed `ImportStore`. Every write goes through the same
  * functions the admin and the management API use, so hooks, quotas, slug
  * rules, sanitising, media checks and the outbound-URL guard all apply.
  */
-
-const MIME_BY_EXTENSION: Record<string, string> = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  gif: "image/gif",
-  webp: "image/webp",
-  avif: "image/avif",
-  ico: "image/x-icon",
-  pdf: "application/pdf",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mp3: "audio/mpeg",
-  ogg: "audio/ogg",
-};
-
 /** The type to store a download as: the server's, unless it is generic and the extension says more. */
 export function downloadMimeType(header: string, url: string): string {
   const declared = header.split(";")[0]!.trim().toLowerCase();
   if (MEDIA_ALLOWED_TYPES.has(declared)) return declared;
-  const extension = /\.([a-z0-9]{2,5})(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "";
-  return MIME_BY_EXTENSION[extension] ?? declared;
+  return mimeTypeForPath(new URL(url).pathname) ?? declared;
 }
 
 function isQuotaError(body: unknown): boolean {

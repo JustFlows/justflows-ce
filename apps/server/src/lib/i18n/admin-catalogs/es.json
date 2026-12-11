@@ -5385,6 +5385,10 @@
         "tags": {
           "one": "{count} etiqueta",
           "other": "{count} etiquetas"
+        },
+        "mediaFromArchive": {
+          "one": "{count} de ellos desde el .zip de uploads",
+          "other": "{count} de ellos desde el .zip de uploads"
         }
       },
       "stopped": "La importación se detuvo antes de terminar: {reason}",
@@ -5435,7 +5439,14 @@
         "cancelledTitle": "Importación cancelada. Lo que ya se importó se conserva; vuelve a ejecutar la importación para continuar.",
         "interrupted": "La importación se detuvo antes de terminar porque el servidor se reinició. Vuelve a ejecutarla con el mismo archivo: lo que ya se importó se omite.",
         "dismiss": "Cerrar"
-      }
+      },
+      "uploads": {
+        "choose": "Añadir carpeta uploads (.zip)",
+        "hint": "¿El sitio antiguo está desconectado o bloquea las descargas? Comprime la carpeta wp-content/uploads (desde el gestor de archivos de tu hosting, por FTP o de una copia de seguridad) y añádela aquí. Las imágenes y los archivos saldrán entonces del .zip.",
+        "none": "Opcional: sin ella, los archivos se descargan de tu sitio WordPress.",
+        "remove": "Quitar"
+      },
+      "uploading": "Subiendo…"
     },
     "responsiveImages": {
       "adminOnlySettings": "Solo los administradores pueden cambiar los ajustes de imágenes adaptables.",

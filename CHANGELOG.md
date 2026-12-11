@@ -17,6 +17,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
   - **Preview** shows what an import would do without writing or downloading anything.
   - Importing the same file again skips entries it already created, matched by WordPress GUID.
   - The import runs on the server as a background job. **Settings → Tools** shows each step with a progress bar, keeps showing it when you leave and come back, and can cancel it. What was imported before a cancel stays. An import cut off by a server restart says so; running it again continues where it stopped. One import runs per site at a time.
+  - When the old site is offline or blocks downloads, you can add its `wp-content/uploads` folder as a .zip (up to 2 GB, `JF_IMPORT_UPLOADS_MAX_MB`). Images and files then come from the .zip instead of being downloaded; the preview lists any it does not hold. The .zip is read in place, never unpacked or kept.
   - An option adds 301 redirects from old WordPress URLs (`/2024/01/my-post/`, `/?p=12`) to the new published entries.
   - The export is parsed with an XML parser instead of regular expressions.
 

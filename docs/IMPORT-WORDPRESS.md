@@ -48,7 +48,8 @@ Forms, shop products and SEO data from WordPress plugins are not moved either.
    it shows the import again. When it is done, the card shows the report.
 
 Keep the WordPress site online until the import is done: images are downloaded
-from it.
+from it. If it is already offline, or blocks downloads, add the uploads folder
+as a .zip instead (see [Uploads folder as a .zip](#uploads-folder-as-a-zip)).
 
 One import runs per site at a time. **Cancel import** stops it between files
 and entries; what was imported so far stays. If the server restarts during an
@@ -96,6 +97,34 @@ contents that match the type, and the media library quota. A file that cannot be
 downloaded or is refused is listed in the report; the entries that use it keep
 the old URL.
 
+## Uploads folder as a .zip
+
+When the old site is offline, or its host blocks downloads, the importer can
+take images and files from a copy of the `wp-content/uploads` folder:
+
+1. Get the folder from your host's file manager, by FTP or from a backup, and
+   zip it. Zipping the `uploads` folder itself, its contents, or the whole
+   `wp-content` folder all work: the importer reads each file's path from
+   the `uploads/` folder down, such as `2024/01/photo.jpg`.
+2. Under **Import images and files**, click **Add uploads folder (.zip)** and
+   choose it, next to the `.xml` export.
+3. **Preview** reports how many files the .zip holds for this import and
+   lists the ones it does not.
+
+With a .zip, nothing is downloaded. A file the content needs that is not in
+the .zip is listed as "Not in the uploads .zip", and the entries that use it
+keep the old URL. When the original is missing, a resized copy in the .zip
+(`photo-1024x683.jpg`) is used instead.
+
+The .zip can be up to 2 GB (`JF_IMPORT_UPLOADS_MAX_MB`); a reverse proxy in
+front of Justflows may allow less, so raise its request size limit too. Each
+file in it still has to fit the upload size limit and pass the normal media
+checks. The .zip is not unpacked: the importer reads the files it needs
+straight from it, and refuses a .zip with paths outside its own folder, an
+encrypted file, or a file that is larger than it claims. The .zip waits in the
+server's temp folder while the import runs, and is deleted when it ends (or
+after a day, if the server stopped in the meantime). It is never kept.
+
 ## Block mapping
 
 | WordPress block                                         | Justflows block                       |
@@ -141,6 +170,7 @@ other. Forms and comments still need a running Justflows site to post to; set
 | Field             | Value                                                  |
 | ----------------- | ------------------------------------------------------ |
 | `file`            | The `.xml` export (required, up to 50 MB)              |
+| `uploads`         | Optional `.zip` of `wp-content/uploads`; media comes from it instead of downloads |
 | `dryRun`          | `true` to preview; default `false`                     |
 | `importMedia`     | default `true`                                         |
 | `keepStatus`      | default `false`                                        |
@@ -179,7 +209,7 @@ means the server stopped while it ran. A finished or cancelled job has `report`:
   "created": { "posts": 12, "pages": 4, "media": 28, "categories": 5, "tags": 9, "redirects": 0 },
   "published": 0,
   "alreadyImported": 0,
-  "media": { "toImport": 30, "reused": 0, "failed": [{ "url": "https://old.example.com/wp-content/uploads/2023/05/menu.pdf", "error": "HTTP 404" }] },
+  "media": { "toImport": 30, "reused": 0, "fromArchive": 0, "failed": [{ "url": "https://old.example.com/wp-content/uploads/2023/05/menu.pdf", "error": "HTTP 404" }] },
   "unmapped": [{ "name": "elementor/widget", "count": 6 }],
   "skippedTypes": [{ "type": "nav_menu_item", "count": 7 }],
   "warnings": [{ "code": "pageParents", "count": 2 }],
@@ -193,8 +223,12 @@ is set when a quota ended the import early, and `cancelled` when it was
 cancelled. The dry-run answer is the same report with `ok` and, for older
 callers, `imported` (`posts`, `pages`, `skipped`).
 
-A file that is not `.xml` answers `400`; a file that is not a WordPress export,
-or that has more than 50,000 items, answers `422`.
+`media.fromArchive` counts the files taken from (or, on a preview, found in)
+the uploads .zip.
+
+A file that is not `.xml`, or an `uploads` file that is not `.zip`, answers
+`400`; a file that is not a WordPress export, or that has more than 50,000
+items, or an `uploads` file that cannot be read as a .zip, answers `422`.
 
 Jobs are stored in the `import_jobs` table of the installation database, so
 any server process can report on them. They are not part of site backups.
