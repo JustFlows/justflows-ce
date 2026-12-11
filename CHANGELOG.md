@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0]
+
 ### Added
 
 - **The WordPress importer moves media, editable blocks, categories and tags.** **Settings → Tools → Import from WordPress** used to put each post into one HTML block, left every image on the old WordPress host, and dropped categories, tags and featured images. Now:
