@@ -334,7 +334,11 @@ describe("runWordPressImport", () => {
     });
     const about = store.entries.find((entry) => entry.title === "About")!;
     expect(about.authorId).toBeNull();
-    expect(about.blocks.blocks.map((block) => block.type)).toEqual(["core.paragraph", "core.image", "core.html"]);
+    /** A page's blocks sit in a section with a container, so they keep the theme's content width. */
+    const [section] = about.blocks.blocks;
+    expect(about.blocks.blocks).toHaveLength(1);
+    expect(section).toMatchObject({ type: "core.section", children: [{ type: "core.container", props: { width: "default" } }] });
+    expect(section!.children![0]!.children!.map((block) => block.type)).toEqual(["core.paragraph", "core.image", "core.html"]);
     expect(report.warnings).toContainEqual({ code: "pageParents", count: 1 });
   });
 
@@ -517,8 +521,12 @@ describe("runWordPressImport with a Justflows Export package", () => {
     expect(store.blog).toBe(idOf(store, "Journal"));
     expect(report).toMatchObject({ homePage: "Welcome home", blogPage: "Journal" });
     const journal = store.entries.find((entry) => entry.title === "Journal")!;
-    expect(journal.blocks.blocks.at(-1)).toMatchObject({ type: "justflows.blog.postList", props: {} });
-    expect(store.entries.find((entry) => entry.title === "About us")!.blocks.blocks.some((block) => block.type === "justflows.blog.postList")).toBe(false);
+    /** The post list gets a wide section of its own after the page's text. */
+    expect(journal.blocks.blocks.at(-1)).toMatchObject({
+      type: "core.section",
+      children: [{ type: "core.container", props: { width: "wide" }, children: [{ type: "justflows.blog.postList", props: {} }] }],
+    });
+    expect(JSON.stringify(store.entries.find((entry) => entry.title === "About us")!.blocks)).not.toContain("justflows.blog.postList");
   });
 
   it("leaves the blog page alone when the home page stays", async () => {

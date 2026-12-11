@@ -5,6 +5,7 @@ import {
   contentToBlocks,
   decodeText,
   expandClassicShortcodes,
+  pageSections,
   parseGutenberg,
   type JfBlock,
   type MapContext,
@@ -266,5 +267,39 @@ describe("site blocks", () => {
     /** A self-closing block has no markup to keep as HTML. */
     expect(blocks).toEqual([]);
     expect(unmapped.get("core/navigation")).toBe(1);
+  });
+});
+
+describe("pageSections", () => {
+  const block = (type: string): JfBlock => ({ id: type, type, version: 1, props: {} });
+  const section = (width: string, children: unknown[]) => ({
+    type: "core.section",
+    props: { background: "default", padding: "md", align: "left" },
+    children: [{ type: "core.container", props: { width }, children }],
+  });
+
+  it("puts runs of blocks in a section with a container and keeps full-width blocks as they are", () => {
+    const cover = { ...block("core.cover"), children: [block("core.heading")] };
+    const out = pageSections([block("core.heading"), block("core.paragraph"), cover, block("core.list")]);
+    expect(shape(out)).toEqual([
+      section("default", [{ type: "core.heading", props: {} }, { type: "core.paragraph", props: {} }]),
+      { type: "core.cover", props: {}, children: [{ type: "core.heading", props: {} }] },
+      section("default", [{ type: "core.list", props: {} }]),
+    ]);
+  });
+
+  it("gives wide block types a wide container of their own", () => {
+    const out = pageSections([block("core.paragraph"), block("x.list"), block("core.paragraph")], new Set(["x.list"]));
+    expect(shape(out)).toEqual([
+      section("default", [{ type: "core.paragraph", props: {} }]),
+      section("wide", [{ type: "x.list", props: {} }]),
+      section("default", [{ type: "core.paragraph", props: {} }]),
+    ]);
+  });
+
+  it("leaves sections alone and returns nothing for an empty page", () => {
+    const existing = { ...block("core.section"), children: [block("core.paragraph")] };
+    expect(pageSections([existing])).toEqual([existing]);
+    expect(pageSections([])).toEqual([]);
   });
 });

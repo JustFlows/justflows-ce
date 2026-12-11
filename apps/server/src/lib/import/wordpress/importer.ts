@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { randomUUID } from "node:crypto";
 import type { RedirectInput } from "../../navigation/redirects.js";
-import { contentToBlocks, decodeText, type JfBlock, type MapContext } from "./blocks-map.js";
+import { contentToBlocks, decodeText, pageSections, type JfBlock, type MapContext } from "./blocks-map.js";
 import {
   absoluteUploadUrl,
   findUploadUrls,
@@ -683,6 +683,7 @@ export async function runWordPressImport(
     if (type === "page" && postsPageId && entry.postId === postsPageId && !mapped.blocks.some((block) => block.type === BLOG_POST_LIST_BLOCK)) {
       mapped.blocks.push({ id: randomUUID(), type: BLOG_POST_LIST_BLOCK, version: 1, props: {} });
     }
+    if (type === "page") mapped.blocks = pageSections(mapped.blocks, new Set([BLOG_POST_LIST_BLOCK]));
     for (const [name, n] of mapped.unmapped) bump(unmapped, name, n);
     themeColors += mapped.themeColors;
     if (entry.parentId && type === "page") pagesWithParent++;

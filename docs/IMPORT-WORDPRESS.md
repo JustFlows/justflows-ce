@@ -195,6 +195,12 @@ inside stay editable. HTML blocks are cleaned the same way as any HTML block:
 scripts, event handlers and iframes are removed. An iframe from YouTube or Vimeo
 becomes an Embed block; other iframes are listed in the report.
 
+Justflows themes show pages edge to edge and expect their content in sections.
+So a page's blocks are placed in a Section with a Container, which gives the
+text the theme's content width and side padding; a Cover stays full width on
+its own. The blog page's post list gets a wide Container. Posts are left as
+they are: themes already show them in a column.
+
 ## Block styling
 
 Block-editor blocks keep their look where Justflows has the same setting. The

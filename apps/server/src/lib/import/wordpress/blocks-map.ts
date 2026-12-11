@@ -690,6 +690,42 @@ function unknownBlock(block: GutenbergBlock, html: string, unmapped: Map<string,
   return htmlBlock(html);
 }
 
+/** Top-level blocks that already span the page and set their own width. */
+const FULL_WIDTH_BLOCKS = new Set(["core.section", "core.cover"]);
+
+/**
+ * Lay out a page's top-level blocks the way Justflows pages are built. A
+ * theme renders pages edge to edge and expects sections, so each run of other
+ * blocks goes into a section with a container: text keeps the theme's content
+ * width and side padding. Blocks of a type in `wide` get a wide container of
+ * their own, such as a post list.
+ */
+export function pageSections(blocks: JfBlock[], wide: ReadonlySet<string> = new Set()): JfBlock[] {
+  const out: JfBlock[] = [];
+  let run: JfBlock[] = [];
+  let runWide = false;
+  const flush = () => {
+    if (!run.length) return;
+    out.push(node("core.section", { background: "default", padding: "md", align: "left" }, [
+      node("core.container", { width: runWide ? "wide" : "default" }, run),
+    ]));
+    run = [];
+  };
+  for (const block of blocks) {
+    if (FULL_WIDTH_BLOCKS.has(block.type)) {
+      flush();
+      out.push(block);
+      continue;
+    }
+    const isWide = wide.has(block.type);
+    if (run.length && isWide !== runWide) flush();
+    runWide = isWide;
+    run.push(block);
+  }
+  flush();
+  return out;
+}
+
 /** Convert a post's content, written in either editor, to blocks. */
 export function contentToBlocks(content: string, ctx?: MapContext): MapResult {
   const unmapped = new Map<string, number>();
