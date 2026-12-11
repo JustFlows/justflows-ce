@@ -336,6 +336,13 @@ page, and the report warns that the header and footer must be rebuilt
 (`classicTheme`). Pick a Justflows theme and set the header and footer under
 **Design**.
 
+A classic theme's colours and fonts only come along when the theme stores them
+as settings (in the WordPress customizer). Many themes set them in their own
+stylesheet instead; the importer does not read stylesheets, so set those
+colours and fonts in the Justflows customizer. The button and link colours
+WordPress reports for a classic theme are its own defaults (a dark grey
+`#32373c` button), not the theme's, so they are not used.
+
 ### Limits
 
 - The package can be up to 2 GB (`JF_IMPORT_UPLOADS_MAX_MB`), the export file

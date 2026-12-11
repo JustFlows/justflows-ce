@@ -55,9 +55,12 @@ describe("designFromSite: block theme", () => {
 describe("designFromSite: classic theme", () => {
   const design = designFromSite(classicTheme);
 
-  it("takes colours from theme mods and global styles, and has no header or footer to read", () => {
+  it("takes colours from theme mods, not WordPress's default button, and has no header or footer to read", () => {
     expect(design.classic).toBe(true);
-    expect(design.mods.colors).toMatchObject({ "--color-bg": "#f4efe6", "--color-primary": "#32373c" });
+    expect(design.mods.colors).toMatchObject({ "--color-bg": "#f4efe6" });
+    /** The fixture's global button is core's #32373c default: a classic theme's buttons are styled in its own CSS. */
+    expect(design.mods.colors["--color-primary"]).toBeUndefined();
+    expect(design.mods.colors["--color-primary-hover"]).toBeUndefined();
     expect(design.header).toBeNull();
     expect(design.footer).toBeNull();
     expect(design.menus.header).toBe("menu-4");

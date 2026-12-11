@@ -259,8 +259,13 @@ export function designFromSite(site: SiteExport): SiteDesign {
   };
   const bg = color(nested(global, "color", "background")) ?? (classic ? hexMod(/^background_color$/) : null);
   const text = color(nested(global, "color", "text")) ?? (classic ? hexMod(/(?:^|_)text_?colou?r$|^body_text_colou?r$/) : null);
-  const button = color(nested(global, "elements", "button", "color", "background"));
-  const link = color(nested(global, "elements", "link", "color", "text"));
+  /**
+   * A classic theme styles buttons and links in its own CSS; the global
+   * styles WordPress reports for them are core's defaults (the #32373c
+   * button), not the site's, so they are left out.
+   */
+  const button = classic ? null : color(nested(global, "elements", "button", "color", "background"));
+  const link = classic ? null : color(nested(global, "elements", "link", "color", "text"));
   const custom = (site.styles.palette ?? []).find((entry) => entry.origin === "custom" && color(entry.color));
   const classicPrimary = classic ? hexMod(/(?:primary|accent|link|brand).*colou?r|colou?r.*(?:primary|accent|link|brand)/) : null;
   /** A button the same colour as the text says nothing about the brand; the link or a colour of your own does. */
@@ -274,7 +279,7 @@ export function designFromSite(site: SiteExport): SiteDesign {
   if (text) colors["--color-text"] = text;
   if (primary) {
     colors["--color-primary"] = primary;
-    const hover = color(nested(global, "elements", "button", ":hover", "color", "background"));
+    const hover = classic ? null : color(nested(global, "elements", "button", ":hover", "color", "background"));
     const dark = (luminance(primary) ?? 1) < 0.25;
     const derived = hover && hover !== primary ? hover : mix(primary, dark ? "#ffffff" : "#000000", dark ? 0.2 : 0.15);
     if (derived) colors["--color-primary-hover"] = derived;
