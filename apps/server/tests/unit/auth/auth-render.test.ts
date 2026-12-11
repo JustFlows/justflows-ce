@@ -41,6 +41,12 @@ describe("renderAuthBlocks", () => {
     expect(html).toContain(`data-jf-auth="${form}"`);
     expect(html).toContain(marker);
   });
+  it("asks for the password twice on the register form", async () => {
+    settings.usersCanRegister = true;
+    const html = await renderAuthBlocks(block("register"));
+    expect(html).toContain('<label for="jf-auth-password-confirm">Confirm password</label>');
+    expect(html).toMatch(/id="jf-auth-password-confirm" name="confirm" type="password" autocomplete="new-password"[^>]*required/);
+  });
   it.each(["login", "register", "forgot-password", "reset-password"])("never links to or names the admin on %s", async (form) => {
     settings.usersCanRegister = true;
     expect(await renderAuthBlocks(block(form))).not.toMatch(/admin/i);

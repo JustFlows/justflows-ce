@@ -70,9 +70,11 @@ stores the locale and term ID. Draft URLs are not added to public history;
 deleted or unpublished targets are not served by historical redirects.
 
 The admin screen shows a warning before saving and lists historical content
-URLs afterward. Imported WordPress URLs, already ambiguous URLs shared by
-multiple content types, handwritten links, deleted items, and URLs from before
-history was recorded cannot be mapped automatically. Review these separately.
+URLs afterward. Already ambiguous URLs shared by multiple content types,
+handwritten links, deleted items, and URLs from before history was recorded
+cannot be mapped automatically. Review these separately. Old WordPress URLs are
+not part of permalink history; the [WordPress importer](IMPORT-WORDPRESS.md)
+can add managed redirects for them.
 The [Redirect manager](REDIRECTS.md) exposes permalink history as suggestions
 and adds manual rules, CSV import/export, and public 404 reporting. Enabled
 managed exact rules override matching historical redirects; disabling them

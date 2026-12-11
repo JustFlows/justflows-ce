@@ -47,7 +47,8 @@ URL, and the member pages send nothing. A request counts as admin only when
   request must include a token that provider accepts. A script that posts the
   API directly, reuses a token, or fails the CAPTCHA is refused: no account is
   created and the new-user email is not sent. People still register at
-  `/register`.
+  `/register`, where the form asks for the password twice and stops before
+  sending when the two do not match.
 
 Unauthenticated visits to the admin redirect to `<admin path>/login`, never to
 `/login`. Signing out of the admin returns to the same page. Staff invitation
@@ -120,6 +121,11 @@ flows the site has switched on under Settings. When registration or password
 reset is off, the block shows a short notice instead of the form. The block
 renders a real form only on `auth` pages; anywhere else it stays an inert
 placeholder. One form is rendered per page.
+
+The create account form asks for a name (optional), username, email, password
+and **Confirm password**. The reset password form asks for the new password
+twice. Both forms need at least 12 characters and stop with "The passwords do
+not match." before anything is sent when the two entries differ.
 
 `/js/auth.js` and `/css/auth.css` are added to these pages only. The script
 strips a reset token from the address bar before anything else runs.

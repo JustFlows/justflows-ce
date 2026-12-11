@@ -13,6 +13,7 @@ import { SITEMAP_XSL, SITEMAP_XSL_PATH, SITEMAP_XSL_TYPE } from "./lib/rendering
 import { requestBodyError, requestBodyErrorMessage } from "./lib/http/request-body-error.js";
 import { detectStaticErrorLocale, renderStaticErrorPage } from "./lib/rendering/static-error-page.js";
 import { adminClientDir, adminClientIndex, redirectToSettingsPath, renderAdminPage } from "./lib/admin/admin-ssr.js";
+import { adminAssetsStatic } from "./lib/admin/admin-assets.js";
 import { currentSettingsPath } from "./lib/admin/settings-paths.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
 import { adminAccessGate } from "./middleware/admin-access.js";
@@ -264,8 +265,10 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   app.use("/api/cache", requireInstalled, cacheRoutes);
   app.use("/api/performance", requireInstalled, performanceRoutes);
   app.use("/api/db", requireInstalled, dbRouter);
-  app.use("/api/import", requireInstalled, importRoutes);
-  app.use("/api/static-export", requireInstalled, staticExportRoutes);
+  /** Importing is part of Settings → Tools, so a plan without Tools cannot reach it through the API either. */
+  app.use("/api/import", requireInstalled, requireSiteFeature("feature.tools"), importRoutes);
+  /** Static export lives on Settings → Tools, so it follows the Tools plan feature. */
+  app.use("/api/static-export", requireInstalled, requireSiteFeature("feature.tools"), staticExportRoutes);
   app.use("/api/languages", requireInstalled, requireSiteFeature("feature.languages"), languagesRoutes);
   app.use("/api/menus", requireInstalled, rejectOversizedDocuments, upgradeBlocksOnRead, menusRoutes);
   app.use("/api/reusable-blocks", requireInstalled, rejectOversizedDocuments, upgradeBlocksOnRead, reusableBlocksRoutes);
@@ -472,7 +475,7 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
     }
   });
 
-  app.use("/admin/assets", express.static(`${adminClientDir()}/assets`));
+  app.use("/admin/assets", adminAssetsStatic(`${adminClientDir()}/assets`));
 
   // The staff auth pages — sign in, forgot password, reset password — in the
   // admin's own design. They sit behind the path rewrite above, so they are only

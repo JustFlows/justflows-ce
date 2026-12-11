@@ -42,6 +42,9 @@ const SIGNATURES: Record<string, Check> = {
   // MP3 with an ID3 tag, or a bare MPEG audio frame sync.
   "audio/mpeg": any(ascii("ID3"), (buf) => buf[0] === 0xff && (buf[1] ?? 0) >= 0xe0),
   "audio/ogg": ascii("OggS"),
+  /** Web fonts: the WOFF2 and WOFF headers open with their signature. */
+  "font/woff2": ascii("wOF2"),
+  "font/woff": ascii("wOFF"),
 };
 
 export function isKnownMediaType(mimeType: string): boolean {

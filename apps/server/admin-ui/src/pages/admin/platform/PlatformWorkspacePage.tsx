@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Link, useNavigate } from "../../../admin-router";
 import { useT } from "../../../i18n/I18nProvider";
 import { initialJson } from "../../../ssr-data";
+import { useDateTimeText } from "../../../lib/use-date-time-text";
 import PluginHoldsCard from "./PluginHoldsCard";
 import PluginWorkspacePanels from "./PluginWorkspacePanels";
 import QuotaLimitsCard, { type QuotaMeter } from "./QuotaLimitsCard";
@@ -40,13 +41,9 @@ interface PlatformWorkspace {
   quotas?: { meters: QuotaMeter[] };
 }
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
 export default function PlatformWorkspacePage() {
+  /** Server-rendered dates must hydrate to the same text; see useDateTimeText. */
+  const formatDate = useDateTimeText();
   const { id } = useParams();
   const { t } = useT();
   const navigate = useNavigate();

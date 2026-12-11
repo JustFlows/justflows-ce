@@ -288,7 +288,7 @@ sentence. Cancel `content.beforeDelete` with the same sentence so the API
 refuses the delete. Hosts before this version do not call the filter. See
 [Hooks](HOOKS.md).
 
-### Unreleased — plugin registry listing fields
+### SDK 1.2.0 — plugin registry listing fields
 
 `registry.category`, `registry.tags`, and `registry.screenshots` are additive
 and optional on the install schema, so a package published before they were
@@ -297,7 +297,7 @@ reason. A plugin author must still write every key: `justflows check` (JF-M012)
 fails when one is missing. `REQUIRED_REGISTRY_FIELDS` lists those keys.
 See [Plugins](PLUGINS.md#two-install-paths).
 
-### Unreleased — send a registered email template
+### SDK 1.2.0 — send a registered email template
 
 `ctx.mail.sendTemplate` is additive. It sends a template the calling plugin
 registered, wrapped in the site design, and needs `mail:send`. The key must

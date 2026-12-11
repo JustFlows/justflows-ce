@@ -193,6 +193,7 @@ import {
       return;
     }
     if (kind === "register") {
+      if (value("password") !== value("confirm")) { show("The passwords do not match."); return; }
       const { ok, data } = await post("/api/auth/register", {
         email: value("email"),
         username: value("username"),

@@ -183,6 +183,8 @@ describe("serveOnDemandStaticExport", () => {
     const second = await visit("/about");
     expect(second.res.text).toBe("<p>v1</p>");
     expect(second.res.headers["x-justflows-export"]).toBe("fresh");
+    expect(first.res.locals.jfLiteSpeedNoStore).toBeUndefined();
+    expect(second.res.locals.jfLiteSpeedNoStore).toBeUndefined();
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -203,6 +205,8 @@ describe("serveOnDemandStaticExport", () => {
     /** Every visitor got the old file without waiting for the render. */
     expect(burst.every((r) => !r.next && r.res.text === "<p>v1</p>")).toBe(true);
     expect(burst.every((r) => r.res.headers["x-justflows-export"] === "stale")).toBe(true);
+    /** LiteSpeed was purged by the save; a stale copy must not land back in its cache. */
+    expect(burst.every((r) => r.res.locals.jfLiteSpeedNoStore === true)).toBe(true);
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
 
     finish();
@@ -210,6 +214,7 @@ describe("serveOnDemandStaticExport", () => {
     const after = await visit("/about");
     expect(after.res.text).toBe("<p>v2</p>");
     expect(after.res.headers["x-justflows-export"]).toBe("fresh");
+    expect(after.res.locals.jfLiteSpeedNoStore).toBeUndefined();
   });
 
   it("renders nothing when content or the menu changes, only on the next visit", async () => {

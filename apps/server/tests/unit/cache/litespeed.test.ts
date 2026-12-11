@@ -7,7 +7,10 @@ import {
   entryTag,
   getLiteSpeedSettings,
   liteSpeedCachePolicy,
+  liteSpeedVaryCookie,
   liteSpeedVaryHeader,
+  liteSpeedVaryValue,
+  LSCACHE_VARY_COOKIE,
   LSCACHE_DEFAULT_TTL,
   LSCACHE_MAX_TTL,
   noteLiteSpeedRequest,
@@ -222,5 +225,71 @@ describe("LiteSpeed response policy", () => {
 
   it("varies on the session and locale cookies", () => {
     expect(liteSpeedVaryHeader()).toBe("cookie=jf_session, cookie=jf_locale");
+  });
+});
+
+describe("_lscache_vary", () => {
+  it("names the visitor's state without the session token", () => {
+    expect(liteSpeedVaryValue({})).toBe("");
+    expect(liteSpeedVaryValue({ session: "eyJ.secret.token" })).toBe("session");
+    expect(liteSpeedVaryValue({ locale: "nl" })).toBe("locale-nl");
+    expect(liteSpeedVaryValue({ session: "x", locale: "pt-BR" })).toBe("session.locale-pt-BR");
+    expect(liteSpeedVaryValue({ locale: "nl; Path=/<script>" })).toBe("locale-nlPathscript");
+  });
+
+  it("sets the cookie for a request that carries a session but no vary cookie", () => {
+    const line = liteSpeedVaryCookie({ cookieHeader: "jf_session=abc; jf_csrf=x", setCookie: undefined, secure: true });
+    expect(line).toBe(`${LSCACHE_VARY_COOKIE}=session; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax; Secure`);
+    expect(line).not.toContain("abc");
+  });
+
+  it("leaves a matching cookie alone and sends nothing to an anonymous visitor", () => {
+    expect(liteSpeedVaryCookie({ cookieHeader: "jf_session=abc; _lscache_vary=session", setCookie: undefined, secure: false })).toBeNull();
+    expect(liteSpeedVaryCookie({ cookieHeader: undefined, setCookie: undefined, secure: false })).toBeNull();
+    expect(liteSpeedVaryCookie({ cookieHeader: "jf_consent=1", setCookie: undefined, secure: false })).toBeNull();
+  });
+
+  it("follows a sign-in, a sign-out and a language switch in the same response", () => {
+    expect(
+      liteSpeedVaryCookie({ cookieHeader: undefined, setCookie: ["jf_session=new; Path=/; HttpOnly", "jf_csrf=t; Path=/"], secure: false }),
+    ).toMatch(/^_lscache_vary=session; Max-Age=31536000;/);
+    expect(
+      liteSpeedVaryCookie({
+        cookieHeader: "jf_session=old; _lscache_vary=session",
+        setCookie: "jf_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        secure: false,
+      }),
+    ).toBe("_lscache_vary=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax");
+    expect(
+      liteSpeedVaryCookie({ cookieHeader: "_lscache_vary=locale-en", setCookie: "jf_locale=de; Max-Age=31536000; Path=/", secure: false }),
+    ).toMatch(/^_lscache_vary=locale-de;/);
+    expect(
+      liteSpeedVaryCookie({ cookieHeader: "jf_locale=de; _lscache_vary=locale-de", setCookie: "jf_locale=x; Max-Age=0", secure: false }),
+    ).toMatch(/^_lscache_vary=; Max-Age=0;/);
+  });
+
+  it("clears a stale vary cookie once the session is gone", () => {
+    expect(liteSpeedVaryCookie({ cookieHeader: "_lscache_vary=session", setCookie: undefined, secure: false })).toMatch(
+      /^_lscache_vary=; Max-Age=0;/,
+    );
+  });
+});
+
+describe("liteSpeedCachePolicy noStore", () => {
+  it("keeps an outdated but shareable response out of LiteSpeed", () => {
+    const base: LiteSpeedResponseInput = {
+      method: "GET",
+      path: "/about",
+      query: {},
+      cookieHeader: undefined,
+      authorization: undefined,
+      statusCode: 200,
+      contentType: "text/html; charset=utf-8",
+      cacheControl: "public, max-age=60, stale-while-revalidate=300",
+      setCookie: false,
+      ttlSeconds: 600,
+    };
+    expect(liteSpeedCachePolicy(base)).toEqual({ cacheControl: "public, max-age=600", cacheable: true });
+    expect(liteSpeedCachePolicy({ ...base, noStore: true })).toEqual({ cacheControl: "no-cache", cacheable: false });
   });
 });

@@ -3,6 +3,7 @@
 import type { Request, Response } from "express";
 import type { AccessResource, UserCapability } from "@justflows/sdk";
 import { keyCan } from "../../lib/auth/api-keys.js";
+import { enforceQuota } from "../../lib/tenancy/quotas.js";
 
 /**
  * Shared response envelope for `/api/manage/v1`: the `{ error }` shape the
@@ -56,6 +57,20 @@ export async function ensureKeyCan(
     return false;
   }
   return true;
+}
+
+/**
+ * Refuse the request when the key's website has a plan feature turned off,
+ * the same answer the admin routes give (`403`, `feature_disabled`). Call it
+ * after {@link ensureKeyCan}.
+ */
+export async function ensureSiteFeature(req: Request, res: Response, feature: string): Promise<boolean> {
+  const siteId = req.apiKeyOwner?.siteId;
+  if (!siteId) return true;
+  const block = await enforceQuota(feature, siteId, 0);
+  if (!block) return true;
+  res.status(block.status).json({ error: block.error, code: block.code, meter: block.meter });
+  return false;
 }
 
 export interface Page<T> {

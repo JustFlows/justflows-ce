@@ -4,6 +4,7 @@ import {
   defaultDomainSettings,
   parseStoredDomainSettings,
   publicDomainSettings,
+  recordsUseProxy,
   type DomainSettingsInput,
 } from "../../../src/lib/domains/domain-settings.js";
 
@@ -100,5 +101,30 @@ describe("custom domain settings", () => {
       input({ apexAddresses: ["203.0.113.10", " 2001:db8::1 "] }),
     );
     expect(ok.ok && ok.stored.apexAddresses).toEqual(["203.0.113.10", "2001:db8::1"]);
+  });
+
+  it("takes a proxy hostname only with the proxy's addresses", () => {
+    const ok = buildDomainSettings(
+      defaultDomainSettings(),
+      input({ apexAddresses: ["203.0.113.10"], proxyHostname: "Connect.Justflows.com." }),
+    );
+    expect(ok.ok && ok.stored.proxyHostname).toBe("connect.justflows.com");
+    expect(
+      buildDomainSettings(defaultDomainSettings(), input({ proxyHostname: "connect.justflows.com" })),
+    ).toMatchObject({ ok: false });
+    expect(
+      buildDomainSettings(
+        defaultDomainSettings(),
+        input({ apexAddresses: ["203.0.113.10"], proxyHostname: "justflows.b-cdn.net" }),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(buildDomainSettings(defaultDomainSettings(), input()).ok && true).toBe(true);
+    expect(parseStoredDomainSettings({ proxyHostname: "not a host" }).proxyHostname).toBe("");
+  });
+
+  it("sends DNS-records domains through the proxy only with Bunny and proxy addresses", () => {
+    expect(recordsUseProxy({ provider: "bunny", apexAddresses: ["203.0.113.10"] })).toBe(true);
+    expect(recordsUseProxy({ provider: "bunny", apexAddresses: [] })).toBe(false);
+    expect(recordsUseProxy({ provider: "manual", apexAddresses: ["203.0.113.10"] })).toBe(false);
   });
 });

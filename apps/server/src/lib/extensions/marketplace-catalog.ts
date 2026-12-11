@@ -26,16 +26,20 @@ function isPlatformOnlyListing(listing: unknown): boolean {
   );
 }
 
-/** Drop publisher-hidden listings from a marketplace catalogue JSON body. */
-export function filterMarketplaceCatalogBody(body: string): string {
+/**
+ * Drop publisher-hidden listings from a marketplace catalogue JSON body, and
+ * tell the admin whether this site may install coming-soon and beta listings
+ * (`earlyAccess`), so the page does not have to guess from its own address.
+ */
+export function filterMarketplaceCatalogBody(body: string, options: { earlyAccess?: boolean } = {}): string {
   try {
     const data: unknown = JSON.parse(body);
     if (!data || typeof data !== "object" || Array.isArray(data)) return body;
     const record = data as { items?: unknown };
-    if (!Array.isArray(record.items)) return body;
     return JSON.stringify({
       ...record,
-      items: record.items.filter((item) => marketplaceListingIsVisible(item)),
+      ...(Array.isArray(record.items) ? { items: record.items.filter((item) => marketplaceListingIsVisible(item)) } : {}),
+      earlyAccess: options.earlyAccess === true,
     });
   } catch {
     return body;

@@ -59,6 +59,13 @@ out of scope.
 CSRF is **not** required for key-authenticated requests (there is no ambient
 credential). Cookie auth on these routes still requires it.
 
+On a hosted website, the plan's features apply here as in the admin. Without
+**API** on the plan, every key and OAuth call answers `403` with
+`code: "feature_disabled"`. Operations that belong to a feature that is off
+(comments, redirects, webhooks, languages, plugins, static export, menu changes
+and others) answer the same way; see
+[Multi-site: Limits](MULTISITE.md#limits) for the full list.
+
 ## The surface
 
 | Area | Routes | Capability |
