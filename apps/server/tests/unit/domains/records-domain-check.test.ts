@@ -71,8 +71,10 @@ const settings = {
   enabled: true,
   provider: "bunny" as const,
   cnameTarget: "sites.b-cdn.net",
-  apexAddresses: ["203.0.113.10"],
+  apexAddresses: [] as string[],
 };
+/** DNS-records domains go through the operator's proxy instead of the pull zone. */
+const proxied = { ...settings, apexAddresses: ["203.0.113.10"], proxyHostname: "connect.justflows.com" };
 
 const provider = {
   ...manualDomainProvider,
@@ -134,6 +136,55 @@ beforeEach(() => {
   ];
 });
 
+describe("records-mode check through the operator's proxy", () => {
+  it("connects www. by its CNAME to the proxy and never adds anything to the pull zone", async () => {
+    const status = await advanceDomain(
+      parentRow(),
+      proxied,
+      provider,
+      resolver({ a: { "example.com": ["203.0.113.10"] }, cname: { "www.example.com": ["connect.justflows.com."] } }),
+    );
+    expect(status).toBe("active");
+    expect(m.rows.map((row) => [row.hostname, row.status, row.tls_status])).toEqual([
+      ["example.com", "active", "external"],
+      ["www.example.com", "active", "external"],
+    ]);
+    expect(m.attach).not.toHaveBeenCalled();
+    expect(m.issue).not.toHaveBeenCalled();
+  });
+
+  it("does not take a pull zone hostname for a name that still points at the CDN", async () => {
+    await advanceDomain(
+      parentRow(),
+      proxied,
+      provider,
+      resolver({ cname: { "www.example.com": ["sites.b-cdn.net"] } }),
+    );
+    expect(m.attach).not.toHaveBeenCalled();
+    expect(m.rows[1]).toMatchObject({
+      status: "pending",
+      last_error: "www.example.com does not point at connect.justflows.com yet.",
+    });
+    expect(m.rows[0]).toMatchObject({ last_error: "example.com does not point at 203.0.113.10 yet." });
+  });
+
+  it("keeps a domain that went live on the CDN before the proxy existed", async () => {
+    for (const row of m.rows)
+      Object.assign(row, { status: "active", verified: true, tls_status: "issued", provider_attached_at: "2026-12-01 10:00:00" });
+    await advanceDomain(
+      parentRow(),
+      proxied,
+      provider,
+      resolver({ cname: { "www.example.com": ["sites.b-cdn.net"] }, a: { "example.com": ["198.51.100.50"] } }),
+    );
+    expect(m.rows.map((row) => [row.status, row.check_failures])).toEqual([
+      ["active", 0],
+      ["active", 0],
+    ]);
+    expect(m.detach).not.toHaveBeenCalled();
+  });
+});
+
 describe("records-mode check of a bare domain and its www.", () => {
   it("serves www. while the bare domain waits for DNS its host cannot publish", async () => {
     const status = await advanceDomain(
@@ -178,7 +229,7 @@ describe("records-mode check of a bare domain and its www.", () => {
   it("serves a bare domain on the operator's addresses without the CDN", async () => {
     await advanceDomain(
       parentRow(),
-      settings,
+      proxied,
       provider,
       resolver({ a: { "example.com": ["203.0.113.10"] } }),
     );

@@ -180,6 +180,7 @@ export interface RecordsCheckInput {
   cnameTarget: string;
   apexAddresses: readonly string[];
   cdnAddresses?: readonly string[];
+  proxyHostname?: string;
 }
 
 export interface DnsCheckResult {
@@ -191,8 +192,8 @@ export interface DnsCheckResult {
 
 /**
  * How a hostname reaches the platform: a CNAME to the target, addresses of
- * the target (a flattened ALIAS), or one of the operator's apex addresses,
- * which a reverse proxy serves without the CDN.
+ * the target (a flattened ALIAS), or the operator's reverse proxy (`address`:
+ * one of its addresses, or a CNAME to its hostname), which serves without the CDN.
  */
 export type RouteVia = "cname" | "target" | "address";
 
@@ -202,6 +203,8 @@ export interface RouteCheckInput {
   apexAddresses: readonly string[];
   /** Every address the CDN serves from, such as Bunny's published edge list. */
   cdnAddresses?: readonly string[];
+  /** The reverse proxy's hostname: a CNAME to it routes like its addresses. */
+  proxyHostname?: string;
 }
 
 export interface RouteCheckResult {
@@ -220,6 +223,8 @@ export async function checkRoute(
   const target = clean(input.cnameTarget);
   const cnames = (await safe(resolver.resolveCname(input.hostname), [] as string[])).map(clean);
   if (target && cnames.includes(target)) return { routing: true, via: "cname", problem: "" };
+  const proxy = clean(input.proxyHostname ?? "");
+  if (proxy && cnames.includes(proxy)) return { routing: true, via: "address", problem: "" };
   const [ownPublic, ownAuth] = await Promise.all([
     addressesOf(resolver, input.hostname),
     authoritativeAddresses(resolver, input.hostname, openResolver),

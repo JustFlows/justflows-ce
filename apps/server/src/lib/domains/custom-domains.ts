@@ -25,6 +25,7 @@ import {
 } from "./dns-check.js";
 import {
   readDomainSettings,
+  recordsUseProxy,
   type ConnectMode,
   type StoredDomainSettings,
 } from "./domain-settings.js";
@@ -181,6 +182,32 @@ export function isApexHostname(hostname: string): boolean {
   return hostname.split(".").length === 2;
 }
 
+function addressRecords(hostname: string, settings: StoredDomainSettings): DnsInstruction[] {
+  return settings.apexAddresses.map((ip) => ({
+    type: ip.includes(":") ? ("AAAA" as const) : ("A" as const),
+    name: hostname,
+    value: ip,
+    purpose: "route" as const,
+    option: "address" as const,
+  }));
+}
+
+/**
+ * The record for a name that may take a CNAME (`www.`, `shop.`): the proxy's
+ * hostname, or its addresses, when DNS-records domains go through the proxy;
+ * otherwise the CNAME target.
+ */
+function hostRoute(hostname: string, settings: StoredDomainSettings): DnsInstruction[] {
+  if (recordsUseProxy(settings)) {
+    return settings.proxyHostname
+      ? [{ type: "CNAME", name: hostname, value: settings.proxyHostname, purpose: "route" }]
+      : addressRecords(hostname, settings);
+  }
+  return settings.cnameTarget
+    ? [{ type: "CNAME", name: hostname, value: settings.cnameTarget, purpose: "route" }]
+    : [];
+}
+
 export function dnsInstructions(
   row: Pick<DomainRow, "hostname" | "connect_mode" | "verification_token" | "parent_id"> &
     Partial<Pick<DomainRow, "ownership_proven_at">>,
@@ -189,10 +216,8 @@ export function dnsInstructions(
   const mode = asMode(row.connect_mode);
   if (!mode) return [];
   if (row.parent_id) {
-    /** A `www.` row added with a bare domain in records mode routes by its own CNAME. */
-    return mode === "records" && settings.cnameTarget
-      ? [{ type: "CNAME", name: row.hostname, value: settings.cnameTarget, purpose: "route" }]
-      : [];
+    /** A `www.` row added with a bare domain in records mode routes by its own record. */
+    return mode === "records" ? hostRoute(row.hostname, settings) : [];
   }
   if (mode === "nameservers") {
     // The customer publishes the TXT record at the authoritative DNS provider.
@@ -223,23 +248,11 @@ export function dnsInstructions(
   const apex = isApexHostname(row.hostname);
   /** A bare domain points at the operator's addresses when there are any: one way that works at every DNS host. */
   if (apex && settings.apexAddresses.length > 0) {
-    for (const ip of settings.apexAddresses) {
-      list.push({
-        type: ip.includes(":") ? "AAAA" : "A",
-        name: row.hostname,
-        value: ip,
-        purpose: "route",
-        option: "address",
-      });
-    }
-  } else if (settings.cnameTarget) {
-    list.push({
-      type: apex ? "ALIAS" : "CNAME",
-      name: row.hostname,
-      value: settings.cnameTarget,
-      purpose: "route",
-      ...(apex ? { option: "alias" as const } : {}),
-    });
+    list.push(...addressRecords(row.hostname, settings));
+  } else if (apex && settings.cnameTarget) {
+    list.push({ type: "ALIAS", name: row.hostname, value: settings.cnameTarget, purpose: "route", option: "alias" });
+  } else {
+    list.push(...hostRoute(row.hostname, settings));
   }
   return list;
 }
@@ -748,6 +761,8 @@ async function settleRecordsRow(
     routing: boolean;
     via: "cname" | "target" | "address" | null;
     routeProblem: string;
+    /** DNS-records domains go through the operator's proxy, not the CDN. */
+    proxy: boolean;
   },
   settings: StoredDomainSettings,
   provider: DomainProvider,
@@ -780,6 +795,14 @@ async function settleRecordsRow(
 
   let tls: TlsStatus;
   let error: string | null = null;
+  /**
+   * With the proxy in use, a hostname that still points at the CDN only keeps
+   * working when it was added there before; no new pull zone hostname is taken.
+   */
+  const cdnOnly = input.routing && input.via !== "address";
+  if (input.proxy && cdnOnly && !row.provider_attached_at) {
+    return failed(input.routeProblem, true);
+  }
   if (input.routing && input.via === "address") {
     /** The operator's own addresses: the reverse proxy there issues the certificate, not the CDN. */
     tls = "external";
@@ -841,7 +864,15 @@ async function advanceRecordsDomain(
   }
   const rows = [row, ...children];
   const before = groupStatus(rows.map((item) => asStatus(item.status)));
+  const proxy = recordsUseProxy(settings);
   const cdnAddresses = provider.edgeAddresses ? await provider.edgeAddresses().catch(() => []) : [];
+  /** What a hostname should point at, for the message while it does not yet. */
+  const wanted = (hostname: string) =>
+    proxy
+      ? isApexHostname(hostname)
+        ? settings.apexAddresses.join(" / ")
+        : settings.proxyHostname || settings.apexAddresses.join(" / ")
+      : settings.cnameTarget || "this platform";
   const check = await checkRecords(
     {
       hostname: String(row.hostname),
@@ -849,6 +880,7 @@ async function advanceRecordsDomain(
       cnameTarget: settings.cnameTarget,
       apexAddresses: settings.apexAddresses,
       cdnAddresses,
+      proxyHostname: settings.proxyHostname,
     },
     resolver,
   );
@@ -860,7 +892,13 @@ async function advanceRecordsDomain(
       item === row
         ? { routing: check.routing, via: check.via, problem: check.ownership ? check.problem : "" }
         : await checkRoute(
-            { hostname: String(item.hostname), cnameTarget: settings.cnameTarget, apexAddresses: [], cdnAddresses },
+            {
+              hostname: String(item.hostname),
+              cnameTarget: settings.cnameTarget,
+              apexAddresses: proxy ? settings.apexAddresses : [],
+              cdnAddresses,
+              proxyHostname: settings.proxyHostname,
+            },
             resolver,
           );
     const status = await settleRecordsRow(
@@ -870,7 +908,8 @@ async function advanceRecordsDomain(
         ownershipProblem,
         routing: route.routing,
         via: route.via,
-        routeProblem: route.problem,
+        routeProblem: route.routing && !(proxy && route.via !== "address") ? "" : `${String(item.hostname)} does not point at ${wanted(String(item.hostname))} yet.`,
+        proxy,
       },
       settings,
       provider,
@@ -1073,25 +1112,6 @@ async function fallBackFromFailed(siteId: string, failed: DomainRow[]): Promise<
   await fallBackPrimary(siteId, new Set(failed.map((row) => String(row.id))));
 }
 
-/**
- * A bare domain on the operator's apex addresses while the CDN serves the
- * websites: the redirector there only sends visitors on to `www.`, so the
- * bare domain cannot serve the site as its primary address.
- */
-export function forwardsToWww(
-  row: Pick<DomainRow, "hostname" | "kind" | "parent_id" | "tls_status" | "connect_mode">,
-  settings: Pick<StoredDomainSettings, "provider">,
-): boolean {
-  return (
-    settings.provider === "bunny" &&
-    String(row.kind) === "custom" &&
-    !row.parent_id &&
-    asMode(row.connect_mode) === "records" &&
-    asTls(row.tls_status) === "external" &&
-    isApexHostname(String(row.hostname))
-  );
-}
-
 export async function setPrimaryDomain(
   siteId: string,
   id: string,
@@ -1100,11 +1120,6 @@ export async function setPrimaryDomain(
   if (!row) return fail(404, "That domain was not found.");
   if (asStatus(row.status) !== "active")
     return fail(409, "Only a connected domain can be the primary address.");
-  if (forwardsToWww(row, await readDomainSettings()))
-    return fail(
-      409,
-      `${String(row.hostname)} forwards visitors to www.${String(row.hostname)}. Make www.${String(row.hostname)} the primary address instead.`,
-    );
   await makePrimary(siteId, row);
   return { ok: true, value: await listSiteDomains(siteId) };
 }

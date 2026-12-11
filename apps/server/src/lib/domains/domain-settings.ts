@@ -26,8 +26,15 @@ export interface DomainSettings {
   modes: Record<ConnectMode, boolean>;
   /** What a customer points a CNAME at, such as `justflows.b-cdn.net` or `domains.example.com`. */
   cnameTarget: string;
-  /** A and AAAA values for a bare domain whose DNS host cannot alias. Optional. */
+  /**
+   * A and AAAA addresses of the operator's reverse proxy (on-demand TLS in
+   * front of this installation). Bare domains point here. With Bunny.net, every
+   * domain connected by DNS records goes through this proxy instead of the
+   * pull zone. Optional.
+   */
   apexAddresses: string[];
+  /** A hostname that points at the proxy addresses; `www.` and other subdomains CNAME to it. Optional. */
+  proxyHostname: string;
   /** Nameservers shown to customers. Empty uses the provider's own. */
   nameservers: string[];
   /** Contact address in the SOA record of a zone created for a customer. */
@@ -59,6 +66,7 @@ export interface DomainSettingsInput {
   modes: Partial<Record<ConnectMode, boolean>>;
   cnameTarget: string;
   apexAddresses: string[];
+  proxyHostname?: string;
   nameservers: string[];
   soaEmail: string;
   includeWww: boolean;
@@ -81,6 +89,7 @@ export function defaultDomainSettings(): StoredDomainSettings {
     modes: { records: true, nameservers: false },
     cnameTarget: "",
     apexAddresses: [],
+    proxyHostname: "",
     nameservers: [],
     soaEmail: "",
     includeWww: true,
@@ -121,6 +130,15 @@ function strings(value: unknown): string[] {
     : [];
 }
 
+/**
+ * With Bunny.net in front and proxy addresses set, domains connected by DNS
+ * records go through the operator's proxy and never take a pull zone hostname.
+ * Bunny serves platform subdomains and domains connected by nameservers.
+ */
+export function recordsUseProxy(settings: Pick<StoredDomainSettings, "provider" | "apexAddresses">): boolean {
+  return settings.provider === "bunny" && settings.apexAddresses.length > 0;
+}
+
 /** Read the stored value. Anything missing or malformed falls back to the default. */
 export function parseStoredDomainSettings(value: unknown): StoredDomainSettings {
   const base = defaultDomainSettings();
@@ -137,6 +155,8 @@ export function parseStoredDomainSettings(value: unknown): StoredDomainSettings 
     },
     cnameTarget: typeof record.cnameTarget === "string" ? record.cnameTarget : "",
     apexAddresses: strings(record.apexAddresses).filter((ip) => IPV4.test(ip) || IPV6.test(ip)),
+    proxyHostname:
+      typeof record.proxyHostname === "string" && isValidHostname(record.proxyHostname) ? record.proxyHostname : "",
     nameservers: strings(record.nameservers)
       .filter((ns) => isValidHostname(ns))
       .slice(0, 4),
@@ -204,6 +224,14 @@ export function buildDomainSettings(
     apexAddresses.push(ip.toLowerCase());
   }
 
+  const proxyHostname = normalizeHostname(input.proxyHostname ?? "");
+  if (proxyHostname && (!isValidHostname(proxyHostname) || !proxyHostname.includes(".")))
+    return { ok: false, error: "The proxy hostname is not a valid hostname." };
+  if (proxyHostname && apexAddresses.length === 0)
+    return { ok: false, error: "Enter the proxy's addresses as well as its hostname." };
+  if (proxyHostname && proxyHostname === cnameTarget)
+    return { ok: false, error: "The proxy hostname must differ from the CNAME target." };
+
   const nameservers: string[] = [];
   for (const raw of input.nameservers.slice(0, 4)) {
     const ns = normalizeHostname(raw);
@@ -247,6 +275,7 @@ export function buildDomainSettings(
       modes,
       cnameTarget,
       apexAddresses,
+      proxyHostname,
       nameservers,
       soaEmail,
       includeWww: input.includeWww,

@@ -83,13 +83,13 @@ A website can connect a domain it owns under **Settings → Domains & addresses 
 **Two ways to connect.** The operator chooses which are offered.
 
 - **DNS records.** The customer keeps their DNS host. They add a TXT record `_justflows.<domain>` with the value shown, and point the domain at the CNAME target. A bare domain (`example.com`) cannot take a CNAME, and many DNS hosts refuse one or silently ignore it. So a bare domain is always added with `www.<domain>`, which gets its own CNAME to the target. For the bare domain itself:
-  - When the operator lists **Addresses for a bare domain** (see [Apex addresses](#apex-addresses)), the customer gets A and AAAA records to those addresses, which every DNS host accepts. Visitors of the bare domain are sent on to `www.<domain>`.
+  - When the operator lists **Proxy addresses** (see [Proxy for DNS records](#apex-addresses)), the customer gets A and AAAA records to those addresses, which every DNS host accepts, and `www.` gets a CNAME to the **Proxy hostname**.
   - Otherwise the customer gets an ALIAS record to the target, for DNS hosts with ALIAS, ANAME or CNAME flattening. Without one, they skip the bare domain: the website works on `www.<domain>`, and they forward the bare domain to it at their registrar.
 
   The page also explains record names: many DNS hosts add the domain themselves, so the customer enters `@` (or nothing) for the bare domain, `www` and `_justflows`. The one TXT record proves ownership of both names. Each name is then checked and connected on its own, so `www.` can be live while the bare domain still waits. A bare domain connected before this change gets its `www.` row on its next check, unless another website already holds that name.
 - **Nameservers** (Bunny DNS only). Justflows creates a DNS zone for the domain at Bunny, with records that serve the website, plus `www.` when that option is on. The customer adds the TXT record `_justflows.<domain>` with the exact verification value at the authoritative DNS provider and changes the nameservers at their registrar. The TXT check works before or after the nameservers switch; if they have already switched, an operator with independent access to Bunny must add the record there. Justflows does not publish this challenge automatically. A domain that already uses the platform's nameservers cannot be added this way, because the delegation alone does not show who owns it. DNS records can be managed once ownership is proven. The website can then add its own records (MX, TXT, A, AAAA, CNAME, CAA, SRV) under **DNS records**. The records that serve the website cannot be changed. Before switching, the customer should copy their email and other records, because the old DNS host stops answering.
 
-**Verification.** A background job checks pending domains every few minutes. The domain counts as connected, and `domain.activated` fires, once the bare domain or its `www.` works. **Check now** runs the check at once. Once DNS is right, the hostname is attached to the provider (with Bunny.net only when its addresses are among Bunny's published edge servers, because every hostname counts against the pull zone's limit), a certificate is issued, and the domain starts routing. A domain that is never verified is released after the number of days the operator sets, so a name cannot be held by someone who does not own it. A connected domain is checked again every 6 hours. After the operator's number of failures in a row, it stops being served. If it was the primary address, the platform subdomain becomes primary again.
+**Verification.** A background job checks pending domains every few minutes. The domain counts as connected, and `domain.activated` fires, once the bare domain or its `www.` works. **Check now** runs the check at once. Once DNS is right, the hostname is attached to the provider (with Bunny.net only when its addresses are among Bunny's published edge servers, because every hostname counts against the pull zone's limit; never for a name on the proxy), a certificate is issued, and the domain starts routing. A domain that is never verified is released after the number of days the operator sets, so a name cannot be held by someone who does not own it. A connected domain is checked again every 6 hours. After the operator's number of failures in a row, it stops being served. If it was the primary address, the platform subdomain becomes primary again.
 
 **Primary address.** A connected domain can be made primary. That changes the site URL to `https://<domain>`. With **Send visitors to the custom primary domain** on, public pages on the site's other addresses redirect there with a 301. Admin, API, and upload paths stay on the address they were opened on, so the site can still be managed when its domain breaks. An editor preview (`?preview=1`) stays as well, so the theme builder can frame the page it was opened next to.
 
@@ -98,7 +98,15 @@ A website can connect a domain it owns under **Settings → Domains & addresses 
 - **Bunny.net.** Put a Bunny pull zone in front of this installation and turn on *Forward Host Header*, so Justflows sees the customer's hostname. Enter the pull zone ID. The API key from Settings → CDN is used unless the page has its own. **Test connection** fills in the CNAME target from the pull zone's own hostname (`<zone>.b-cdn.net`). Bunny issues the certificates.
 - **This server.** Customers point DNS straight at this installation, and the reverse proxy issues certificates. For Caddy, use on-demand TLS with `ask http://127.0.0.1:3000/api/domains/tls-allowed`. It answers `200` only for a hostname that is a verified domain on this installation.
 
-<a id="apex-addresses"></a>**Apex addresses.** With Bunny.net in front, a bare domain can only reach the CDN through ALIAS. To give customers a plain A record that every DNS host accepts, run a small redirector on a fixed IP address and list that address (and its IPv6 address) under **Addresses for a bare domain** on Platform → Custom domains. Customers then see A and AAAA records for the bare domain instead of ALIAS. A bare domain that points there is connected with **Handled by the server** in the HTTPS column, and the redirector sends its visitors to `https://www.<domain>`, which the CDN serves. Such a bare domain cannot be made the primary address; make its `www.` primary instead. The redirector needs no access to the application or its origin. A Caddy setup:
+<a id="apex-addresses"></a>**Proxy for DNS records.** Every hostname Bunny.net serves takes a slot on the pull zone, and a bare domain can only reach Bunny through ALIAS, which most DNS hosts lack. A reverse proxy of your own solves both. List its A and AAAA addresses under **Proxy addresses** on Platform → Custom domains, and, optionally, a **Proxy hostname** that points at them (such as `connect.example.com`). With Bunny.net as the provider, domains connected by DNS records then go through the proxy:
+
+| Address | Served by |
+| --- | --- |
+| Platform subdomain (`acme.<base domain>`) | Bunny.net |
+| Domain connected by nameservers | Bunny.net (pull zone hostname) |
+| Domain connected by DNS records | Your proxy, without the CDN; no pull zone hostname |
+
+Customers then point the bare domain at the proxy addresses (A and AAAA) and `www.` and other names at the proxy hostname (CNAME), or at the addresses when there is no hostname. Such a name is connected with **Handled by the server** in the HTTPS column and never added to the pull zone; the bare domain can be the primary address. A domain that already went live on the pull zone before the proxy existed keeps working there. The proxy issues certificates and passes every request to the application with the customer's hostname. A Caddy setup:
 
 ```caddyfile
 {
@@ -107,31 +115,28 @@ A website can connect a domain it owns under **Settings → Domains & addresses 
 		protocols h1 h2
 	}
 	on_demand_tls {
-		ask https://<a hostname on your pull zone>/api/domains/tls-allowed
+		ask https://<a hostname of this installation>/api/domains/tls-allowed
 	}
-}
-
-(bare_to_www) {
-	@bare expression `{host}.matches("(?i)^[a-z0-9-]+\\.[a-z]{2,63}$")`
-	redir @bare https://www.{host}{uri} 301
-	respond 421
 }
 
 https:// {
 	tls {
 		on_demand
 	}
-	header -Server
-	import bare_to_www
+	reverse_proxy https://<origin address> {
+		header_up Host {host}
+		transport http {
+			tls_server_name <a hostname the origin has a certificate for>
+		}
+	}
 }
 
 http:// {
-	header -Server
-	import bare_to_www
+	redir https://{host}{uri} 308
 }
 ```
 
-`tls-allowed` answers `200` only for a connected domain whose TXT record has proven ownership, so the redirector cannot be made to fetch certificates for names nobody connected. Its answers are not cached. Keep the address fixed: it sits in customers' DNS, so a replacement server should take over the same IP. With **This server** as the provider, the reverse proxy on the apex addresses serves the website itself instead (`reverse_proxy` to the application), and the bare domain can be primary.
+Point the proxy at the origin, not at the CDN: Bunny.net refuses hostnames it does not have. Let the origin trust the proxy's address for `X-Forwarded-For` (`TRUST_PROXY`, or the web server's real-IP setting), or every visitor through it shares one address for rate limits. `tls-allowed` answers `200` only for a connected domain whose TXT record has proven ownership, so the proxy cannot be made to fetch certificates for names nobody connected. Keep the addresses fixed: they sit in customers' DNS, so a replacement server should take over the same IP.
 
 **Your own nameservers.** By default customers see `kiki.bunny.net` and `coco.bunny.net`. To show your own (`ns1.example.com`, `ns2.example.com`), enter them on the platform page and create glue records for them at the registrar of that domain: the first at `91.200.176.1` / `2400:52e0:fff0::1`, the second at `109.104.147.1` / `2400:52e0:fff2::1`. New zones are created with those names. Zones created earlier keep the names they had.
 

@@ -64,6 +64,7 @@ const SettingsSchema = z.object({
   modes: z.object({ records: z.boolean().optional(), nameservers: z.boolean().optional() }),
   cnameTarget: z.string().max(253),
   apexAddresses: z.array(z.string().max(45)).max(8),
+  proxyHostname: z.string().max(253).optional(),
   nameservers: z.array(z.string().max(253)).max(4),
   soaEmail: z.string().max(254),
   includeWww: z.boolean(),
