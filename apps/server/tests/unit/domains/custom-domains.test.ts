@@ -60,7 +60,7 @@ describe("DNS instructions", () => {
     ]);
   });
 
-  it("offers ALIAS and A records on a bare domain", () => {
+  it("points a bare domain at the operator's addresses, without ALIAS, when there are any", () => {
     const list = dnsInstructions(
       {
         hostname: "example.com",
@@ -70,8 +70,17 @@ describe("DNS instructions", () => {
       },
       settings,
     );
-    expect(list.map((item) => item.type)).toEqual(["TXT", "ALIAS", "A"]);
-    expect(list.map((item) => item.option)).toEqual([undefined, "alias", "address"]);
+    expect(list.map((item) => item.type)).toEqual(["TXT", "A"]);
+    expect(list[1]).toEqual({ type: "A", name: "example.com", value: "203.0.113.10", purpose: "route", option: "address" });
+    const dual = dnsInstructions(
+      { hostname: "example.com", connect_mode: "records", verification_token: "t1", parent_id: null },
+      { ...settings, apexAddresses: ["203.0.113.10", "2001:db8::10"] },
+    );
+    expect(dual.map((item) => `${item.type}:${item.value}`)).toEqual([
+      "TXT:justflows-verify=t1",
+      "A:203.0.113.10",
+      "AAAA:2001:db8::10",
+    ]);
   });
 
   it("asks for a CNAME on the www. row of a bare domain in records mode", () => {

@@ -75,9 +75,10 @@ export interface DnsInstruction {
   /** Why the record is needed. */
   purpose: "verify" | "route" | "nameserver";
   /**
-   * Set on the bare domain's route records, which are alternatives: `alias`
-   * needs ALIAS, ANAME or CNAME flattening at the DNS host, `address` is a
-   * plain A or AAAA record every DNS host accepts. The customer adds one kind.
+   * Set on the bare domain's route records: `address` is a plain A or AAAA
+   * record to the operator's apex addresses, which every DNS host accepts;
+   * `alias` (only when the operator lists no addresses) needs ALIAS, ANAME or
+   * CNAME flattening at the DNS host.
    */
   option?: "alias" | "address";
 }
@@ -220,16 +221,8 @@ export function dnsInstructions(
     });
   }
   const apex = isApexHostname(row.hostname);
-  if (settings.cnameTarget) {
-    list.push({
-      type: apex ? "ALIAS" : "CNAME",
-      name: row.hostname,
-      value: settings.cnameTarget,
-      purpose: "route",
-      ...(apex ? { option: "alias" as const } : {}),
-    });
-  }
-  if (apex) {
+  /** A bare domain points at the operator's addresses when there are any: one way that works at every DNS host. */
+  if (apex && settings.apexAddresses.length > 0) {
     for (const ip of settings.apexAddresses) {
       list.push({
         type: ip.includes(":") ? "AAAA" : "A",
@@ -239,6 +232,14 @@ export function dnsInstructions(
         option: "address",
       });
     }
+  } else if (settings.cnameTarget) {
+    list.push({
+      type: apex ? "ALIAS" : "CNAME",
+      name: row.hostname,
+      value: settings.cnameTarget,
+      purpose: "route",
+      ...(apex ? { option: "alias" as const } : {}),
+    });
   }
   return list;
 }

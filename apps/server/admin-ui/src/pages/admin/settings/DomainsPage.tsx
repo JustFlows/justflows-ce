@@ -476,12 +476,14 @@ function Instructions({ domain }: { domain: SiteDomain }) {
           </tbody>
         </table>
       </div>
+      {!nameservers && domain.instructions.some((item) => item.option === "address") && (
+        <p className="jf-field__hint">{t("customDomains.apexAddressHint", { hostname: domain.hostname })}</p>
+      )}
       {!nameservers && domain.instructions.some((item) => item.option === "alias") && (
-        <p className="jf-field__hint">
-          {domain.instructions.some((item) => item.option === "address")
-            ? t("customDomains.apexChoiceHint")
-            : t("customDomains.apexWwwHint", { hostname: domain.hostname })}
-        </p>
+        <p className="jf-field__hint">{t("customDomains.apexWwwHint", { hostname: domain.hostname })}</p>
+      )}
+      {!nameservers && (
+        <p className="jf-field__hint">{t("customDomains.recordNameHint", { hostname: domain.parentId ? domain.hostname.replace(/^www\./, "") : domain.hostname })}</p>
       )}
       <p className="jf-field__hint">{t("customDomains.propagation")}</p>
     </div>
