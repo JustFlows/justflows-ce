@@ -400,6 +400,8 @@ function PluginContentTypeList({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [reloadKey, setReloadKey] = useState(0);
   const [deleting, setDeleting] = useState(false);
+  /** Entries a bulk trash could not move, with the server's reason (e.g. a plugin gate). */
+  const [trashFailures, setTrashFailures] = useState<Array<{ id: string; title: string; reason: string }>>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -468,17 +470,29 @@ function PluginContentTypeList({
     if (selected.size === 0 || deleting) return;
     if (!window.confirm(t("pluginPage.trashConfirm", { count: selected.size }))) return;
     setDeleting(true);
-    try {
-      for (const id of selected) {
+    setTrashFailures([]);
+    /**
+     * Trash every selected entry, even when one is refused (a plugin's
+     * content.beforeDelete gate answers 403 with a reason), then reload so the
+     * list shows what actually moved and report the refusals by title.
+     */
+    const failures: Array<{ id: string; title: string; reason: string }> = [];
+    for (const id of selected) {
+      const title = items.find((item) => item.id === id)?.title || id;
+      try {
         const res = await fetch(`/api/content/${encodeURIComponent(id)}`, { method: "DELETE" });
-        if (!res.ok) throw new Error(`delete ${res.status}`);
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: unknown };
+          const reason = typeof data.error === "string" && data.error.trim() ? data.error : res.statusText || String(res.status);
+          failures.push({ id, title, reason });
+        }
+      } catch (err) {
+        failures.push({ id, title, reason: err instanceof Error ? err.message : String(err) });
       }
-      setReloadKey((key) => key + 1);
-    } catch {
-      setError(true);
-    } finally {
-      setDeleting(false);
     }
+    setTrashFailures(failures);
+    setDeleting(false);
+    setReloadKey((key) => key + 1);
   }
 
   return (
@@ -514,6 +528,22 @@ function PluginContentTypeList({
           </Link>
         </div>
       </header>
+
+      {trashFailures.length > 0 ? (
+        <div className="jf-banner jf-banner--error" role="alert">
+          <span className="jf-banner__icon" aria-hidden="true">⚠</span>
+          <div>
+            <div className="jf-banner__title">{t("pluginPage.trashFailed")}</div>
+            <ul className="jf-banner__sub" style={{ paddingLeft: "1.1rem" }}>
+              {trashFailures.map((failure) => (
+                <li key={failure.id}>
+                  <strong>{failure.title}</strong>: {failure.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
 
       <div className="jf-card">
         {loading ? (

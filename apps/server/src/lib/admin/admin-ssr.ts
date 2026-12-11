@@ -111,8 +111,16 @@ function preferredLocale(req: Request): string {
   return typeof language === "string" ? language : "en";
 }
 
-export function adminPrefetchPaths(originalUrl: string): string[] {
+/**
+ * The server-side data a full admin page load embeds, for `originalUrl` under
+ * `/admin`. Translations are embedded for `locale` (the one the admin renders
+ * in, see `preferredLocale`) and English (the fallback for missing keys) only:
+ * every catalog is ~400 KB, and embedding all of them made each admin page
+ * several megabytes. Switching language fetches the new catalog.
+ */
+export function adminPrefetchPaths(originalUrl: string, locale = "en"): string[] {
   const url = new URL(originalUrl, "http://justflows.local");
+  const catalogLocale = (ADMIN_LOCALES as readonly string[]).includes(locale) ? locale : "en";
   const pathname = url.pathname.replace(/\/$/, "") || "/";
   const paths = new Set<string>([
     "/api/site/identity",
@@ -126,7 +134,8 @@ export function adminPrefetchPaths(originalUrl: string): string[] {
     "/api/content-types",
     /** The dot beside Comments in the sidebar; refused for viewers who may not moderate. */
     "/api/comments?status=pending&limit=1",
-    ...ADMIN_LOCALES.map((locale) => `/api/i18n/${locale}`),
+    `/api/i18n/${catalogLocale}`,
+    "/api/i18n/en",
   ]);
   if (url.searchParams.get("preview") === "1") paths.add("/api/site/identity?preview=1");
 
@@ -455,7 +464,7 @@ async function buildPayload(req: Request): Promise<AdminSsrPayload> {
   const host = ssrPrefetchHost(req.hostname, req.get("host"));
   const internalUrl = internalAdminUrl(payload.url, adminConfig.path, toInternalAdminPath);
   await Promise.all(
-    adminPrefetchPaths(internalUrl).map(async (requestPath) => {
+    adminPrefetchPaths(internalUrl, payload.locale).map(async (requestPath) => {
       try {
         payload.responses[requestPath] = await fetchOne(origin, requestPath, cookie, host);
       } catch {

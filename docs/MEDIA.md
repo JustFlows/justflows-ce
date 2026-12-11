@@ -47,7 +47,7 @@ original only, and **Regenerate** (below) can backfill it later.
 
 - **SVG** is never rasterised. (SVGs are sanitised on upload by the media
   library and served as-is.)
-- **Icons, PDF, video, audio** are stored as-is.
+- **Icons, PDF, video, audio and web fonts** (`.woff2`, `.woff`) are stored as-is.
 - Filenames matching **`JF_IMAGE_KEEP_ORIGINAL`** globs (e.g. `logo*`, `*.png`)
   are stored as-is — for logos, pixel art, and transparency edge cases.
 - Nothing happens when `JF_IMAGE_DERIVATIVES=0`.

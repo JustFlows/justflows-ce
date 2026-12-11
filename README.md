@@ -218,6 +218,7 @@ old behaviour. Do not set that on a public host.
 | Change site settings                                     | Admin → Settings (search finds any setting by what it does)       |
 | Send content events to another service                   | Admin → Settings → Developer → Webhooks (Developer mode)          |
 | Export the public site to static files for a CDN         | Admin → Settings → Tools → Static site export |
+| Move posts, pages, media, categories and tags from WordPress | Admin → Settings → Tools → Import from WordPress — [guide](docs/IMPORT-WORDPRESS.md) |
 
 ---
 

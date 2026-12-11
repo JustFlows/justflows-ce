@@ -64,6 +64,12 @@ export interface DomainProvider {
   attachHostname(hostname: string): Promise<void>;
   detachHostname(hostname: string): Promise<void>;
   issueCertificate(hostname: string): Promise<CertificateState>;
+  /**
+   * Every address the CDN serves from, when the provider publishes them. A
+   * flattened ALIAS lands on one of these; the CNAME target's own answer only
+   * shows a few, so matching against it alone misses most of them.
+   */
+  edgeAddresses?(): Promise<string[]>;
   createZone(domain: string, setup: ZoneSetup): Promise<ZoneInfo>;
   deleteZone(zoneId: string): Promise<void>;
   listRecords(zoneId: string): Promise<DnsRecord[]>;

@@ -196,6 +196,7 @@
     "listEmptyTitle": "No {section} yet",
     "listEmptyBody": "Create the first {type} to get started.",
     "listError": "Could not load {section}.",
+    "trashFailed": "Some entries were not moved to trash",
     "edit": "Edit",
     "status": "Status",
     "updated": "Updated",
@@ -3234,6 +3235,13 @@
         "one": "{count} waiting",
         "other": "{count} waiting"
       }
+    },
+    "crash": {
+      "title": "This page could not be shown",
+      "body": "Something went wrong while loading this page. Reloading usually fixes it.",
+      "reload": "Reload page",
+      "home": "Go to Home",
+      "details": "Error details"
     }
   },
   "mediaField": {
@@ -5501,19 +5509,194 @@
     "subtitle": "Import, export, and site utilities",
     "title": "Tools",
     "wordpress": {
-      "description": "Upload a WordPress export file (.xml from Tools → Export in the WordPress admin) to bring your posts and pages across.",
+      "chooseFile": "Choose WordPress .xml or .zip",
+      "description": "Upload the export file from your WordPress admin (Tools → Export, All content), or the .zip from the Justflows Export plugin (Tools → Export to Justflows), which also brings the theme's colours, fonts, header and footer. Posts and pages become editable blocks with their spacing, colours and alignment, and images, categories, tags and menus come along. Page-builder layouts and plugin features are not imported; rebuild those here.",
+      "errorsTitle": "Items with errors",
+      "import": "Import",
       "importComplete": "Import complete",
       "importFailed": "Import failed:",
       "importing": "Importing…",
-      "itemsHadErrors": {
-        "one": "{count} item had errors. Check the server logs.",
-        "other": "{count} items had errors. Check the server logs."
+      "mediaFailedTitle": "Files that could not be imported",
+      "more": {
+        "one": "and {count} more",
+        "other": "and {count} more"
       },
-      "pagesImported": "Pages imported: {count}",
-      "postsImported": "Posts imported: {count}",
-      "skipped": "Skipped: {count}",
+      "noFile": "No file chosen",
+      "options": {
+        "createRedirects": "Redirect old WordPress addresses",
+        "createRedirectsHint": "Sends links such as /2024/01/my-post/ and /?p=12 to the new published page.",
+        "importMedia": "Import images and files",
+        "importMediaHint": "Downloads them from your WordPress site into the media library and points every link at the new copy.",
+        "keepStatus": "Publish what is published in WordPress",
+        "keepStatusHint": "Leave this off to bring everything in as a draft and check it before it goes live.",
+        "legend": "Import options",
+        "importDesign": "Import design",
+        "importDesignHint": "Replaces this site's colours, fonts, logo, site icon, header and footer with those of the WordPress site. Leave this off to keep the current design."
+      },
+      "preview": "Preview",
+      "previewTitle": "Preview: nothing has been imported yet",
+      "previewing": "Checking…",
+      "result": {
+        "alreadyImported": {
+          "one": "{count} entry was imported before and left as it is",
+          "other": "{count} entries were imported before and left as they are"
+        },
+        "categories": {
+          "one": "{count} category",
+          "other": "{count} categories"
+        },
+        "media": {
+          "one": "{count} image or file",
+          "other": "{count} images and files"
+        },
+        "mediaReused": {
+          "one": "{count} file was already in the media library",
+          "other": "{count} files were already in the media library"
+        },
+        "pages": {
+          "one": "{count} page",
+          "other": "{count} pages"
+        },
+        "posts": {
+          "one": "{count} post",
+          "other": "{count} posts"
+        },
+        "published": {
+          "one": "{count} published",
+          "other": "{count} published"
+        },
+        "redirects": {
+          "one": "{count} redirect",
+          "other": "{count} redirects"
+        },
+        "skipped": {
+          "one": "{count} other item skipped (revisions, other content types)",
+          "other": "{count} other items skipped (revisions, other content types)"
+        },
+        "statusDrafts": "Everything arrives as a draft.",
+        "statusKept": "Entries published in WordPress are published here too.",
+        "tags": {
+          "one": "{count} tag",
+          "other": "{count} tags"
+        },
+        "mediaFromArchive": {
+          "one": "{count} of them from the uploads .zip",
+          "other": "{count} of them from the uploads .zip"
+        },
+        "menus": {
+          "one": "{count} menu",
+          "other": "{count} menus"
+        },
+        "homePage": "Home page: {title}",
+        "homePagePreview": "Home page after import: {title}",
+        "blogPage": "Blog page: {title}",
+        "blogPagePreview": "Blog page after import: {title}",
+        "themeAssets": {
+          "one": "{count} theme image",
+          "other": "{count} theme images"
+        }
+      },
+      "stopped": "The import stopped early: {reason}",
       "title": "Import from WordPress",
-      "uploadButton": "Upload WordPress .xml"
+      "unmappedHint": "These blocks and shortcodes have no Justflows counterpart. Their content is kept in an HTML block; rebuild them with blocks or a plugin.",
+      "unmappedTitle": "Kept as HTML blocks",
+      "warnings": {
+        "mediaOff": "Media import is off: images and files still load from your old WordPress site.",
+        "pageParents": {
+          "one": "{count} page had a parent page in WordPress. Page hierarchy is not imported, so check its address.",
+          "other": "{count} pages had a parent page in WordPress. Page hierarchy is not imported, so check their addresses."
+        },
+        "passwordProtected": {
+          "one": "{count} password-protected entry came in as a draft. Set who can see it before you publish.",
+          "other": "{count} password-protected entries came in as drafts. Set who can see them before you publish."
+        },
+        "redirectsDraftsOnly": {
+          "one": "Redirects are only made for published entries. Publish the remaining entry, then import the same file again with redirects on.",
+          "other": "Redirects are only made for published entries. Publish the other {count}, then import the same file again with redirects on."
+        },
+        "redirectsFailed": {
+          "one": "{count} redirect could not be saved",
+          "other": "{count} redirects could not be saved"
+        },
+        "scheduled": {
+          "one": "{count} scheduled entry came in as a draft. Schedule it again in the editor.",
+          "other": "{count} scheduled entries came in as drafts. Schedule them again in the editor."
+        },
+        "termsFailed": {
+          "one": "Categories and tags could not be set on {count} entry",
+          "other": "Categories and tags could not be set on {count} entries"
+        },
+        "themeColors": {
+          "one": "{count} block used a theme colour the export does not define, so that colour was left out.",
+          "other": "{count} blocks used theme colours the export does not define, so those colours were left out."
+        },
+        "menuItemsDropped": {
+          "one": "{count} menu link was left out: its page or post was not imported, or the menu was too deep or too long.",
+          "other": "{count} menu links were left out: their pages or posts were not imported, or the menu was too deep or too long."
+        },
+        "menusExisting": {
+          "one": "{count} menu already exists on this site and was left as it is",
+          "other": "{count} menus already exist on this site and were left as they are"
+        },
+        "homePageMissing": "The chosen home page was not imported, so the home page did not change.",
+        "homePageDraft": "The new home page is a draft. Publish it so visitors see it.",
+        "menusUnavailable": {
+          "one": "{count} menu was not imported: menus are not included in this site's plan.",
+          "other": "{count} menus were not imported: menus are not included in this site's plan."
+        },
+        "classicTheme": "This WordPress site uses a classic theme. Its header and footer are theme code the import cannot read, so set them up under Design.",
+        "designUnavailable": "The design was not imported: design is not included in this site's plan."
+      },
+      "warningsTitle": "Check these",
+      "job": {
+        "phase": {
+          "parsing": "Reading the export",
+          "terms": "Creating categories and tags",
+          "media": "Downloading images and files",
+          "entries": "Importing posts and pages",
+          "redirects": "Adding redirects",
+          "design": "Applying the design"
+        },
+        "count": "{done} of {total}",
+        "progressLabel": "Import progress",
+        "running": "The import runs on the server. You can leave this page; it keeps going.",
+        "cancel": "Cancel import",
+        "cancelling": "Cancelling…",
+        "cancelledTitle": "Import cancelled. What was imported so far stays; run the import again to continue.",
+        "interrupted": "The import stopped before it finished because the server restarted. Run it again with the same file: what was already imported is skipped.",
+        "dismiss": "Dismiss"
+      },
+      "uploads": {
+        "choose": "Add uploads folder (.zip)",
+        "hint": "Is the old site offline, or does it block downloads? Zip the wp-content/uploads folder (from your host's file manager, FTP or a backup) and add it here. Images and files then come from the .zip instead.",
+        "none": "Optional: without it, files are downloaded from your WordPress site.",
+        "remove": "Remove"
+      },
+      "uploading": "Uploading…",
+      "homePage": {
+        "label": "Home page",
+        "keep": "Keep the current home page",
+        "suggested": "{title} (looks like the old home page)",
+        "hint": "The export does not say which page was the front page. Pick one to make it this site's home page."
+      },
+      "design": {
+        "title": "Design changes",
+        "previewTitle": "Design changes the import will make",
+        "siteTitle": "Site title: {title}",
+        "tagline": "Tagline: {tagline}",
+        "logo": "Logo",
+        "favicon": "Site icon",
+        "colors": "Colours: {values}",
+        "fonts": "Fonts: {names}",
+        "fontFiles": {
+          "one": "{count} font file",
+          "other": "{count} font files"
+        },
+        "header": "Header from WordPress, as the default header",
+        "headerMenu": "Header menu: {name}",
+        "footer": "Footer from WordPress",
+        "footerMenu": "Footer menu: {name}"
+      }
     }
   },
   "updates": {
@@ -6255,7 +6438,9 @@
     "recordType": "Type",
     "recordName": "Name",
     "recordValue": "Value",
-    "aliasHint": "Most DNS providers do not allow a CNAME on a bare domain. Use ALIAS, ANAME or CNAME flattening, or the A records when they are listed.",
+    "apexAddressHint": "Point the bare domain {hostname} at these addresses with an A record (and an AAAA record for IPv6).",
+    "apexWwwHint": "Most DNS providers do not allow a CNAME on a bare domain. If yours has no ALIAS, ANAME or CNAME flattening, skip that record. Your website works on www.{hostname}, and you can forward {hostname} to it at your registrar.",
+    "recordNameHint": "Many DNS providers add {hostname} to the name themselves. Then enter @ (or leave the name empty) for {hostname} itself, www for www.{hostname}, and _justflows for the TXT record.",
     "propagation": "DNS changes can take from a few minutes up to 48 hours.",
     "zoneTitle": "DNS records for {hostname}",
     "zoneHint": "The platform's nameservers serve these records. Records that serve the website cannot be changed.",
@@ -6290,8 +6475,10 @@
     "apiKeyHint": "Leave empty to use the key saved under Settings → CDN.",
     "cnameTarget": "CNAME target",
     "cnameTargetHint": "What customers point their CNAME at, such as the pull zone hostname. Test connection fills it in.",
-    "apexAddresses": "Addresses for a bare domain",
-    "apexAddressesHint": "Optional A and AAAA values for a domain without www, one per line.",
+    "apexAddresses": "Proxy addresses",
+    "apexAddressesHint": "A and AAAA addresses of your reverse proxy with on-demand TLS, one per line. Bare domains point here. With Bunny.net, domains connected by DNS records then go through this proxy and take no pull zone hostname; Bunny keeps serving domains connected by nameservers.",
+    "proxyHostname": "Proxy hostname",
+    "proxyHostnameHint": "A hostname that points at the proxy addresses, such as connect.example.com. www and other subdomains point their CNAME here. Leave empty to give them the addresses.",
     "tlsAskHint": "For Caddy on-demand TLS, set ask to /api/domains/tls-allowed on this server. It answers 200 only for connected domains.",
     "dnsTitle": "DNS hosting",
     "dnsIntro": "A website that connects by nameservers gets a Bunny DNS zone. Without your own nameservers, customers use {nameservers}.",

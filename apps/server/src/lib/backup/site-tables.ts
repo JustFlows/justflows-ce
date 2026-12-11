@@ -81,6 +81,7 @@ export const EXCLUDED_SITE_TABLES: Record<string, string> = {
   tenant_databases: "database connections are reviewed and tested during restore",
   backup_schedules: "a restored copy must not start sending backups to the source's destinations",
   backup_jobs: "backup and restore jobs belong to the running installation",
+  import_jobs: "import progress and reports belong to the running installation",
   user_sessions: "sign-in sessions are short-lived and tied to the source host",
   password_resets: "reset links are single-use and short-lived",
   webauthn_challenges: "passkey challenges expire within minutes",

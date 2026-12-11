@@ -23,6 +23,13 @@ installation. In a multi-worker deployment, divide the intended installation
 allowance between workers where possible and put an installation-wide limit at
 the trusted reverse proxy or edge.
 
+Rate-limited responses carry the standard `RateLimit` and `RateLimit-Policy`
+headers (quota, window and the name of each policy, such as `"public"`). The
+partition key (`pk`) that the draft-8 format adds is removed from every
+response: it is a short unsalted hash of the client's IP address, and a shared
+cache in front of Justflows (LiteSpeed Cache, a CDN) would replay it to every
+later visitor of a cached page.
+
 ## Trusted client addresses
 
 `TRUST_PROXY` accepts `false`, Express named ranges such as `loopback`, or

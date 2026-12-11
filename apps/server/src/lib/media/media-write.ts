@@ -43,6 +43,8 @@ export const MEDIA_ALLOWED_TYPES = new Set([
   "video/webm",
   "audio/mpeg",
   "audio/ogg",
+  "font/woff2",
+  "font/woff",
 ]);
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -59,6 +61,8 @@ const MIME_TO_EXT: Record<string, string> = {
   "video/webm": ".webm",
   "audio/mpeg": ".mp3",
   "audio/ogg": ".ogg",
+  "font/woff2": ".woff2",
+  "font/woff": ".woff",
 };
 
 export interface MediaActor {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createBunnyDomainProvider } from "../../../src/lib/domains/providers/bunny.js";
+import {
+  bunnyEdgeAddresses,
+  createBunnyDomainProvider,
+  resetBunnyEdgeCache,
+} from "../../../src/lib/domains/providers/bunny.js";
 import { DomainProviderError } from "../../../src/lib/domains/providers/types.js";
 
 interface Call {
@@ -155,5 +159,28 @@ describe("Bunny domain provider", () => {
     await expect(
       createBunnyDomainProvider({ apiKey: "", pullZoneId: "42" }, impl).verify(),
     ).rejects.toThrow("API key");
+  });
+});
+
+describe("Bunny edge addresses", () => {
+  it("joins the IPv4 and IPv6 lists and caches them for an hour", async () => {
+    resetBunnyEdgeCache();
+    const { impl, calls } = fakeFetch((call) => ({
+      status: 200,
+      body: call.url.endsWith("/ipv6") ? ["2400:52E0:1E01::1056:1"] : ["84.17.46.53", 42],
+    }));
+    expect(await bunnyEdgeAddresses(impl, 1_000)).toEqual(["84.17.46.53", "2400:52e0:1e01::1056:1"]);
+    await bunnyEdgeAddresses(impl, 1_000 + 30 * 60 * 1000);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("keeps the last known list when Bunny cannot be reached", async () => {
+    resetBunnyEdgeCache();
+    const ok = fakeFetch(() => ({ status: 200, body: ["84.17.46.53"] }));
+    await bunnyEdgeAddresses(ok.impl, 0);
+    const down = fakeFetch(() => ({ status: 503 }));
+    expect(await bunnyEdgeAddresses(down.impl, 2 * 60 * 60 * 1000)).toEqual(["84.17.46.53", "84.17.46.53"]);
+    resetBunnyEdgeCache();
+    expect(await bunnyEdgeAddresses(down.impl, 0)).toEqual([]);
   });
 });

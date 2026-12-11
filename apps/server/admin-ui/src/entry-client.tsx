@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { hydrationNeedsEmbeddedEnglish, preloadEnglishFallback } from "./i18n/I18nProvider";
 import { installSsrFetchCache, readAdminSsrPayload, setAdminSsrPayload } from "./ssr-data";
 import { installCsrfFetch } from "./fetch-client";
 /** Inter, self-hosted: the admin CSP allows only same-origin fonts. Subsets load by unicode-range. */
@@ -25,5 +26,15 @@ const tree = (
   </StrictMode>
 );
 const root = document.getElementById("root")!;
-if (payload) hydrateRoot(root, tree);
-else createRoot(root).render(tree);
+
+async function start(): Promise<void> {
+  if (!payload) {
+    createRoot(root).render(tree);
+    return;
+  }
+  /** Same English the server rendered with, so hydration matches; see hydrationNeedsEmbeddedEnglish. */
+  if (hydrationNeedsEmbeddedEnglish()) await preloadEnglishFallback().catch(() => undefined);
+  hydrateRoot(root, tree);
+}
+
+void start();

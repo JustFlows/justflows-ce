@@ -7,9 +7,12 @@ vi.mock("../../../src/lib/settings/site-settings.js", () => ({
   setSiteSetting: async (siteId: string, key: string, value: unknown) => void settings.set(`${siteId}|${key}`, value),
 }));
 
-const { eligibleNews, newsForAudience, isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
+const { BLOCKED_LINK_LABELS, eligibleNews, newsForAudience, isAllowedNewsLink, isAllowedNewsMedia, loadJustflowsNews, MAX_SHOWN_ITEMS, NEWS_ENABLED_KEY, NEWS_STORE_KEY, NEWS_URL, parseNewsFeed, refreshJustflowsNews, visibleNews } = await import(
   "../../../src/lib/admin/justflows-news.js"
 );
+
+/** A blocked operator host, built from the label so the address is not written here. */
+const OPERATOR = `${[...BLOCKED_LINK_LABELS][0]}.justflows.com`;
 
 const item = (id: string, extra: Record<string, unknown> = {}) => ({ id, kind: "news", title: { en: `Title ${id}`, nl: `Titel ${id}` }, text: "Body text", ...extra });
 
@@ -33,7 +36,11 @@ describe("news links", () => {
   });
 
   it("refuses the platform domain, other sites, plain http, credentials and tricks", () => {
-    expect(isAllowedNewsLink("https://platform.justflows.com/admin")).toBe(false);
+    expect(BLOCKED_LINK_LABELS.size).toBeGreaterThan(0);
+    for (const label of BLOCKED_LINK_LABELS) {
+      expect(isAllowedNewsLink(`https://${label}.justflows.com/admin`)).toBe(false);
+      expect(isAllowedNewsLink(`https://${label.toUpperCase()}.JUSTFLOWS.COM/admin`)).toBe(false);
+    }
     expect(isAllowedNewsLink("https://evil.example/justflows.com")).toBe(false);
     expect(isAllowedNewsLink("https://justflows.com.evil.example/")).toBe(false);
     expect(isAllowedNewsLink("http://justflows.com/")).toBe(false);
@@ -50,7 +57,7 @@ describe("parsing the feed", () => {
       items: [
         item("ok", { link: "https://justflows.com/a", linkLabel: "Read" }),
         item("bad-kind", { kind: "ad" }),
-        item("bad-link", { link: "https://platform.justflows.com/x" }),
+        item("bad-link", { link: `https://${OPERATOR}/x` }),
         item("Bad_Id"),
         item("too-long", { text: "x".repeat(401) }),
         item("bad-date", { startsAt: "tomorrow" }),
@@ -92,7 +99,7 @@ describe("cover images and full posts", () => {
     expect(isAllowedNewsMedia(IMG)).toBe(true);
     expect(isAllowedNewsMedia(IMG.replace(".png", ".jpg"))).toBe(true);
     expect(isAllowedNewsMedia(IMG.replace(".png", ".svg"))).toBe(false);
-    expect(isAllowedNewsMedia("https://platform.justflows.com/uploads/a.png")).toBe(false);
+    expect(isAllowedNewsMedia(`https://${OPERATOR}/uploads/a.png`)).toBe(false);
     expect(isAllowedNewsMedia("https://api.justflows.com/v1/admin/news/media/../../x.png")).toBe(false);
     expect(isAllowedNewsMedia("http://api.justflows.com/v1/admin/news/media/0123456789abcdef0123456789abcdef.png")).toBe(false);
     expect(isAllowedNewsMedia("https://api.justflows.com.evil.example/v1/admin/news/media/0123456789abcdef0123456789abcdef.png")).toBe(false);
@@ -113,7 +120,7 @@ describe("cover images and full posts", () => {
         bad([{ type: "paragraph", content: [{ text: "x", href: "https://evil.example" }] }]),
         bad([{ type: "paragraph", content: [{ text: "x", href: "javascript:alert(1)" }] }]),
         bad([{ type: "image", src: "https://evil.example/a.png", alt: "" }]),
-        bad([{ type: "buttons", buttons: [{ label: "Go", href: "https://platform.justflows.com", primary: true }] }]),
+        bad([{ type: "buttons", buttons: [{ label: "Go", href: `https://${OPERATOR}`, primary: true }] }]),
         bad([{ type: "heading", level: 1, text: "Too big" }]),
         bad(Array.from({ length: 61 }, () => ({ type: "divider" }))),
         bad([]),
