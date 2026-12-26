@@ -6,6 +6,7 @@ import { onTableWrite } from "../database/table-writes.js";
 import { clearSitePluginCache } from "./site-plugin-ids.js";
 import { isInstallationRootRequest } from "../tenancy/access.js";
 import { getTenantContext } from "../tenancy/context.js";
+import { multisiteEnabled } from "../tenancy/multisite.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { getPluginSetting } from "./plugin-kv.js";
@@ -70,7 +71,8 @@ export function createPluginNetworkApi(pluginId: string): PluginNetworkApi {
          ORDER BY s.created_at ASC, s.id ASC`,
         [true],
       );
-      return rows.map((row) => ({
+      /** With multisite off only the main site exists for plugins. */
+      return rows.filter((row) => multisiteEnabled() || row.id === rootId).map((row) => ({
         id: String(row.id),
         name: String(row.name ?? ""),
         hostname: row.hostname ? String(row.hostname) : null,
@@ -81,6 +83,7 @@ export function createPluginNetworkApi(pluginId: string): PluginNetworkApi {
       const rootId = await installationRootSiteId().catch(() => null);
       if (!rootId) return null;
       const id = siteId?.trim() || rootId;
+      if (!multisiteEnabled() && id !== rootId) return null;
       const control = await getControlDb();
       const rows = await control.query<{ id: string; name: string | null; hostname: string | null }>(
         `SELECT s.id, s.name, d.hostname

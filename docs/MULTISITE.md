@@ -23,6 +23,9 @@ Off never deletes data. A single-site install runs exactly as before; it is one 
 - Nobody is a platform operator, so the admin hides the Platform screens. The `/account` page lists no workspaces.
 - Plugins with `platform:tenancy` get an error from `ctx.tenancy`.
 - The deleted-site purge job does not run.
+- Background work runs on the root site only: plugin jobs, webhook delivery, search, inbound mail, trash, imports and the domain check skip other sites.
+- Plugins reach no other site: calls and emits to another site are refused, `ctx.network.sites()` lists only the root site and `ctx.network.site(id)` answers null for any other, and `ctx.tenancy.siblingSites()` has no other sites.
+- The on-demand TLS check approves only the root site's domains.
 
 When other sites exist while multisite is off, the server logs a warning at boot.
 

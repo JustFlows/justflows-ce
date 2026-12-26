@@ -131,7 +131,8 @@ export function createPluginTenancyApi(
          LIMIT 50`,
         [true, current.tenantId],
       );
-      return rows.map((row) => ({
+      /** With multisite off a site has no siblings: leftover subsites are not reachable. */
+      return rows.filter((row) => multisiteEnabled() || row.id === current.siteId).map((row) => ({
         id: String(row.id),
         tenantId: String(row.tenant_id),
         name: String(row.name),
