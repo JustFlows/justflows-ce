@@ -135,6 +135,11 @@ export function deleteSiteRowsSql(table: SiteTable, driver: BackupDriver): strin
   return `DELETE FROM ${t} WHERE site_id = ?`;
 }
 
+/** The parent a table without its own `site_id` is scoped through, if any. */
+export function scopedThrough(table: string): { parent: string; column: string } | null {
+  return SCOPED_THROUGH[table as SiteTable] ?? null;
+}
+
 export function hasOwnSiteColumn(table: SiteTable): boolean {
   return !SCOPED_THROUGH[table];
 }

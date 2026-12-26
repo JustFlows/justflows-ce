@@ -88,6 +88,14 @@ The administrator running the restore keeps their account and session. An
 account in the backup with the same email address is merged into it. Every
 other account comes back with its password, passkeys, and two-factor settings.
 
+A site's plan stays with the site. Restoring on a subsite keeps that site's
+limits and its name and description as they are, and a plugin the backup has
+on is restored turned off when the plan turns it off, holds it, or has no room
+for another active plugin. Restoring from the main site, or a whole network,
+brings the backup's limits and site details along. Comments in the backup are
+cleaned again as when they were posted, and term links and preferences only
+come back for pages and accounts of the restored site.
+
 Restores run as jobs. Any server process can report their progress or cancel
 them. If the process running a restore stops, the next process puts the site
 back from the stored snapshot and removes the subsites it created.
