@@ -5,7 +5,7 @@ import rateLimit from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getControlDb } from "../../lib/database/db.js";
-import { requireSession } from "../../middleware/auth.js";
+import { requireInstallationRoot, requireSession } from "../../middleware/auth.js";
 import { isPlatformOperator } from "../../lib/tenancy/access.js";
 import { signupBaseDomain } from "../../lib/tenancy/host.js";
 import { buildSaasSettings, readSaasSettings, readSignupDatabaseTarget, withPurgeAfterDays } from "../../lib/tenancy/saas-settings.js";
@@ -59,7 +59,8 @@ async function requireOperator(req: { session?: { userId: string } }, res: { sta
   next();
 }
 
-router.use(requireSession, (req, res, next) => {
+/** Operators work from the main site; the operator check alone is not bound to a site. */
+router.use(requireSession, requireInstallationRoot, (req, res, next) => {
   void requireOperator(req, res, next).catch(next);
 });
 
