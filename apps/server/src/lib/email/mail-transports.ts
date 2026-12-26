@@ -50,6 +50,14 @@ export function listRegisteredMailTransports(): Array<{ id: string; label: strin
   return [...transports].map(([id, transport]) => ({ id, label: transport.label }));
 }
 
+/** The plugin that registered a transport id (`plugin:<plugin id>.<transport id>`). */
+export function mailTransportOwner(id: string): string | null {
+  if (!id.startsWith("plugin:")) return null;
+  const rest = id.slice("plugin:".length);
+  const dot = rest.lastIndexOf(".");
+  return dot > 0 ? rest.slice(0, dot) : null;
+}
+
 export function unregisterMailTransports(owner: string): void {
   for (const key of transports.keys())
     if (key.startsWith(`plugin:${owner}.`)) transports.delete(key);

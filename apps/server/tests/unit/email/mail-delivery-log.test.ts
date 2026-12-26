@@ -60,6 +60,7 @@ vi.mock("../../../src/lib/email/mail-transports.js", () => ({
         : { status: "deferred", response: "421 temporary failure" },
   }),
   listRegisteredMailTransports: () => [],
+  mailTransportOwner: (id: string) => (id.startsWith("plugin:") ? id.slice("plugin:".length, id.lastIndexOf(".")) : null),
 }));
 
 import { addEmailSuppression, sendMail } from "../../../src/lib/email/mail.js";

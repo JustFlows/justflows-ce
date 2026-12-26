@@ -104,6 +104,27 @@ export async function siteJobContext(siteId: string): Promise<TenantRequestConte
 }
 
 /**
+ * Runs work for one site inside that site's job context, so plugin hooks it
+ * dispatches see the site's active and switched-off plugins (`allowPluginHook`)
+ * instead of running for every site. Work already in that site's context runs
+ * as it is. Contexts are cached per runner, so one call per batch is enough.
+ * When the site's plugins cannot be read, the work runs without a context.
+ */
+export function siteContextRunner(): <T>(siteId: string, work: () => Promise<T>) => Promise<T> {
+  const contexts = new Map<string, Promise<TenantRequestContext | null>>();
+  return async (siteId, work) => {
+    if (getTenantContext()?.siteId === siteId) return work();
+    let context = contexts.get(siteId);
+    if (!context) {
+      context = siteJobContext(siteId).catch(() => null);
+      contexts.set(siteId, context);
+    }
+    const resolved = await context;
+    return resolved ? runWithTenant(resolved, work) : work();
+  };
+}
+
+/**
  * Run `handler` once per site where the plugin is active, or only on `onlySiteId`.
  * Reports every site that failed.
  */

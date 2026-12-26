@@ -247,6 +247,22 @@ export function pluginActiveForRequest(pluginId: string): boolean {
 }
 
 /**
+ * Whether the plugin is switched off for this request's site: its
+ * `<plugin id>.enabled` switch is stored off or its workspace holds it
+ * (`pluginsTurnedOff`, read once per request by the tenant middleware).
+ * Every way into a plugin other than its HTTP routes (agent and public MCP
+ * tools, block renders, mail transports) checks this as the routes do.
+ */
+export function pluginOffForRequest(pluginId: string): boolean {
+  return getTenantContext()?.disabledPluginIds?.has(pluginId) === true;
+}
+
+/** Active on this request's site and not switched off or held there. */
+export function pluginUsableForRequest(pluginId: string): boolean {
+  return pluginActiveForRequest(pluginId) && !pluginOffForRequest(pluginId);
+}
+
+/**
  * A `{ network: true }` route runs on this request's site when the plugin
  * holds `platform:network`, multisite is on, and the plugin is active on the
  * main site. Without a site context there is nothing to widen.

@@ -273,39 +273,49 @@ export async function deliverScheduleEvents(): Promise<void> {
   }>("SELECT * FROM content_schedule_events ORDER BY created_at, id LIMIT 100");
   const { activeSiteIds } = await import("../tenancy/connections.js");
   const active = await activeSiteIds(events.map((event) => event.site_id));
+  /** Each event's hooks run in its own site's context, so only that site's plugins hear it. */
+  const { siteContextRunner } = await import("../plugins/plugin-jobs.js");
+  const inSite = siteContextRunner();
   for (const event of events) {
     if (!active.has(event.site_id)) continue;
-    const payload = JSON.parse(event.payload) as {
-      before: ReturnType<typeof serializeContentRow>;
-      after: ReturnType<typeof serializeContentRow>;
-      actorId: string | null;
-      transition: string;
-    };
-    await rememberContentPermalink(payload.before, payload.after);
-    await invalidateContentCache(true, event.site_id);
-    if (event.event !== "content.schedule_expired") {
-      await getRuntimeHooks().dispatchAction(
-        event.event,
-        {
-          contentId: event.content_id,
-          siteId: event.site_id,
-          type: payload.after.type,
-          locale: payload.after.locale,
-          eventId: event.id,
-          scheduleEventId: event.id,
-        },
-        { siteId: event.site_id, source: "job" },
-      );
-    }
-    await auditLog({
-      siteId: event.site_id,
-      action: "content.schedule_executed",
-      actorId: payload.actorId,
-      target: event.content_id,
-      detail: JSON.stringify({ eventId: event.id, transition: payload.transition }),
-    });
-    await db.run("DELETE FROM content_schedule_events WHERE id = ?", [event.id]);
+    await inSite(event.site_id, () => deliverScheduleEvent(db, event));
   }
+}
+
+async function deliverScheduleEvent(
+  db: Awaited<ReturnType<typeof getDb>>,
+  event: { id: string; site_id: string; content_id: string; event: string; payload: string },
+): Promise<void> {
+  const payload = JSON.parse(event.payload) as {
+    before: ReturnType<typeof serializeContentRow>;
+    after: ReturnType<typeof serializeContentRow>;
+    actorId: string | null;
+    transition: string;
+  };
+  await rememberContentPermalink(payload.before, payload.after);
+  await invalidateContentCache(true, event.site_id);
+  if (event.event !== "content.schedule_expired") {
+    await getRuntimeHooks().dispatchAction(
+      event.event,
+      {
+        contentId: event.content_id,
+        siteId: event.site_id,
+        type: payload.after.type,
+        locale: payload.after.locale,
+        eventId: event.id,
+        scheduleEventId: event.id,
+      },
+      { siteId: event.site_id, source: "job" },
+    );
+  }
+  await auditLog({
+    siteId: event.site_id,
+    action: "content.schedule_executed",
+    actorId: payload.actorId,
+    target: event.content_id,
+    detail: JSON.stringify({ eventId: event.id, transition: payload.transition }),
+  });
+  await db.run("DELETE FROM content_schedule_events WHERE id = ?", [event.id]);
 }
 
 let running = false;
@@ -322,10 +332,13 @@ export async function runContentSchedules(): Promise<void> {
     );
     const { activeSiteIds } = await import("../tenancy/connections.js");
     const active = await activeSiteIds(rows.map((row) => row.site_id));
+    const { siteContextRunner } = await import("../plugins/plugin-jobs.js");
+    const inSite = siteContextRunner();
     for (const row of rows) {
       if (!active.has(row.site_id)) continue;
       try {
-        await transitionScheduledContent(row.id, row.site_id, time);
+        /** Its publish gates run in the entry's own site context. */
+        await inSite(row.site_id, () => transitionScheduledContent(row.id, row.site_id, time));
       } catch {
         console.error("[justflows] Scheduled content transition failed", JSON.stringify(row.id));
       }
