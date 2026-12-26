@@ -446,6 +446,7 @@ export async function saveMailConfig(
     next.transport === current.transport &&
     next.smtpHost.trim().toLowerCase() === current.smtpHost.trim().toLowerCase() &&
     next.smtpPort === current.smtpPort &&
+    next.smtpSecure === current.smtpSecure &&
     next.smtpUser.trim() === current.smtpUser.trim();
   const keepPassword = (patch.smtpPass === undefined || patch.smtpPass === "") && sameAccount;
   next.smtpPass = keepPassword ? (passwordFromEnv ? "" : current.smtpPass) : (patch.smtpPass ?? "");

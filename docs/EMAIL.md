@@ -96,7 +96,13 @@ built-in copy.
 Administrators configure outgoing mail under **Settings → Outgoing mail**. The
 built-in transports are local sendmail and SMTP. SMTP supports no encryption,
 STARTTLS, and implicit SSL/TLS. Passwords are encrypted at rest and are never
-returned by the API; leaving the password field blank preserves the stored value.
+returned by the API; leaving the password field blank preserves the stored value
+while the transport, host, port, encryption and user stay the same. Change any
+of them and the password must be entered again. With a password set and SSL
+off, the connection must upgrade with STARTTLS before signing in, so a server
+or network that does not offer it fails the send instead of receiving the
+password in the clear. A relay on the same machine (`localhost`, `127.0.0.1`,
+`::1`) is exempt.
 
 The From address defaults to the administration address. Reply-To and envelope
 sender are optional and independent. Use **Send test email** to see the complete

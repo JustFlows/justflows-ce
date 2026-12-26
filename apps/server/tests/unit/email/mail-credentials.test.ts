@@ -58,6 +58,12 @@ describe("installation SMTP credentials", () => {
     expect((await getMailConfig("site-b")).smtpPass).toBe("");
   });
 
+  it("drops the saved password when the connection security changes", async () => {
+    await saveMailConfig("site-b", { transport: "smtp", smtpHost: "smtp.example.test", smtpSecure: "ssl", smtpPort: 465, smtpUser: "me", smtpPass: "site-secret" });
+    await saveMailConfig("site-b", { smtpSecure: "none", smtpPass: "" });
+    expect((await getMailConfig("site-b")).smtpPass).toBe("");
+  });
+
   it("does not copy the installation password into a site's record on an unrelated save", async () => {
     await saveMailConfig("site-b", { fromName: "Shop" });
     expect(JSON.stringify(store.get("site-b:mail"))).not.toContain("platform-secret");
