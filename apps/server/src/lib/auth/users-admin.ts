@@ -17,6 +17,7 @@ import {
   exceedsAuthority,
   roleCapabilitiesToDelegate,
   type DelegatingActor,
+  type DelegationAuthority,
 } from "./delegation.js";
 import {
   availableCapabilityDefinitions,
@@ -47,6 +48,53 @@ export interface UserAdminResult {
 }
 
 const BEYOND_AUTHORITY = { status: 403, body: { error: "You cannot give access you don't have yourself" } };
+
+/**
+ * Whether the patch names an email or username other than the stored one,
+ * so a form that sends the unchanged values back is not refused.
+ */
+async function identityWouldChange(
+  db: DbClient,
+  siteId: string,
+  userId: string,
+  patch: { email?: string; username?: string },
+): Promise<boolean> {
+  const row = (
+    await db.query<{ email: string; username: string }>(
+      "SELECT email, username FROM users WHERE id = ? AND site_id = ? LIMIT 1",
+      [userId, siteId],
+    )
+  )[0];
+  if (!row) return true;
+  if (patch.email !== undefined && patch.email.trim().toLowerCase() !== row.email.toLowerCase()) return true;
+  return patch.username !== undefined && patch.username.trim() !== row.username;
+}
+
+/**
+ * True when the target holds access the actor could not hand out. Whoever
+ * changes a user's email can reset that user's password, and deleting is
+ * as final, so both need the same ceiling as giving the access would. The
+ * site's default role counts as held, as it does when it is assigned.
+ */
+async function outranksActor(
+  authority: DelegationAuthority,
+  db: DbClient,
+  siteId: string,
+  targetUserId: string,
+  targetRole: string,
+): Promise<boolean> {
+  if (authority.unrestricted) return false;
+  if (targetRole === "administrator") return true;
+  const current = await getEffectiveAccess(targetUserId, siteId, targetRole, db);
+  const primary = current.roleId !== current.roles[0]
+    ? await customRoleCapabilities(db, siteId, current.roleId)
+    : await roleCapabilitiesToDelegate(authority, targetRole);
+  return exceedsAuthority(authority, [
+    ...primary,
+    ...(await capabilitiesOfRoles(current.additionalRoles)),
+    ...(current.policy.grants ?? []),
+  ]);
+}
 
 export async function emitUserEvent(
   event: "user.created" | "user.updated" | "user.deleted",
@@ -697,6 +745,15 @@ export async function updateUser(
   if (guardsAdministrator && patch.email !== undefined) {
     return { status: 403, body: { error: "Only an administrator can change another administrator" } };
   }
+  if (
+    identityChanged &&
+    targetUserId !== actor.userId &&
+    !authority.unrestricted &&
+    (await identityWouldChange(db, actor.siteId, targetUserId, patch)) &&
+    (await outranksActor(authority, db, actor.siteId, targetUserId, targetRole))
+  ) {
+    return { status: 403, body: { error: "You cannot change the sign-in of someone with access you don't have" } };
+  }
   /** Runs for every update; with no email or username in the body it changes nothing. */
   const { changeUserIdentity } = await import("./user-identity.js");
   const changed = await changeUserIdentity(actor.siteId, targetUserId, {
@@ -971,9 +1028,13 @@ export async function deleteUser(
   if (target.role === "administrator" && (await countAdministrators(db, actor.siteId)) <= 1) {
     return { status: 400, body: { error: "Cannot delete the last administrator" } };
   }
-  if (!(await delegationAuthority(actor, db)).unrestricted) {
+  const authority = await delegationAuthority(actor, db);
+  if (!authority.unrestricted) {
     if (target.role === "administrator") {
       return { status: 403, body: { error: "Only an administrator can delete another administrator" } };
+    }
+    if (await outranksActor(authority, db, actor.siteId, targetUserId, target.role)) {
+      return { status: 403, body: { error: "You cannot delete someone with access you don't have" } };
     }
   }
   await db.run("DELETE FROM users WHERE id = ? AND site_id = ?", [targetUserId, actor.siteId]);
