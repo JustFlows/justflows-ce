@@ -58,6 +58,12 @@ nginx example uses `$proxy_add_x_forwarded_for` and sets
 Verify an audit event records the expected client address through every public
 path, including an edge followed by an origin proxy.
 
+Before installation, the setup screen's server (`server.js`, before the full
+app starts) reads the client address the same way: from the right of
+`X-Forwarded-For`, past loopback and exactly listed proxy addresses. It does
+not match subnets, so behind a proxy given only as a CIDR the setup screen asks
+for the install token even from the server itself.
+
 For the boundary of database-shared and process-local admission controls, see
 [resource limits and multiple workers](RESOURCE-LIMITS.md).
 

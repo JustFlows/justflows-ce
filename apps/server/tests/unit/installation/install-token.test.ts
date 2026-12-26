@@ -137,3 +137,37 @@ describe("scripts/install-token.cjs", () => {
     expect(fs.readFileSync(cjs.installTokenFile(root), "utf8")).toContain(token);
   });
 });
+
+describe("forwardedClientAddress (root server.js before Express)", () => {
+  const load = () => {
+    const require = createRequire(import.meta.url);
+    const file = [path.resolve(process.cwd(), "../../scripts/install-token.cjs"), path.resolve(process.cwd(), "scripts/install-token.cjs")].find((candidate) => fs.existsSync(candidate));
+    if (!file) throw new Error("scripts/install-token.cjs not found");
+    return (require(file) as { forwardedClientAddress: (direct: string, forwarded: unknown, trustProxy: string | undefined) => string }).forwardedClientAddress;
+  };
+
+  it("does not let a client behind the proxy claim to be local", () => {
+    const address = load();
+    /** nginx appends the real address to what the client sent. */
+    expect(address("127.0.0.1", "127.0.0.1, 203.0.113.9", undefined)).toBe("203.0.113.9");
+    expect(address("::ffff:127.0.0.1", "::1, 127.0.0.5, 198.51.100.4", "loopback")).toBe("198.51.100.4");
+    /** Rotating the header does not change the address the limiters see. */
+    expect(address("127.0.0.1", "10.9.9.9, 203.0.113.9", undefined)).toBe("203.0.113.9");
+  });
+
+  it("finds the client through trusted proxies and keeps local callers local", () => {
+    const address = load();
+    expect(address("127.0.0.1", "203.0.113.9", undefined)).toBe("203.0.113.9");
+    expect(address("127.0.0.1", "203.0.113.9, 192.0.2.10", "loopback, 192.0.2.10")).toBe("203.0.113.9");
+    expect(address("127.0.0.1", undefined, undefined)).toBe("127.0.0.1");
+    expect(address("127.0.0.1", "127.0.0.1", undefined)).toBe("127.0.0.1");
+  });
+
+  it("ignores the header from an untrusted peer or when trust is off", () => {
+    const address = load();
+    expect(address("203.0.113.9", "127.0.0.1", undefined)).toBe("203.0.113.9");
+    expect(address("127.0.0.1", "203.0.113.9", "false")).toBe("127.0.0.1");
+    /** A subnet is not matched here, so that proxy counts as the client and must quote the token. */
+    expect(address("127.0.0.1", "203.0.113.9, 10.0.0.2", "loopback, 10.0.0.0/8")).toBe("10.0.0.2");
+  });
+});
