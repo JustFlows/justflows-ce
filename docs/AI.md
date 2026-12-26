@@ -355,7 +355,8 @@ Migration `0036_ai_byok` (PostgreSQL, MySQL, MariaDB) adds:
   URL guard on every redirect hop. Private and loopback addresses are allowed
   only for **site-wide** provider base URLs, and only while
   `ai_allow_private_endpoints` is on. `media_upload` and personal keys never
-  reach private addresses.
+  reach private addresses. A redirect from https to http is refused, and API
+  keys and other credentials are not sent on to another origin.
 - **Rate limits.** MCP is limited per key or grant and per IP. The public
   read-only tools are limited per client address. The OAuth
   registration, authorization, and token endpoints have their own stricter
