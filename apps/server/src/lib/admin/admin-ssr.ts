@@ -568,6 +568,15 @@ export async function redirectSwitchedOffAdminPage(req: Request, res: Response, 
   return true;
 }
 
+/**
+ * Puts the rendered app and its data into the page template. Replacer
+ * functions, so a `$&`, `` $` `` or `$'` in page text is inserted as typed
+ * instead of being read as a replacement pattern.
+ */
+export function insertAdminSsrParts(template: string, appHtml: string, dataScript: string): string {
+  return template.replace("<!--ssr-outlet-->", () => appHtml).replace("<!--ssr-data-->", () => dataScript);
+}
+
 export async function renderAdminPage(req: Request, res: Response): Promise<void> {
   try {
     const [template, render, payload] = await Promise.all([
@@ -577,15 +586,15 @@ export async function renderAdminPage(req: Request, res: Response): Promise<void
     ]);
     const appHtml = render(payload.url, payload);
     const adminAssetBase = `${payload.adminBasePath}/assets`;
+    const page = applyAdminCollapseAttributes(applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE]), req.cookies)
+      .replaceAll('src="/assets/', `src="${adminAssetBase}/`)
+      .replaceAll('href="/assets/', `href="${adminAssetBase}/`);
     const html = await appendAdminBody(
-      applyAdminCollapseAttributes(applyAdminThemeAttribute(template, req.cookies?.[ADMIN_THEME_COOKIE]), req.cookies)
-        .replaceAll('src="/assets/', `src="${adminAssetBase}/`)
-        .replaceAll('href="/assets/', `href="${adminAssetBase}/`)
-        .replace("<!--ssr-outlet-->", appHtml)
-        .replace(
-          "<!--ssr-data-->",
-          `<script id="jf-ssr-data" type="application/json">${serializeAdminSsrData(payload)}</script>`,
-        ),
+      insertAdminSsrParts(
+        page,
+        appHtml,
+        `<script id="jf-ssr-data" type="application/json">${serializeAdminSsrData(payload)}</script>`,
+      ),
       req,
     );
     res.setHeader("Cache-Control", "private, no-store");

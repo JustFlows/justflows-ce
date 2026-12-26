@@ -35,7 +35,10 @@ URL, and the member pages send nothing. A request counts as admin only when
   wrong password gets: the same status, the same body, the same delay. It comes
   before any two-factor prompt, so nothing confirms that the password was right
   or that the account is staff. This holds on the default `/admin` path too.
-  The attempt is recorded in the audit log as `auth.login_failed`.
+  The attempt is recorded in the audit log as `auth.login_failed`. An address
+  with no account, or an account without a password, still goes through the
+  full password hashing, so the time a sign-in takes does not show which
+  addresses have accounts.
 - **Forgot password.** The member page never mails a staff account, and the
   admin page never mails a member. Either way the reply is the usual "if an
   account exists, a link is on its way". A staff link points to

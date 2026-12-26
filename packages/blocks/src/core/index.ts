@@ -9,7 +9,7 @@ import { searchBlock } from "./search.js";
 import type { BlockDefinition } from "../registry/block-registry.js";
 import { sanitizeHtmlBlock, sanitizeRichText } from "../sanitize.js";
 import { renderMath } from "../math.js";
-import { esc, safeHref, safeMediaSrc } from "../safe-url.js";
+import { cssUrlValue, esc, safeHref, safeMediaSrc } from "../safe-url.js";
 import { codeLanguageClass } from "../code-language.js";
 import { siteWidgetBlocks } from "./site-widgets.js";
 import { GRID_DEFAULT_COLUMNS, GRID_MAX_COLUMNS, GRID_MIN_COLUMNS } from "../layout.js";
@@ -536,7 +536,7 @@ export const coreBlocks: BlockDefinition[] = [
         align: string;
       };
       const bgStyle = backgroundImage
-        ? ` style="background-image:url(&quot;${safeMediaSrc(backgroundImage)}&quot;)"`
+        ? ` style="background-image:url(&quot;${cssUrlValue(backgroundImage)}&quot;)"`
         : "";
       const btn =
         buttonLabel && buttonUrl

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import sharp, { type Sharp } from "sharp";
+import { assertImageWithinPixelLimit, MAX_INPUT_PIXELS } from "./limits.js";
 
 /**
  * Responsive-image derivative generation for the media library (#103).
@@ -170,7 +171,7 @@ export function effectiveWidths(
 
 async function baseline(input: Buffer, stripMetadata: boolean): Promise<Sharp> {
   // `.rotate()` bakes EXIF orientation in before any metadata is dropped.
-  const pipeline = sharp(input, { failOn: "none" }).rotate();
+  const pipeline = sharp(input, { failOn: "none", limitInputPixels: MAX_INPUT_PIXELS }).rotate();
   return stripMetadata ? pipeline : pipeline.withMetadata();
 }
 
@@ -208,12 +209,13 @@ export async function generateResponsiveSet(
   const config = mergeConfig(opts.config);
   const focal = clampFocal(opts.focal);
 
-  const meta = await sharp(input, { failOn: "none" }).metadata();
+  const meta = await sharp(input, { failOn: "none", limitInputPixels: MAX_INPUT_PIXELS }).metadata();
   const srcWidth = meta.width ?? 0;
   const srcHeight = meta.height ?? 0;
   if (srcWidth <= 0 || srcHeight <= 0) {
     throw new Error("Image has no readable dimensions");
   }
+  assertImageWithinPixelLimit(srcWidth, srcHeight);
 
   const source: SourceInfo = {
     width: srcWidth,
@@ -237,7 +239,7 @@ export async function generateResponsiveSet(
   // instead of decoding the file again for each of the ~20 outputs. Kept
   // metadata cannot survive raw pixels, so that mode decodes per output.
   const decoded = config.stripMetadata
-    ? await sharp(input, { failOn: "none" })
+    ? await sharp(input, { failOn: "none", limitInputPixels: MAX_INPUT_PIXELS })
         .rotate()
         .resize({ width: Math.max(...widths), withoutEnlargement: true })
         .raw()
