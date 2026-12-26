@@ -1272,6 +1272,14 @@ export interface PluginHttpRequest {
    */
   trustedOrigin?: boolean;
   /**
+   * The visitor's address as the host resolved it: the connecting address, or
+   * the one a trusted proxy reported (`TRUST_PROXY`), or the shopper address a
+   * frontend client sent. Use it for per-visitor limits instead of reading
+   * `x-forwarded-for` from `headers`, which any client can set. Absent when
+   * the host could not tell, and on older hosts (SDK 1.12.0).
+   */
+  clientIp?: string;
+  /**
    * Set when a frontend client (a headless frontend calling server-side with
    * its client key) made the request: `accountUrl` is that frontend's account
    * page. Store it with anything that later sends this shopper an email, so

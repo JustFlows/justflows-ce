@@ -1053,6 +1053,12 @@ does not stop it. `req.trustedOrigin` is `true` when the `Origin` header is this
 site or one of those vouched-for origins, `false` for any other origin, and
 absent when the request carried no `Origin`. Drop the call when it is `false`.
 
+`req.clientIp` (SDK 1.12.0) is the visitor's address as the host resolved it:
+the connecting address, the one a trusted proxy reported (`TRUST_PROXY`), or
+the shopper address a frontend client sent. Key per-visitor limits and
+de-duplication on it, never on `x-forwarded-for` from `req.headers`, which any
+client can set. It is absent on older hosts and when the host could not tell.
+
 ### Emails to a headless frontend's shoppers (SDK 1.12.0)
 
 When a frontend client (an API key a headless frontend's server uses, see
