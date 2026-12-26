@@ -15,7 +15,15 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(async () => ({ ok: true, expiresAt: "2026-12-01T12:00:00.000Z" })),
   find: vi.fn(),
   confirm: vi.fn(),
+  root: true,
+  siteId: undefined as string | undefined,
+  origin: null as string | null,
 }));
+vi.mock("../../../../src/lib/tenancy/access.js", () => ({ isInstallationRootRequest: () => mocks.root }));
+vi.mock("../../../../src/lib/tenancy/context.js", () => ({
+  getTenantContext: () => (mocks.siteId ? { siteId: mocks.siteId, rootSite: mocks.root } : undefined),
+}));
+vi.mock("../../../../src/lib/email/email-asset-url.js", () => ({ emailSiteOrigin: async () => mocks.origin }));
 vi.mock("../../../../src/lib/database/db.js", () => ({ getControlDb: async () => ({ query: mocks.query }) }));
 vi.mock("../../../../src/lib/tenancy/provision.js", () => ({ createWorkspace: mocks.create }));
 vi.mock("../../../../src/lib/security/rate-limit.js", () => ({ clientIp: () => "test", consumeRateLimit: () => true, rateLimitRetryAfter: () => 0 }));
@@ -40,6 +48,9 @@ beforeAll(async () => {
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 beforeEach(() => {
   for (const mock of [mocks.create, mocks.start, mocks.find, mocks.confirm]) mock.mockClear();
+  mocks.root = true;
+  mocks.siteId = undefined;
+  mocks.origin = null;
   mocks.query.mockResolvedValue([{ value: { signupEnabled: true, baseDomain: "example.com", signupVerifyEmail: true, signupVerifyHours: 48 } }]);
 });
 
@@ -60,6 +71,27 @@ it("mails a link instead of creating the site", async () => {
     expect.objectContaining({ email: "ada@example.com", hostname: "demo.example.com", siteUrl: expect.stringContaining("demo.example.com") }),
     { hours: 48, verifyBaseUrl: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/api\/signup\/verify$/) },
   );
+});
+
+/** The Host header of the signup request must not decide where the token goes. */
+it("links to the main site's stored address whatever host the signup names", async () => {
+  mocks.siteId = "root-site";
+  mocks.origin = "https://platform.example.com";
+  const res = await fetch(base, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-host": "attacker.example.net", host: "attacker.example.net" },
+    body: JSON.stringify({ email: "ada@example.com", password: "long-test-password", displayName: "Ada", siteName: "Demo", slug: "demo" }),
+  });
+  expect(res.status).toBe(202);
+  expect(mocks.start).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ verifyBaseUrl: "https://platform.example.com/api/signup/verify" }));
+});
+
+it("is not served on a site other than the main one", async () => {
+  mocks.root = false;
+  mocks.siteId = "subsite";
+  expect((await signup()).status).toBe(404);
+  expect(mocks.start).not.toHaveBeenCalled();
+  expect(mocks.create).not.toHaveBeenCalled();
 });
 
 it("creates the site at once while verification is off", async () => {

@@ -5,7 +5,7 @@ import { getGeneralSettings } from "../settings/general-settings.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { hashPassword } from "./password.js";
 import { auditLog } from "../security/audit-log.js";
-import { primarySiteOrigin } from "../email/email-asset-url.js";
+import { emailSiteOrigin, primarySiteOrigin } from "../email/email-asset-url.js";
 import { sendTemplateMail } from "../email/mail.js";
 import { accountSurface, authPagePath, type AuthSurface } from "./auth-surface.js";
 import { frontendAccountLink } from "./frontend-shoppers.js";
@@ -173,7 +173,8 @@ export async function processForgotPassword(
 
     const { token, expiresAt } = await createPasswordReset(user.id, siteId, ctx.ip);
     const minutes = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 60_000));
-    const link = await resetLinkFor(token, surface);
+    /** The site's own address, never another site's or the installation's for a subsite. */
+    const link = await resetLinkFor(token, surface, (await emailSiteOrigin(siteId)) ?? "");
 
     // Local-development convenience: print the link so a reset can be tested
     // without a mail catcher. Deliberately gated on NODE_ENV === "development"

@@ -693,7 +693,8 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
       // hooks are optional during early boot
     }
 
-    const origin = (process.env.APP_URL ?? "").replace(/\/$/, "");
+    /** The site's own address; empty when it has none, so the email names no other site. */
+    const origin = (await (await import("../../lib/email/email-asset-url.js")).emailSiteOrigin(siteId)) ?? "";
     /** The administrator's notice; the welcome email, when one is sent now, follows it. */
     const notifyAdmin = () => import("../../lib/email/mail.js")
       .then((mail) => mail.notifyAdmin(

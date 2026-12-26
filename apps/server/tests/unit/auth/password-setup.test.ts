@@ -17,7 +17,7 @@ vi.mock("../../../src/lib/database/db.js", () => ({
   }),
 }));
 const domain = vi.hoisted(() => ({ origin: null as string | null }));
-vi.mock("../../../src/lib/email/email-asset-url.js", () => ({ primarySiteOrigin: async () => domain.origin }));
+vi.mock("../../../src/lib/email/email-asset-url.js", () => ({ primarySiteOrigin: async () => domain.origin, emailSiteOrigin: async () => domain.origin }));
 vi.mock("../../../src/lib/email/mail.js", () => ({ sendTemplateMail }));
 vi.mock("../../../src/lib/security/audit-log.js", () => ({ auditLog }));
 vi.mock("../../../src/lib/auth/auth-surface.js", () => ({
