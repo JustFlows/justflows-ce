@@ -64,7 +64,7 @@ Creating a workspace also creates its first administrator's account on the insta
 
 The workspace stores that root account as `owner_user_id`. Platform plugins receive `ownerUserId` from `ctx.tenancy.listWorkspaces()`. A subscription plugin can link a plan to a customer's single owned workspace; when the customer owns several, it has to choose the workspace explicitly. Older workspaces without an owner link need that association recorded before automatic linking can work.
 
-Updates, diagnostics, and the server cache live on the installation's first site. A site created later does not show those pages, and its API calls for them are refused. Platform stays with the platform operator. Content, media, themes, plugins, users, and the site's own settings stay on every site.
+Updates, diagnostics, database migrations (`POST /api/db/migrate`), the health report (`GET /api/health`), and the server cache live on the installation's first site. A site created later does not show those pages, and its API calls for them are refused (`403`). Platform stays with the platform operator, and its API (`/api/platform`, `/api/platform/custom-domains`) answers only on the main site, even for an operator. The management API's `GET /health` needs a main-site key that holds `site:admin`, like `/diagnostics`. Content, media, themes, plugins, users, and the site's own settings stay on every site.
 
 ## Hosts, DNS, and TLS
 

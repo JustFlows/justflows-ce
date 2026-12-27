@@ -6,18 +6,24 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 const mocks = vi.hoisted(() => ({
   operator: true,
+  root: true,
   setHold: vi.fn(),
   clearHold: vi.fn(),
   runs: [] as Array<{ sql: string; params: unknown[] }>,
 }));
 
-vi.mock("../../../src/middleware/auth.js", () => ({
+vi.mock("../../../src/middleware/auth.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/middleware/auth.js")>()),
   requireSession: (req: { session?: unknown }, _res: unknown, next: () => void) => {
     req.session = { userId: "11111111-1111-4111-8111-111111111111", siteId: "root-site", role: "administrator" };
     next();
   },
 }));
-vi.mock("../../../src/lib/tenancy/access.js", () => ({ isPlatformOperator: async () => mocks.operator }));
+vi.mock("../../../src/lib/tenancy/access.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/lib/tenancy/access.js")>()),
+  isPlatformOperator: async () => mocks.operator,
+  isInstallationRootRequest: () => mocks.root,
+}));
 vi.mock("../../../src/lib/database/db.js", () => ({
   getControlDb: async () => ({
     run: async (sql: string, params: unknown[]) => {
@@ -61,6 +67,7 @@ afterAll(() => new Promise<void>((resolve, reject) => server.close((err) => (err
 
 beforeEach(() => {
   mocks.operator = true;
+  mocks.root = true;
   mocks.runs = [];
   mocks.setHold.mockReset();
   mocks.clearHold.mockReset();

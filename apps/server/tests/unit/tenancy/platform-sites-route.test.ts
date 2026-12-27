@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 const mocks = vi.hoisted(() => ({
   operator: true,
+  root: true,
   sites: [] as Array<{ id: string; tenant_id: string; tenant_name: string; name: string; url: string; status: string; hostname: string | null }>,
   queries: [] as Array<{ sql: string; params: unknown[] }>,
   siteUsers: [] as unknown[][],
@@ -18,13 +19,18 @@ vi.mock("../../../src/lib/tenancy/site-users.js", async (importOriginal) => ({
   },
 }));
 
-vi.mock("../../../src/middleware/auth.js", () => ({
+vi.mock("../../../src/middleware/auth.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/middleware/auth.js")>()),
   requireSession: (req: { session?: unknown }, _res: unknown, next: () => void) => {
     req.session = { userId: "11111111-1111-4111-8111-111111111111", siteId: "root-site", role: "administrator" };
     next();
   },
 }));
-vi.mock("../../../src/lib/tenancy/access.js", () => ({ isPlatformOperator: async () => mocks.operator }));
+vi.mock("../../../src/lib/tenancy/access.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/lib/tenancy/access.js")>()),
+  isPlatformOperator: async () => mocks.operator,
+  isInstallationRootRequest: () => mocks.root,
+}));
 vi.mock("../../../src/lib/database/db.js", () => ({
   getControlDb: async () => ({
     run: async () => undefined,
@@ -55,6 +61,7 @@ afterAll(() => new Promise<void>((resolve, reject) => server.close((err) => (err
 
 beforeEach(() => {
   mocks.operator = true;
+  mocks.root = true;
   mocks.queries = [];
   mocks.siteUsers = [];
   mocks.sites = Array.from({ length: 7 }, (_, n) => ({
@@ -91,6 +98,13 @@ describe("Platform → Sites list", () => {
   it("is for platform operators only", async () => {
     mocks.operator = false;
     expect((await fetch(`${base}/sites?page=1`)).status).toBe(403);
+  });
+
+  /** The operator check is not bound to a site, so the routes are served on the main site only. */
+  it("refuses an operator's request on another site", async () => {
+    mocks.root = false;
+    expect((await fetch(`${base}/sites?page=1`)).status).toBe(403);
+    expect(mocks.queries).toHaveLength(0);
   });
 });
 
