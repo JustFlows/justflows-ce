@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **CodeQL also analyzes `developers` on push.** justflows-ce publishes through pull requests into `developers`, and code scanning compares a pull request with the latest analysis of its base. That base is now analyzed on every push, so a publish pull request shows only the alerts it really adds. `main` is still analyzed on push.
+
+### Fixed
+
+- **Tighter handling of a few inputs.** The site address in the install email and custom-code origins are trimmed in linear time, page header overrides ignore keys that are not locale names, and the admin bridge's `iconMarkup` writes only its own icon paths and a whole-number size, whatever a plain JavaScript caller passes.
+
 ## [1.5.0]
 
 ### Added

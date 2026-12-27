@@ -41,6 +41,7 @@ const {
   MAX_HEADER_ENTRIES,
   SITE_DEFAULT_HEADER_REF,
   NO_HEADER_REF,
+  parseSiteHeaderEntry,
 } = await import("../../../src/lib/rendering/site-header.js");
 const { DEFAULT_PAGE_HEADER } = await import("../../../src/lib/rendering/page-header.js");
 
@@ -157,5 +158,15 @@ describe("listSiteHeaderOptions", () => {
         { id: "b", name: "B", isDefault: true },
       ],
     });
+  });
+});
+
+describe("header overrides", () => {
+  it("drops keys that would reach the object prototype", () => {
+    const raw = JSON.parse('{"id":"main","overrides":{"__proto__":{"sticky":true},"constructor":{"sticky":true},"nl-NL":{"sticky":true}}}');
+    const entry = parseSiteHeaderEntry(raw);
+    expect(entry).not.toBeNull();
+    expect(Object.getPrototypeOf(entry!.overrides)).toBe(Object.prototype);
+    expect(Object.keys(entry!.overrides)).toEqual(["nl-NL"]);
   });
 });

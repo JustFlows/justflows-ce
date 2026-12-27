@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import nodemailer from "nodemailer";
+import { stripTrailingSlashes } from "../http/trailing-slashes.js";
 import {
   buildTransportOptions,
   DEFAULT_MAIL_CONFIG,
@@ -45,7 +46,7 @@ function envMailConfig(): MailConfig {
 }
 
 function adminUrl(siteUrl: string): string {
-  return `${siteUrl.replace(/\/+$/, "")}/admin`;
+  return `${stripTrailingSlashes(siteUrl)}/admin`;
 }
 
 /** Plain-text body for the optional post-install credentials email. */
@@ -54,7 +55,7 @@ export function buildInstallDetailsEmail(input: InstallDetailsMailInput): {
   text: string;
 } {
   const name = input.siteName.trim() || "Your site";
-  const url = input.siteUrl.replace(/\/+$/, "");
+  const url = stripTrailingSlashes(input.siteUrl);
   const text = [
     `${name} is installed.`,
     "",
