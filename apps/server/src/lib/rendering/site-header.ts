@@ -71,11 +71,14 @@ function asName(raw: unknown, fallback: string): string {
   return (name || fallback).slice(0, MAX_NAME);
 }
 
+/** Keys that would reach the object prototype instead of naming a locale. */
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function parseOverrides(raw: unknown): Record<string, Partial<PageHeaderConfig>> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, Partial<PageHeaderConfig>> = {};
   for (const [locale, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!locale.trim()) continue;
+    if (!locale.trim() || UNSAFE_KEYS.has(locale)) continue;
     const patch = parsePageHeaderPatch(value);
     if (Object.keys(patch).length > 0) out[locale] = patch;
   }

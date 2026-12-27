@@ -26,6 +26,14 @@ describe("icons", () => {
     expect(svg.innerHTML).toContain("<path");
     expect(iconMarkup("home")).toContain(ADMIN_ICONS.home);
   });
+
+  it("keeps markup to its own paths and a numeric size whatever a plain JavaScript caller passes", () => {
+    const markup = iconMarkup("toString" as never, '20"><img src=x onerror=alert(1)>' as never);
+    expect(markup).not.toContain("<img");
+    expect(markup).toContain('width="18"');
+    expect(markup).not.toContain("function");
+    expect(iconMarkup("home", 24.4)).toContain('width="24"');
+  });
 });
 
 describe("primitives", () => {
