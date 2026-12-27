@@ -901,7 +901,7 @@ async function notifyModerator(siteId: string, author: string, body: string): Pr
   if (!general.adminEmail) return;
   const { sendMail } = await import("../email/mail.js");
   const text = commentPlainText(body).slice(0, 2000);
-  const appUrl = process.env.APP_URL ?? "";
+  const appUrl = (await (await import("../email/email-asset-url.js")).emailSiteOrigin(siteId)) ?? "";
   const { getAdminPathConfig } = await import("../admin/admin-path.js");
   const adminPath = (await getAdminPathConfig()).path;
   await sendMail({
@@ -942,7 +942,7 @@ async function notifyParentAuthor(
     "SELECT slug, locale FROM content WHERE id = ? LIMIT 1",
     [child.content_id],
   );
-  const appUrl = (process.env.APP_URL ?? "").replace(/\/$/, "");
+  const appUrl = (await (await import("../email/email-asset-url.js")).emailSiteOrigin(siteId)) ?? "";
   const postUrl = slugRows[0] ? `${appUrl}/${slugRows[0].slug}#jf-comment-${newCommentId}` : appUrl;
   const unsubUrl =
     appUrl && parent.unsubscribe_token

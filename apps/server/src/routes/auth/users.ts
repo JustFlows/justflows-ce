@@ -140,7 +140,8 @@ router.post("/invite", requireRole("administrator"), async (req, res) => {
 
     auditFromRequest(req, "user.created", { target: id, detail: `role=${role}; invited=true` });
     await emitUserEvent("user.created", id, session.siteId);
-    const origin = (process.env.APP_URL ?? "").replace(/\/$/, "");
+    /** The site's own address; empty when it has none, so the email names no other site. */
+    const origin = (await (await import("../../lib/email/email-asset-url.js")).emailSiteOrigin(session.siteId)) ?? "";
     // Staff get the hidden admin sign-in address; the public /login only opens
     // member sessions once the admin path has been moved.
     const { getEffectiveAccess, holdsStaffCapability } = await import("../../lib/auth/access-policy.js");
