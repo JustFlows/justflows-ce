@@ -30,6 +30,14 @@ Role mutations require `users:manage`; reads require `users:read`. Plugins see
 the resolved preview as `PluginHttpRequest.session.capabilities` and `.scopes`.
 The host remains the enforcement boundary.
 
+Someone who is not an administrator can only hand out access they hold
+themselves. The same limit applies to changing another user's email or
+username and to deleting a user, in the admin, the manage API and
+`ctx.users.updateAccount`: whoever controls an account's email can reset its
+password, so a user with `users:manage` cannot change the sign-in of, or
+delete, someone who holds access they lack. Resending an unchanged email or
+username is not a change.
+
 ## Device sessions
 
 Every new login or registration receives a database-backed device session.

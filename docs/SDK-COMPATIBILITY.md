@@ -264,7 +264,8 @@ Also additive: `ctx.users.updateAccount(target, { displayName, email, username }
 changes an account for a staff member, from a plugin screen that shows the
 account (a CRM contact, say), under the same rules as **Users**: the host reads
 the actor from the database and requires that they hold `users:manage` on the
-site, only an administrator changes another administrator's email, and an
+site, only an administrator changes another administrator's email, nobody
+changes the email or username of someone holding access they lack, and an
 email or username another account uses is refused with `409` and `field`
 (`PluginAccountFields`, `PluginUpdateAccountResult`). It needs the
 `users:manage` manifest permission. Call it as `ctx.users.updateAccount?.(…)`.
