@@ -249,6 +249,7 @@
     "installing": "Instalando…",
     "dropHere": "Suelta un archivo .jfpkg aquí",
     "orClickToBrowse": "o haz clic para explorar",
+    "uploadSignatureHint": "Si el paquete incluye un archivo .jfpkg.sig, selecciona ambos archivos a la vez. Es obligatorio para los plugins de código cerrado.",
     "emptyTitle": "No hay plugins instalados",
     "emptyDesc": "Sube un archivo .jfpkg arriba para añadir funciones a tu sitio.",
     "subtitleSite": "Activa los plugins que el sitio principal ha permitido. Este sitio no puede instalar ni quitar un plugin.",

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { retainPackageArchive } from "../../lib/backup/package-archives.js";
@@ -14,7 +14,7 @@ import {
 } from "../../lib/plugins/plugins-db.js";
 import { activatePluginAdmin, deactivatePluginAdmin } from "../../lib/plugins/plugins-admin.js";
 import multer from "multer";
-import { assertPackageIsTrusted } from "../../lib/extensions/package-trust.js";
+import { assertPackageIsTrusted, assertUploadedSignatureMatches } from "../../lib/extensions/package-trust.js";
 import {
   approvedPermissionsDetail,
   assertPluginPermissionsApproved,
@@ -30,7 +30,20 @@ import rateLimit from "express-rate-limit";
 import { admitPackageUpload, multipartLimits, PACKAGE_UPLOAD_BYTES, withMultipartErrors } from "../../lib/security/upload-admission.js";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: multipartLimits(PACKAGE_UPLOAD_BYTES) });
+const upload = multer({ storage: multer.memoryStorage(), limits: multipartLimits(PACKAGE_UPLOAD_BYTES, 2) });
+/** The package, and optionally the Marketplace signature published with it. */
+const packageFields = upload.fields([
+  { name: "file", maxCount: 1 },
+  { name: "signature", maxCount: 1 },
+]);
+
+/** A base64 Ed25519 or ES256 signature is under 100 bytes. */
+const MAX_SIGNATURE_BYTES = 4096;
+
+function uploadedFile(req: Request, field: string): Express.Multer.File | undefined {
+  const files = req.files as Record<string, Express.Multer.File[] | undefined> | undefined;
+  return files?.[field]?.[0];
+}
 // Extension and import uploads unpack archives and touch the filesystem;
 // counted per client before anything is buffered.
 const packageUploadRequestLimit = rateLimit({
@@ -155,13 +168,13 @@ function parseApprovedPermissions(raw: unknown): string[] | null {
   }
 }
 
-router.post("/", packageUploadRequestLimit, requireRole("administrator"), admitPackageUpload("plugin"), withMultipartErrors(upload.single("file")), async (req, res) => {
+router.post("/", packageUploadRequestLimit, requireRole("administrator"), admitPackageUpload("plugin"), withMultipartErrors(packageFields), async (req, res) => {
   if (!isInstallationRootRequest()) {
     res.status(403).json({ error: "Plugins are installed on the main site." });
     return;
   }
   try {
-    const file = req.file;
+    const file = uploadedFile(req, "file");
     if (!file) {
       res.status(400).json({ error: "No file provided" });
       return;
@@ -172,6 +185,12 @@ router.post("/", packageUploadRequestLimit, requireRole("administrator"), admitP
     }
     if (!file.originalname.endsWith(".jfpkg") && !file.originalname.endsWith(".zip")) {
       res.status(400).json({ error: "Only .jfpkg files are accepted" });
+      return;
+    }
+    const signatureFile = uploadedFile(req, "signature");
+    const signature = signatureFile?.buffer.subarray(0, MAX_SIGNATURE_BYTES).toString("utf8").trim();
+    if (signatureFile && (signatureFile.size > MAX_SIGNATURE_BYTES || !signature)) {
+      res.status(400).json({ error: "The signature file is empty or too large. Select the .jfpkg.sig published with the package." });
       return;
     }
 
@@ -200,7 +219,10 @@ router.post("/", packageUploadRequestLimit, requireRole("administrator"), admitP
         if (manifest.type !== "plugin") {
           throw new Error("Uploaded package is not a plugin (manifest.type must be 'plugin')");
         }
-        assertPackageIsTrusted(manifest as unknown as Record<string, unknown>, digest);
+        if (signature) assertUploadedSignatureMatches(manifest, digest, signature);
+        assertPackageIsTrusted(manifest as unknown as Record<string, unknown>, digest, {
+          marketplaceSignature: signature,
+        });
         if (!siteId) return;
         const { pluginRequirementError } = await import("../../lib/plugins/plugin-requirements.js");
         const requirement = await pluginRequirementError(siteId, manifest, "install");
@@ -221,6 +243,8 @@ router.post("/", packageUploadRequestLimit, requireRole("administrator"), admitP
       id: result.manifest.id,
       version: result.manifest.version,
       source: "upload",
+      /** Verified above; a restore of a closed package needs it again. */
+      ...(signature ? { signature } : {}),
     });
     if (!siteId) {
       res.status(503).json({ error: "No site found — complete install first" });

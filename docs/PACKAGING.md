@@ -69,6 +69,15 @@ A plugin `justflows.json` must declare `registry` with every listing field
 category, tags, and screenshots). `justflows check` refuses a plugin that leaves
 one out. See [MANIFEST.md](MANIFEST.md).
 
+A package signed by the Marketplace can also be uploaded by hand. Select the
+`.jfpkg` and its signature file `<package>.jfpkg.sig` together on **Manage
+plugins**. The signature file holds the base64 signature the registry sends in
+the `x-justflows-signature` header of a download. It covers the package id,
+version, publisher and archive digest, so a file from another release is
+refused, even if the digest is pinned or unsigned packages are allowed. A plugin
+with a closed license can only be uploaded this way. Theme and CSS provider
+uploads do not take a signature file.
+
 Since 0.1.2 the installer refuses an unsigned `.jfpkg` unless you pin its
 SHA-256 digest in `JUSTFLOWS_TRUSTED_PACKAGE_DIGESTS`, or you set
 `JUSTFLOWS_ALLOW_UNSIGNED_PACKAGES=1` (local development only).

@@ -233,7 +233,7 @@ function safePath(base, rel) {
 // right against `base`, so this function never depends on a caller elsewhere
 // having done it — `filePath` cannot resolve outside `base` and reach the
 // open() call below.
-async function sendFile(res, filePath, base) {
+async function sendFile(res, filePath, base, extraHeaders = {}) {
   const resolvedBase = path.resolve(base);
   const resolved = path.resolve(filePath);
   if (resolved !== resolvedBase && !resolved.startsWith(resolvedBase + path.sep)) {
@@ -255,15 +255,15 @@ async function sendFile(res, filePath, base) {
   const ext = path.extname(resolved).toLowerCase();
   res.writeHead(
     200,
-    withSecurityHeaders({ "Content-Type": MIME[ext] || "application/octet-stream" }),
+    withSecurityHeaders({ "Content-Type": MIME[ext] || "application/octet-stream", ...extraHeaders }),
   );
   const stream = handle.createReadStream();
   stream.on("error", () => res.end());
   stream.pipe(res);
 }
 
-function sendJson(res, status, body) {
-  res.writeHead(status, withSecurityHeaders({ "Content-Type": "application/json" }));
+function sendJson(res, status, body, extraHeaders = {}) {
+  res.writeHead(status, withSecurityHeaders({ "Content-Type": "application/json", ...extraHeaders }));
   res.end(JSON.stringify(body));
 }
 
@@ -449,8 +449,9 @@ function bootFullApp() {
 function needsFullApp(pathname) {
   if (pathname === "/api/healthz") return false;
   if (pathname === "/api/bootstrap" || pathname === "/api/bootstrap/status") return false;
-  // An installed site renders /login in its theme, which needs the full app.
-  if (pathname === "/install" || (pathname === "/login" && !isInstalled())) return false;
+  // An installed site renders /login in its theme and redirects /install to
+  // the admin path; both need the full app.
+  if (gate.servesSetupClient(pathname, isInstalled())) return false;
   if (pathname === "/") return isInstalled();
   if (pathname.startsWith("/assets/")) return false;
   return true;
@@ -510,7 +511,7 @@ const server = http.createServer((req, res) => {
       installed: isInstalled(),
       boot: fullApp ? "ready" : bootError ? "error" : "starting",
       entry: serverEntry() ? path.basename(serverEntry()) : "missing",
-    });
+    }, { "Cache-Control": gate.NO_STORE });
     return;
   }
 
@@ -588,7 +589,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if ((pathname === "/install" || (pathname === "/login" && !isInstalled())) && fs.existsSync(adminIndex)) {
+  if (gate.servesSetupClient(pathname, isInstalled()) && fs.existsSync(adminIndex)) {
     if (
       pathname === "/install" &&
       !isInstalled() &&
@@ -599,7 +600,7 @@ const server = http.createServer((req, res) => {
       res.end();
       return;
     }
-    sendFile(res, adminIndex, adminDist);
+    sendFile(res, adminIndex, adminDist, { "Cache-Control": gate.NO_STORE });
     return;
   }
 
