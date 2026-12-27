@@ -172,20 +172,19 @@ export function assertPackageIsTrusted(
   // A marketplace signature is publisher proof and outranks a local pin. Checked
   // first so a digest pinned for an earlier manual upload of the same id cannot
   // block a newer, properly signed marketplace release.
-  if (options?.marketplaceSignature) {
-    const version = typeof manifest.version === "string" ? manifest.version : "";
-    const publisher = typeof manifest.publisher === "string" ? manifest.publisher : "";
-    if (
-      verifyMarketplaceSignature(
-        digest,
-        options.marketplaceSignature,
-        { id: packageId, version, publisher },
-        MARKETPLACE_KEYS,
-        typeof manifest.type === "string" ? manifest.type : "plugin",
-      )
-    ) {
-      return;
-    }
+  /** No signature verifies as false, so only a valid one returns early here. */
+  const version = typeof manifest.version === "string" ? manifest.version : "";
+  const publisher = typeof manifest.publisher === "string" ? manifest.publisher : "";
+  if (
+    verifyMarketplaceSignature(
+      digest,
+      options?.marketplaceSignature ?? "",
+      { id: packageId, version, publisher },
+      MARKETPLACE_KEYS,
+      typeof manifest.type === "string" ? manifest.type : "plugin",
+    )
+  ) {
+    return;
   }
 
   /**
