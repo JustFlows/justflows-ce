@@ -255,6 +255,7 @@
     "installing": "Instaluję…",
     "dropHere": "Upuść tutaj plik .jfpkg",
     "orClickToBrowse": "lub kliknij, aby przeglądać",
+    "uploadSignatureHint": "Jeśli do pakietu dołączono plik .jfpkg.sig, zaznacz oba pliki razem. Jest on wymagany w przypadku wtyczek o zamkniętym kodzie źródłowym.",
     "installedHeading": "Zainstalowane wtyczki ({count})",
     "emptyTitle": "Brak zainstalowanych wtyczek",
     "emptyDesc": "Prześlij powyższy plik .jfpkg, aby dodać funkcjonalność do swojej witryny.",

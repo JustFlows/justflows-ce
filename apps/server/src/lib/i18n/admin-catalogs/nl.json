@@ -249,6 +249,7 @@
     "installing": "Installeren…",
     "dropHere": "Sleep een .jfpkg-bestand hierheen",
     "orClickToBrowse": "of klik om te bladeren",
+    "uploadSignatureHint": "Hoort er een .jfpkg.sig-bestand bij het pakket? Selecteer dan beide bestanden samen. Voor closed-source plugins is het verplicht.",
     "emptyTitle": "Geen plugins geïnstalleerd",
     "emptyDesc": "Upload hierboven een .jfpkg-bestand om functionaliteit aan je site toe te voegen.",
     "subtitleSite": "Zet plugins aan die de hoofdsite heeft toegestaan. Deze site kan geen plugin installeren of verwijderen.",

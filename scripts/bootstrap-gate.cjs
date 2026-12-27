@@ -164,7 +164,27 @@ function bootStatusBody(appModule) {
   return { ok: false, error: "starting", boot: progress };
 }
 
+/**
+ * Whether the bootstrap wrapper sends the admin client for this path itself.
+ * Only before install: once installed, `/install` goes to the full app, whose
+ * install guard redirects it to the admin path, and `/login` renders in the
+ * site's theme. Serving the setup page after install left it reachable on
+ * every installed site.
+ */
+function servesSetupClient(pathname, installed) {
+  return !installed && (pathname === "/install" || pathname === "/login");
+}
+
+/**
+ * Cache-Control for the responses the wrapper sends while install state can
+ * change: the setup page and `/api/healthz`. A CDN that caches responses
+ * without the header kept serving the setup page and an old install state.
+ */
+const NO_STORE = "no-store";
+
 module.exports = {
+  NO_STORE,
+  servesSetupClient,
   bootStatusBody,
   isInstalled,
   isGitCheckout,

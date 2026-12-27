@@ -75,18 +75,36 @@ export function requireInstalled(req: Request, res: Response, next: NextFunction
   res.redirect("/install");
 }
 
-/** Block install routes once installed. */
+/**
+ * Block install routes once installed. They answer 404 as if they did not
+ * exist: a redirect to the admin path handed a moved (hidden) admin path to
+ * anyone who requested `/install` or `/api/install`.
+ */
 export function blockIfInstalled(req: Request, res: Response, next: NextFunction): void {
   if (!isInstalled()) {
     next();
     return;
   }
   if (req.path === "/install" || req.path.startsWith("/api/install")) {
-    void import("../lib/admin/admin-path.js")
-      .then(({ getAdminPathConfig }) => getAdminPathConfig())
-      .then((config) => res.redirect(config.path))
-      .catch(next);
+    res.setHeader("Cache-Control", "no-store");
+    res.status(404).type("text/plain").send("Not found");
     return;
   }
+  next();
+}
+
+/**
+ * Guard for the setup page route. `GET /install` is registered in createApp(),
+ * before the deferred routes mount blockIfInstalled, so without this an
+ * installed site still served the setup page. Once installed it answers 404
+ * (never a redirect that would reveal the admin path); before that the page is
+ * sent with `Cache-Control: no-store` so a CDN never keeps it after setup.
+ */
+export function setupPageGuard(req: Request, res: Response, next: NextFunction): void {
+  if (isInstalled()) {
+    blockIfInstalled(req, res, next);
+    return;
+  }
+  res.setHeader("Cache-Control", "no-store");
   next();
 }
