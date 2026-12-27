@@ -141,6 +141,26 @@ export interface PackageTrustOptions {
   marketplaceSignature?: string;
 }
 
+/**
+ * The signature an administrator uploaded next to a package (`<package>.jfpkg.sig`)
+ * must be a Marketplace signature over exactly this archive. A signature that
+ * does not match is always refused, even where a pinned digest or unsigned
+ * installs would accept the package: it means the two files do not belong
+ * together, or one was changed.
+ */
+export function assertUploadedSignatureMatches(
+  manifest: { id: string; version: string; publisher: string; type: string },
+  digest: string,
+  signature: string,
+): void {
+  const { id, version, publisher, type } = manifest;
+  if (verifyMarketplaceSignature(digest, signature, { id, version, publisher }, MARKETPLACE_KEYS, type)) return;
+  throw new Error(
+    `The signature file does not match this package (${id} ${version}). ` +
+      "Select the .jfpkg and the .jfpkg.sig of the same release and try again.",
+  );
+}
+
 /** Reject untrusted package uploads unless digest or signature checks pass. */
 export function assertPackageIsTrusted(
   manifest: Record<string, unknown>,
@@ -178,7 +198,8 @@ export function assertPackageIsTrusted(
   if (isClosedLicense(typeof manifest.license === "string" ? manifest.license : undefined)) {
     throw new Error(
       `"${packageId || "This package"}" has a closed license (${String(manifest.license)}). ` +
-        "Closed-source extensions install only from the Justflows Marketplace, with a valid Marketplace signature.",
+        "Closed-source extensions install only with a valid Marketplace signature: from the Justflows Marketplace, " +
+        "or for a plugin by uploading the .jfpkg together with its .jfpkg.sig.",
     );
   }
 

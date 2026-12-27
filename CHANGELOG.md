@@ -9,6 +9,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [1.5.1]
 
+### Added
+
+- **Upload a plugin together with its Marketplace signature.** **Plugins → Manage plugins** takes a `.jfpkg` and its `.jfpkg.sig` selected or dropped together, so a signed plugin that is not listed in the Marketplace, including one with a closed license, can be installed and updated by hand. The upload used to check every package without a signature, so a closed-license plugin was always refused there. The signature must match the package's id, version, publisher and digest; one that does not match is refused even when the digest is pinned or unsigned packages are allowed. It is kept with the package, so a backup restore can verify it again. See [Packaging](docs/PACKAGING.md).
+
 ### Changed
 
 - **CodeQL also analyzes `developers` on push.** justflows-ce publishes through pull requests into `developers`, and code scanning compares a pull request with the latest analysis of its base. That base is now analyzed on every push, so a publish pull request shows only the alerts it really adds. `main` is still analyzed on push.

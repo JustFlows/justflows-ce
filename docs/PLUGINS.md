@@ -1793,7 +1793,9 @@ ctx.http.get("/out/:id", async (req) => {
 
 Marketplace listings use a GPL-compatible license. A closed license
 (`LicenseRef-<name>`) is for plugins and themes, free or paid, under a
-closed-source contract with Justflows, and installs only from the Marketplace. See `LICENSING.md`.
+closed-source contract with Justflows, and installs only from the Marketplace, or
+for a plugin by uploading the `.jfpkg` with its Marketplace signature
+(`.jfpkg.sig`, see [PACKAGING.md](PACKAGING.md)). See `LICENSING.md`.
 
 Declare `registry` on `justflows.json` so the plugin registry can control the
 listing without mixing it into site settings:
