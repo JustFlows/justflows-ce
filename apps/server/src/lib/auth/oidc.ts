@@ -74,6 +74,17 @@ export function providerView(provider: OidcProvider): OidcProviderView {
   return { ...rest, clientSecretSet: Boolean(clientSecretCipher) };
 }
 
+/**
+ * The stored client secret of a provider saved without a new one. It is kept
+ * only while the issuer and client id stay the same, so pointing a provider
+ * at another issuer never sends the old secret there.
+ */
+function keptClientSecret(previous: OidcProvider | undefined, issuer: URL, clientId: string): string {
+  if (!previous) return "";
+  const sameIssuer = previous.issuer === issuer.toString().replace(/\/$/, "");
+  return sameIssuer && previous.clientId === clientId ? previous.clientSecretCipher : "";
+}
+
 /** Validate and store providers. An https issuer is required outside development. */
 export async function saveOidcProviders(siteId: string, raw: unknown): Promise<OidcProvider[]> {
   const parsed = z.array(ProviderInputSchema).max(MAX_PROVIDERS).safeParse(raw);
@@ -93,7 +104,7 @@ export async function saveOidcProviders(siteId: string, raw: unknown): Promise<O
       enabled: input.enabled,
       issuer: issuer.toString().replace(/\/$/, ""),
       clientId: input.clientId,
-      clientSecretCipher: secret ? encryptSecret(secret) : (existing.get(input.id)?.clientSecretCipher ?? ""),
+      clientSecretCipher: secret ? encryptSecret(secret) : keptClientSecret(existing.get(input.id), issuer, input.clientId),
       scopes: [...new Set(input.scopes)],
       allowedDomains: [...new Set(input.allowedDomains.map((domain) => domain.toLowerCase()))],
       mfaAmr: input.mfaAmr,

@@ -195,6 +195,17 @@ export function hostnameOf(url: string): string | null {
   return hostnameFromUrl(url);
 }
 
+/**
+ * With multisite off only the installation root runs: its id, or null when
+ * tenancy tables are not there yet (a single site, nothing to limit).
+ * Undefined while multisite is on. Leftover subsites stay in the registry,
+ * but no job, plugin call or certificate reaches them.
+ */
+export async function singleSiteScope(db?: DbClient): Promise<string | null | undefined> {
+  if (multisiteEnabled()) return undefined;
+  return installationRootSiteId(db);
+}
+
 /** The site created with the installation. Null when tenancy tables are not there yet. */
 export async function installationRootSiteId(db?: DbClient): Promise<string | null> {
   const client = db ?? (await getControlDb());

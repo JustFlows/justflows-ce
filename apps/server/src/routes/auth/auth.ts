@@ -250,7 +250,8 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
         }
       : undefined;
     const db = await getDb();
-    const valid = user ? await verifyPassword(password, user.password_hash) : false;
+    /** Hashed even without an account, so an unknown address takes as long as a wrong password. */
+    const valid = (await verifyPassword(password, user?.password_hash ?? "")) && Boolean(user);
 
     if (!user || !valid) {
       attempt.failed();
@@ -693,7 +694,8 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
       // hooks are optional during early boot
     }
 
-    const origin = (process.env.APP_URL ?? "").replace(/\/$/, "");
+    /** The site's own address; empty when it has none, so the email names no other site. */
+    const origin = (await (await import("../../lib/email/email-asset-url.js")).emailSiteOrigin(siteId)) ?? "";
     /** The administrator's notice; the welcome email, when one is sent now, follows it. */
     const notifyAdmin = () => import("../../lib/email/mail.js")
       .then((mail) => mail.notifyAdmin(

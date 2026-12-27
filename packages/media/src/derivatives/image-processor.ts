@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { assertImageWithinPixelLimit, MAX_INPUT_PIXELS } from "./limits.js";
 
 export interface ImageDerivative {
   name: string;
@@ -33,7 +34,7 @@ export interface ImageMetadata {
 }
 
 export async function extractImageMetadata(data: Buffer): Promise<ImageMetadata> {
-  const meta = await sharp(data).metadata();
+  const meta = await sharp(data, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
   return {
     width: meta.width ?? 0,
     height: meta.height ?? 0,
@@ -48,9 +49,11 @@ export async function generateDerivatives(
   derivatives: ImageDerivative[] = DEFAULT_DERIVATIVES,
 ): Promise<ProcessedDerivative[]> {
   const results: ProcessedDerivative[] = [];
+  const sourceMeta = await sharp(source, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+  assertImageWithinPixelLimit(sourceMeta.width, sourceMeta.height);
 
   for (const def of derivatives) {
-    let pipeline = sharp(source).resize(def.width, def.height, {
+    let pipeline = sharp(source, { limitInputPixels: MAX_INPUT_PIXELS }).resize(def.width, def.height, {
       fit: def.height ? "cover" : "inside",
       withoutEnlargement: true,
     });

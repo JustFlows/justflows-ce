@@ -435,6 +435,8 @@ router.post(
         const result = await restoreSingleSite({
           targetSiteId: requested,
           installationRoot,
+          /** Only the installation root's administrators set a site's plan from a backup; a site's own keep theirs. */
+          operator: root,
           actorId: req.session!.userId,
           reader,
           plan,

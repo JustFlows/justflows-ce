@@ -16,7 +16,8 @@ import {
 } from "./mail-config.js";
 import { getSiteId, getSiteSetting, parseSettingValue, setSiteSetting, settingsKeyColumn } from "../settings/site-settings.js";
 import { decryptSecret, encryptSecret } from "../security/secret-box.js";
-import { getRegisteredMailTransport, listRegisteredMailTransports } from "./mail-transports.js";
+import { getRegisteredMailTransport, listRegisteredMailTransports, mailTransportOwner } from "./mail-transports.js";
+import { getTenantContext as currentTenant } from "../tenancy/context.js";
 import { isMessageId, type InboundThreadFields } from "./inbound-route.js";
 import { sanitizeHtmlBlock, sanitizePlainText } from "@justflows/blocks";
 import { currentRequestId } from "../runtime/diagnostics.js";
@@ -427,7 +428,11 @@ export function toPublicMailSettings(config: MailConfig, scope?: SiteMailScope):
     transports: [
       subSite ? { id: PLATFORM_MAIL_TRANSPORT, label: "Platform mail" } : { id: "sendmail", label: "Sendmail (local)" },
       { id: "smtp", label: "SMTP" },
-      ...listRegisteredMailTransports(),
+      /** A transport of a plugin switched off or held for this site is not offered. */
+      ...listRegisteredMailTransports().filter((transport) => {
+        const owner = mailTransportOwner(transport.id);
+        return !owner || currentTenant()?.disabledPluginIds?.has(owner) !== true;
+      }),
     ],
   };
 }
@@ -446,6 +451,7 @@ export async function saveMailConfig(
     next.transport === current.transport &&
     next.smtpHost.trim().toLowerCase() === current.smtpHost.trim().toLowerCase() &&
     next.smtpPort === current.smtpPort &&
+    next.smtpSecure === current.smtpSecure &&
     next.smtpUser.trim() === current.smtpUser.trim();
   const keepPassword = (patch.smtpPass === undefined || patch.smtpPass === "") && sameAccount;
   next.smtpPass = keepPassword ? (passwordFromEnv ? "" : current.smtpPass) : (patch.smtpPass ?? "");
@@ -719,7 +725,11 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
     };
     if (config.transport.startsWith("plugin:")) {
       const plugin = getRegisteredMailTransport(config.transport);
-      if (!plugin) throw new Error(`Mail transport ${config.transport} is not available`);
+      const owner = mailTransportOwner(config.transport);
+      /** Sends can run from jobs with no request, so the site's switches are read here. */
+      const { pluginsTurnedOff } = await import("../tenancy/site-features.js");
+      const switchedOff = owner ? (await pluginsTurnedOff(siteId).catch(() => new Set<string>())).has(owner) : false;
+      if (!plugin || switchedOff) throw new Error(`Mail transport ${config.transport} is not available`);
       const envelopeSender = sender.envelopeSender;
       const result = await withDeliverySlot(config, () =>
         plugin.send({ ...outgoing, envelopeSender }),

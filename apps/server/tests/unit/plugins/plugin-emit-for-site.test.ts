@@ -44,6 +44,7 @@ const { runPluginCallForSite, runPluginEmitForSite } = await import("../../../sr
 const call = { callerId: "acme.market", targetId: "acme.market", method: "EMIT", path: "acme.market.alert" };
 
 beforeEach(() => {
+  process.env.JF_MULTISITE = "true";
   state.current = { tenantId: "root-ws", siteId: "root-site" };
   state.root = "root-site";
   state.site = { id: "shop-site", tenant_id: "shop-ws", status: "active", tenant_status: "active", name: "Shop", hostname: "shop.example.test", user_mode: "isolated", database_mode: "current" };
@@ -59,6 +60,16 @@ describe("emitting on another site", () => {
     expect(emitted).toBe(1);
     expect(state.ranAs).toEqual(["shop-site"]);
     expect(state.audits).toEqual([expect.objectContaining({ action: "plugin.cross_workspace_call", target: "shop-site" })]);
+  });
+
+  it("reaches no other site while multisite is off", async () => {
+    delete process.env.JF_MULTISITE;
+    const emit = vi.fn(async () => undefined);
+    expect(await runPluginEmitForSite("shop-site", emit, call)).toBe(false);
+    expect(emit).not.toHaveBeenCalled();
+    expect((await runPluginCallForSite("shop-site", async () => ({ status: 200 }), call)).status).toBe(403);
+    /** The site's own calls still work. */
+    expect((await runPluginCallForSite("root-site", async () => ({ status: 200 }), call)).status).toBe(200);
   });
 
   it("refuses from any site but the main site", async () => {

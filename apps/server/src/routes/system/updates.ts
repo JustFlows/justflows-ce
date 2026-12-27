@@ -312,7 +312,8 @@ router.put("/settings", requireRole("administrator"), async (req, res) => {
 });
 
 const dbRouter = Router();
-dbRouter.post("/migrate", requireRole("administrator"), async (_req, res) => {
+/** Migrations change the installation's database: only the main site's administrators run them. */
+dbRouter.post("/migrate", requireRole("administrator"), requireInstallationRoot, async (_req, res) => {
   try {
     const db = await getDb();
     const driver = process.env.DB_DRIVER as "postgres" | "mysql" | "mariadb";

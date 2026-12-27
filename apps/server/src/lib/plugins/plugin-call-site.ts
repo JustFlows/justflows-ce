@@ -3,6 +3,7 @@
 import type { PluginHttpResponse } from "@justflows/sdk";
 import { getControlDb, getDb, runWithDatabase } from "../database/db.js";
 import { getTenantContext, runWithTenant, type TenantRequestContext } from "../tenancy/context.js";
+import { multisiteEnabled } from "../tenancy/multisite.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { pluginsTurnedOff } from "../tenancy/site-features.js";
 import { runWithSiteDatabase, SiteDatabaseUnavailableError } from "../tenancy/provision.js";
@@ -68,6 +69,8 @@ export async function runPluginCallForSite(
   const current = getTenantContext();
   if (!current?.tenantId) return refused();
   if (siteId === current.siteId) return fn();
+  /** With multisite off, no other site is reachable. */
+  if (!multisiteEnabled()) return refused();
 
   const control = await getControlDb();
   const rows = await control.query<{

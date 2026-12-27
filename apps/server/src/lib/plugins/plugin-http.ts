@@ -199,6 +199,17 @@ function adminRequestLocale(
  * (`/ext/<id>/admin/...`) gets the admin user's language. Anything else gets
  * the site default.
  */
+/**
+ * The visitor address a plugin route sees: the one rate limits use (the
+ * connecting address, a trusted proxy's report, or a frontend client's
+ * shopper address), so a plugin never has to trust x-forwarded-for itself.
+ */
+export async function pluginClientIp(req: { ip?: string; socket?: { remoteAddress?: string } }): Promise<string | undefined> {
+  const { clientIp } = await import("../security/rate-limit.js");
+  const address = clientIp(req);
+  return address === "unknown" ? undefined : address;
+}
+
 export function pluginRequestLocale(
   req: Pick<Request, "path" | "get"> & { cookies?: Record<string, unknown> },
   activeLocales: string[],
@@ -244,6 +255,22 @@ export function pluginActiveForRequest(pluginId: string): boolean {
   const ctx = getTenantContext();
   if (!ctx) return true;
   return ctx.activePluginIds !== null && ctx.activePluginIds.has(pluginId);
+}
+
+/**
+ * Whether the plugin is switched off for this request's site: its
+ * `<plugin id>.enabled` switch is stored off or its workspace holds it
+ * (`pluginsTurnedOff`, read once per request by the tenant middleware).
+ * Every way into a plugin other than its HTTP routes (agent and public MCP
+ * tools, block renders, mail transports) checks this as the routes do.
+ */
+export function pluginOffForRequest(pluginId: string): boolean {
+  return getTenantContext()?.disabledPluginIds?.has(pluginId) === true;
+}
+
+/** Active on this request's site and not switched off or held there. */
+export function pluginUsableForRequest(pluginId: string): boolean {
+  return pluginActiveForRequest(pluginId) && !pluginOffForRequest(pluginId);
 }
 
 /**
@@ -480,8 +507,10 @@ export async function dispatchPluginHttp(
     }
 
     const accountUrl = frontendAccountUrl();
+    const visitorIp = await pluginClientIp(req);
     const request: PluginHttpRequest = {
       method,
+      ...(visitorIp ? { clientIp: visitorIp } : {}),
       ...(accountUrl ? { frontend: { accountUrl } } : {}),
       ...(locale ? { locale } : {}),
       ...(trustedOrigin !== undefined ? { trustedOrigin } : {}),

@@ -499,7 +499,9 @@ route, or `if (pluginId === …)` for it.
 
 On activation the host:
 
-- serves `<dir>/**` at `/ext/<pluginId>/admin/**` (path-validated, correct
+- serves `<dir>/**` at `/ext/<pluginId>/admin/**` to staff only: a revoked
+  session or one for another site answers `401`, and a role with only member
+  capabilities answers `403` (path-validated, correct
   `Content-Type` for `.html/.js/.css/.json/.svg/.png/.woff2/…`). HTML is
   `no-store` and `frame-ancestors 'self'`; other build files get a short TTL.
   `admin/` is a **reserved sub-namespace** under `/ext/<pluginId>/` — a plugin
@@ -1053,6 +1055,12 @@ does not stop it. `req.trustedOrigin` is `true` when the `Origin` header is this
 site or one of those vouched-for origins, `false` for any other origin, and
 absent when the request carried no `Origin`. Drop the call when it is `false`.
 
+`req.clientIp` (SDK 1.12.0) is the visitor's address as the host resolved it:
+the connecting address, the one a trusted proxy reported (`TRUST_PROXY`), or
+the shopper address a frontend client sent. Key per-visitor limits and
+de-duplication on it, never on `x-forwarded-for` from `req.headers`, which any
+client can set. It is absent on older hosts and when the host could not tell.
+
 ### Emails to a headless frontend's shoppers (SDK 1.12.0)
 
 When a frontend client (an API key a headless frontend's server uses, see
@@ -1460,7 +1468,11 @@ one `find` per value otherwise.
 addresses on the public internet over ports 80 and 443. The host checks the
 URL and every redirect hop, pins DNS to the checked address, and refuses
 private, loopback and link-local addresses, so a plugin cannot be used to reach
-the server's own network. Failures come back as values (`blocked`,
+the server's own network. A redirect from https to http is refused, and a
+redirect to another origin keeps only `accept`, `accept-encoding`,
+`accept-language`, `cache-control`, `if-modified-since`, `if-none-match` and
+`user-agent`: authorization, cookies and any other header stay with the origin
+they were sent to. Failures come back as values (`blocked`,
 `too_large`, `timeout`, `failed`) instead of thrown errors. A response body is
 read up to `maxBytes`: 1 MB unless the plugin asks for more, at most 40 MB
 (SDK 1.12.0; 10 MB before), and a request times out after `timeoutMs`, at most

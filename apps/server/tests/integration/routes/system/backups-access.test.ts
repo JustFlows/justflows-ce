@@ -192,6 +192,22 @@ describe("backup and restore access", () => {
     expect((await fetch(`${base}/jobs/job-1/download/0`)).status).toBe(404);
   });
 
+  it("lets only the installation root set a site's plan from a backup", async () => {
+    const run = async (targetSiteId: string) => {
+      startBackupJob.mockClear();
+      restoreSingleSite.mockClear();
+      const res = await fetch(`${base}/restore`, { method: "POST", body: form("site", { passphrase, confirmation: "RESTORE SITE", targetSiteId }) });
+      expect(res.status).toBe(202);
+      const job = (startBackupJob.mock.calls[0] as unknown as [unknown, (job: { signal: AbortSignal; progress: () => void; jobId: string }) => Promise<unknown>])[1];
+      await job({ signal: new AbortController().signal, progress: () => undefined, jobId: "job-1" });
+      return restoreSingleSite.mock.calls[0]![0] as { targetSiteId: string; operator: boolean };
+    };
+    expect(await run("child-site")).toMatchObject({ targetSiteId: "child-site", operator: true });
+    session.root = false;
+    session.siteId = "child-site";
+    expect(await run("child-site")).toMatchObject({ targetSiteId: "child-site", operator: false });
+  });
+
   it("starts a restore for an allowed target", async () => {
     const res = await fetch(`${base}/restore`, { method: "POST", body: form("site", { passphrase, confirmation: "RESTORE SITE", targetSiteId: "child-site" }) });
     expect(res.status).toBe(202);

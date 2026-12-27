@@ -53,6 +53,28 @@ describe("provider credentials", () => {
     expect((await credentials.loadProviderConfig(SITE, { kind: "site" }, "openai"))?.apiKey).toBe("sk-proj-old-key-1234");
   });
 
+  it("asks for the key again when the base URL changes, so the stored key never follows it", async () => {
+    const scope = { kind: "site" } as const;
+    await credentials.saveCredential({ siteId: SITE, scope, provider: "openai-compatible", apiKey: "sk-compat-key-1234", baseUrl: "https://93.184.215.14/v1", actorId: "a" });
+    await expect(
+      credentials.saveCredential({ siteId: SITE, scope, provider: "openai-compatible", baseUrl: "https://93.184.215.15/v1", actorId: "a" }),
+    ).rejects.toThrow(/API key again/);
+    const config = await credentials.loadProviderConfig(SITE, scope, "openai-compatible");
+    expect(config?.baseUrl).toBe("https://93.184.215.14/v1");
+    /** The same URL, or a new URL with a new key, still saves. */
+    await credentials.saveCredential({ siteId: SITE, scope, provider: "openai-compatible", baseUrl: "https://93.184.215.14/v1/", defaultModel: "m", actorId: "a" });
+    await credentials.saveCredential({ siteId: SITE, scope, provider: "openai-compatible", apiKey: "sk-compat-key-5678", baseUrl: "https://93.184.215.15/v1", actorId: "a" });
+    expect((await credentials.loadProviderConfig(SITE, scope, "openai-compatible"))?.apiKey).toBe("sk-compat-key-5678");
+  });
+
+  it("refuses a plain-http base URL on a public host, even with private endpoints allowed", async () => {
+    const save = () =>
+      credentials.saveCredential({ siteId: SITE, scope: { kind: "site" }, provider: "openai-compatible", apiKey: "sk-compat-key-1234", baseUrl: "http://93.184.215.14/v1", actorId: "a" });
+    await expect(save()).rejects.toThrow(/HTTPS/);
+    state.allowPrivate = true;
+    await expect(save()).rejects.toThrow(/HTTPS/);
+  });
+
   it("requires a key for a new credential and a base URL for OpenAI-compatible", async () => {
     await expect(
       credentials.saveCredential({ siteId: SITE, scope: { kind: "site" }, provider: "openai", actorId: "a" }),

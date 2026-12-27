@@ -5,7 +5,7 @@ import type { RegisteredPluginRoute } from "@justflows/plugin-api";
 import { getEffectiveAccess } from "../../auth/access-policy.js";
 import { keyHolds, pluginCapabilityIds } from "../../auth/api-keys.js";
 import { getPluginLoader } from "../../plugins/plugin-runtime.js";
-import { pluginActiveForRequest, pluginRouteRateBucket } from "../../plugins/plugin-http.js";
+import { pluginRouteRateBucket, pluginUsableForRequest } from "../../plugins/plugin-http.js";
 import { consumeRateLimit } from "../../security/rate-limit.js";
 import { outcomeOf, READ, type AgentTool, type JsonSchemaObject, type ToolOutcome } from "./manage-tool.js";
 import type { AgentPrincipal } from "./principal.js";
@@ -134,7 +134,7 @@ export function routeTool(route: RegisteredPluginRoute): AgentTool | null {
     capabilities: [tool.capability],
     targetArg: params[0],
     async run(args, ctx): Promise<ToolOutcome> {
-      if (!pluginActiveForRequest(route.pluginId)) return { ok: false, status: 404, error: "Not found: this plugin is not active here." };
+      if (!pluginUsableForRequest(route.pluginId)) return { ok: false, status: 404, error: "Not found: this plugin is not active here." };
       const session = await sessionFor(ctx.principal);
       if (!session.capabilities.includes(tool.capability)) {
         return { ok: false, status: 403, error: "Forbidden: this session is not allowed to do that." };
@@ -176,7 +176,7 @@ export function routeTool(route: RegisteredPluginRoute): AgentTool | null {
 export function pluginRouteTools(): AgentTool[] {
   const routes = getPluginLoader()?.httpRouter.list() ?? [];
   return routes
-    .filter((route) => route.mcp && pluginActiveForRequest(route.pluginId))
+    .filter((route) => route.mcp && pluginUsableForRequest(route.pluginId))
     .map(routeTool)
     .filter((tool): tool is AgentTool => tool !== null);
 }
@@ -209,7 +209,7 @@ export function publicRouteTool(route: RegisteredPluginRoute): PublicRouteTool |
     description: tool.description,
     inputSchema: inputSchemaFor(route),
     async run(args, client): Promise<ToolOutcome> {
-      if (!pluginActiveForRequest(route.pluginId)) return { ok: false, status: 404, error: "Not found: this tool is not offered here." };
+      if (!pluginUsableForRequest(route.pluginId)) return { ok: false, status: 404, error: "Not found: this tool is not offered here." };
       if (route.publicApi === true && !(await publicApiIsOpen())) return { ok: false, status: 404, error: "Not found: this tool is not offered here." };
       const ceiling = pluginRouteRateBucket(route);
       if (ceiling && !consumeRateLimit(`${ceiling.bucket}:mcp-public:${client.address}`, ceiling.limit, ceiling.windowMs)) {
@@ -244,7 +244,7 @@ async function publicApiIsOpen(): Promise<boolean> {
  * `publicApi` route's tool is left out while the site's public API is not public.
  */
 export async function publicPluginRouteTools(): Promise<PublicRouteTool[]> {
-  const routes = (getPluginLoader()?.httpRouter.list() ?? []).filter((route) => route.mcp?.public === true && pluginActiveForRequest(route.pluginId));
+  const routes = (getPluginLoader()?.httpRouter.list() ?? []).filter((route) => route.mcp?.public === true && pluginUsableForRequest(route.pluginId));
   const open = routes.some((route) => route.publicApi === true) ? await publicApiIsOpen() : false;
   return routes
     .filter((route) => route.publicApi !== true || open)

@@ -14,8 +14,12 @@ export function sanitizeHref(url: string): string {
   // Same-page fragments are navigation targets, never executable URL schemes.
   if (trimmed.startsWith("#") && !/[\u0000-\u001f\u007f]/.test(trimmed)) return trimmed;
 
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
-    return trimmed;
+  /**
+   * Browsers drop tabs and newlines from a URL and read a backslash as a
+   * slash, so `/\host` and `/<tab>/host` are links to another site, not paths.
+   */
+  if (trimmed.startsWith("/")) {
+    return /^[/\\]{2}/.test(trimmed.replace(/[\t\n\r]/g, "")) ? "#" : trimmed;
   }
 
   if (UNSAFE_PROTOCOL.test(trimmed)) return "#";
@@ -33,6 +37,17 @@ export function sanitizeHref(url: string): string {
   }
 
   return "#";
+}
+
+/**
+ * A media URL for inside CSS `url("…")`: filtered like any media source, with
+ * the characters that could end the string or the `url()` percent-encoded,
+ * then HTML-escaped for the `style` attribute.
+ */
+export function cssUrlValue(url: string): string {
+  return esc(
+    sanitizeMediaSrc(url).replace(/["'()\\\s]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`),
+  );
 }
 
 /** Return a safe href for use in rendered anchors, or "#" if unsafe. */

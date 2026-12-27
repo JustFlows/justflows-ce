@@ -19,7 +19,7 @@ version, separate from the Justflows version. See
 | SDK    | Admin bridge | First Justflows release                                            |
 | ------ | ------------ | ------------------------------------------------------------------ |
 | —      | 0.4.0        | next release (bridge: `busy`, `track` for the admin's global loader) |
-| 1.12.0 | —            | next release (`PluginHttpResponse.page`: pages built from plugin data, rendered in the theme; `PluginHttpResponse.externalRedirect`: send a visitor to another website; `search.results`: plugin results in site search; `PluginDiagnosticCheck.allSites`: a health check run on every site; `ctx.outbound.fetch` reads up to 40 MB; `holds.restrict`, `unrestrict`, `restrictions` and `tenancy.current().restricted`: workspace restrictions; `PluginCallRequest.mainSite`: a plugin calls its own route on the main site; `UserCapabilityDefinition.member`: a capability for ordinary accounts that never makes an account staff; `site.publicRedirect`: send a site's visitors to another address) |
+| 1.12.0 | —            | next release (`PluginHttpResponse.page`: pages built from plugin data, rendered in the theme; `PluginHttpResponse.externalRedirect`: send a visitor to another website; `search.results`: plugin results in site search; `PluginDiagnosticCheck.allSites`: a health check run on every site; `ctx.outbound.fetch` reads up to 40 MB; `holds.restrict`, `unrestrict`, `restrictions` and `tenancy.current().restricted`: workspace restrictions; `PluginCallRequest.mainSite`: a plugin calls its own route on the main site; `UserCapabilityDefinition.member`: a capability for ordinary accounts that never makes an account staff; `site.publicRedirect`: send a site's visitors to another address; `PluginHttpRequest.clientIp`: the visitor address the host resolved) |
 | 1.11.0 | 0.3.1        | next release (`users.ensureGuest`, `users.updateAccount`, `users:guests`, `email.received` `automated`, `databases.count`, `offset`, `contains`, `in`; bridge: frames shrink, `pagination`) |
 | 1.10.0 | —            | 1.3.0 (mailbox status and import)                                  |
 | 1.9.0  | —            | 1.3.0 (mail thread headers)                                        |
@@ -57,18 +57,26 @@ host change and the SDK change it needs land in one commit.
    `admin-bridge-v<version>` and push the tag. The **Publish packages**
    workflow checks that the tag matches the package version, builds and tests
    the package, and publishes it with npm trusted publishing: no npm token is
-   stored in GitHub.
+   stored in GitHub. The job runs in the `npm-publish` environment, so it waits
+   for that environment's required reviewers, and installs dependencies with
+   `--ignore-scripts`.
 4. A published version cannot be replaced. Publish a fix as the next patch.
 
 Trusted publishing ([npm docs](https://docs.npmjs.com/trusted-publishers)) is
 set per package on npmjs.com, under package **Settings** → **Trusted
 publishing** → GitHub Actions: organization `JustFlows`, repository
-`justflows-ce-development`, workflow filename `publish-packages.yml`, no
-environment, and **npm publish** ticked under allowed actions (otherwise only
+`justflows-ce-development`, workflow filename `publish-packages.yml`,
+environment `npm-publish`, and **npm publish** ticked under allowed actions (otherwise only
 `npm stage publish` is allowed). It needs a GitHub-hosted runner, npm 11.5.1 or
 later and `id-token: write`, which the workflow has. A new trusted publisher
 expires unless a publish succeeds through it within two days, so push the
 release tag soon after adding it.
+
+In the repository settings, give the `npm-publish` environment required
+reviewers and limit it to `sdk-v*` and `admin-bridge-v*` tags, and protect
+those tag patterns with a ruleset so only maintainers can create them. Every
+action in the workflows is pinned to a commit SHA; update a pin by replacing
+the SHA and its version comment together.
 
 The settings page belongs to a package that already exists, so the very first
 version of a new package is published once by hand from its folder after
@@ -173,6 +181,14 @@ http(s) address for the request's site, and the host answers its public pages
 with a 301 there. Older hosts never apply the filter, so the site's pages stay
 open: do not rely on it to hide anything. See [Hooks](HOOKS.md#filters).
 
+### SDK 1.12.0 — the visitor address
+
+Additive and optional. `PluginHttpRequest` gains `clientIp?`: the address the
+host's own rate limits use. Older hosts leave it out; a plugin that needs a
+per-visitor key then has no reliable address, so skip the per-visitor part
+rather than trusting `x-forwarded-for`. See
+[Plugins](PLUGINS.md#revalidate-after-a-config-write).
+
 ### SDK 1.12.0 — workspace restrictions
 
 Additive and optional. `ctx.holds` gains `restrict?`, `unrestrict?` and
@@ -248,7 +264,8 @@ Also additive: `ctx.users.updateAccount(target, { displayName, email, username }
 changes an account for a staff member, from a plugin screen that shows the
 account (a CRM contact, say), under the same rules as **Users**: the host reads
 the actor from the database and requires that they hold `users:manage` on the
-site, only an administrator changes another administrator's email, and an
+site, only an administrator changes another administrator's email, nobody
+changes the email or username of someone holding access they lack, and an
 email or username another account uses is refused with `409` and `field`
 (`PluginAccountFields`, `PluginUpdateAccountResult`). It needs the
 `users:manage` manifest permission. Call it as `ctx.users.updateAccount?.(…)`.

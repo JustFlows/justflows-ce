@@ -77,18 +77,13 @@ function crossOriginRequest(req) {
  * trusted local operator during the pre-install window. X-Forwarded-For is
  * only consulted when the *direct* TCP peer is already loopback: a remote
  * attacker cannot forge that peer address (TCP requires completing the
- * handshake from wherever they really are), so the only way to reach this
- * branch is a genuine local process or a reverse proxy the operator runs —
- * never a header a remote client set on its own connection.
+ * handshake from wherever they really are). The header is then read from the
+ * right, as Express does (`forwardedClientAddress`): a proxy appends the real
+ * address after anything the client sent, so a client's own
+ * `X-Forwarded-For: 127.0.0.1` never makes it count as local.
  */
 function clientIp(req) {
-  const direct = req.socket?.remoteAddress ?? "unknown";
-  const trustProxy = process.env.TRUST_PROXY ?? "loopback";
-  if (trustProxy === "false" || !installToken.isLoopbackAddress(direct)) return direct;
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded !== "string" || !forwarded.trim()) return direct;
-  const first = forwarded.split(",")[0].trim();
-  return first || direct;
+  return installToken.forwardedClientAddress(req.socket?.remoteAddress ?? "unknown", req.headers["x-forwarded-for"], process.env.TRUST_PROXY);
 }
 
 /**
