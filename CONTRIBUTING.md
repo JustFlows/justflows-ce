@@ -90,7 +90,7 @@ git checkout -b feature/short-description
 git push -u origin HEAD
 ```
 
-Open a pull request **into `develop`**. Tests, the dependency audit, and CodeQL run on that PR only — not on feature-branch pushes and not on PRs into `main`.
+Open a pull request **into `develop`**. Tests, the dependency audit, and CodeQL run on that PR only — not on feature-branch pushes and not on PRs into `main`. CodeQL also analyzes pushes to `main` (and, in justflows-ce, `developers`), so pull requests are compared with a current analysis.
 
 After the work lands on `develop`, maintainers open a pull request from `develop` **into `main`** for the release. That PR does not re-run the test suite. Merging into `main` runs `.github/workflows/sync-to-justflows-ce.yml`, which opens (or updates) a publish PR into `justflows-ce` **`developers`**. Only that Action and org owners can open PRs there. Cut the public version from `developers` to `main` on `justflows-ce`.
 

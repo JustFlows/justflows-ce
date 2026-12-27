@@ -31,3 +31,9 @@ test("publishing runs in a protected environment and skips install scripts", () 
   assert.match(publish, /^ {4}environment: npm-publish$/m);
   assert.match(publish, /pnpm install --frozen-lockfile --ignore-scripts/);
 });
+
+test("CodeQL analyzes main and developers on push, so pull requests have a current base", () => {
+  const ci = read("ci.yml");
+  assert.match(ci, /^ {2}push:\n {4}branches: \[main, developers\]$/m);
+  assert.match(ci, /^ {2}codeql:\n {4}if: >-\n {6}github\.event_name == 'push'/m);
+});
