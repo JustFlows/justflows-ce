@@ -77,18 +77,13 @@ function crossOriginRequest(req) {
  * trusted local operator during the pre-install window. X-Forwarded-For is
  * only consulted when the *direct* TCP peer is already loopback: a remote
  * attacker cannot forge that peer address (TCP requires completing the
- * handshake from wherever they really are), so the only way to reach this
- * branch is a genuine local process or a reverse proxy the operator runs —
- * never a header a remote client set on its own connection.
+ * handshake from wherever they really are). The header is then read from the
+ * right, as Express does (`forwardedClientAddress`): a proxy appends the real
+ * address after anything the client sent, so a client's own
+ * `X-Forwarded-For: 127.0.0.1` never makes it count as local.
  */
 function clientIp(req) {
-  const direct = req.socket?.remoteAddress ?? "unknown";
-  const trustProxy = process.env.TRUST_PROXY ?? "loopback";
-  if (trustProxy === "false" || !installToken.isLoopbackAddress(direct)) return direct;
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded !== "string" || !forwarded.trim()) return direct;
-  const first = forwarded.split(",")[0].trim();
-  return first || direct;
+  return installToken.forwardedClientAddress(req.socket?.remoteAddress ?? "unknown", req.headers["x-forwarded-for"], process.env.TRUST_PROXY);
 }
 
 /**
@@ -677,6 +672,26 @@ function startedByLiteSpeed() {
 // Phusion Passenger (Plesk/cPanel) — must call listen() before routing requests.
 if (typeof PhusionPassenger !== "undefined") {
   server.listen("passenger", beginBoot);
+} else if (require.main === module && (process.env.JF_PROCESS_ROLE || "").trim().toLowerCase() === "jobs") {
+  /**
+   * A jobs-only process (`JF_PROCESS_ROLE=jobs node server.js`): it loads the
+   * app so every job is registered, runs background jobs, and listens on no
+   * port. Web processes started with `JF_PROCESS_ROLE=web` leave jobs to it.
+   */
+  if (!isInstalled()) {
+    console.error("[justflows] Install Justflows before starting a jobs process (JF_PROCESS_ROLE=jobs).");
+    process.exitCode = 1;
+  } else {
+    bootFullApp()
+      .then(() => {
+        if (typeof bootModule?.startJobsProcess !== "function") throw new Error("This build cannot run a jobs process.");
+        return bootModule.startJobsProcess({ load: async () => undefined });
+      })
+      .catch((err) => {
+        console.error("[justflows] Jobs process failed to start:", err);
+        process.exit(1);
+      });
+  }
 } else if (require.main === module || startedByLiteSpeed()) {
   const port = parseInt(process.env.PORT ?? "3000", 10);
   const host = process.env.HOSTNAME ?? "0.0.0.0";

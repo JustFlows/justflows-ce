@@ -105,8 +105,19 @@
     "title": "API",
     "description": "Las dos API HTTP: la API pública de contenido, de solo lectura, y la API de gestión federada, autenticada mediante claves revocables.",
     "globalTitle": "Acceso a la API",
-    "publicApi": "Exponer la API pública de contenido",
-    "publicApiHint": "Los endpoints de solo lectura /api/v1 y /api/site para frontends headless. Si está desactivada, responden 404 a los visitantes; los administradores y editores conservan el acceso mientras tengan la sesión iniciada.",
+    "publicApiHint": "Afecta a los endpoints de solo lectura /api/v1 y /api/site para frontends headless, y a las rutas de plugins que se suman a ellos.",
+    "publicApiMode": "API de contenido pública",
+    "publicApiModeOff": "Desactivada",
+    "publicApiModeRestricted": "Restringida",
+    "publicApiModePublic": "Pública",
+    "publicApiModeOffHint": "Solo los administradores y editores con sesión iniciada pueden leerla. Todos los demás reciben un 404.",
+    "publicApiModeRestrictedHint": "Solo quien envíe un token de lectura puede leerla, opcionalmente solo desde las direcciones de abajo. Todos los demás reciben un 404, como cuando está desactivada.",
+    "publicApiModePublicHint": "Cualquiera puede leerla.",
+    "publicApiToken": "Token de lectura: crea abajo una clave con el permiso content:read y sin límites de tipo de contenido, idioma o propietario. Envíala desde el servidor de tu frontend como Authorization: Bearer …, nunca desde un navegador.",
+    "publicApiAllowedIps": "Direcciones desde las que se pueden usar tokens de lectura (direcciones IP o rangos CIDR, separados por comas; vacío: todas)",
+    "publicApiTokenRateLimit": "Solicitudes por minuto por token de lectura (para claves sin límite propio)",
+    "publicApiAllowedOrigins": "Orígenes de navegador que pueden leer la API pública (separados por comas; vacío: todos)",
+    "publicApiOriginsHint": "Solo los navegadores respetan esta lista. No detiene servidores ni scripts; en modo Restringida lo hace el token de lectura.",
     "enabled": "Activar la API de gestión",
     "enabledHint": "La interfaz de escritura /api/manage/v1. Si está desactivada, se rechaza cualquier clave, independientemente de sus ajustes.",
     "globalRateLimit": "Límite de solicitudes de la API de gestión (por minuto, por clave y por IP)",
@@ -133,6 +144,12 @@
     "locales": "Idiomas (separados por comas, opcional)",
     "allowedIps": "IPs permitidas (separadas por comas, opcional)",
     "allowedOrigins": "Orígenes permitidos (separados por comas, opcional)",
+    "frontendShoppers": "Cliente frontend: el servidor de un frontend headless inicia la sesión de los clientes con esta clave",
+    "frontendShoppersHint": "La clave puede iniciar la sesión de clientes y actuar en su nombre (cesta, pago, pedidos, cuenta) con el token de cliente que recibe. Nunca sirve para cuentas del personal, nunca como clave de gestión y solo desde las direcciones IP permitidas. También puede leer la API pública.",
+    "frontendAccountUrl": "Dirección de la página de cuenta",
+    "frontendAccountUrlHint": "La página del frontend que abren los enlaces de los correos, por ejemplo https://shop.example.com/account. Recibe action (reset-password, set-password o sign-in) y, en un enlace de contraseña, token. Los correos enviados para este frontend nunca enlazan a este sitio.",
+    "frontendShoppersNeeds": "Un cliente frontend necesita la dirección de su página de cuenta, al menos una dirección IP permitida y solo la capacidad content:read.",
+    "frontendClientBadge": "Cliente frontend",
     "rateLimit": "Límite de solicitudes por minuto (opcional)",
     "expiresAt": "Caduca el (opcional)",
     "list": "Claves",
@@ -241,6 +258,10 @@
     "multisiteFailed": "No se ha podido ofrecer el plugin a otros sitios.",
     "removeFromSite": "Quitar de este sitio",
     "removeFromSiteConfirm": "¿Quitar «{name}» de este sitio? Las tablas se quedan. Solo se borran los datos de este sitio.",
+    "deleteOtherSitesData": {
+      "one": "Otro sitio ({count}) también usa «{name}». ¿Eliminar también sus datos en ese sitio?\n\nAceptar elimina sus datos y las tablas. Cancelar conserva sus datos, que vuelven cuando «{name}» se instale de nuevo. En ambos casos el plugin se quita de todos los sitios.",
+      "other": "Otros {count} sitios también usan «{name}». ¿Eliminar también sus datos en esos sitios?\n\nAceptar elimina sus datos y las tablas. Cancelar conserva sus datos, que vuelven cuando «{name}» se instale de nuevo. En ambos casos el plugin se quita de todos los sitios."
+    },
     "settingsLink": "Ajustes",
     "deactivate": "Desactivar",
     "activate": "Activar",
@@ -296,6 +317,7 @@
       "media:upload": "Subir archivos a tu biblioteca de medios",
       "media:delete": "Eliminar archivos de tu biblioteca de medios",
       "users:read": "Ver tus usuarios y sus correos",
+      "users:guests": "Añadir cuentas de invitado para quienes reservan, compran o piden ayuda sin registrarse",
       "users:manage": "Crear, cambiar y eliminar cuentas de usuario",
       "settings:read": "Leer los ajustes de tu sitio",
       "settings:manage": "Cambiar los ajustes de tu sitio",
@@ -419,6 +441,7 @@
       "emptyTitle": "Todavía no hay nada aquí",
       "emptyCreateFirst": "Crea tu primera entrada o página para empezar.",
       "emptyNoMatches": "No hay contenido que coincida con los filtros actuales.",
+      "searchCapped": "Se muestran las primeras {count} coincidencias. Añade palabras o filtros para acotar la búsqueda.",
       "colTitle": "Título",
       "colType": "Tipo",
       "colLanguage": "Idioma",
@@ -432,7 +455,6 @@
       "edit": "Editar",
       "publishedDraftBadge": "Publicado — cambios en borrador",
       "newItem": "+ Nuevo: {label}",
-      "filteredCount": "{count} de {total}",
       "statusAll": "Todos",
       "statusDraft": "Borrador",
       "statusPublished": "Publicado",
@@ -2438,8 +2460,6 @@
     "firstSeen": "Primer acceso",
     "lastSeen": "Último acceso",
     "createFrom404": "Crear redirección desde este error 404",
-    "previous": "Anterior",
-    "next": "Siguiente",
     "help": "Tienen prioridad las rutas exactas, después los prefijos más largos y luego las expresiones regulares. Los prefijos terminan en / y exponen el sufijo como $1. Las expresiones regulares admiten ^/antiguo/([^/]+)$, grupos de dígitos (\\d+) y un (.*) final. Usa $1–$9 en los destinos. Las rutas de la plataforma tienen prioridad; las reglas gestionadas sustituyen al contenido público. Las cadenas de consulta entrantes se descartan, salvo ?p= para identificar contenido.",
     "csvHelp": "Importa hasta 500 filas (1 MiB). Si una fila es inválida o está duplicada, se rechaza toda la importación. Exporta para obtener la cabecera necesaria: source,kind,targetType,target,status,enabled.",
     "suggestionsHelp": "Los cambios de slug y de enlace permanente ya tienen redirecciones 301 automáticas. Revisa una URL anterior para crear una regla gestionada con el estado y el destino que elijas. Si desactivas esa regla, vuelve a aplicarse el tratamiento automático de enlaces permanentes.",
@@ -2554,7 +2574,11 @@
       "reload": "Recargar página",
       "home": "Ir a Inicio",
       "details": "Detalles del error"
-    }
+    },
+    "busy": "Procesando…",
+    "workspaceRestrictedTitle": "Aún no está en línea",
+    "workspaceRestricted": "Ya puedes crear y completar todo. Publicar, el sitio público y los pagos se activan en cuanto este espacio de trabajo complete un paso obligatorio.",
+    "workspaceRestrictedAction": "Ir a ese paso"
   },
   "mediaField": {
     "noImageSelected": "No hay ninguna imagen seleccionada",
@@ -2610,6 +2634,7 @@
     "forgotPasswordLink": "¿Has olvidado tu contraseña?",
     "register": {
       "registrationFailed": "El registro falló",
+      "emailed": "Hemos enviado un enlace a esa dirección de correo. Ábrelo para elegir tu contraseña y completar tu cuenta.",
       "checking": "Comprobando…",
       "closedHeading": "El registro está cerrado",
       "heading": "Crear una cuenta",
@@ -2773,14 +2798,11 @@
     },
     "onContent": "en: {title}",
     "spamScore": "Puntuación de spam {score}/100",
-    "pageOf": "Página {page} de {totalPages}",
     "reasonExternal": "servicio antispam externo: {detail}",
     "flaggedFallback": "marcado",
     "noComments": "No hay comentarios ({tab})",
     "replyIndicator": "respuesta",
     "editedLabel": "editado",
-    "previous": "Anterior",
-    "next": "Siguiente",
     "heldReason": {
       "blocklist": "coincidió con una regla de bloqueo",
       "externalSpam": "marcado por un servicio antispam externo",
@@ -4199,6 +4221,19 @@
         "mfaHint": "Si AuthnContextClassRef es uno de estos, el inicio cuenta como segundo factor. Si no, a quien ya tenga aquí su propio segundo factor también se le pide.",
         "remove": "Quitar proveedor",
         "add": "Añadir proveedor"
+      },
+      "social": {
+        "title": "Inicio de sesión social para miembros",
+        "hint": "Los miembros pueden iniciar sesión en las páginas del sitio con una cuenta que ya tienen en Google o Apple. Solo el propio miembro vincula una cuenta de proveedor: una dirección de correo por sí sola nunca da acceso a una cuenta existente. Las cuentas del personal nunca inician sesión así.",
+        "createAccounts": "Crear una cuenta de miembro en el primer inicio de sesión",
+        "createAccountsHint": "Si está desactivado, solo pueden usarlo los miembros que ya vincularon un proveedor desde su página de cuenta. Las cuentas nuevas reciben el rol predeterminado de los ajustes generales.",
+        "enabled": "Mostrar en la página de inicio de sesión de miembros",
+        "redirectUri": "URI de redirección para el proveedor:",
+        "servicesId": "Services ID",
+        "teamId": "Team ID",
+        "keyId": "Key ID",
+        "privateKey": "Clave privada (.p8)",
+        "privateKeyHint": "La clave de Sign in with Apple de tu cuenta de desarrollador de Apple. Se guarda cifrada; déjalo en blanco para conservar la clave guardada."
       }
     },
     "summary": {
@@ -4383,6 +4418,10 @@
       "allowRegistration": "Cualquiera puede registrarse",
       "registrationHintBefore": "Si está marcado, los visitantes pueden crear una cuenta en",
       "registrationHintAfter": ". Las cuentas nuevas reciben el rol predeterminado de abajo. Un CAPTCHA activado en Comentarios también se exige en este formulario.",
+      "confirmEmail": "Los miembros confirman su correo electrónico antes de poder iniciar sesión",
+      "confirmEmailHint": "Las cuentas nuevas reciben un correo con un enlace. Pueden iniciar sesión en cuanto lo abran. Las cuentas existentes y las que crees tú no se ven afectadas.",
+      "removeUnconfirmedLabel": "Eliminar cuentas sin confirmar después de (días)",
+      "removeUnconfirmedHint": "Las cuentas que nunca abrieron su enlace de confirmación se eliminan tantos días después del registro. Con 0 se conservan. Nunca se eliminan las cuentas que iniciaron sesión, el personal ni las cuentas que creas tú.",
       "defaultRoleLabel": "Rol predeterminado de los usuarios nuevos",
       "roles": {
         "subscriber": "Suscriptor",
@@ -4587,6 +4626,7 @@
       "adminEmail": "correo, dirección de contacto, notificaciones, propietario",
       "outgoingMail": "smtp, servidor de correo, remitente, dirección de envío, envío de correo",
       "incomingMail": "imap, bandeja de entrada, respuestas, buzón",
+      "removeUnconfirmed": "sin confirmar, cuentas antiguas, limpiar, eliminar, confirmar correo",
       "defaultRole": "registro, nuevos usuarios, miembros",
       "siteLanguage": "idioma, configuración regional",
       "timezone": "zona horaria, hora local",
@@ -4702,6 +4742,7 @@
       "hint": "Tareas en segundo plano del núcleo y de los plugins; los datos de las tareas nunca se muestran.",
       "running": "En ejecución",
       "stopped": "Detenido",
+      "elsewhere": "En un proceso de trabajos",
       "noJobs": "No hay tareas registradas.",
       "colJob": "Tarea",
       "colOwner": "Origen",
@@ -5694,6 +5735,9 @@
       "userId": "ID de usuario",
       "createdAt": "Creado",
       "updatedAt": "Última actualización",
+      "emailConfirmation": "Confirmación del correo",
+      "emailConfirmedOn": "Confirmado el {date}",
+      "emailLinkSent": "enlace enviado el {sent}, válido hasta {expires}",
       "twoFactor": "Autenticación en dos pasos",
       "twoFactorEnabled": "Activada",
       "twoFactorDisabled": "No activada",
@@ -5723,7 +5767,11 @@
       "resetFactorsFailed": "No se pudieron quitar los factores de inicio de sesión.",
       "resetFactorsNotice": "Llaves de acceso, aplicación de autenticación y códigos de recuperación quitados. Se ha cerrado la sesión de la cuenta en todas partes.",
       "birthDate": "Fecha de nacimiento",
-      "birthDateHint": "Opcional. Los complementos la usan para comprobar límites de edad. Solo la ven los administradores y el miembro."
+      "birthDateHint": "Opcional. Los complementos la usan para comprobar límites de edad. Solo la ven los administradores y el miembro.",
+      "guestEmailHint": "Una cuenta de invitado: todavía nadie inicia sesión con ella. Puedes corregir el correo electrónico aquí sin riesgo.",
+      "emailChangeHint": "Es la dirección con la que la persona inicia sesión. Si la cambias, se cerrarán todas sus sesiones y la dirección anterior recibirá un aviso.",
+      "ownEmailHint": "Es la dirección con la que inicias sesión. La dirección anterior recibirá un aviso.",
+      "usernameHint": "Letras, números, puntos, guiones bajos y guiones. Debe ser único en este sitio."
     },
     "roles": {
       "failedToLoadRoles": "No se pudieron cargar los roles",
@@ -5785,6 +5833,12 @@
     "joined": "Alta",
     "loadingUsers": "Cargando usuarios…",
     "noUsersFound": "No se encontraron usuarios.",
+    "searchPlaceholder": "Buscar usuarios…",
+    "showGuests": "Mostrar invitados ({count})",
+    "guestsHint": "Personas que reservaron, compraron o pidieron ayuda sin registrarse. No pueden iniciar sesión hasta completar su cuenta desde un enlace enviado por correo.",
+    "unconfirmed": "Sin confirmar",
+    "onlyUnconfirmed": "Solo cuentas sin confirmar ({count})",
+    "unconfirmedHint": "Personas que se registraron pero aún no han abierto el enlace de su correo de confirmación. No pueden iniciar sesión hasta hacerlo.",
     "editUser": "Editar",
     "removing": "Eliminando…",
     "remove": "Quitar",
@@ -6061,7 +6115,11 @@
         "claude-ai": "En claude.ai abre Ajustes → Conectores → Añadir conector personalizado y pega esta URL. Iniciarás sesión en Justflows y elegirás qué puede hacer Claude.",
         "chatgpt": "En ChatGPT abre Ajustes → Apps y conectores → Ajustes avanzados, activa el modo desarrollador, crea un conector con esta URL y elige OAuth. Iniciarás sesión en Justflows para aprobarlo.",
         "vscode": "Crea una clave y añade esto a .vscode/mcp.json en tu espacio de trabajo."
-      }
+      },
+      "publicEnable": "Ofrecer herramientas públicas de solo lectura sin iniciar sesión",
+      "publicEnableHint": "Los plugins pueden marcar herramientas que solo leen lo que cualquier visitante puede ver, como una búsqueda de productos. Los asistentes de IA pueden usarlas en la dirección pública sin clave ni cuenta. Los datos personales y los cambios siguen necesitando una clave o iniciar sesión.",
+      "publicUrl": "URL del servidor MCP público",
+      "publicRateLimit": "Límite de herramientas públicas (solicitudes por minuto, por dirección)"
     },
     "consent": {
       "heading": "Conectar una app de IA",
@@ -6381,6 +6439,15 @@
       "released": "Liberado",
       "notYet": "Aún no está en vigor",
       "startsAt": "Desde {date}"
+    },
+    "featureHolds": {
+      "title": "Funciones bloqueadas",
+      "intro": "Las funciones bloqueadas aquí están desactivadas en todos los sitios de este espacio de trabajo, permita lo que permita el plan. El plugin que puso un bloqueo es el que lo levanta.",
+      "none": "No hay ninguna función bloqueada en este espacio de trabajo.",
+      "feature": "Función",
+      "plugin": "Puesto por",
+      "reason": "Motivo",
+      "since": "Desde"
     }
   },
   "signup": {
@@ -6849,5 +6916,12 @@
   },
   "backups": {
     "subtitle": "Descarga, programa y restaura copias de este sitio."
+  },
+  "pagination": {
+    "label": "Páginas",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "range": "{from}–{to} de {total}",
+    "page": "Página {page}"
   }
 }

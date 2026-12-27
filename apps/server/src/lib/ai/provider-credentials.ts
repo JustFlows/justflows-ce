@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "../database/db.js";
 import { decryptSecret, encryptSecret } from "../security/secret-box.js";
 import { allowPrivateAiEndpoints } from "./ai-settings.js";
-import { assertOutboundUrl, OutboundUrlError } from "./safe-fetch.js";
+import { assertOutboundUrl, isLocalHostname, OutboundUrlError } from "./safe-fetch.js";
 import { getProviderAdapter, PROVIDER_IDS, type ProviderConfig, type ProviderId } from "./providers/index.js";
 import { sqlTimestamp as sqlTime } from "../database/sql-time.js";
 
@@ -109,7 +109,12 @@ async function normalizeBaseUrl(value: string | null | undefined, scope: Credent
   const trimmed = value?.trim();
   if (!trimmed) return null;
   try {
-    const url = await assertOutboundUrl(trimmed, await privateAllowedFor(scope));
+    const allowPrivate = await privateAllowedFor(scope);
+    const url = await assertOutboundUrl(trimmed, allowPrivate);
+    /** The API key travels with every call, so plain http is only for a local server the administrator allowed. */
+    if (url.protocol === "http:" && !(allowPrivate && isLocalHostname(url.hostname))) {
+      throw new OutboundUrlError("URL must use HTTPS");
+    }
     return url.toString().replace(/\/+$/, "").slice(0, 500);
   } catch (err) {
     throw new CredentialError(err instanceof OutboundUrlError ? `Base URL: ${err.message}` : "Base URL is not valid");
@@ -145,6 +150,10 @@ export async function saveCredential(input: SaveCredentialInput): Promise<{ cred
       : existing?.base_url == null
         ? null
         : String(existing.base_url);
+  /** A stored key is only ever sent to the address it was saved for. */
+  if (existing && !apiKey && baseUrl !== (typeof existing.base_url === "string" ? existing.base_url : null)) {
+    throw new CredentialError("Enter the API key again when you change the base URL.");
+  }
   if (input.provider === "openai-compatible" && !baseUrl) {
     throw new CredentialError("An OpenAI-compatible provider needs a base URL.");
   }

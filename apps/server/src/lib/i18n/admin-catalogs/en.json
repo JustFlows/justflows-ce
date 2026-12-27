@@ -105,8 +105,19 @@
     "title": "API",
     "description": "The two HTTP-API surfaces: the read-only public content API, and the federated management API authenticated by revocable keys.",
     "globalTitle": "API access",
-    "publicApi": "Expose the public content API",
-    "publicApiHint": "The read-only /api/v1 and /api/site endpoints for headless frontends. When off, they answer 404 to visitors; administrators and editors keep access while signed in.",
+    "publicApiHint": "It covers the read-only /api/v1 and /api/site endpoints for headless frontends, and plugin routes that join them.",
+    "publicApiMode": "Public content API",
+    "publicApiModeOff": "Off",
+    "publicApiModeRestricted": "Restricted",
+    "publicApiModePublic": "Public",
+    "publicApiModeOffHint": "Only logged-in administrators and editors can read it. Everyone else gets a 404.",
+    "publicApiModeRestrictedHint": "Only callers with a read token can read it, optionally only from the addresses below. Everyone else gets a 404, as when it is off.",
+    "publicApiModePublicHint": "Anyone can read it.",
+    "publicApiToken": "Read token: create a key below with the content:read capability and no content type, language or owner limits. Send it from your frontend's server as Authorization: Bearer …, never from a browser.",
+    "publicApiAllowedIps": "Addresses read tokens may be used from (IP addresses or CIDR ranges, comma-separated; empty: any)",
+    "publicApiTokenRateLimit": "Requests per minute per read token (for keys without their own limit)",
+    "publicApiAllowedOrigins": "Browser origins allowed to read the public API (comma-separated; empty: any)",
+    "publicApiOriginsHint": "Only browsers respect this list. It does not stop servers or scripts; in Restricted mode the read token does.",
     "enabled": "Enable the management API",
     "enabledHint": "The /api/manage/v1 write surface. When off, every key is refused regardless of its settings.",
     "globalRateLimit": "Management API rate limit (requests per minute, per key and per IP)",
@@ -133,6 +144,12 @@
     "locales": "Locales (comma-separated, optional)",
     "allowedIps": "Allowed IPs (comma-separated, optional)",
     "allowedOrigins": "Allowed origins (comma-separated, optional)",
+    "frontendShoppers": "Frontend client: a headless frontend's server signs shoppers in with this key",
+    "frontendShoppersHint": "The key can sign shoppers in and act for them (basket, checkout, orders, account) with the shopper token it gets back. It never works for staff accounts, never as a management key, and only from the allowed IPs. It can also read the public API.",
+    "frontendAccountUrl": "Account page address",
+    "frontendAccountUrlHint": "The frontend page that links in emails open, such as https://shop.example.com/account. It gets action (reset-password, set-password or sign-in) and, for a password link, token. Emails sent for this frontend never link to this site.",
+    "frontendShoppersNeeds": "A frontend client needs its account page address, at least one allowed IP and only the content:read capability.",
+    "frontendClientBadge": "Frontend client",
     "rateLimit": "Rate limit per minute (optional)",
     "expiresAt": "Expires at (optional)",
     "list": "Keys",
@@ -242,6 +259,10 @@
     "multisiteFailed": "The plugin could not be offered to other sites.",
     "removeFromSite": "Remove from this site",
     "removeFromSiteConfirm": "Remove “{name}” from this site? Its tables stay. Only this site's entries are deleted.",
+    "deleteOtherSitesData": {
+      "one": "{count} other site also uses “{name}”. Delete its data on that site too?\n\nOK deletes their data and drops the tables. Cancel keeps their data, so it comes back when “{name}” is installed again. Either way the plugin is removed everywhere.",
+      "other": "{count} other sites also use “{name}”. Delete its data on those sites too?\n\nOK deletes their data and drops the tables. Cancel keeps their data, so it comes back when “{name}” is installed again. Either way the plugin is removed everywhere."
+    },
     "settingsLink": "Settings",
     "deactivate": "Deactivate",
     "activate": "Activate",
@@ -296,6 +317,7 @@
       "media:upload": "Upload files to your media library",
       "media:delete": "Delete files from your media library",
       "users:read": "See your users and their email addresses",
+      "users:guests": "Add guest accounts for people who book, buy or ask for help without signing up",
       "users:manage": "Create, change and remove user accounts",
       "settings:read": "Read your site settings",
       "settings:manage": "Change your site settings",
@@ -421,10 +443,10 @@
       "statusPublished": "Published",
       "statusScheduled": "Scheduled",
       "allLanguages": "All languages",
-      "filteredCount": "{count} of {total}",
       "emptyTitle": "Nothing here yet",
       "emptyCreateFirst": "Create your first post or page to get started.",
       "emptyNoMatches": "No content matches the current filters.",
+      "searchCapped": "Showing the first {count} matches. Add words or filters to narrow the search.",
       "colTitle": "Title",
       "colType": "Type",
       "colLanguage": "Language",
@@ -2436,9 +2458,7 @@
     "referrer": "Latest referrer",
     "firstSeen": "First seen",
     "lastSeen": "Last seen",
-    "createFrom404": "Create redirect from this 404",
-    "previous": "Previous",
-    "next": "Next"
+    "createFrom404": "Create redirect from this 404"
   },
   "search": {
     "title": "Site search",
@@ -2536,6 +2556,7 @@
       "displayNameLabel": "Display name",
       "optionalHint": "(optional)",
       "registrationFailed": "Registration failed",
+      "emailed": "We sent a link to that email address. Open it to choose your password and finish your account.",
       "creatingAccount": "Creating account…",
       "createAccountCta": "Create account →",
       "haveAccount": "Already have an account?",
@@ -2960,10 +2981,7 @@
     "edit": "Edit",
     "blockEmail": "Block email",
     "blockDomain": "Block domain",
-    "blockIp": "Block IP",
-    "previous": "Previous",
-    "next": "Next",
-    "pageOf": "Page {page} of {totalPages}"
+    "blockIp": "Block IP"
   },
   "headerLibrary": {
     "loading": "Loading headers…",
@@ -3242,7 +3260,11 @@
       "reload": "Reload page",
       "home": "Go to Home",
       "details": "Error details"
-    }
+    },
+    "busy": "Working…",
+    "workspaceRestrictedTitle": "Not live yet",
+    "workspaceRestricted": "You can build and fill everything now. Publishing, the public site and payments open once this workspace finishes a required step.",
+    "workspaceRestrictedAction": "Open that step"
   },
   "mediaField": {
     "noImageSelected": "No image selected",
@@ -3429,6 +3451,7 @@
       "hint": "Core and plugin background work; payloads are never displayed.",
       "running": "Running",
       "stopped": "Stopped",
+      "elsewhere": "In a jobs process",
       "noJobs": "No jobs are registered.",
       "colJob": "Job",
       "colOwner": "Owner",
@@ -4727,6 +4750,19 @@
         "mfaHint": "When the assertion's AuthnContextClassRef is one of these, the sign-in counts as two-factor. Otherwise, people who have their own second factor here are also asked for it.",
         "remove": "Remove provider",
         "add": "Add provider"
+      },
+      "social": {
+        "title": "Social sign-in for members",
+        "hint": "Members can sign in on the site's own pages with an account they already have at Google or Apple. A provider account is only ever linked by the member: an email address alone never signs anyone in to an existing account. Staff accounts are never signed in this way.",
+        "createAccounts": "Create a member account on first sign-in",
+        "createAccountsHint": "When off, only members who already connected a provider from their account page can use it. New accounts get the default role from General settings.",
+        "enabled": "Show on the member sign-in page",
+        "redirectUri": "Redirect URI to give the provider:",
+        "servicesId": "Services ID",
+        "teamId": "Team ID",
+        "keyId": "Key ID",
+        "privateKey": "Private key (.p8)",
+        "privateKeyHint": "The Sign in with Apple key from your Apple developer account. Stored encrypted; leave blank to keep the stored key."
       }
     },
     "summary": {
@@ -4824,6 +4860,10 @@
       "allowRegistration": "Anyone can register",
       "registrationHintBefore": "When checked, visitors can create an account at",
       "registrationHintAfter": ". New accounts receive the default role below. A CAPTCHA turned on under Discussion is required on this form too.",
+      "confirmEmail": "Members confirm their email before they can sign in",
+      "confirmEmailHint": "New accounts get an email with a link. They can sign in once they open it. Accounts that already exist, and accounts you create yourself, are not affected.",
+      "removeUnconfirmedLabel": "Remove unconfirmed accounts after (days)",
+      "removeUnconfirmedHint": "Accounts that never opened their confirmation link are removed this many days after they signed up. 0 keeps them. Accounts that signed in, staff and accounts you create are never removed.",
       "defaultRoleLabel": "New User Default Role",
       "roles": {
         "subscriber": "Subscriber",
@@ -5031,6 +5071,7 @@
       "adminEmail": "email, contact address, notifications, owner",
       "outgoingMail": "smtp, mail server, sender, from address, email delivery",
       "incomingMail": "imap, inbox, replies, mailbox",
+      "removeUnconfirmed": "unconfirmed, stale accounts, clean up, remove, verify email",
       "defaultRole": "sign up, registration, new users, members, join",
       "siteLanguage": "language, locale",
       "timezone": "time zone, clock, local time",
@@ -5807,6 +5848,12 @@
     "joined": "Joined",
     "loadingUsers": "Loading users…",
     "noUsersFound": "No users found.",
+    "searchPlaceholder": "Search users…",
+    "showGuests": "Show guests ({count})",
+    "guestsHint": "People who booked, bought or asked for help without signing up. They cannot sign in until they finish their account from an emailed link.",
+    "unconfirmed": "Unconfirmed",
+    "onlyUnconfirmed": "Only unconfirmed accounts ({count})",
+    "unconfirmedHint": "People who signed up but have not opened the link in their confirmation email yet. They cannot sign in until they do.",
     "editUser": "Edit",
     "remove": "Remove",
     "removing": "Removing…",
@@ -5867,6 +5914,9 @@
       "userId": "User ID",
       "createdAt": "Created",
       "updatedAt": "Last updated",
+      "emailConfirmation": "Email confirmation",
+      "emailConfirmedOn": "Confirmed on {date}",
+      "emailLinkSent": "link sent {sent}, valid until {expires}",
       "twoFactor": "Two-factor authentication",
       "twoFactorEnabled": "Enabled",
       "twoFactorDisabled": "Not enabled",
@@ -5896,7 +5946,11 @@
       "resetFactorsFailed": "Could not remove the sign-in factors.",
       "resetFactorsNotice": "Passkeys, authenticator app and recovery codes removed. The account has been signed out everywhere.",
       "birthDate": "Date of birth",
-      "birthDateHint": "Optional. Plugins use it to check age limits. Only administrators and the member see it."
+      "birthDateHint": "Optional. Plugins use it to check age limits. Only administrators and the member see it.",
+      "guestEmailHint": "A guest account: nobody signs in with it yet. Fixing the email here is safe.",
+      "emailChangeHint": "This is the address they sign in with. When you change it, they are signed out everywhere and the old address gets a notice.",
+      "ownEmailHint": "This is the address you sign in with. The old address gets a notice.",
+      "usernameHint": "Letters, numbers, dots, underscores and hyphens. Must be unique on this site."
     },
     "roles": {
       "title": "Roles and capabilities",
@@ -6056,7 +6110,11 @@
         "claude-ai": "In claude.ai open Settings → Connectors → Add custom connector and paste this URL. You will be asked to sign in to Justflows and choose what Claude may do.",
         "chatgpt": "In ChatGPT open Settings → Apps & Connectors → Advanced settings, turn on developer mode, create a connector with this URL and choose OAuth. You will be asked to sign in to Justflows and approve it.",
         "vscode": "Create a key, then add this to .vscode/mcp.json in your workspace."
-      }
+      },
+      "publicEnable": "Offer public read-only tools without sign-in",
+      "publicEnableHint": "Plugins can mark tools that only read what any visitor can see, such as a product search. AI assistants can then use them at the public address without a key or account. Personal data and changes keep needing a key or sign-in.",
+      "publicUrl": "Public MCP server URL",
+      "publicRateLimit": "Public tool rate limit (requests per minute, per address)"
     },
     "consent": {
       "heading": "Connect an AI app",
@@ -6376,6 +6434,15 @@
       "released": "Released",
       "notYet": "Not in effect yet",
       "startsAt": "From {date}"
+    },
+    "featureHolds": {
+      "title": "Feature holds",
+      "intro": "Features held here are off on every site in this workspace, whatever the plan allows. The plugin that set a hold lifts it.",
+      "none": "No feature is held in this workspace.",
+      "feature": "Feature",
+      "plugin": "Set by",
+      "reason": "Reason",
+      "since": "Since"
     }
   },
   "signup": {
@@ -6844,5 +6911,12 @@
   },
   "backups": {
     "subtitle": "Download, schedule and restore copies of this site."
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "range": "{from}–{to} of {total}",
+    "page": "Page {page}"
   }
 }

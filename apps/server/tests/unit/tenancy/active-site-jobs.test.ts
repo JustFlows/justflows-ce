@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ query: vi.fn(), legacySite: vi.fn() }));
 vi.mock("../../../src/lib/database/db.js", () => ({ getControlDb: async () => ({ query: m.query }) }));
 vi.mock("../../../src/lib/settings/site-settings.js", () => ({ getSiteId: m.legacySite }));
 import { activeSiteIds, eachActiveSite } from "../../../src/lib/tenancy/connections.js";
-beforeEach(() => { vi.resetAllMocks(); m.legacySite.mockResolvedValue("inactive"); });
+beforeEach(() => { vi.resetAllMocks(); m.legacySite.mockResolvedValue("inactive"); process.env.JF_MULTISITE = "true"; });
+afterEach(() => { delete process.env.JF_MULTISITE; });
 describe("background work on active sites", () => {
  it("does not fall back to a suspended site when no workspaces are active", async () => {
    m.query.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "inactive" }]);
@@ -48,5 +49,24 @@ describe("bounded registry activity checks", () => {
    expect(m.query).not.toHaveBeenCalled();
    m.query.mockResolvedValue([{ id: "active" }]);
    expect(await activeSiteIds(["active", "suspended"])).toEqual(new Set(["active"]));
+ });
+});
+
+describe("with multisite off", () => {
+ const rows = [
+   { id: "root", tenant_id: "ws-root", database_choice: "inherit", database_mode: "current" },
+   { id: "left-over", tenant_id: "ws-shop", database_choice: "inherit", database_mode: "current" },
+ ];
+ it("runs background work only on the installation's main site", async () => {
+   delete process.env.JF_MULTISITE;
+   m.query.mockImplementation(async (sql: string) => (sql.includes("ORDER BY created_at ASC") ? [{ id: "root" }] : rows));
+   const work = vi.fn();
+   await eachActiveSite(work);
+   expect(work.mock.calls).toEqual([["root"]]);
+ });
+ it("counts only the main site as active", async () => {
+   delete process.env.JF_MULTISITE;
+   m.query.mockImplementation(async (sql: string, ids?: string[]) => (sql.includes("ORDER BY created_at ASC") ? [{ id: "root" }] : (ids ?? []).map((id) => ({ id }))));
+   expect(await activeSiteIds(["root", "left-over"])).toEqual(new Set(["root"]));
  });
 });

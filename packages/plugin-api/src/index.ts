@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 export { PluginLoader, PluginActivateTimeoutError, DEFAULT_ACTIVATE_TIMEOUT_MS, activatingPluginId } from "./loader.js";
+export type { PluginCallingSite, PluginSiteCall } from "./loader.js";
 export type {
   LoadedPlugin,
   PluginBlockRegistry,
@@ -8,6 +9,7 @@ export type {
   PluginPlaceholderResolver,
 } from "./loader.js";
 export { PluginHttpRouter, type RegisteredPluginRoute } from "./http-router.js";
+export { UNINSTALL_CHOICE_KEYS, declaredUninstallDefault, resolveUninstallChoice } from "./uninstall-choice.js";
 export { PluginCookieRegistry } from "./cookie-registry.js";
 export { PluginCapabilityRegistry } from "./capability-registry.js";
 export { PluginRoleRegistry } from "./role-registry.js";

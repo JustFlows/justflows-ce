@@ -47,6 +47,35 @@ describe("SSRF guard for agent fetches", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps credentials on a same-origin redirect and drops them on another origin", async () => {
+    const seen: Headers[] = [];
+    const fetchMock = vi.fn(async (url: URL | string, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers));
+      const href = String(url);
+      if (href.endsWith("/start")) return new Response(null, { status: 302, headers: { location: "/moved" } });
+      if (href.endsWith("/moved")) return new Response(null, { status: 302, headers: { location: "https://93.184.216.35/elsewhere" } });
+      return new Response("ok");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await guardedFetch("https://93.184.216.34/start", {
+      headers: { authorization: "Bearer secret", "x-api-key": "key", cookie: "a=b", accept: "application/json" },
+    });
+    expect(await response.text()).toBe("ok");
+    expect(seen[1]?.get("authorization")).toBe("Bearer secret");
+    expect(seen[1]?.get("x-api-key")).toBe("key");
+    expect(seen[2]?.get("authorization")).toBeNull();
+    expect(seen[2]?.get("x-api-key")).toBeNull();
+    expect(seen[2]?.get("cookie")).toBeNull();
+    expect(seen[2]?.get("accept")).toBe("application/json");
+  });
+
+  it("refuses a redirect from https to http", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 302, headers: { location: "http://93.184.216.34/plain" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(guardedFetch("https://93.184.216.34/start")).rejects.toThrow(/https to http/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses bodies over the size limit", async () => {
     const big = new Response(new Uint8Array(2048), { headers: { "content-length": "2048" } });
     await expect(readLimited(big, 1024)).rejects.toThrow(/larger than/);

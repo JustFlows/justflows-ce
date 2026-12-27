@@ -26,6 +26,7 @@ import { SiteUrlSchema } from "./site-url.js";
 import { updateEnvKeys } from "./env-file.js";
 import { getTenantContext } from "../tenancy/context.js";
 import { auditLog } from "../security/audit-log.js";
+import { modeForLegacySwitch, modeFrom } from "../http/public-api-access.js";
 import { resolveFaviconUrl } from "../themes/theme-customize.js";
 
 /**
@@ -53,6 +54,8 @@ export const SettingsSchema = z.object({
   justflows_news_subsites: z.boolean().optional(),
   admin_email: z.string().email().optional(),
   users_can_register: z.boolean().optional(),
+  members_confirm_email: z.boolean().optional(),
+  members_remove_unconfirmed_days: z.number().int().min(0).max(365).optional(),
   default_role: z.string().regex(STORED_ROLE_ID).optional(),
   password_reset_enabled: z.boolean().optional(),
   password_reset_roles: z.array(z.string().regex(STORED_ROLE_ID)).max(32).optional(),
@@ -176,8 +179,7 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
     local_time: formatPhpDate(now, "Y-m-d H:i:s", { timeZone: timezone }),
     active_theme: extras["active_theme"] ?? "justflows.default",
     site_public: extras["site_public"] === true,
-    public_api_enabled:
-      "public_api_enabled" in extras ? extras["public_api_enabled"] === true : false,
+    public_api_enabled: modeFrom(extras["public_api_mode"], extras["public_api_enabled"]) !== "off",
     discourage_search_engines:
       "discourage_search_engines" in extras ? extras["discourage_search_engines"] === true : true,
     justflows_news: "justflows_news" in extras ? extras["justflows_news"] === true : true,
@@ -185,6 +187,8 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
       "justflows_news_subsites" in extras ? extras["justflows_news_subsites"] === true : true,
     admin_email: general.adminEmail,
     users_can_register: general.usersCanRegister,
+    members_confirm_email: general.membersConfirmEmail,
+    members_remove_unconfirmed_days: general.membersRemoveUnconfirmedDays,
     default_role: general.defaultRole,
     assignable_roles: (await listAssignableRoles()).map(({ id, label }) => ({ id, label })),
     password_reset_enabled: general.passwordResetEnabled,
@@ -239,9 +243,13 @@ export async function getSettingsPayload(opts: { isAdmin: boolean }): Promise<Re
 }
 
 export async function applySettingsChange(
-  body: SettingsInput,
+  input: SettingsInput,
   actor: SettingsActor,
 ): Promise<SettingsResult> {
+  /** Sections the website switched off keep their values (#408); the admin sends every field. */
+  const { settingsFieldsTurnedOff } = await import("../tenancy/site-features.js");
+  const locked = await settingsFieldsTurnedOff(actor.siteId).catch(() => new Set<string>());
+  const body = (locked.size ? Object.fromEntries(Object.entries(input).filter(([key]) => !locked.has(key))) : input) as SettingsInput;
   if (body.default_role !== undefined && !(await isAssignableRole(body.default_role))) {
     return { status: 400, body: { error: "Unknown role" } };
   }
@@ -297,8 +305,12 @@ export async function applySettingsChange(
     settingsToUpdate.push(["trash_retention_days", body.trash_retention_days]);
   if (body.timezone !== undefined) settingsToUpdate.push(["timezone", body.timezone]);
   if (body.site_public !== undefined) settingsToUpdate.push(["site_public", body.site_public]);
-  if (body.public_api_enabled !== undefined)
-    settingsToUpdate.push(["public_api_enabled", body.public_api_enabled]);
+  /** The on/off switch maps onto the mode (justflows-ce#406); "on" keeps a restricted API restricted. */
+  const publicApiMode = body.public_api_enabled !== undefined && siteId ? await modeForLegacySwitch(siteId, body.public_api_enabled) : undefined;
+  if (publicApiMode !== undefined) {
+    settingsToUpdate.push(["public_api_mode", publicApiMode]);
+    settingsToUpdate.push(["public_api_enabled", publicApiMode !== "off"]);
+  }
   if (body.discourage_search_engines !== undefined)
     settingsToUpdate.push(["discourage_search_engines", body.discourage_search_engines]);
   /** Only the installation root decides about news, for itself and its other sites; elsewhere both fields are ignored. */
@@ -310,6 +322,10 @@ export async function applySettingsChange(
   if (body.admin_email !== undefined) settingsToUpdate.push(["admin_email", body.admin_email]);
   if (body.users_can_register !== undefined)
     settingsToUpdate.push(["users_can_register", body.users_can_register]);
+  if (body.members_confirm_email !== undefined)
+    settingsToUpdate.push(["members_confirm_email", body.members_confirm_email]);
+  if (body.members_remove_unconfirmed_days !== undefined)
+    settingsToUpdate.push(["members_remove_unconfirmed_days", body.members_remove_unconfirmed_days]);
   if (body.default_role !== undefined) settingsToUpdate.push(["default_role", body.default_role]);
   if (body.password_reset_enabled !== undefined)
     settingsToUpdate.push(["password_reset_enabled", body.password_reset_enabled]);

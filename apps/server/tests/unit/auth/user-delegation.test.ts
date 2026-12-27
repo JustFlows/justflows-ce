@@ -22,6 +22,10 @@ const client = vi.hoisted(() => ({
       const caps = db.roles.get(String(params[0]));
       return caps ? [{ id: params[0], capabilities_json: JSON.stringify(caps) }] : [];
     }
+    if (sql.startsWith("SELECT email, username")) {
+      const role = db.users.get(String(params[0]));
+      return role ? [{ email: `${String(params[0])}@example.com`, username: String(params[0]), role, display_name: "" }] : [];
+    }
     if (sql.startsWith("SELECT role FROM users")) {
       const role = db.users.get(String(params[0]));
       return role ? [{ role }] : [];
@@ -89,6 +93,24 @@ describe("delegated user management", () => {
   it("cannot change or delete an administrator", async () => {
     expect((await updateUser("admin", { role: "subscriber" }, manager)).status).toBe(403);
     expect((await deleteUser("admin", manager)).status).toBe(403);
+  });
+
+  /** Whoever sets the email can reset the password and sign in as that user. */
+  it("cannot change the email or username of, or delete, someone with access it lacks", async () => {
+    db.users.set("ed", "editor");
+    const email = await updateUser("ed", { email: "mgr-owned@example.com" }, manager);
+    expect(email.status).toBe(403);
+    expect((await updateUser("ed", { username: "taken-over" }, manager)).status).toBe(403);
+    expect((await deleteUser("ed", manager)).status).toBe(403);
+    expect(db.run).not.toHaveBeenCalledWith(expect.stringContaining("UPDATE users SET email"), expect.anything());
+    expect(db.run).not.toHaveBeenCalledWith(expect.stringContaining("DELETE FROM users"), expect.anything());
+  });
+
+  it("still changes a subscriber's email, deletes a subscriber, and accepts an unchanged email", async () => {
+    db.users.set("ed", "editor");
+    expect((await updateUser("ed", { email: "ed@example.com", displayName: "Ed" }, manager)).status).toBe(200);
+    expect((await updateUser("other", { email: "new-other@example.com" }, manager)).status).toBe(200);
+    expect((await deleteUser("other", manager)).status).toBe(200);
   });
 
   it("can still assign roles within its own access and the site's default role", async () => {

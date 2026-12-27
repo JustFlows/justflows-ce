@@ -171,7 +171,10 @@ per-user browser preferences and are never stored in a document.
 URL fields on `core.button`, `core.hero`, `core.cta`, and `core.link-list` accept
 ordinary typed URLs and can also pick a published page or post by title. The
 picker stores a root-relative path such as `/about`; it does not create a live
-reference to the content item. `core.image` uses the Media Library picker and
+reference to the content item. A path that a browser would read as another
+site, such as `//host`, `/\host` or one with a tab or line break between the
+slashes, is stored as `#`. The `core.hero` background image is percent-encoded
+inside its CSS `url()`. `core.image` uses the Media Library picker and
 continues to store the selected media URL in `props.src`.
 
 `core.image` also renders responsive markup. When `props.src` points at an

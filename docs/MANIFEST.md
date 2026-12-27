@@ -11,6 +11,11 @@ optional `adminMenu`.
 Copy `plugins/hello-world/justflows.json` and keep a namespaced id
 (`acme.seo`, not `seo`).
 
+The manifest your server code exports must match `justflows.json` in `id`,
+`apiNamespace` and `permissions` (the order of permissions does not matter).
+Permissions are approved from `justflows.json`, so the host does not load a
+plugin whose code declares anything else, and logs which field differs.
+
 ## Packaged `.jfpkg` (`justflows.json` at the archive root)
 
 Installer `PackageManifestSchema` is the install contract:

@@ -28,20 +28,26 @@ jobs:
     # the development repo publishes.
     if: github.repository == 'JustFlows/justflows-ce-development'
     runs-on: ubuntu-latest
+    # Publishing waits for the environment's required reviewers. Name the same
+    # environment in each package's trusted publisher settings on npmjs.com, so
+    # a token minted outside it is not accepted.
+    environment: npm-publish
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
           cache: pnpm
           registry-url: https://registry.npmjs.org
-      - run: pnpm install --frozen-lockfile
+      # No install scripts run before a release is built: nothing a dependency
+      # ships can act with this job's publishing identity.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Match the tag to a package
         id: pkg

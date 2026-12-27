@@ -116,6 +116,30 @@ export function contentEditorsFor(
   return items.filter((item) => item.contentType === contentType && Boolean(item.adminAppUrl));
 }
 
+/**
+ * Menu pages without a `visibility` route, and those whose route answered
+ * `{ visible: true }`. A plugin section left without pages is dropped, so its
+ * sidebar row, section tabs and palette entries all follow the same answer.
+ */
+export function filterDomainsByVisibility(domains: NavDomain[], visible: Readonly<Record<string, true>>): NavDomain[] {
+  return domains
+    .map((domain) => {
+      const items = domain.items.filter((item) => !item.visibilityUrl || visible[item.visibilityUrl] === true);
+      return items.length === domain.items.length ? domain : { ...domain, items };
+    })
+    .filter((domain) => domain.items.length > 0 || !domain.slug.startsWith("plugin:"));
+}
+
+/** The `visibility` routes a menu asks, each once. */
+export function visibilityUrlsOf(domains: NavDomain[]): string[] {
+  return [...new Set(domains.flatMap((domain) => domain.items.flatMap((item) => item.visibilityUrl ?? [])))];
+}
+
+/** Editors without a `visibility` route, and those whose route answered `{ visible: true }`. */
+export function shownEditors(editors: PluginMenuItem[], visible: Readonly<Record<string, true>>): PluginMenuItem[] {
+  return editors.filter((item) => !item.visibilityUrl || visible[item.visibilityUrl] === true);
+}
+
 const PLUGIN_SECTION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type PluginEditorSection = { id: string; label: string };
@@ -671,6 +695,11 @@ function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
+/** A switched-off screen and those below it; a path ending in `$` is that screen only (#408). */
+function matchesDisabled(pathname: string, disabled: readonly string[]): boolean {
+  return disabled.some((path) => (path.endsWith("$") ? pathname === path.slice(0, -1) : pathname === path || pathname.startsWith(`${path}/`)));
+}
+
 /** Can this role open the page a URL belongs to, per the table above? */
 export function canAccessPath(
   role: string | null | undefined,
@@ -682,7 +711,7 @@ export function canAccessPath(
   if (audience?.installationRoot === false && matchesPrefix(pathname, INSTALLATION_ROOT_PREFIXES)) return false;
   if (audience?.platformOperator === false && matchesPrefix(pathname, OPERATOR_PREFIXES)) return false;
   if (audience?.platformOperator !== true && audience?.operatorPages && matchesPrefix(pathname, audience.operatorPages)) return false;
-  if (audience?.disabledPaths && matchesPrefix(pathname, audience.disabledPaths)) return false;
+  if (audience?.disabledPaths && matchesDisabled(pathname, audience.disabledPaths)) return false;
   const declared = audience?.pluginPageRoles ? pluginRolesFor(pathname, audience.pluginPageRoles) : null;
   const rule = navRuleFor(pathname);
   if (declared) return declared.includes(role) || capabilityOpens(pathname, rule, audience);

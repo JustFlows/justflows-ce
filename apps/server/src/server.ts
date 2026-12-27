@@ -17,6 +17,7 @@ import { isInstalled } from "./middleware/install-guard.js";
 import { installToken, installTokenRequired } from "./lib/installation/install-token.js";
 import { serveAdminI18n } from "./lib/i18n/admin-catalog.js";
 import { pluginApiCsrf } from "./middleware/plugin-api-csrf.js";
+import { frontendClientAuth, frontendClientRateLimit, frontendClientRefusalLimit } from "./middleware/frontend-client.js";
 import { setCsrfCookie } from "./lib/auth/session.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { liteSpeedCacheMiddleware } from "./middleware/litespeed-cache.js";
@@ -32,6 +33,9 @@ import { rejectForeignSiteId, tenantContext, uploadsSiteGuard } from "./middlewa
 import { getPluginLoader, getRuntimeHooks } from "./lib/plugins/plugin-runtime.js";
 /** Read by the root `server.js` wrapper to answer `/api/updates/status` while plugins start. */
 export { pluginBootProgress } from "./lib/plugins/boot-progress.js";
+import { processRole } from "./lib/jobs/process-role.js";
+import { startJobsProcess } from "./lib/jobs/job-process.js";
+export { processRole, startJobsProcess };
 import { trustedProxyValue } from "./lib/security/trusted-proxy.js";
 import { mcpHub } from "./routes/ai/hub.js";
 
@@ -151,6 +155,11 @@ export function createApp(): express.Application {
   app.use(rejectForeignSiteId);
   app.use(visibilityRequestContext);
   app.use(securityHeaders);
+  /**
+   * A frontend client (a server-side headless frontend) is checked before any
+   * route, so every route sees its shopper as the session (docs/AUTH.md).
+   */
+  app.use(frontendClientRefusalLimit, (req, res, next) => { if (!isInstalled()) { next(); return; } frontendClientAuth(req, res, next); }, frontendClientRateLimit);
 
   app.use((req, res, next) => { if (!isInstalled()) { next(); return; } accountPagesRouter(req, res, next); });
   app.use((req, res, next) => { if (!isInstalled()) { next(); return; } void contentTypeCacheMiddleware(req, res, next); });
@@ -383,6 +392,13 @@ export async function startServer(): Promise<void> {
 
   if (!process.env.JF_ROOT) {
     process.env.JF_ROOT = getJfRoot();
+  }
+
+  /** `JF_PROCESS_ROLE=jobs`: load everything, run jobs, listen on no port. */
+  if (processRole() === "jobs") {
+    if (!isInstalled()) throw new Error("Install Justflows before starting a jobs process (JF_PROCESS_ROLE=jobs).");
+    await startJobsProcess({ load: () => createFullApp() });
+    return;
   }
 
   const app = createApp();

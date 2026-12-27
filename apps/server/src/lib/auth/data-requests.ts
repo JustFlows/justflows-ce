@@ -37,7 +37,17 @@ export async function selfServiceSettings(siteId: string): Promise<SelfServiceSe
     getSiteSetting<unknown>(siteId, SELF_DOWNLOAD_SETTING).catch(() => null),
     getSiteSetting<unknown>(siteId, SELF_ERASURE_SETTING).catch(() => null),
   ]);
-  return { download: download !== false, erasure: erasure !== false };
+  return { download: download !== false, erasure: erasure !== false && !(await dataRequestsOff(siteId)) };
+}
+
+/** True when the website switched off data requests (`feature.dataRequests`), so members cannot file one. */
+async function dataRequestsOff(siteId: string): Promise<boolean> {
+  try {
+    const { flagsTurnedOff } = await import("../tenancy/quotas.js");
+    return (await flagsTurnedOff(siteId, ["feature.dataRequests"])).has("feature.dataRequests");
+  } catch {
+    return false;
+  }
 }
 
 export async function saveSelfServiceSettings(siteId: string, next: Partial<SelfServiceSettings>): Promise<SelfServiceSettings> {
@@ -100,7 +110,7 @@ export async function sendAddressConfirmation(siteId: string, member: { userId: 
   const link = `${origin}${pageUrl}?confirm=${encodeURIComponent(addressConfirmationToken(siteId, member.userId, member.email))}`;
   if (process.env.NODE_ENV === "development") console.log(`\n[dev] data address confirmation for ${member.email}:\n      ${link}\n`);
   const { sendTemplateMail } = await import("../email/mail.js");
-  const result = await sendTemplateMail({ to: member.email, key: "core.data-address-confirmation", values: { display_name: member.displayName || member.email, action_url: link, expiration: "24 hours" } });
+  const result = await sendTemplateMail({ to: member.email, key: "core.data-address-confirmation", values: { display_name: member.displayName || member.email, action_url: link }, durations: { expiration: 24 * 60 } });
   return result.ok;
 }
 
@@ -170,6 +180,36 @@ export async function listDataRequests(siteId: string, scope: "open" | "handled"
     : await db.query<Row>("SELECT * FROM data_requests WHERE site_id = ? AND status <> 'pending' ORDER BY handled_at DESC, id DESC LIMIT 100", [siteId]);
   const names = await namesOf(siteId, rows);
   return rows.map((row) => fromRow(row, names));
+}
+
+export interface DataRequestsPage {
+  requests: DataRequest[];
+  /** Requests in this scope. */
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * One page of the requests in `scope`, in the same order as listDataRequests
+ * (open by due date, handled newest first). `page` from 1, clamped to the last
+ * page; `pageSize` 1–200 (default 50).
+ */
+export async function listDataRequestsPage(
+  siteId: string,
+  scope: "open" | "handled",
+  query: { page?: number; pageSize?: number } = {},
+): Promise<DataRequestsPage> {
+  const db = await getDb();
+  const pageSize = Math.min(Math.max(Math.trunc(Number(query.pageSize ?? 50)) || 50, 1), 200);
+  const where = scope === "open" ? "site_id = ? AND status = 'pending'" : "site_id = ? AND status <> 'pending'";
+  const order = scope === "open" ? "due_at ASC, id ASC" : "handled_at DESC, id DESC";
+  const counted = await db.query<{ total: number | string }>(`SELECT COUNT(*) AS total FROM data_requests WHERE ${where}`, [siteId]);
+  const total = Number(counted[0]?.total ?? 0);
+  const page = Math.min(Math.max(Math.trunc(Number(query.page ?? 1)) || 1, 1), Math.max(1, Math.ceil(total / pageSize)));
+  const rows = await db.query<Row>(`SELECT * FROM data_requests WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`, [siteId, pageSize, (page - 1) * pageSize]);
+  const names = await namesOf(siteId, rows);
+  return { requests: rows.map((row) => fromRow(row, names)), total, page, pageSize };
 }
 
 export async function countOpenDataRequests(siteId: string): Promise<number> {

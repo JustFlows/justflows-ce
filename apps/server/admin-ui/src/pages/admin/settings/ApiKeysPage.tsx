@@ -4,6 +4,7 @@ import { useFeatureEnabled } from "../../../components/SessionProvider";
 import ConnectAgentCard from "../../../components/ai/ConnectAgentCard";
 import ConnectedAppsCard from "../../../components/ai/ConnectedAppsCard";
 import AiErrorBoundary from "../../../components/ai/AiErrorBoundary";
+import { SegmentedControl } from "../../../components/ui/SegmentedControl";
 
 type Scope = {
   contentTypes?: string[];
@@ -20,13 +21,22 @@ type ApiKey = {
   allowedOrigins: string[];
   rateLimitPerMin: number | null;
   mcpUserTools: boolean;
+  /** A frontend client: signs shoppers in from a headless frontend's server (docs/AUTH.md). */
+  frontendShoppers?: boolean;
+  frontendAccountUrl?: string | null;
   expiresAt: string | null;
   revokedAt: string | null;
   lastUsedAt: string | null;
   requestCount: number;
 };
+/** Who may read the public content API (justflows-ce#406). */
+type PublicApiMode = "off" | "restricted" | "public";
 type Settings = {
   publicApiEnabled: boolean;
+  publicApiMode: PublicApiMode;
+  publicApiAllowedIps: string[];
+  publicApiAllowedOrigins: string[];
+  publicApiTokenRateLimit: number;
   enabled: boolean;
   rateLimitPerMin: number;
   allowedOrigins: string[];
@@ -41,6 +51,8 @@ type FormState = {
   allowedOrigins: string;
   rateLimitPerMin: string;
   mcpUserTools: boolean;
+  frontendShoppers: boolean;
+  frontendAccountUrl: string;
   expiresAt: string;
 };
 
@@ -54,8 +66,13 @@ const EMPTY: FormState = {
   allowedOrigins: "",
   rateLimitPerMin: "",
   mcpUserTools: false,
+  frontendShoppers: false,
+  frontendAccountUrl: "",
   expiresAt: "",
 };
+
+/** The only capability a frontend client key may carry, besides signing shoppers in. */
+const FRONTEND_CLIENT_CAPABILITY = "content:read";
 
 
 
@@ -80,10 +97,16 @@ export default function ApiKeysPage() {
   const [capabilities, setCapabilities] = useState<string[]>([]);
   const [settings, setSettings] = useState<Settings>({
     publicApiEnabled: false,
+    publicApiMode: "off",
+    publicApiAllowedIps: [],
+    publicApiAllowedOrigins: [],
+    publicApiTokenRateLimit: 600,
     enabled: false,
     rateLimitPerMin: 120,
     allowedOrigins: [],
   });
+  /** The public API's lists as typed, so a trailing comma survives until save. */
+  const [publicLists, setPublicLists] = useState({ ips: "", origins: "" });
   const [form, setForm] = useState<FormState>(EMPTY);
   const [secret, setSecret] = useState("");
   const [error, setError] = useState("");
@@ -100,6 +123,7 @@ export default function ApiKeysPage() {
     setKeys(keyList.keys);
     setCapabilities(caps.capabilities);
     setSettings(cfg);
+    setPublicLists({ ips: cfg.publicApiAllowedIps.join(", "), origins: cfg.publicApiAllowedOrigins.join(", ") });
   }
   useEffect(() => {
     void load()
@@ -136,6 +160,8 @@ export default function ApiKeysPage() {
           allowedOrigins: csv(form.allowedOrigins),
           rateLimitPerMin: form.rateLimitPerMin ? Number(form.rateLimitPerMin) : null,
           mcpUserTools: form.mcpUserTools && form.capabilities.includes("users:manage"),
+          frontendShoppers: form.frontendShoppers,
+          ...(form.frontendShoppers ? { frontendAccountUrl: form.frontendAccountUrl.trim() } : {}),
           expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
         }),
       });
@@ -183,12 +209,14 @@ export default function ApiKeysPage() {
     setSavingSettings(true);
     setError("");
     try {
+      const { publicApiEnabled: _legacy, ...patch } = settings;
       const saved = await json<Settings>("/api/api-keys/settings", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify({ ...patch, publicApiAllowedIps: csv(publicLists.ips), publicApiAllowedOrigins: csv(publicLists.origins) }),
       });
       setSettings(saved);
+      setPublicLists({ ips: saved.publicApiAllowedIps.join(", "), origins: saved.publicApiAllowedOrigins.join(", ") });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("ui.apiKeysPage.requestFailed"));
     } finally {
@@ -196,9 +224,18 @@ export default function ApiKeysPage() {
     }
   }
 
+  /**
+   * A frontend client may only read public content and must name the server
+   * addresses it calls from; the server refuses anything else too.
+   */
+  const frontendClientValid =
+    !form.frontendShoppers ||
+    (csv(form.allowedIps).length > 0 &&
+      /^https?:\/\/\S+$/.test(form.frontendAccountUrl.trim()) &&
+      form.capabilities.every((cap) => cap === FRONTEND_CLIENT_CAPABILITY));
   const canSubmit = useMemo(
-    () => form.name.trim().length > 0 && form.capabilities.length > 0 && !saving,
-    [form, saving],
+    () => form.name.trim().length > 0 && form.capabilities.length > 0 && frontendClientValid && !saving,
+    [form, saving, frontendClientValid],
   );
 
   if (loading) return <p>{t("common.loading")}</p>;
@@ -236,15 +273,71 @@ export default function ApiKeysPage() {
           <h2 className="jf-card__title">{t("apiKeys.globalTitle")}</h2>
         </div>
         <form className="jf-card__body jf-grid" onSubmit={saveSettings}>
-          <label className="jf-checkrow">
-            <input
-              type="checkbox"
-              checked={settings.publicApiEnabled}
-              onChange={(e) => setSettings({ ...settings, publicApiEnabled: e.target.checked })}
+          <div className="jf-field">
+            <span className="jf-field__label">{t("apiKeys.publicApiMode")}</span>
+            <SegmentedControl<PublicApiMode>
+              label={t("apiKeys.publicApiMode")}
+              value={settings.publicApiMode}
+              options={[
+                { value: "off", label: t("apiKeys.publicApiModeOff") },
+                { value: "restricted", label: t("apiKeys.publicApiModeRestricted") },
+                { value: "public", label: t("apiKeys.publicApiModePublic") },
+              ]}
+              onChange={(mode) => setSettings({ ...settings, publicApiMode: mode, publicApiEnabled: mode !== "off" })}
             />
-            <span>{t("apiKeys.publicApi")}</span>
-          </label>
-          <p className="jf-field__hint">{t("apiKeys.publicApiHint")}</p>
+            <p className="jf-field__hint">
+              {t(
+                settings.publicApiMode === "off"
+                  ? "apiKeys.publicApiModeOffHint"
+                  : settings.publicApiMode === "restricted"
+                    ? "apiKeys.publicApiModeRestrictedHint"
+                    : "apiKeys.publicApiModePublicHint",
+              )}{" "}
+              {t("apiKeys.publicApiHint")}
+            </p>
+          </div>
+          {settings.publicApiMode === "restricted" && (
+            <>
+              <p className="jf-field__hint">{t("apiKeys.publicApiToken")}</p>
+              <div className="jf-grid jf-grid--2">
+                <label className="jf-field">
+                  <span className="jf-field__label">{t("apiKeys.publicApiAllowedIps")}</span>
+                  <input
+                    className="jf-input"
+                    value={publicLists.ips}
+                    onChange={(e) => setPublicLists({ ...publicLists, ips: e.target.value })}
+                  />
+                </label>
+                <label className="jf-field">
+                  <span className="jf-field__label">{t("apiKeys.publicApiTokenRateLimit")}</span>
+                  <input
+                    className="jf-input"
+                    type="number"
+                    min={1}
+                    value={settings.publicApiTokenRateLimit}
+                    onChange={(e) => setSettings({ ...settings, publicApiTokenRateLimit: Number(e.target.value) || 1 })}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+          {settings.publicApiMode !== "off" && (
+            <div className="jf-field">
+              <label className="jf-field__label" htmlFor="public-api-origins">
+                {t("apiKeys.publicApiAllowedOrigins")}
+              </label>
+              <input
+                id="public-api-origins"
+                className="jf-input"
+                aria-describedby="public-api-origins-hint"
+                value={publicLists.origins}
+                onChange={(e) => setPublicLists({ ...publicLists, origins: e.target.value })}
+              />
+              <p className="jf-field__hint" id="public-api-origins-hint">
+                {t("apiKeys.publicApiOriginsHint")}
+              </p>
+            </div>
+          )}
           <label className="jf-checkrow">
             <input
               type="checkbox"
@@ -432,7 +525,46 @@ export default function ApiKeysPage() {
             </label>
           </div>
 
-          {mcpAllowed && form.capabilities.includes("users:manage") && (
+          <div className="jf-field">
+            <label className="jf-checkrow">
+              <input
+                type="checkbox"
+                checked={form.frontendShoppers}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    frontendShoppers: e.target.checked,
+                    ...(e.target.checked ? { capabilities: [FRONTEND_CLIENT_CAPABILITY], mcpUserTools: false } : {}),
+                  })
+                }
+              />
+              <span>{t("apiKeys.frontendShoppers")}</span>
+            </label>
+            <p className="jf-field__hint">{t("apiKeys.frontendShoppersHint")}</p>
+            {form.frontendShoppers && (
+              <>
+                <label className="jf-field">
+                  <span className="jf-field__label">{t("apiKeys.frontendAccountUrl")}</span>
+                  <input
+                    className="jf-input"
+                    type="url"
+                    required
+                    maxLength={500}
+                    placeholder="https://"
+                    aria-describedby="api-key-account-url-hint"
+                    value={form.frontendAccountUrl}
+                    onChange={(e) => setForm({ ...form, frontendAccountUrl: e.target.value })}
+                  />
+                </label>
+                <p className="jf-field__hint" id="api-key-account-url-hint">{t("apiKeys.frontendAccountUrlHint")}</p>
+              </>
+            )}
+            {form.frontendShoppers && !frontendClientValid && (
+              <p className="jf-field__hint" role="alert">{t("apiKeys.frontendShoppersNeeds")}</p>
+            )}
+          </div>
+
+          {mcpAllowed && !form.frontendShoppers && form.capabilities.includes("users:manage") && (
             <label className="jf-checkrow">
               <input
                 type="checkbox"
@@ -482,6 +614,7 @@ export default function ApiKeysPage() {
                         <span className="jf-badge jf-badge--warn">{t("apiKeys.revoked")}</span>
                       )}
                       {key.mcpUserTools && <span className="jf-badge">{t("ai.apps.userTools")}</span>}
+                      {key.frontendShoppers && <span className="jf-badge">{t("apiKeys.frontendClientBadge")}</span>}
                     </td>
                     <td className="jf-td--mono">{key.keyPrefix}…</td>
                     <td>{key.capabilities.length}</td>

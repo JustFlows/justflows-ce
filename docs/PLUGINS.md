@@ -499,7 +499,9 @@ route, or `if (pluginId === …)` for it.
 
 On activation the host:
 
-- serves `<dir>/**` at `/ext/<pluginId>/admin/**` (path-validated, correct
+- serves `<dir>/**` at `/ext/<pluginId>/admin/**` to staff only: a revoked
+  session or one for another site answers `401`, and a role with only member
+  capabilities answers `403` (path-validated, correct
   `Content-Type` for `.html/.js/.css/.json/.svg/.png/.woff2/…`). HTML is
   `no-store` and `frame-ancestors 'self'`; other build files get a short TTL.
   `admin/` is a **reserved sub-namespace** under `/ext/<pluginId>/` — a plugin
@@ -565,6 +567,7 @@ bridge.ready();
 | `syncHostDesign(theme)` | The admin's design tokens (`--jf-bg`, `--jf-surface`, `--jf-text`, `--jf-accent`, …), typeface and light/dark choice. `theme` is always `"light"` or `"dark"`: with System the admin sends the scheme the OS resolves to, and sends the context again when that changes. Keep your page's `body` background transparent so the admin's surface shows through. Call it again when the context changes so you follow the admin's switch. |
 | `applyAdminStyles()` | The admin's classes (`jf-btn`, `jf-field`, `jf-input`, `jf-badge`, `jf-card`, `jf-table`) and token defaults for use outside the admin. Opt in: an app that styles these class names itself is left alone. |
 | `button`, `field`, `pill`, `card`, `table`, `toast` | The same primitives as DOM elements: one main action per screen (`variant: "primary"`), labelled fields with hints, status pills (`ok`, `warn`, `error`, `info`), and toasts screen readers hear. |
+| `pagination({ page, pageSize, total, onPage, labels, locale })` | Numbered pages under a list, as the admin's own lists show them: "51–100 of 1,234", Previous, the first, last and nearby page numbers, and Next. Pass `labels` in the admin's language. It loads its own styles, so an app with its own stylesheet can use it too. `pageItems(page, pages)` gives the numbers alone. (admin-bridge 0.3.1) |
 | `table({ …, cards: true })`, `asCards(table)` | A list table that becomes one card per row on phones (below 720px), like the admin's own lists. `asCards` does the same for a table your app builds itself: it labels each cell with its column header (the first column is the card's title). |
 | `accordionSection` | The collapsible section the admin's settings use (Disclosure). |
 | `icon(name)`, `iconMarkup(name)`, `ADMIN_ICONS` | The admin's line icons, 24×24 and stroked with `currentColor`. |
@@ -585,6 +588,27 @@ home, file, folder, box, tag, image, chat, trash, bag, brush, sliders, layout, u
 An `adminMenu` icon is at most 8 characters, so use a shorter name there
 (`fingerprint` fits `adminActions` and `adminSection`). Common emoji (📅, 🛍,
 💬, 📊…) still show as the matching line icon; any other emoji shows as is.
+
+### Show that work is running
+
+When your screen waits on something that takes a while, such as an import or
+a long save, tell the admin. It shows its global loader, a bar along the top
+of the admin and a short label at the bottom, the same one the admin's own
+screens use. Work that ends within a quarter of a second never shows it.
+
+```ts
+const result = await bridge.track(api("import", body), "Importing companies…");
+
+/** Or report it yourself. Each call replaces your previous report. */
+bridge.busy(true, "Checking the file…");
+bridge.busy(false);
+```
+
+`track` keeps the loader on while any tracked work runs and ends it however
+the work ends. The loader also stops when your frame reloads or closes, so a
+screen that fails half way cannot leave it running. Without a label the admin
+says "Working…" in the user's language. Needs admin bridge 0.4.0; older hosts
+ignore the message.
 
 ## Content editor panels
 
@@ -781,13 +805,19 @@ ctx.http.get("owner/menu", async () => ({ body: { visible: await stillToDo() } }
 ```
 
 The row stays out of the sidebar until the route answers `{ visible: true }`;
-any other answer, an error, or a refused request leaves it out. A plugin
-section whose rows are all hidden is left out too. The admin asks with the
+any other answer, an error, or a refused request leaves it out. The same goes
+for the page's tab in the plugin's section, the command palette and the phone
+menu. A plugin section whose rows are all hidden is left out too. The admin asks with the
 signed-in user's session on each page change, with `?locale=` like a badge,
 and on a full page load the server asks it first, like a badge.
 The page itself stays reachable by its address, so it should still say
 something sensible when opened. Older cores ignore `visibility` and always
 list the row.
+
+The same route decides a menu item with `contentType`, a plugin screen shown
+as a tab in that content type's editor: the tab appears only once the route
+answers `{ visible: true }`. A product tab that applies to some sites only
+(a network plugin's, say) answers `{ visible: false }` everywhere else.
 
 ### Search actions
 
@@ -868,6 +898,13 @@ JSON rows with `ctx.data.clear()`. Remove CMS types the plugin created with
   them with `pluginShouldDeleteData(ctx)` / `pluginShouldDeleteContent(ctx)`.
   Declare `contentTypes` on `justflows.json` so the
   host can delete those CMS types on uninstall even if the plugin hook fails.
+  A choice the site never saved counts as the field's `default`, the value
+  the settings screen shows: the host decides with it, and inside
+  `deleteData` the setting reads as that default. A declared field without a
+  `default` counts as off. Prefer `"default": false` for anything an operator
+  cannot rebuild, such as orders or customer records. The host runs
+  `deleteData` only when one of the two choices is on, or when the plugin
+  declares neither.
 
 ## Admin pages
 
@@ -953,7 +990,8 @@ The host loads `GET /ext/{pluginId}/setup` only on the plugin's `setupPath`.
 Other `adminMenu` paths from that plugin get a landing page, not the wizard.
 When more than one menu path could match the URL, the longest path wins.
 Set `contentType` on a menu item to list that type on the page, one row per
-translation group in the site's default language. Other languages are edited
+translation group in the site's default language, 50 to a page with page
+numbers and the total. Other languages are edited
 on the content item. New entries open `/admin/content/new?type=…`; existing rows open
 `/admin/content/{id}`. Give a second menu item the same `contentType`,
 `listed: false`, and an `adminApp` route on that path, and the content editor
@@ -1017,6 +1055,22 @@ does not stop it. `req.trustedOrigin` is `true` when the `Origin` header is this
 site or one of those vouched-for origins, `false` for any other origin, and
 absent when the request carried no `Origin`. Drop the call when it is `false`.
 
+`req.clientIp` (SDK 1.12.0) is the visitor's address as the host resolved it:
+the connecting address, the one a trusted proxy reported (`TRUST_PROXY`), or
+the shopper address a frontend client sent. Key per-visitor limits and
+de-duplication on it, never on `x-forwarded-for` from `req.headers`, which any
+client can set. It is absent on older hosts and when the host could not tell.
+
+### Emails to a headless frontend's shoppers (SDK 1.12.0)
+
+When a frontend client (an API key a headless frontend's server uses, see
+[Headless frontends](AUTH.md#headless-frontends-frontend-clients)) makes the
+request, `req.frontend.accountUrl` is that frontend's account page. Emails sent
+during the request already link there. An email sent later, from a job, does
+not: store the address with the record (a price alert, a reminder) and link to
+it when the job sends the email. `req.frontend` is absent for other requests and
+on older hosts.
+
 ### Keep a page out of the static export
 
 A page that differs per visitor (a cart, a checkout, an account page) or must
@@ -1064,6 +1118,11 @@ ctx.http.post("payments/hooks/:gateway/:token", handler, {
   drops the ceiling with the route.
 - `rawBody: true` puts the exact request bytes on `req.rawBody` for a
   signature check. The host does not forward those bytes to any other route.
+- `publicApi: true` puts a read-only GET route behind the site's
+  [public content API](PUBLIC-API.md#plugin-routes) policy: off, public, or
+  restricted to read tokens, with the same 404, CORS headers and per-token
+  limit as `/api/v1`. A request admitted by a read token reaches the handler
+  with `req.session` null. Not with `network` or `mcp`; older hosts ignore it.
 
 The host does not special-case a plugin's URLs. A plugin that needs a public
 mutation, a ceiling, or the raw body declares it here.
@@ -1097,6 +1156,47 @@ ctx.http.get("verify", handler, { network: true });
   platform operators only. It is the menu, not a guard: check
   `req.session?.platformOperator === true` in the route.
 
+### Calling a plugin on another site (SDK 1.12.0)
+
+`ctx.plugins.call(pluginId, { method, path, siteId })` runs another plugin's
+route inside the site `siteId`, for a plugin with `platform:tenancy`. A site
+of the caller's own workspace is always allowed. From the main site, an
+active site of **any** workspace is allowed too, unless an AI agent, API key
+or connected app is behind the work; each such call writes
+`plugin.cross_workspace_call` to the main site's audit log. The called route
+sees the header `x-jf-plugin-caller` (set only on in-process calls; the host
+strips it from HTTP requests) and still decides who may read what. See
+[Multisite](MULTISITE.md) for the full rules.
+
+When the target site needs its own database and that database is not ready
+or cannot be opened, the call answers `503` with code `site_unavailable`, and
+`ctx.databases.forSite(siteId)` throws: the work never runs on the caller's
+database or the installation database instead. Treat it as a temporary
+failure and retry later.
+
+```ts
+const response = await ctx.plugins?.call("justflows.shop", {
+  method: "GET",
+  path: "feed/products",
+  siteId: merchantSiteId,
+});
+```
+
+**Your own route on the main site.** With `mainSite: true` and the caller's
+own plugin id, the host runs that route as the installation's main site, from
+any site. The handler receives `req.site` (`siteId`, `tenantId`, `rootSite`):
+the calling site as the host knows it, so the main site can act for that
+workspace only. It needs `platform:tenancy`, cannot be combined with
+`siteId`, and is refused when an AI agent, API key or connected app is behind
+the work. Check `x-jf-plugin-caller` in the route, so a browser request to the
+same path is turned away. Without `mainSite`, a plugin calling itself is
+refused.
+
+```ts
+/** On a workspace site: ask the main site, which reads req.site. */
+const status = await ctx.plugins?.call("acme.billing", { method: "GET", path: "workspace/status", mainSite: true });
+```
+
 ### Workspace holds and the audit log (SDK 1.5.0)
 
 `ctx.holds` keeps a plugin off in a workspace until it is lifted. It needs
@@ -1111,7 +1211,7 @@ await ctx.holds?.set({
   tenantId: EVERY_WORKSPACE,
   pluginId: "justflows.store",
   reason: "Verify your account to use Shop.",
-  actionPath: "/admin/plugins/justflows.kyc/verify",
+  actionPath: "/admin/plugins/acme.verify/start",
 });
 await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", effect: "release" });
 await ctx.holds?.set({ tenantId: workspaceId, pluginId: "justflows.store", startsAt: inFourteenDays });
@@ -1132,6 +1232,59 @@ enough for a route that runs on every page, such as a menu item's
 - `actionPath` must be a path on the same site. The host sends people there
   when they try to use the held plugin.
 - The main site's workspace is never held.
+
+#### Feature holds (SDK 1.12.0)
+
+`ctx.holds.setFeature` holds a website feature off for every site of a
+workspace, sites created later included. Use it when a plugin's policy needs a
+feature gone whatever the workspace's plan allows, such as the public website
+of a workspace that sells through a marketplace instead:
+
+```ts
+await ctx.holds?.setFeature?.({ tenantId: workspaceId, feature: "feature.publicTheme", reason: "Sells through the marketplace." });
+await ctx.holds?.clearFeature?.(workspaceId, "feature.publicTheme");
+const mine = await ctx.holds?.featureHolds?.({ tenantId: workspaceId });
+```
+
+- `feature` is a `feature.*` switch listed by `ctx.quotas.meters()` (with its
+  label, so a plugin can offer the switches as a setting) or a content type's
+  switch, `feature.contentType.<slug>` (`feature.pages` and `feature.posts`
+  for Pages and Posts). Anything else is refused.
+- A held feature is off everywhere a switched-off one is: the menu, the admin
+  and management APIs, MCP and, for `feature.publicTheme`, the public website.
+- A hold never changes the limits a plan stored. Lifting it gives the plan's
+  value back. Each plugin's hold is its own: lifting yours leaves another
+  plugin's hold on the same feature in place.
+- The main site's workspace is never held, and holds need multisite. Operators
+  see them under Platform → Workspaces with the plugin that set each.
+
+#### Activating plugins in a workspace (SDK 1.12.0)
+
+`ctx.holds.activateIn` activates another plugin on every active site of a
+workspace where it is not active yet, as the workspace's administrator would.
+Use it when every workspace your plugin manages needs a plugin, such as a
+marketplace giving each merchant workspace its shop:
+
+```ts
+const offered = await ctx.holds?.availablePlugins?.();
+const run = await ctx.holds?.activateIn?.({ tenantId: workspaceId, pluginId: "acme.store", exceptSiteIds: done });
+/** run.activated, run.alreadyActive: site ids; run.refused: [{ siteId, reason }] */
+```
+
+- Only a plugin from `availablePlugins()`: installed on the main site with
+  **Allow on other sites** on. Never your own plugin.
+- Each site goes through the same checks as an administrator's activation, run
+  as that site: the site's plugin quota, the plugin's own switch, workspace
+  holds and requirements. A site that refuses is reported in `refused`, never
+  thrown.
+- `exceptSiteIds` (at most 500) leaves sites alone, such as ones where a
+  workspace administrator already turned the plugin off once. The host does
+  not remember anything for you.
+- Sites created later are not covered: call it again, such as from an hourly
+  job. At most 200 sites of one workspace per call.
+- The main site's workspace is refused. Each activation is in that site's
+  audit log (`plugin.activated`, "activated by plugin <id>"), and the call in
+  the main site's (`plugin.hold_changed`).
 
 `ctx.audit.log` writes a `plugin.event` row to the host audit log. It never
 throws into the plugin:
@@ -1190,7 +1343,9 @@ of being skipped. Backfills and other data changes are the plugin's own
 ordered migrations. A common approach records each one in a plugin table and
 uses a unique row as its lock.
 
-Set `"requires": ["justflows.acme"]` when this plugin cannot stand alone. Install is refused until each listed plugin is already installed on this site. Activation is refused until each one is active. A plugin cannot list itself.
+Set `"requires": ["justflows.acme"]` when this plugin cannot stand alone. Install is refused until each listed plugin is already installed on this site. Activation is refused until each one is active. The other way round, a required plugin cannot be deactivated while an active plugin on the same site requires it, nor deleted while an active plugin on any site does: the admin and the management API answer 409 and name the plugins to deactivate first. A plugin cannot list itself.
+
+A plugin that only works better with another one does not list it: it calls the other plugin with `ctx.plugins.call`, which answers 404 while that plugin is not active on the site, and treats that as the feature being off. Routes meant only for another plugin check the caller in the `x-jf-plugin-caller` header, which the host sets on plugin calls and strips from browser requests.
 
 Set `"allowMultisite": true` in `justflows.json` when every row is stored with
 `site_id` and another site can run the plugin without touching anyone else's
@@ -1261,6 +1416,87 @@ A range bound or an `after` value cannot be `null`, and `after` needs
 `orderBy`. Older hosts ignore both options, so check rows yourself when your
 plugin may run on one.
 
+### Numbered pages, totals and search (SDK 1.11.0)
+
+An admin list with page numbers needs the total and a way to open page 7.
+`ctx.databases.count(table, where, { range, contains, in })` returns how many
+rows match, and `offset` on `find` skips to a page (at most 100,000 rows in;
+it needs `orderBy`). `contains` searches text columns: every word of `text`
+must appear in one of the `columns`, ignoring case and anywhere in the
+value. Show the result with the admin's pagination control (see
+[Look like the admin](#look-like-the-admin)).
+
+```ts
+const size = 50;
+const where = { archived: 0 };
+const contains = { columns: ["search_text"], text: query };
+const total = await ctx.databases.count?.("contacts", where, { contains }) ?? 0;
+const rows = await ctx.databases.find("contacts", where, {
+  contains,
+  orderBy: [{ column: "sort_name" }, { column: "id" }],
+  limit: size,
+  offset: (page - 1) * size,
+});
+```
+
+`count` is optional, because older hosts do not have it. Keep `after` for
+jobs that walk a whole table: a deep `offset` makes the database read and
+skip every row before the page.
+
+To read the rows that belong to a page (its lines, payments, addresses) in one
+statement instead of one per row, pass `in`: each column matches any value in
+its list.
+
+```ts
+const ids = rows.map((row) => String(row.id));
+const lines = await ctx.databases.find("order_lines", {}, {
+  in: { order_id: ids },
+  orderBy: [{ column: "id" }],
+  limit: 500,
+});
+```
+
+`in` takes up to 4 columns with up to 500 values each; an empty list matches
+no rows, and `null` is not allowed (match it in `where`). `count` takes `in`
+too. Older hosts ignore `in` and return every row the rest of the query
+matches, so only rely on it when `ctx.databases.count` exists and fall back to
+one `find` per value otherwise.
+
+## Outbound requests
+
+`ctx.outbound.fetch(url, request?)` (permission `network:outbound`) reaches
+addresses on the public internet over ports 80 and 443. The host checks the
+URL and every redirect hop, pins DNS to the checked address, and refuses
+private, loopback and link-local addresses, so a plugin cannot be used to reach
+the server's own network. A redirect from https to http is refused, and a
+redirect to another origin keeps only `accept`, `accept-encoding`,
+`accept-language`, `cache-control`, `if-modified-since`, `if-none-match` and
+`user-agent`: authorization, cookies and any other header stay with the origin
+they were sent to. Failures come back as values (`blocked`,
+`too_large`, `timeout`, `failed`) instead of thrown errors. A response body is
+read up to `maxBytes`: 1 MB unless the plugin asks for more, at most 40 MB
+(SDK 1.12.0; 10 MB before), and a request times out after `timeoutMs`, at most
+30 seconds.
+
+### Private servers the operator allows
+
+A plugin that talks to a server of its own, such as a search engine on the same
+machine or private network, cannot reach it through that guard. The
+installation's operator can allow one plugin to reach one exact origin with
+`PLUGIN_PRIVATE_ENDPOINTS`:
+
+```sh
+PLUGIN_PRIVATE_ENDPOINTS=acme.catalog=http://127.0.0.1:8108,acme.search=https://10.0.0.5:9200
+```
+
+- Each entry is a plugin id and an origin: scheme, host and port. Only that
+  plugin reaches only that origin, on any path, with any method.
+- The host does not follow redirects from an allowed origin; the plugin gets
+  the 3xx answer as it is.
+- The timeout and size limit still apply.
+- It lives in the environment, so neither a plugin nor a site administrator can
+  change it. Malformed entries are ignored.
+
 ## Background jobs
 
 With the `jobs:register` permission, `ctx.jobs.register()` runs a handler on a
@@ -1287,11 +1523,14 @@ that site's context: `ctx.databases`, `ctx.settings`, `ctx.secrets`, and
 site's failure does not stop the others; `handler` receives the site in
 `siteId`.
 
-Cron runs are planned in the server process and simply run again on their
-next slot after a restart. Enqueued runs are durable: `enqueue()` stores the
+Cron runs are planned in every process that runs jobs and simply run again
+on their next slot after a restart. Each slot is claimed in the control
+database first, so it runs on one process only; a `web` process
+(`JF_PROCESS_ROLE`) runs no jobs at all (see
+[Background jobs](BACKGROUND-JOBS.md)). Enqueued runs are durable: `enqueue()` stores the
 run in the control database's `job_queue` table (migration `0048_job_queue`)
 and resolves once it is stored, so it survives a restart. Each call is its
-own run with its own `payload` (JSON, up to 1 MB). Every server process polls
+own run with its own `payload` (JSON, up to 1 MB). Every process that runs jobs polls
 for due runs of the jobs it has registered, claims one with a conditional
 update, and holds a 5-minute lease that a heartbeat extends while the handler
 runs; when a process dies, its run is queued again after the lease ends and
@@ -1475,6 +1714,76 @@ const label = policy
   : "I agree to the privacy policy";
 ```
 
+### Pages built from plugin data (SDK 1.12.0)
+
+A product, profile or listing page often has no content row behind it: the
+plugin builds it from its own records. Register a route at a site-root path
+(start it with `/`) and answer with `page`. The host renders the blocks through
+the active theme, inside the site header, footer and widgets, at the URL the
+visitor asked for.
+
+```ts
+ctx.http.get("/p/:slug/:id", async (req) => {
+  const product = await findProduct(req.params.id);
+  if (!product) {
+    return { page: { title: "Product not found", status: 404, blocks: [notFoundBlock()] } };
+  }
+  return {
+    page: {
+      title: product.title,
+      description: product.summary,
+      template: "acme-product",
+      canonicalPath: `/p/${product.slug}/${product.id}`,
+      blocks: [{ id: "body", type: "core.html", version: 1, props: { html: productHtml(product) } }],
+    },
+  };
+});
+```
+
+- **Blocks** are sanitized like stored content, so `core.html` markup loses
+  scripts and unsafe attributes. Any registered block type works, including your
+  own. The host keeps the first 500 top-level blocks.
+- **Template:** the host renders through the theme's `page-<template>` template
+  when it has one (`templates/page-acme-product.json`), else the theme's `page`
+  template. Prefix the name with your plugin's name so it cannot match a real
+  page slug.
+- **Status:** `200` (default), `404` or `410`. A 404 or 410 page, and a page with
+  `noindex: true`, is marked noindex.
+- **Caching:** the response is never stored in the page cache, so it always
+  shows live data.
+- **Sitemap:** the host does not know these URLs. Add them with the
+  `seo.sitemapPaths` filter if they should be indexed.
+- **Languages:** on a site with more than one language, a GET route also
+  answers under each active language's prefix: `/nl-NL/p/...` reaches the route
+  registered at `/p/...`. `req.path` keeps the prefix and `req.locale` is that
+  language, so build your links with the same prefix. Routes under `/api/` and
+  `/ext/` never get a prefix.
+- `redirect` and `renderPage` win when either is set.
+
+### Sending a visitor to another website (SDK 1.12.0)
+
+`redirect` only goes to a path on the same site. A route that sends a visitor
+on to another website, such as a price comparison's "Go to shop" link that is
+counted first, answers with `externalRedirect`:
+
+```ts
+ctx.http.get("/out/:id", async (req) => {
+  const offer = await findOffer(req.params.id);
+  if (!offer) return { status: 404, body: { error: "not_found" } };
+  await countClick(offer);
+  return { externalRedirect: offer.url };
+});
+```
+
+- The host accepts an absolute `https:` URL (`http:` only for `localhost`,
+  `*.localhost` and loopback addresses) without a user name or password, at most
+  2,048 characters. It answers 302, or the `status` you set when that is 301,
+  302, 303, 307 or 308, with `Cache-Control: private, no-store`.
+- Anything else is refused: the visitor gets a 404 and the host logs a warning.
+- Build the URL from your own records. Taking it from the query string would
+  turn the route into an open redirect that anyone can use for phishing links.
+- `redirect`, `renderPage` and `page` win when one of them is set.
+
 ## Two install paths
 
 | Audience              | How                                                                      |
@@ -1582,3 +1891,19 @@ queuing it again. Ordinary `emit(name, payload)` retains isolated-listener
 semantics. A runtime without a durable publisher rejects durable dispatch.
 Declare event names with `webhook.eventTypes`, document versioned JSON
 payloads, and require receivers to deduplicate on a stable event key.
+
+#### On another site (SDK 1.12.0)
+
+From the installation's main site, a plugin with `platform:tenancy` can emit
+a durable event on another active site, of any workspace, with
+`ctx.hooks.emit(name, payload, { durable: true, siteId })`. That site's
+webhook endpoints get it, with their own signing, retries and delivery log,
+and that site's listeners run. Use it for events a site's own owners
+subscribe to, such as alerts about their own data. Each emit to another
+workspace is written to the main site's audit log
+(`plugin.cross_workspace_call`). It throws without `durable: true` or
+`platform:tenancy`, from any other site, for a missing or suspended site, and
+on older hosts. So that site's owners can pick the event on their Webhooks
+screen, register the type with a network filter:
+`ctx.hooks.filter("webhook.eventTypes", add, { network: true })`
+(`platform:network`).

@@ -11,6 +11,7 @@ import type {
 import { PG_UTC_TIMESTAMP, type DbClient } from "../database/db.js";
 import { isIgnorableMigrationError } from "../database/run-migrations.js";
 import { isLocalDatabaseHost, sanitizeProbeError } from "../database/db-probe.js";
+import { mysqlTransport } from "../database/mysql-transport.js";
 
 const IDENT = /^[a-z][a-z0-9_]{0,47}$/;
 
@@ -107,13 +108,13 @@ export async function listPluginOwnedTables(
     if (driver === "postgres") return [];
   }
 
-  // Escape the escape character itself before the wildcard, so a literal `\`
-  // in the prefix can't unescape the `_` that follows it (MySQL LIKE's
-  // default ESCAPE is `\`). pluginTablePrefix() already restricts its result
-  // to [a-z0-9_], so a `\` can't actually occur today, but this keeps the
-  // pattern correct independent of that guarantee.
-  const prefix = pluginTablePrefix(pluginId).replace(/\\/g, "\\\\").replace(/_/g, "\\_");
-  const rows = await db.query<Record<string, unknown>>("SHOW TABLES LIKE ?", [`${prefix}\\_%`]);
+  /**
+   * Plain `SHOW TABLES`, filtered here. MariaDB refuses `SHOW TABLES LIKE ?` as a prepared
+   * statement, which failed the purge of any workspace holding a plugin without tables; this
+   * form takes no parameter and builds no SQL from the plugin id.
+   */
+  pluginTablePrefix(pluginId);
+  const rows = await db.query<Record<string, unknown>>("SHOW TABLES");
   return rows.map(tableNameFromRow).filter((name) => isPluginOwnedTable(pluginId, name));
 }
 
@@ -468,7 +469,7 @@ export async function openTargetDatabase(target: PluginDatabaseTarget): Promise<
     password: target.password,
     database: target.database,
     timezone: "Z",
-    ...(useSsl ? { ssl: { minVersion: "TLSv1.2" as const, rejectUnauthorized } } : {}),
+    ...mysqlTransport(useSsl, rejectUnauthorized),
   });
   return {
     run: async (query, params = []) => {

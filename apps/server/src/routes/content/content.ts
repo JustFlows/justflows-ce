@@ -24,13 +24,16 @@ import {
   upsertWorkingRevision,
 } from "../../lib/content/content-revisions.js";
 import { diffSnapshots, DEFAULT_REVISION_MAX_HISTORY } from "@justflows/content";
-import { resolveContentLocale } from "../../lib/i18n/languages-db.js";
+import { getDefaultLocale, resolveContentLocale } from "../../lib/i18n/languages-db.js";
+import { contentPageParams, pageContentList } from "../../lib/content/content-list-page.js";
+import { sqlTimestamp } from "../../lib/database/sql-time.js";
 import { invalidateContentCache } from "../../lib/content/content-public.js";
 import { ContentTermsSchema, getContentTerms, setContentTerms, TaxonomyError } from "../../lib/content/taxonomies-db.js";
 import { getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
 import { isHookAbortError } from "@justflows/core";
 import { sanitizeBlockDocument } from "@justflows/blocks";
 import { requireCapability, requireSession } from "../../middleware/auth.js";
+import { contentTypesTurnedOff } from "../../lib/tenancy/site-features.js";
 import { userCan, getEffectiveAccess } from "../../lib/auth/access-policy.js";
 import {
   canCreateHere,
@@ -39,6 +42,7 @@ import {
   editorialListFilter,
   isPubliclyPublished,
 } from "../../lib/content/content-visibility.js";
+import { readerMaySee, readerVisibilityFilter } from "../../lib/content/reader-visibility.js";
 import { param } from "../../lib/http/params.js";
 import { auditLog } from "../../lib/security/audit-log.js";
 import { sendServerError } from "../../lib/http/send-error.js";
@@ -77,7 +81,9 @@ function contentResource(row: { type?: unknown; locale?: unknown; author_id?: un
 }
 
 /**
- * Published rows need content:read. Unpublished rows need content:update, or
+ * Published rows need content:read, and for a caller who cannot update the row
+ * and did not write it, the visibility rules must also let them see it, as they
+ * would on the public site. Unpublished rows need content:update, or
  * content:create when the caller wrote the row. Anything else is hidden so a
  * read-only caller does not learn that the id exists.
  */
@@ -86,12 +92,14 @@ async function openContent(
   row: Record<string, unknown>,
 ): Promise<"open" | "hidden" | "forbidden"> {
   const resource = contentResource(row);
+  const canUpdate = await userCan(session, "content:update", resource);
+  const ownRow = String(row.author_id ?? "") === session.userId;
   if (!isPubliclyPublished(row)) {
-    const canUpdate = await userCan(session, "content:update", resource);
     const canCreateOwn =
-      String(row.author_id ?? "") === session.userId &&
-      (await userCan(session, "content:create", { ...resource, ownerId: session.userId }));
+      ownRow && (await userCan(session, "content:create", { ...resource, ownerId: session.userId }));
     if (!canUpdate && !canCreateOwn) return "hidden";
+  } else if (!canUpdate && !ownRow && !(await readerMaySee(session, row))) {
+    return "hidden";
   }
   if (!(await userCan(session, "content:read", resource))) return "forbidden";
   return "open";
@@ -161,6 +169,8 @@ router.get("/", requireSession, async (req, res) => {
       res.status(403).json({ error: "Forbidden" });
       return;
     }
+    /** Entries of a switched-off content type are not listed (#408). */
+    const hiddenTypes = [...(await contentTypesTurnedOff(session.siteId))];
     const visibilityRequest = { siteId: session.siteId, contentType: type, locale };
     const reach = draftReach(
       capabilityReach(access, "content:update", visibilityRequest),
@@ -171,6 +181,8 @@ router.get("/", requireSession, async (req, res) => {
       res.status(403).json({ error: "Forbidden" });
       return;
     }
+    /** Members and authors get the visibility rules too (`readerVisibilityFilter`). */
+    const reader = await readerVisibilityFilter({ access, request: visibilityRequest, reader: session, reach });
     const revisionReach = capabilityReach(access, "content:revisions:read", visibilityRequest);
     const revisionSelect =
       revisionReach === "none"
@@ -182,6 +194,54 @@ router.get("/", requireSession, async (req, res) => {
       revisionReach === "none"
         ? ""
         : `LEFT JOIN revisions w ON w.content_id = c.id AND w.site_id = c.site_id AND w.${revisionColumn("kind")} = 'working'`;
+
+    /**
+     * `page` asks for numbered pages: `{ items, total, page, pageSize,
+     * statusCounts }`, with the Content screen's filters in SQL (see
+     * content-list-page.ts). Without it the cursor list below answers as before.
+     */
+    if (req.query.page !== undefined) {
+      if (term !== undefined && !TERM_ID_RE.test(term)) {
+        res.status(400).json({ error: "Invalid term" });
+        return;
+      }
+      const updated = req.query.updated;
+      const days = updated === "7d" ? 7 : updated === "30d" ? 30 : 0;
+      /** The status tabs read the visible set without a status, as the cursor list without `status` does. */
+      const visible = editorialListFilter({ reach, status: undefined, actorId: session.userId });
+      if ("error" in visible) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+      const [resolvedLocale, scopeLocales, defaultLocale] = await Promise.all([
+        locale && locale !== "all" ? resolveContentLocale(locale, session.siteId) : Promise.resolve(undefined),
+        Promise.all((readScope?.locales ?? []).map((code) => resolveContentLocale(code, session.siteId))),
+        getDefaultLocale(session.siteId),
+      ]);
+      const result = await pageContentList(db, {
+        siteId: session.siteId,
+        userId: session.userId,
+        ...contentPageParams(req.query),
+        ...(type && type !== "all" ? { type } : {}),
+        ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+        status: status || "all",
+        mine: req.query.author === "me",
+        ...(days ? { updatedSince: sqlTimestamp(new Date(Date.now() - days * 86_400_000)) } : {}),
+        ...(term ? { term } : {}),
+        group: req.query.group === "1",
+        defaultLocale,
+        scopeLocales,
+        ownOnly: readScope?.ownership === "self",
+        hiddenTypes,
+        editorial: { sql: visible.sql + reader.sql, params: [...visible.params, ...reader.params] },
+        revisionSelect,
+        revisionJoin,
+        revisionParams: revisionReach === "own" ? [session.userId] : [],
+      });
+      res.json({ ...result, nextCursor: null });
+      return;
+    }
+
     let sql = `SELECT c.id, c.type, c.title, c.slug, c.locale, c.translation_group_id, c.excerpt, c.status,
               c.author_id, c.publish_on, c.unpublish_on, c.published_at, c.created_at, c.updated_at, c.version,
               au.display_name AS author_name,
@@ -197,6 +257,10 @@ router.get("/", requireSession, async (req, res) => {
     if (type) {
       sql += " AND c.type = ?";
       params.push(type);
+    }
+    if (hiddenTypes.length) {
+      sql += ` AND c.type NOT IN (${hiddenTypes.map(() => "?").join(", ")})`;
+      params.push(...hiddenTypes);
     }
     if (status) {
       if (status === "scheduled") sql += " AND (c.publish_on IS NOT NULL OR c.unpublish_on IS NOT NULL) AND c.trashed_at IS NULL";
@@ -240,8 +304,8 @@ router.get("/", requireSession, async (req, res) => {
       sql += " AND c.author_id = ?";
       params.push(session.userId);
     }
-    sql += listed.sql;
-    params.push(...listed.params);
+    sql += listed.sql + reader.sql;
+    params.push(...listed.params, ...reader.params);
 
     sql += status === "scheduled" ? " ORDER BY c.id ASC LIMIT ?" : " ORDER BY c.updated_at DESC, c.id DESC LIMIT ?";
     params.push(limit + 1);
@@ -302,8 +366,9 @@ router.get("/counts", requireSession, async (req, res) => {
       sql += " AND c.author_id = ?";
       params.push(session.userId);
     }
-    sql += listed.sql;
-    params.push(...listed.params);
+    const reader = await readerVisibilityFilter({ access, request: visibilityRequest, reader: session, reach });
+    sql += listed.sql + reader.sql;
+    params.push(...listed.params, ...reader.params);
     sql += " GROUP BY c.type";
 
     const rows = await db.query<{ type: string; n: number | string }>(sql, params);

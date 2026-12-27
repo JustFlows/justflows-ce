@@ -31,12 +31,21 @@ import {
   resolveResetToken,
 } from "../../lib/auth/password-reset.js";
 import { clearUserResets, hashResetToken } from "../../lib/auth/password-reset-db.js";
-import { emitAuthEvent, finishSignIn } from "../../lib/auth/sign-in.js";
+import { emitAuthEvent, finishFrontendSignIn, finishSignIn } from "../../lib/auth/sign-in.js";
+import { frontendAccountLink, memberMailNames } from "../../lib/auth/frontend-shoppers.js";
+
+/** Whether `role` lands an account in the admin app: the staff side. */
+async function isStaffRole(role: string, siteId: string): Promise<boolean> {
+  const { getEffectiveAccess, holdsStaffCapability } = await import("../../lib/auth/access-policy.js");
+  const access = await getEffectiveAccess("", siteId, role);
+  return holdsStaffCapability(access.capabilities);
+}
 import { PasskeyAnswerSchema, requestOptions, usablePasskeys, verifyPasskeyForAccount } from "../../lib/auth/webauthn/ceremonies.js";
 import passkeyRoutes from "./passkeys.js";
 import oidcRoutes, { identityRoutes } from "./oidc.js";
 import samlRoutes from "./saml.js";
 import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
+import { startLoginAttempt } from "../../lib/auth/login-limits.js";
 
 const router = Router();
 const loginRequestLimit = rateLimit({
@@ -59,6 +68,7 @@ const registerRequestLimit = accountSecurityRateLimit();
 const passwordRequestLimit = accountSecurityRateLimit();
 const passwordForgotRequestLimit = accountSecurityRateLimit();
 const passwordResetRequestLimit = accountSecurityRateLimit();
+const emailConfirmRequestLimit = accountSecurityRateLimit();
 const totpSetupRequestLimit = accountSecurityRateLimit();
 const logoutRequestLimit = accountSecurityRateLimit();
 const totpEnableRequestLimit = accountSecurityRateLimit();
@@ -105,6 +115,16 @@ router.get("/status", async (req, res) => {
   res.json({ signedIn: true, email: session.email, accountUrl: await accountHomeUrl(siteId) });
 });
 
+/**
+ * The auth routes a headless frontend's server calls with a frontend client
+ * key, as OpenAPI, so it can type its client. Public: it describes routes, not
+ * data.
+ */
+router.get("/openapi.json", async (_req, res) => {
+  const { AUTH_API_OPENAPI } = await import("../../lib/http/openapi-auth.js");
+  res.json(AUTH_API_OPENAPI);
+});
+
 router.get("/me", requireSession, async (req, res) => {
   const session = req.session!;
   const { getEffectiveAccess } = await import("../../lib/auth/access-policy.js");
@@ -130,7 +150,13 @@ router.get("/me", requireSession, async (req, res) => {
   const named = await (await getDb())
     .query<{ display_name: string | null }>("SELECT display_name FROM users WHERE id = ? LIMIT 1", [session.userId])
     .catch(() => []);
+  /** What a restricted workspace's staff are told, and where to go (workspace_restrictions); null for operators. */
+  const workspaceRestriction = operator || session.role === "subscriber" ? null : await (async () => {
+    const { restrictionForCurrentWorkspace } = await import("../../lib/tenancy/restrictions.js");
+    return restrictionForCurrentWorkspace().catch(() => null);
+  })();
   res.json({
+    workspaceRestriction,
     displayName: named[0]?.display_name?.trim() || undefined,
     passkeyEnrollmentRequired: passkeyEnrollmentRequired || enrolment === "passkey",
     mfaEnrollmentRequired: enrolment === "mfa",
@@ -169,17 +195,25 @@ async function passkeyEnrolmentPath(staff: boolean, adminPath: string, siteId: s
 }
 
 router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
-  const ip = clientIp(req);
-  if (!consumeRateLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000)) {
-    // The window grows with each exhausted one, so the caller cannot work it
-    // out for themselves any more.
-    res.setHeader("Retry-After", String(rateLimitRetryAfter(`login:ip:${ip}`)));
+  /**
+   * A frontend client (lib/auth/frontend-shoppers.ts) signs a shopper in from
+   * its own server: the same checks, a shopper token instead of a cookie,
+   * never a staff account, and no passkey ceremony, which is bound to this
+   * site's own pages.
+   */
+  const frontend = req.frontendClient;
+  /** Only failed attempts count toward the limits (#416); see lib/auth/login-limits.ts. */
+  const attempt = startLoginAttempt(clientIp(req));
+  if (attempt.retryAfter !== null) {
+    /** The window grows with each exhausted one, so the caller cannot work it out for themselves any more. */
+    res.setHeader("Retry-After", String(attempt.retryAfter));
     res.status(429).json({ error: "Too many login attempts. Try again later." });
     return;
   }
 
   const body = LoginSchema.safeParse(req.body);
   if (!body.success) {
+    attempt.failed();
     res.status(400).json({ error: "Invalid request" });
     return;
   }
@@ -187,8 +221,9 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
   const { email, password } = body.data;
   const normalizedEmail = email.toLowerCase().trim();
 
-  if (!consumeRateLimit(`login:email:${normalizedEmail}`, 10, 15 * 60 * 1000)) {
-    res.setHeader("Retry-After", String(rateLimitRetryAfter(`login:email:${normalizedEmail}`)));
+  const accountWait = attempt.account(normalizedEmail);
+  if (accountWait !== null) {
+    res.setHeader("Retry-After", String(accountWait));
     res.status(429).json({ error: "Too many login attempts. Try again later." });
     return;
   }
@@ -196,6 +231,7 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
   try {
     const siteId = await getSiteId();
     if (!siteId) {
+      attempt.failed();
       await new Promise((r) => setTimeout(r, 300 + Math.random() * 200));
       res.status(401).json({ error: "Invalid email or password" });
       return;
@@ -214,9 +250,11 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
         }
       : undefined;
     const db = await getDb();
-    const valid = user ? await verifyPassword(password, user.password_hash) : false;
+    /** Hashed even without an account, so an unknown address takes as long as a wrong password. */
+    const valid = (await verifyPassword(password, user?.password_hash ?? "")) && Boolean(user);
 
     if (!user || !valid) {
+      attempt.failed();
       // Recorded with the address attempted, not the password. A run of these
       // from one address is the signal that a credential-stuffing attempt is
       // under way, and it was previously invisible.
@@ -242,7 +280,7 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
     // response nor its timing confirms the password or that the account is staff.
     const adminPath = (await getAdminPathConfig()).path;
     const redirectTo = await postAuthRedirect(user.role, user.id, user.site_id);
-    if (redirectTo === adminPath && !knowsAdminPath(body.data.adminPath, adminPath)) {
+    if (redirectTo === adminPath && (frontend || !knowsAdminPath(body.data.adminPath, adminPath))) {
       void auditLog({
         siteId: user.site_id,
         action: "auth.login_failed",
@@ -251,13 +289,41 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
         actorEmail: user.email,
         target: normalizedEmail,
         ...auditContext(req),
-        detail: "staff sign-in outside the admin path",
+        detail: frontend ? "staff sign-in through a frontend client" : "staff sign-in outside the admin path",
       });
+      /** Counted like a wrong password, so the limits do not tell a staff account apart either. */
+      attempt.failed();
       await new Promise((r) => setTimeout(r, 300 + Math.random() * 200));
       // Never a hint, even on the default path: anything other than the
       // wrong-password answer would confirm the password and the staff role.
       res.status(401).json({ error: "Invalid email or password" });
       return;
+    }
+
+    /**
+     * A member who registered while confirmation was required and has not
+     * opened the link yet (#413). Only reached with the right password, so
+     * the answer tells nothing to someone without it.
+     */
+    if ((await getGeneralSettings(siteId)).membersConfirmEmail) {
+      const { emailConfirmationPending } = await import("../../lib/auth/email-confirmation.js");
+      if (await emailConfirmationPending(user.id)) {
+        void auditLog({
+          siteId: user.site_id,
+          action: "auth.login_failed",
+          outcome: "failure",
+          actorId: user.id,
+          actorEmail: user.email,
+          target: normalizedEmail,
+          ...auditContext(req),
+          detail: "email not confirmed",
+        });
+        res.status(403).json({
+          error: "Confirm your email address first. Open the link we sent you, or ask for a new one.",
+          code: "email_unconfirmed",
+        });
+        return;
+      }
     }
 
     // Second factor, if this account has one. Checked after the password so a
@@ -294,9 +360,10 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
     const totpAccepted = totpState.enabled && !(factors.mode === "require" && passkeyAccepted);
     if (totpState.enabled || passkeyAccepted) {
       const supplied = body.data.totp?.trim() ?? "";
-      const answer = body.data.passkey;
+      /** A frontend client's server cannot answer a passkey, so its answer is ignored. */
+      const answer = frontend ? undefined : body.data.passkey;
       const challengeFactors = async (error: string) => {
-        const passkeyOptions = passkeyAccepted
+        const passkeyOptions = passkeyAccepted && !frontend
           ? await requestOptions(req, factors.policy, {
               siteId: user.site_id,
               userId: user.id,
@@ -342,6 +409,7 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
       }
 
       if (!codeOk) {
+        attempt.failed();
         void auditLog({
           siteId: user.site_id,
           action: "auth.login_failed",
@@ -371,10 +439,27 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
       }
     }
 
+    if (frontend) {
+      const issued = await finishFrontendSignIn(req, user);
+      if (!issued) {
+        res.status(503).json({ error: "Sign-in could not be completed. Try again." });
+        return;
+      }
+      attempt.succeeded();
+      res.json({
+        ok: true,
+        role: user.role,
+        ...issued,
+        ...(factors.mode === "require" && !passkeyAccepted ? { passkeyEnrollmentRequired: true } : {}),
+      });
+      return;
+    }
+
     if (!(await finishSignIn(req, res, user, "password"))) {
       res.status(503).json({ error: "Sign-in could not be completed. Try again." });
       return;
     }
+    attempt.succeeded();
     // The client needs this to decide where to send the browser next — only
     // certain roles get the admin app; a subscriber belongs on the site itself.
     // `redirectTo` carries the configured admin path so the client does not have
@@ -389,12 +474,16 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
   } catch (err) {
     console.error("Login error", err);
     res.status(500).json({ error: "Server error" });
+  } finally {
+    /** Anything that neither failed nor signed in (a second-factor prompt, an unconfirmed email, a server error) gives its slots back. */
+    attempt.release();
   }
 });
 
 router.post("/logout", logoutRequestLimit, async (req, res) => {
   // Revoke this device only. Account-wide revocation remains available after
-  // password changes and through the explicit sessions control.
+  // password changes and through the explicit sessions control. For a frontend
+  // client this is the shopper token's device session.
   const session = getSession(req);
   if (session) {
     let revoked = false;
@@ -413,6 +502,10 @@ router.post("/logout", logoutRequestLimit, async (req, res) => {
      * really ended, so a replayed or already revoked cookie announces nothing.
      */
     if (revoked) void emitAuthEvent("auth.logout", { userId: session.userId, email: session.email, siteId: session.siteId });
+  }
+  if (req.frontendClient) {
+    res.json({ ok: true });
+    return;
   }
   clearSessionCookie(res);
   res.json({ ok: true });
@@ -458,6 +551,29 @@ router.get("/registration", async (_req, res) => {
   }
 });
 
+/**
+ * Where the welcome email's sign-in link goes. Read while the request is
+ * handled, as a frontend client's account page is only known then.
+ */
+function welcomeLoginUrl(origin = (process.env.APP_URL ?? "").replace(/\/$/, "")): string {
+  return frontendAccountLink("sign-in") ?? (origin ? `${origin}/login` : "/login");
+}
+
+/**
+ * The "Account created" email for someone who registered: at once, or after
+ * they confirmed their email (#413). Its sign-in link goes to the frontend
+ * client's account page when one made the request.
+ */
+function sendWelcomeMail(user: { email: string; displayName: string; username: string }, loginUrl = welcomeLoginUrl()): void {
+  void import("../../lib/email/mail.js")
+    .then((mail) => mail.sendTemplateMail({
+      to: user.email,
+      key: "core.account-created",
+      values: { display_name: user.displayName, action_url: loginUrl, username: user.username },
+    }))
+    .catch((err) => console.error("Registration mail failed:", err));
+}
+
 router.post("/register", registerRequestLimit, closedToMembers, async (req, res) => {
   if (!isInstalled()) {
     res.status(404).json({ error: "Not found" });
@@ -478,7 +594,8 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
 
   const email = parsed.data.email.toLowerCase().trim();
   const username = parsed.data.username.trim();
-  const displayName = (parsed.data.displayName ?? username).trim();
+  /** A frontend client's member without a name gets none, rather than the username it made up (#417). */
+  const displayName = (parsed.data.displayName ?? (req.frontendClient ? "" : username)).trim();
 
   if (!consumeRateLimit(`register:email:${email}`, 5, 15 * 60 * 1000)) {
     res.status(429).json({ error: "Too many registration attempts. Try again later." });
@@ -493,7 +610,13 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
     }
 
     const general = await getGeneralSettings(siteId);
-    if (!general.usersCanRegister) {
+    /**
+     * A frontend client registers shoppers only: when new accounts would get a
+     * staff role, its registration is closed, as a shopper token could never
+     * act for that account anyway.
+     */
+    const frontend = req.frontendClient;
+    if (!general.usersCanRegister || (frontend && (await isStaffRole(general.defaultRole, siteId)))) {
       res.status(403).json({ error: "Registration is closed" });
       return;
     }
@@ -512,11 +635,19 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
     }
 
     const db = await getDb();
-    const existing = await db.query<{ id: string }>(
-      "SELECT id FROM users WHERE site_id = ? AND (email = ? OR username = ?) LIMIT 1",
+    const existing = await db.query<{ id: string; email: string; role: string }>(
+      "SELECT id, email, role FROM users WHERE site_id = ? AND (email = ? OR username = ?) LIMIT 2",
       [siteId, email, username],
     );
-    if (existing[0]) {
+    /**
+     * The email of a guest account (someone who booked or bought before) is
+     * not taken: the person proves it is theirs through an emailed link, and
+     * that link turns the guest into their account. The password typed here
+     * is not used, so nobody can take over a guest by knowing the address.
+     */
+    const { GUEST_ROLE } = await import("../../lib/auth/guest-role.js");
+    const guest = existing.find((row) => String(row.email) === email && String(row.role) === GUEST_ROLE);
+    if (existing.some((row) => row !== guest)) {
       res.status(409).json({ error: "That email or username is already registered" });
       return;
     }
@@ -530,6 +661,17 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
 
     if (!spendRegistrationFormToken(parsed.data.formToken ?? "")) {
       res.status(400).json({ error: REGISTRATION_REFRESH });
+      return;
+    }
+
+    if (guest) {
+      const { sendPasswordSetup } = await import("../../lib/auth/password-reset.js");
+      const mail = await sendPasswordSetup(siteId, String(guest.id), { userId: String(guest.id), role: GUEST_ROLE });
+      if (!mail.ok) {
+        res.status(503).json({ error: "We could not send the email to finish your account. Try again later." });
+        return;
+      }
+      res.status(202).json({ ok: true, emailed: true });
       return;
     }
 
@@ -552,41 +694,75 @@ router.post("/register", registerRequestLimit, closedToMembers, async (req, res)
       // hooks are optional during early boot
     }
 
-    const sid = await createDeviceSession({
-      userId: id,
-      siteId,
-      userAgent: req.get("user-agent"),
-      ip: clientIp(req),
-    });
-    if (!sid) {
-      res.status(503).json({ error: "Registration could not be completed. Try again." });
+    /** The site's own address; empty when it has none, so the email names no other site. */
+    const origin = (await (await import("../../lib/email/email-asset-url.js")).emailSiteOrigin(siteId)) ?? "";
+    /** The administrator's notice; the welcome email, when one is sent now, follows it. */
+    const notifyAdmin = () => import("../../lib/email/mail.js")
+      .then((mail) => mail.notifyAdmin(
+        "New user registration",
+        `A new user registered:\n\nName: ${displayName}\nUsername: ${username}\nEmail: ${email}\nRole: ${general.defaultRole}`,
+        email,
+      ))
+      .catch((err) => console.error("Registration mail failed:", err));
+
+    /**
+     * Members confirm their email first (#413): no session or shopper token,
+     * only the emailed link. The answer is the one a guest's address gets
+     * above, so it does not tell the two apart. The welcome email follows
+     * once the address is confirmed.
+     */
+    if (general.membersConfirmEmail) {
+      const { sendEmailConfirmation } = await import("../../lib/auth/email-confirmation.js");
+      const sent = await sendEmailConfirmation({ id, siteId, email, displayName });
+      void notifyAdmin();
+      if (!sent) {
+        /** The account exists and stays pending: signing in later with its password offers a new link. */
+        res.status(503).json({
+          error: "Your account was created, but the confirmation email could not be sent. Sign in later to get a new link.",
+          code: "confirmation_not_sent",
+        });
+        return;
+      }
+      res.status(202).json({ ok: true, emailed: true });
       return;
     }
-    setSessionCookie(res, {
-      sid,
-      userId: id,
-      siteId,
-      role: general.defaultRole,
-      email,
-      tv: 0,
-    });
 
-    const origin = (process.env.APP_URL ?? "").replace(/\/$/, "");
-    const loginUrl = origin ? `${origin}/login` : "/login";
-    void import("../../lib/email/mail.js")
-      .then(async (mail) => {
-        await mail.notifyAdmin(
-          "New user registration",
-          `A new user registered:\n\nName: ${displayName}\nUsername: ${username}\nEmail: ${email}\nRole: ${general.defaultRole}`,
-          email,
-        );
-        await mail.sendTemplateMail({
-          to: email,
-          key: "core.account-created",
-          values: { display_name: displayName, action_url: loginUrl, username },
-        });
-      })
-      .catch((err) => console.error("Registration mail failed:", err));
+    /** A frontend client gets a shopper token for the new account; a browser gets the cookie. */
+    let issued: { shopperToken: string; expiresAt: string } | null = null;
+    if (frontend) {
+      issued = await finishFrontendSignIn(req, { id, site_id: siteId, email, role: general.defaultRole, token_version: 0 }, "registration");
+      if (!issued) {
+        res.status(503).json({ error: "Registration could not be completed. Try again." });
+        return;
+      }
+    } else {
+      const sid = await createDeviceSession({
+        userId: id,
+        siteId,
+        userAgent: req.get("user-agent"),
+        ip: clientIp(req),
+      });
+      if (!sid) {
+        res.status(503).json({ error: "Registration could not be completed. Try again." });
+        return;
+      }
+      setSessionCookie(res, {
+        sid,
+        userId: id,
+        siteId,
+        role: general.defaultRole,
+        email,
+        tv: 0,
+      });
+    }
+
+    const welcomeLink = welcomeLoginUrl(origin);
+    void notifyAdmin().then(() => sendWelcomeMail({ email, ...memberMailNames({ display_name: displayName, username }, Boolean(req.frontendClient)) }, welcomeLink));
+
+    if (issued) {
+      res.status(201).json({ ok: true, role: general.defaultRole, ...issued });
+      return;
+    }
 
     // Public self-registration never learns a moved admin path, even when the
     // default role is a staff role; that user signs in on the hidden page later.
@@ -717,6 +893,105 @@ router.get("/password/forgot", async (_req, res) => {
   }
 });
 
+const ConfirmEmailSchema = z.object({ token: z.string().min(16).max(512) });
+
+/**
+ * Use the link a member got when they registered while confirmation was
+ * required (#413). It confirms the address and sends the welcome email, but
+ * signs nobody in: the person signs in with their password next, so a link
+ * opened by someone else's mail scanner or browser gains them nothing.
+ */
+router.post("/email/confirm", emailConfirmRequestLimit, closedToMembers, async (req, res) => {
+  const ip = clientIp(req);
+  if (!consumeRateLimit(`email-confirm:ip:${ip}`, 30, 15 * 60 * 1000)) {
+    res.setHeader("Retry-After", String(rateLimitRetryAfter(`email-confirm:ip:${ip}`)));
+    res.status(429).json({ error: "Too many requests. Try again later." });
+    return;
+  }
+  const body = ConfirmEmailSchema.safeParse(req.body);
+  const invalid = () => res.status(400).json({
+    error: "This confirmation link is invalid or has expired. Sign in to get a new one.",
+    code: "confirm_link_invalid",
+  });
+  if (!body.success) {
+    invalid();
+    return;
+  }
+  try {
+    const siteId = await getSiteId();
+    const { redeemEmailConfirmation } = await import("../../lib/auth/email-confirmation.js");
+    const confirmed = siteId ? await redeemEmailConfirmation(body.data.token, siteId) : null;
+    if (!confirmed) {
+      await new Promise((r) => setTimeout(r, 200 + Math.random() * 150));
+      invalid();
+      return;
+    }
+    const db = await getDb();
+    const rows = await db.query<{ email: string; display_name: string | null; username: string }>(
+      "SELECT email, display_name, username FROM users WHERE id = ? AND site_id = ? LIMIT 1",
+      [confirmed.userId, confirmed.siteId],
+    );
+    const user = rows[0];
+    void auditLog({
+      siteId: confirmed.siteId,
+      action: "auth.email_confirmed",
+      actorId: confirmed.userId,
+      actorEmail: user?.email ?? null,
+      target: confirmed.userId,
+      ...auditContext(req),
+      detail: "confirmed via emailed link",
+    });
+    if (user) sendWelcomeMail({ email: String(user.email), ...memberMailNames(user, Boolean(req.frontendClient)) });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Email confirm error", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+const ResendConfirmSchema = z.object({ email: z.string().email() });
+
+/**
+ * Mail a new confirm link. The answer is the same for every address, known,
+ * unknown or already confirmed, and the work is not awaited, so neither the
+ * answer nor its timing tells them apart. Rate limited per IP and per address.
+ */
+router.post("/email/confirm/resend", emailConfirmRequestLimit, closedToMembers, async (req, res) => {
+  const ip = clientIp(req);
+  if (!consumeRateLimit(`email-confirm:resend:ip:${ip}`, 5, 15 * 60 * 1000)) {
+    res.setHeader("Retry-After", String(rateLimitRetryAfter(`email-confirm:resend:ip:${ip}`)));
+    res.status(429).json({ error: "Too many requests. Try again later." });
+    return;
+  }
+  const body = ResendConfirmSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Enter a valid email address" });
+    return;
+  }
+  const email = body.data.email.toLowerCase().trim();
+  if (!consumeRateLimit(`email-confirm:resend:email:${email}`, 3, 15 * 60 * 1000)) {
+    res.setHeader("Retry-After", String(rateLimitRetryAfter(`email-confirm:resend:email:${email}`)));
+    res.status(429).json({ error: "Too many requests. Try again later." });
+    return;
+  }
+  void (async () => {
+    const siteId = await getSiteId();
+    if (!siteId) return;
+    const db = await getDb();
+    const rows = await db.query<{ id: string; email: string; display_name: string | null; username: string }>(
+      `SELECT u.id, u.email, u.display_name, u.username FROM users u
+       JOIN email_confirmations c ON c.user_id = u.id
+       WHERE u.site_id = ? AND u.email = ? LIMIT 1`,
+      [siteId, email],
+    );
+    const user = rows[0];
+    if (!user) return;
+    const { sendEmailConfirmation } = await import("../../lib/auth/email-confirmation.js");
+    await sendEmailConfirmation({ id: String(user.id), siteId, email: String(user.email), displayName: memberMailNames(user, Boolean(req.frontendClient)).displayName });
+  })().catch((err) => console.error("Confirm link resend failed:", err));
+  res.json({ ok: true });
+});
+
 /** `adminPath` is sent by the admin's own pages only; see lib/auth/auth-surface.ts. */
 const SurfaceField = { adminPath: z.string().max(128).optional() };
 
@@ -772,7 +1047,8 @@ router.post("/password/forgot", passwordForgotRequestLimit, closedToMembers, asy
     return;
   }
 
-  void requestSurface(body.data.adminPath)
+  /** A frontend client only ever serves members: never the admin's surface. */
+  void requestSurface(req.frontendClient ? undefined : body.data.adminPath)
     .then((surface) => processForgotPassword(email, {
       ip,
       userAgent: (req.get("user-agent") ?? "").slice(0, 255) || null,
@@ -801,7 +1077,7 @@ router.post("/password/reset/verify", passwordResetRequestLimit, closedToMembers
     return;
   }
   try {
-    const reset = await resolveResetForSurface(body.data.token, body.data.adminPath);
+    const reset = await resolveResetForSurface(body.data.token, req.frontendClient ? undefined : body.data.adminPath);
     res.json({ valid: reset !== null });
   } catch (err) {
     console.error("Reset verify error", err);
@@ -845,7 +1121,7 @@ router.post("/password/reset", passwordResetRequestLimit, closedToMembers, async
 
   try {
     const { ResetNotClaimedError } = await import("../../lib/auth/password-reset-db.js");
-    const reset = await resolveResetForSurface(body.data.token, body.data.adminPath);
+    const reset = await resolveResetForSurface(body.data.token, req.frontendClient ? undefined : body.data.adminPath);
     if (!reset) {
       await new Promise((r) => setTimeout(r, 200 + Math.random() * 150));
       res

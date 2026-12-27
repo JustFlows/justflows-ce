@@ -16,6 +16,7 @@ import { getSiteId } from "../settings/site-settings.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { multisiteEnabled } from "../tenancy/multisite.js";
 import { getTenantContext } from "../tenancy/context.js";
+import { restrictionForWorkspace } from "../tenancy/restrictions.js";
 import {
   createAdditionalSite,
   createWorkspace,
@@ -65,6 +66,7 @@ export function createPluginTenancyApi(
         userMode: current.userMode,
         databaseMode: current.databaseMode,
         rootSite: current.rootSite === true,
+        restricted: await restrictionForWorkspace(current.tenantId, current.rootSite === true).then((found) => found !== null, () => false),
       };
     },
 
@@ -129,7 +131,8 @@ export function createPluginTenancyApi(
          LIMIT 50`,
         [true, current.tenantId],
       );
-      return rows.map((row) => ({
+      /** With multisite off a site has no siblings: leftover subsites are not reachable. */
+      return rows.filter((row) => multisiteEnabled() || row.id === current.siteId).map((row) => ({
         id: String(row.id),
         tenantId: String(row.tenant_id),
         name: String(row.name),

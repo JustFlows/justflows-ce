@@ -10,7 +10,7 @@
 
 import type { PluginSettingsField } from "./plugin.js";
 import type { PlaceholderFilterContext, PlaceholderImage } from "./placeholders.js";
-import type { SearchBackend } from "./search.js";
+import type { SearchBackend, SearchResultGroup, SearchResultsQuery } from "./search.js";
 import type { SpamCheckBackend } from "./spam.js";
 
 // ─── Shared context ────────────────────────────────────────────────────────
@@ -407,6 +407,12 @@ export interface ContentTypeEvent {
   readonly slug: string;
 }
 
+/** A navigation menu, by its slug, on one site. */
+export interface MenuEvent {
+  readonly siteId: string;
+  readonly slug: string;
+}
+
 export interface AccessRoleEvent {
   readonly roleId: string;
 }
@@ -539,6 +545,15 @@ export interface EmailReceivedEvent {
   readonly inReplyTo?: string;
   readonly references?: readonly string[];
   readonly date?: string;
+  /**
+   * True when the message was sent by a machine, not a person (SDK 1.11.0):
+   * an auto-reply such as out of office, a bounce, a mailing list,
+   * newsletter or notification. Judged from `Auto-Submitted`, `Precedence`,
+   * auto-reply and list headers, delivery reports, and no-reply senders.
+   * Left out otherwise, and by hosts before 1.11.0. Use it to keep such mail
+   * from answering people automatically or opening work for them.
+   */
+  readonly automated?: boolean;
 }
 
 export interface EmailDeliveryEvent extends EmailDeliveryContext {
@@ -948,6 +963,16 @@ export interface QuotaLimitContext {
   storedLimit: number | null;
 }
 
+/** The site a `site.publicRedirect` filter decides for, as the host resolved the request. */
+export interface PublicRedirectContext {
+  siteId: string;
+  tenantId: string;
+  /** True on the installation's main site. */
+  rootSite: boolean;
+  /** The request path, without the query. */
+  path: string;
+}
+
 export interface SiteCreateGateEvent {
   tenantId: string;
   name: string;
@@ -988,6 +1013,12 @@ export interface ActionEventMap {
   /** Its label, names per language, fields or settings changed. */
   "contentType.updated": ContentTypeEvent;
   "contentType.deleted": ContentTypeEvent;
+  /** A menu was added, or came back from the trash. */
+  "menu.created": MenuEvent;
+  /** A menu's live name, items or design changed. Saving a draft is not a change. */
+  "menu.updated": MenuEvent;
+  /** A menu was moved to the trash. */
+  "menu.deleted": MenuEvent;
 
   "media.uploaded": MediaUploadedEvent;
   "media.deleted": MediaRef;
@@ -1122,8 +1153,23 @@ export interface FilterValueMap {
    * (`page` and `post` when unset). Plugins append their own type slugs.
    */
   "search.publicTypes": [string[], { siteId: string }];
+  /**
+   * Results that are not pages, such as products, for public site search (SDK 1.12.0). Append one
+   * group and return the list. Called on the first page of a search without filters, with a
+   * 3-second limit; the host checks every item and drops links that leave the site. Requires
+   * `content:read`, like every `search.` hook.
+   */
+  "search.results": [SearchResultGroup[], SearchResultsQuery];
   /** Event names administrators may subscribe to. Plugins append their names. */
   "webhook.eventTypes": [string[], Record<string, never>];
+  /**
+   * Send a site's visitors to another address before its public pages are served (#419). Seeded
+   * with `null`; return an absolute http(s) address for a 301. Only GET and HEAD of public pages:
+   * never the APIs, the admin, `/ext`, `/.well-known`, uploads, assets, account pages or a
+   * preview, and signed-in administrators and editors still see the site. Register it as
+   * `{ network: true }` from the main site to decide for every site (SDK 1.12.0).
+   */
+  "site.publicRedirect": [string | null, PublicRedirectContext];
   /** Shape JSON-safe event data before the host builds and signs its envelope. */
   "webhook.payload": [unknown, { event: string; siteId: string }];
   "content.input": [Record<string, unknown>, { siteId: string }];

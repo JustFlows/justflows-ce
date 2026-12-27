@@ -4,12 +4,14 @@ import type { NextFunction, Request, Response } from "express";
 import { auditLog } from "../lib/security/audit-log.js";
 import { runAsDelegate } from "../lib/security/delegated-call.js";
 import { clientIp } from "../lib/security/rate-limit.js";
+import { ipOnAllowlist } from "../lib/security/ip-allowlist.js";
 import { logSafe } from "../lib/security/log-safe.js";
 import {
   recordApiKeyUse,
   verifyApiKey,
   type ApiKeyOwner,
   type ApiKeyRecord,
+  type VerifiedApiKey,
 } from "../lib/auth/api-keys.js";
 import { isManageApiEnabled } from "../lib/http/manage-api-settings.js";
 import { publicOrigin } from "../lib/ai/ai-settings.js";
@@ -57,9 +59,39 @@ export function bearerToken(req: Request): string | null {
   return header.slice(prefix[0].length).trim() || null;
 }
 
+/**
+ * Each surface a request passes (the frontend client check, the public API
+ * guard, a plugin route) verifies the same bearer key. The lookup runs once
+ * per request and token; every caller still applies its own checks.
+ */
+const requestKeys = new WeakMap<Request, Map<string, Promise<VerifiedApiKey | null>>>();
+
+export function verifyRequestApiKey(req: Request, token: string): Promise<VerifiedApiKey | null> {
+  let known = requestKeys.get(req);
+  if (!known) {
+    known = new Map();
+    requestKeys.set(req, known);
+  }
+  let pending = known.get(token);
+  if (!pending) {
+    pending = verifyApiKey(token);
+    known.set(token, pending);
+  }
+  return pending;
+}
+
+/**
+ * The address a key's IP allowlist checks: the caller's own connection. A
+ * frontend client forwards its shopper's address for limits and audit, which
+ * must never satisfy the key's allowlist.
+ */
+export function keyCallerIp(req: Request): string {
+  return req.frontendClient?.connectionIp ?? clientIp(req);
+}
+
+/** A key's address list: single addresses and, since justflows-ce#406, CIDR ranges. Empty allows any. */
 export function ipAllowed(record: ApiKeyRecord, ip: string): boolean {
-  if (record.allowedIps.length === 0) return true;
-  return record.allowedIps.includes(ip);
+  return ipOnAllowlist(record.allowedIps, ip);
 }
 
 export function originAllowed(record: ApiKeyRecord, origin: string | undefined): boolean {
@@ -135,7 +167,7 @@ export function apiKeyAuth(req: Request, res: Response, next: NextFunction): voi
 
     let verified;
     try {
-      verified = await verifyApiKey(token);
+      verified = await verifyRequestApiKey(req, token);
     } catch (err) {
       console.error("[justflows] api-key verification error", JSON.stringify(logSafe(String(err))));
       deny(res);
@@ -151,7 +183,8 @@ export function apiKeyAuth(req: Request, res: Response, next: NextFunction): voi
     const { record, owner, rejection } = verified;
     req.apiKeyOwner = owner;
 
-    if (rejection || !sessionMatchesRequestSite(owner.siteId) || !(await isManageApiEnabled())) {
+    /** A frontend client signs shoppers in; it is never a management identity. */
+    if (rejection || record.frontendShoppers || !sessionMatchesRequestSite(owner.siteId) || !(await isManageApiEnabled())) {
       await auditFailure(req, record.id);
       deny(res);
       return;

@@ -2,6 +2,7 @@
 
 import path from "node:path";
 import { parseEnvBool } from "@justflows/core";
+import { stripTrailingSlashes } from "../http/trailing-slashes.js";
 import { getJfRoot } from "../runtime/jf-root.js";
 import { getTenantContext } from "../tenancy/context.js";
 
@@ -79,16 +80,7 @@ export function intFromEnv(
   return Math.min(max, Math.max(min, Math.trunc(n)));
 }
 
-/**
- * Strip trailing "/" with a linear scan. `/\/+$/` is a polynomial-time match on
- * a long run of slashes (CodeQL `js/polynomial-redos`), and this runs on
- * request-body and `Origin`-header values.
- */
-export function stripTrailingSlashes(value: string): string {
-  let end = value.length;
-  while (end > 0 && value.charCodeAt(end - 1) === 47 /* "/" */) end--;
-  return value.slice(0, end);
-}
+export { stripTrailingSlashes };
 
 function trimSlash(value: string): string {
   return stripTrailingSlashes(value);

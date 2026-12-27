@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getSiteSetting, setSiteSetting } from "../settings/site-settings.js";
+import { stripTrailingSlashes } from "../http/trailing-slashes.js";
 import { isPluginCspSource } from "../security/csp-sources.js";
 import { libraryTemplate, originOf, type ConsentCategory } from "./library.js";
 
@@ -127,7 +128,7 @@ export async function validateCustomCode(raw: unknown): Promise<ValidationResult
   }
   const errors: string[] = [];
   const warnings: string[] = [];
-  const allowedOrigins = [...new Set(parsed.data.allowedOrigins.map((origin) => origin.trim().replace(/\/+$/, "")))];
+  const allowedOrigins = [...new Set(parsed.data.allowedOrigins.map((origin) => stripTrailingSlashes(origin.trim())))];
   for (const origin of allowedOrigins) {
     if (!isPluginCspSource(origin)) errors.push(`"${origin}" is not an https origin such as https://cdn.example.com or https://*.example.com`);
   }

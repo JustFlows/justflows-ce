@@ -18,6 +18,9 @@ version, separate from the Justflows version. See
 
 | SDK    | Admin bridge | First Justflows release                                            |
 | ------ | ------------ | ------------------------------------------------------------------ |
+| —      | 0.4.0        | 1.5.0 (bridge: `busy`, `track` for the admin's global loader) |
+| 1.12.0 | —            | 1.5.0 (`PluginHttpResponse.page`: pages built from plugin data, rendered in the theme; `PluginHttpResponse.externalRedirect`: send a visitor to another website; `search.results`: plugin results in site search; `PluginDiagnosticCheck.allSites`: a health check run on every site; `ctx.outbound.fetch` reads up to 40 MB; `holds.restrict`, `unrestrict`, `restrictions` and `tenancy.current().restricted`: workspace restrictions; `PluginCallRequest.mainSite`: a plugin calls its own route on the main site; `UserCapabilityDefinition.member`: a capability for ordinary accounts that never makes an account staff; `site.publicRedirect`: send a site's visitors to another address; `PluginHttpRequest.clientIp`: the visitor address the host resolved) |
+| 1.11.0 | 0.3.1        | 1.5.0 (`users.ensureGuest`, `users.updateAccount`, `users:guests`, `email.received` `automated`, `databases.count`, `offset`, `contains`, `in`; bridge: frames shrink, `pagination`) |
 | 1.10.0 | —            | 1.3.0 (mailbox status and import)                                  |
 | 1.9.0  | —            | 1.3.0 (mail thread headers)                                        |
 | 1.8.0  | —            | 1.3.0 (design per email send)                                      |
@@ -54,18 +57,26 @@ host change and the SDK change it needs land in one commit.
    `admin-bridge-v<version>` and push the tag. The **Publish packages**
    workflow checks that the tag matches the package version, builds and tests
    the package, and publishes it with npm trusted publishing: no npm token is
-   stored in GitHub.
+   stored in GitHub. The job runs in the `npm-publish` environment, so it waits
+   for that environment's required reviewers, and installs dependencies with
+   `--ignore-scripts`.
 4. A published version cannot be replaced. Publish a fix as the next patch.
 
 Trusted publishing ([npm docs](https://docs.npmjs.com/trusted-publishers)) is
 set per package on npmjs.com, under package **Settings** → **Trusted
 publishing** → GitHub Actions: organization `JustFlows`, repository
-`justflows-ce-development`, workflow filename `publish-packages.yml`, no
-environment, and **npm publish** ticked under allowed actions (otherwise only
+`justflows-ce-development`, workflow filename `publish-packages.yml`,
+environment `npm-publish`, and **npm publish** ticked under allowed actions (otherwise only
 `npm stage publish` is allowed). It needs a GitHub-hosted runner, npm 11.5.1 or
 later and `id-token: write`, which the workflow has. A new trusted publisher
 expires unless a publish succeeds through it within two days, so push the
 release tag soon after adding it.
+
+In the repository settings, give the `npm-publish` environment required
+reviewers and limit it to `sdk-v*` and `admin-bridge-v*` tags, and protect
+those tag patterns with a ruleset so only maintainers can create them. Every
+action in the workflows is pinned to a commit SHA; update a pin by replacing
+the SHA and its version comment together.
 
 The settings page belongs to a package that already exists, so the very first
 version of a new package is published once by hand from its folder after
@@ -121,6 +132,13 @@ Plugins additionally receive executable runtime context and can inspect
 `SDK_API_VERSION` from `@justflows/sdk`. `ctx.version` continues to mean the
 plugin's own version.
 
+### admin-bridge 0.4.0 — the admin's global loader
+
+`bridge.busy(busy, label?)` and `bridge.track(work, label?)` are additive:
+they post a `busy` message, and the admin shows its global loader while the
+frame reports work. Hosts that do not know the message ignore it, so a plugin
+can call them on any host. See [Plugins](PLUGINS.md#show-that-work-is-running).
+
 ### admin-bridge — primitives and icons
 
 `@justflows/admin-bridge` adds `applyAdminStyles`, `button`, `field`, `pill`,
@@ -147,6 +165,126 @@ See [Plugins](PLUGINS.md#sidebar-badges).
 optional (`DashboardPanelSchema`, `AdminActionSchema`, and the
 `PluginDashboardPanel` and `PluginAdminAction` types are exported). Hosts that
 do not know them ignore them. See [Plugins](PLUGINS.md#home-cards).
+
+### SDK 1.12.0 — calling your own route on the main site
+
+Additive and optional. `PluginCallRequest` gains `mainSite?: true`: a plugin
+with `platform:tenancy` calls one of its own routes as the installation's main
+site, and the handler reads the calling site from `req.site`. Older hosts
+refuse a plugin calling itself (404), so treat that answer as "not available"
+and fail closed. See [Plugins](PLUGINS.md#calling-a-plugin-on-another-site-sdk-1120).
+
+### SDK 1.12.0 — sending a site's visitors elsewhere
+
+Additive and optional. The filter `site.publicRedirect` takes an absolute
+http(s) address for the request's site, and the host answers its public pages
+with a 301 there. Older hosts never apply the filter, so the site's pages stay
+open: do not rely on it to hide anything. See [Hooks](HOOKS.md#filters).
+
+### SDK 1.12.0 — the visitor address
+
+Additive and optional. `PluginHttpRequest` gains `clientIp?`: the address the
+host's own rate limits use. Older hosts leave it out; a plugin that needs a
+per-visitor key then has no reliable address, so skip the per-visitor part
+rather than trusting `x-forwarded-for`. See
+[Plugins](PLUGINS.md#revalidate-after-a-config-write).
+
+### SDK 1.12.0 — workspace restrictions
+
+Additive and optional. `ctx.holds` gains `restrict?`, `unrestrict?` and
+`restrictions?` (`PluginWorkspaceRestriction`,
+`PluginWorkspaceRestrictionInput`): a platform plugin lets a workspace prepare
+but not publish, open its site or sell until a step on one of its screens is
+done. `PluginWorkspaceContext` gains `restricted?`, so any plugin can stop
+orders or listings there. Older hosts leave them out, so call
+`ctx.holds?.restrict?.(...)`, refuse a setting that needs it when it is
+absent, and treat a missing `restricted` as false. See
+[Workspace restrictions](MULTISITE.md#workspace-restrictions).
+
+### SDK 1.12.0 — larger outbound responses
+
+`ctx.outbound.fetch` accepts `maxBytes` up to 40 MB (10 MB before), for a
+product feed of tens of thousands of items. The default stays 1 MB. An older
+host caps a larger ask at 10 MB and answers `too_large` above it.
+
+### SDK 1.12.0 — health checks for every site
+
+Additive and optional. `PluginDiagnosticCheck.allSites: true` asks the main
+site's Diagnostics to run the check on every site where the plugin is active
+and show one combined result that names the sites with a warning or error.
+Older hosts ignore the field and run the check for the main site only, so a
+plugin built against an older SDK can still set it (pass the check as a
+variable typed `PluginDiagnosticCheck & { allSites: boolean }`). See
+[Diagnostics](DIAGNOSTICS.md#publish-a-plugin-health-check).
+
+### SDK 1.12.0 — member capabilities
+
+Additive and optional. `UserCapabilityDefinition.member: true` marks a plugin
+capability that ordinary accounts hold for their own use. It never makes an
+account staff, so its holders keep the member sign-in, land on their account
+page, and can be signed in by frontend clients. Older hosts ignore the field
+and count the capability as staff, as before. See
+[Permissions](PERMISSIONS.md#member-capabilities-sdk-1120).
+
+### SDK 1.12.0 — pages built from plugin data
+
+Additive and optional. A plugin HTTP route can answer with
+`page: { title, blocks, description?, status?, template?, noindex?, canonicalPath? }`
+(`PluginHttpPage`, `PluginPageBlock`). The host sanitizes the blocks, renders
+them through the active theme's `page-<template>` or `page` template, and never
+caches the response. Older hosts ignore the field and answer with an empty
+body, so a plugin that relies on it should declare an engines range that needs
+a host with SDK 1.12.0. See
+[Plugins](PLUGINS.md#pages-built-from-plugin-data-sdk-1120).
+
+A plugin HTTP route can also answer with `externalRedirect: "https://…"` to
+send the visitor to another website. The host accepts only an absolute https
+URL (http for loopback) without credentials, answers 302 with `no-store`, and
+answers 404 for anything else. Older hosts ignore the field. See
+[Plugins](PLUGINS.md#sending-a-visitor-to-another-website-sdk-1120).
+
+The filter `search.results` (types `SearchResultGroup`, `SearchResultItem`,
+`SearchResultsQuery`) lets a plugin with `content:read` add its own results,
+such as products, to public site search, as a group above the page results.
+Older hosts never call it. See
+[Search](SEARCH.md#plugin-results-next-to-pages-sdk-1120).
+
+### SDK 1.11.0 — guest accounts
+
+Additive and optional. `ctx.users.ensureGuest({ email, name }, actor)` returns
+the site account for that email, or makes a guest account (role `guest`, no
+password, no access) for someone who booked, bought, or asked for help without
+signing up (`PluginGuestInput`, `PluginGuestResult`). It needs the new manifest
+permission `users:guests`, or `users:manage`. Older hosts do not have it, so
+call it as `ctx.users.ensureGuest?.(…)`; older hosts also refuse a manifest
+that lists `users:guests`, so declare it only together with an engines range
+that needs a host with SDK 1.11.0. See [Permissions](PERMISSIONS.md).
+
+Also additive: `ctx.users.updateAccount(target, { displayName, email, username }, actor)`
+changes an account for a staff member, from a plugin screen that shows the
+account (a CRM contact, say), under the same rules as **Users**: the host reads
+the actor from the database and requires that they hold `users:manage` on the
+site, only an administrator changes another administrator's email, nobody
+changes the email or username of someone holding access they lack, and an
+email or username another account uses is refused with `409` and `field`
+(`PluginAccountFields`, `PluginUpdateAccountResult`). It needs the
+`users:manage` manifest permission. Call it as `ctx.users.updateAccount?.(…)`.
+
+Also additive: `email.received` (and `ctx.mail.importInbound` messages) carry
+`automated: true` when a machine sent the message: an out-of-office reply, a
+bounce, a mailing list, newsletter or notification. Older hosts leave it out,
+so treat a missing value as mail from a person.
+
+Also additive: numbered pages. `ctx.databases.count(table, where, { range,
+contains })` returns how many rows match; `find` takes `offset` (with
+`orderBy`, at most 100,000) and `contains` (every word of `text` in one of up
+to 8 text `columns`, ignoring case), and `find` and `count` take `in` (up to
+4 columns, each matching any of up to 500 values; an empty list matches
+nothing). Older hosts have no `count` and ignore `offset`, `contains` and
+`in`, so call `ctx.databases.count?.(…)` and keep a cursor
+list for them. `@justflows/admin-bridge` 0.3.1 adds `pagination()` and
+`pageItems()`, the admin's numbered-pages control. See
+[Plugins](PLUGINS.md#numbered-pages-totals-and-search-sdk-1110).
 
 ### SDK 1.10.0 — mailbox status and import
 
