@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { toInternalAdminPath } from "../../../src/lib/admin/admin-path.js";
-import { MAX_PLUGIN_ROUTE_PREFETCHES, adminPrefetchPaths, applyAdminCollapseAttributes, internalAdminUrl, pluginRouteAnswerPaths, applyAdminNavAttribute, applyAdminThemeAttribute, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
+import { MAX_PLUGIN_ROUTE_PREFETCHES, adminPrefetchPaths, applyAdminCollapseAttributes, internalAdminUrl, pluginRouteAnswerPaths, applyAdminNavAttribute, applyAdminThemeAttribute, insertAdminSsrParts, serializeAdminSsrData, ssrPrefetchHost } from "../../../src/lib/admin/admin-ssr.js";
 
 describe("admin SSR", () => {
   it("prefetches shared and route data for the content screen", () => {
@@ -153,5 +153,16 @@ describe("admin SSR", () => {
     expect(both).toContain('data-jf-settings-nav="collapsed"');
     expect(applyAdminCollapseAttributes(template, { jf_admin_settings_nav: "x" })).toBe(template);
     expect(applyAdminCollapseAttributes(template, undefined)).toBe(template);
+  });
+});
+
+describe("insertAdminSsrParts", () => {
+  it("inserts page text with $ sequences as typed, never as replacement patterns", () => {
+    const template = "<head></head><div id=root><!--ssr-outlet--></div><!--ssr-data--><footer>";
+    const appHtml = "<p>Price: $& and $` and $' and $$</p>";
+    const html = insertAdminSsrParts(template, appHtml, '<script>{"t":"$&"}</script>');
+    expect(html).toBe(
+      "<head></head><div id=root><p>Price: $& and $` and $' and $$</p></div><script>{\"t\":\"$&\"}</script><footer>",
+    );
   });
 });

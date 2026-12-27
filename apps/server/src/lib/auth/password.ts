@@ -39,9 +39,21 @@ export function parsePasswordHash(stored: string): ParsedHash | null {
   return { iterations, salt: parts[3], digest: parts[4] };
 }
 
+/** A salt for the stand-in check below; it never matches a real hash. */
+const NO_HASH_SALT = randomBytes(16).toString("hex");
+
+/**
+ * Checks a password against a stored hash. With no usable hash (no such
+ * account, or an account without a password) it still does the full hashing
+ * work before answering false, so the time taken does not tell anyone which
+ * email addresses have accounts.
+ */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parsed = parsePasswordHash(stored);
-  if (!parsed) return false;
+  if (!parsed) {
+    await pbkdf2Async(password, NO_HASH_SALT, ITERATIONS, KEY_LEN, "sha256");
+    return false;
+  }
 
   const key = await pbkdf2Async(password, parsed.salt, parsed.iterations, KEY_LEN, "sha256");
   const a = Buffer.from(key.toString("hex"), "utf-8");

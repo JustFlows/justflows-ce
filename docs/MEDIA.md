@@ -14,6 +14,10 @@ layout shift, and WebP/AVIF where the browser supports them.
 
 For a JPEG, PNG, WebP, AVIF, or GIF upload:
 
+An image over 100 megapixels (for example 10,000 × 10,000) gets no variants:
+its stated size is checked before it is decoded, because a small file can claim
+dimensions that would take gigabytes of memory to process.
+
 1. The original is stored unchanged under `uploads/<siteId>/<uuid>.<ext>`.
 2. `@justflows/media` builds, from the original bytes:
    - one **width-scaled variant per configured width** (never upscaled, capped at

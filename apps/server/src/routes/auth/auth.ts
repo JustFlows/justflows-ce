@@ -250,7 +250,8 @@ router.post("/login", loginRequestLimit, closedToMembers, async (req, res) => {
         }
       : undefined;
     const db = await getDb();
-    const valid = user ? await verifyPassword(password, user.password_hash) : false;
+    /** Hashed even without an account, so an unknown address takes as long as a wrong password. */
+    const valid = (await verifyPassword(password, user?.password_hash ?? "")) && Boolean(user);
 
     if (!user || !valid) {
       attempt.failed();

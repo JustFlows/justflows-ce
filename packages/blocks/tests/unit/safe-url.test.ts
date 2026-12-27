@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esc, safeHref, sanitizeHref, sanitizeMediaSrc } from "../../src/safe-url.js";
+import { cssUrlValue, esc, safeHref, sanitizeHref, sanitizeMediaSrc } from "../../src/safe-url.js";
 import { sanitizePlainText, sanitizeRichText } from "../../src/sanitize.js";
 
 describe("esc", () => {
@@ -10,6 +10,15 @@ describe("esc", () => {
   it("closes the hero background-image breakout", () => {
     // core.hero nests the value in a CSS url(); a bare ' used to end it early.
     expect(esc("https://ok.example/a.png'),url('//evil.example/x")).not.toContain("'");
+  });
+});
+
+describe("cssUrlValue", () => {
+  it("keeps a background URL inside url(\"…\") even after the style attribute is decoded", () => {
+    const value = cssUrlValue('https://ok.example/a.png"),url("https://evil.example/x');
+    const decoded = value.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&");
+    expect(decoded).not.toMatch(/["'()\\\s]/);
+    expect(decoded).toBe("https://ok.example/a.png%22%29,url%28%22https://evil.example/x");
   });
 });
 
@@ -25,6 +34,13 @@ describe("sanitizeHref", () => {
     expect(sanitizeHref("/about")).toBe("/about");
     expect(sanitizeHref("/a:b/c")).toBe("/a:b/c");
     expect(sanitizeHref("//attacker.example")).toBe("#");
+  });
+
+  it("refuses paths a browser reads as another site", () => {
+    expect(sanitizeHref("/\\attacker.example")).toBe("#");
+    expect(sanitizeHref("/\t/attacker.example")).toBe("#");
+    expect(sanitizeHref("/\n\\attacker.example")).toBe("#");
+    expect(sanitizeHref("/docs\\page")).toBe("/docs\\page");
   });
 
   it("denies scripting and data schemes", () => {
