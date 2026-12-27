@@ -35,7 +35,10 @@ URL, and the member pages send nothing. A request counts as admin only when
   wrong password gets: the same status, the same body, the same delay. It comes
   before any two-factor prompt, so nothing confirms that the password was right
   or that the account is staff. This holds on the default `/admin` path too.
-  The attempt is recorded in the audit log as `auth.login_failed`.
+  The attempt is recorded in the audit log as `auth.login_failed`. An address
+  with no account, or an account without a password, still goes through the
+  full password hashing, so the time a sign-in takes does not show which
+  addresses have accounts.
 - **Forgot password.** The member page never mails a staff account, and the
   admin page never mails a member. Either way the reply is the usual "if an
   account exists, a link is on its way". A staff link points to
@@ -269,7 +272,8 @@ secret, and register the redirect URI shown there with the provider
 (`https://<site>/api/auth/oidc/<id>/callback`). Each enabled provider appears as
 a "Continue with …" button on the staff sign-in page only. The issuer must use
 https. The client secret is encrypted with `APP_SECRET`, never shown again, and
-kept when the field is left blank.
+kept when the field is left blank, unless the issuer or client ID changed: then
+enter the secret again.
 
 The sign-in uses the Authorization Code flow with PKCE (S256), a random state
 and a random nonce, held in a signed cookie for ten minutes. The ID token's
