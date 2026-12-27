@@ -6,9 +6,11 @@ on:
     branches: [main, develop, developers]
   # Only the codeql job runs on these: code scanning closes an alert on the
   # default branch only when that branch itself is analyzed, and pull requests
-  # never analyze main. Every other job is gated on the pull request's base.
+  # never analyze main. justflows-ce also analyzes `developers`, the base of its
+  # publish pull requests, so they are compared with a current analysis rather
+  # than an old one. Every other job is gated on the pull request's base.
   push:
-    branches: [main]
+    branches: [main, developers]
   workflow_dispatch:
 
 # Read-only unless a job asks for more.
