@@ -13,6 +13,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The setup page is no longer reachable after installation** ([#423](https://github.com/JustFlows/justflows-ce/issues/423)). An installed site still answered `GET /install` with the setup page: the bootstrap wrapper (`server.js`) sent it before the app's install guard ran, and the app registered its own `/install` route ahead of that guard. Once installed, `/install` and the install API routes the app does not need after setup now answer `404`. They used to redirect to the admin path, which revealed a moved admin path to anyone who requested `/install` or `/api/install`. The install API already refused a second install. The setup page and `/api/healthz` are sent with `Cache-Control: no-store`, so a CDN that caches responses without that header no longer keeps serving the setup page or an old install state.
 - **Tighter handling of a few inputs.** The site address in the install email and custom-code origins are trimmed in linear time, page header overrides ignore keys that are not locale names, and the admin bridge's `iconMarkup` writes only its own icon paths and a whole-number size, whatever a plain JavaScript caller passes.
 
 ## [1.5.0]
