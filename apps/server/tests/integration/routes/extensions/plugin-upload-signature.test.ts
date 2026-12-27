@@ -94,7 +94,11 @@ function pack(version: string, license: string): Buffer {
     }),
   );
   const out = `${dir}.jfpkg`;
-  execFileSync("tar", ["--format", "ustar", "-czf", out, "-C", dir, "justflows.json", "dist"], {
+  /**
+   * One 512-byte record per block (`-b 1`): GNU tar pads to 10 KiB by default,
+   * which gzip shrinks past the installer's 20x decompression-ratio limit.
+   */
+  execFileSync("tar", ["--format", "ustar", "-b", "1", "-czf", out, "-C", dir, "justflows.json", "dist"], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },
   });
   return fs.readFileSync(out);
