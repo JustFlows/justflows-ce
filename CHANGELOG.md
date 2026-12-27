@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.1]
+
 ### Changed
 
 - **CodeQL also analyzes `developers` on push.** justflows-ce publishes through pull requests into `developers`, and code scanning compares a pull request with the latest analysis of its base. That base is now analyzed on every push, so a publish pull request shows only the alerts it really adds. `main` is still analyzed on push.
