@@ -19,7 +19,7 @@ version, separate from the Justflows version. See
 | SDK    | Admin bridge | First Justflows release                                            |
 | ------ | ------------ | ------------------------------------------------------------------ |
 | —      | 0.4.0        | next release (bridge: `busy`, `track` for the admin's global loader) |
-| 1.12.0 | —            | next release (`PluginHttpResponse.page`: pages built from plugin data, rendered in the theme; `PluginHttpResponse.externalRedirect`: send a visitor to another website; `search.results`: plugin results in site search; `PluginDiagnosticCheck.allSites`: a health check run on every site; `ctx.outbound.fetch` reads up to 40 MB; `holds.restrict`, `unrestrict`, `restrictions` and `tenancy.current().restricted`: workspace restrictions; `PluginCallRequest.mainSite`: a plugin calls its own route on the main site; `UserCapabilityDefinition.member`: a capability for ordinary accounts that never makes an account staff; `site.publicRedirect`: send a site's visitors to another address) |
+| 1.12.0 | —            | next release (`PluginHttpResponse.page`: pages built from plugin data, rendered in the theme; `PluginHttpResponse.externalRedirect`: send a visitor to another website; `search.results`: plugin results in site search; `PluginDiagnosticCheck.allSites`: a health check run on every site; `ctx.outbound.fetch` reads up to 40 MB; `holds.restrict`, `unrestrict`, `restrictions` and `tenancy.current().restricted`: workspace restrictions; `PluginCallRequest.mainSite`: a plugin calls its own route on the main site; `UserCapabilityDefinition.member`: a capability for ordinary accounts that never makes an account staff; `site.publicRedirect`: send a site's visitors to another address; `PluginHttpRequest.clientIp`: the visitor address the host resolved) |
 | 1.11.0 | 0.3.1        | next release (`users.ensureGuest`, `users.updateAccount`, `users:guests`, `email.received` `automated`, `databases.count`, `offset`, `contains`, `in`; bridge: frames shrink, `pagination`) |
 | 1.10.0 | —            | 1.3.0 (mailbox status and import)                                  |
 | 1.9.0  | —            | 1.3.0 (mail thread headers)                                        |
@@ -180,6 +180,14 @@ Additive and optional. The filter `site.publicRedirect` takes an absolute
 http(s) address for the request's site, and the host answers its public pages
 with a 301 there. Older hosts never apply the filter, so the site's pages stay
 open: do not rely on it to hide anything. See [Hooks](HOOKS.md#filters).
+
+### SDK 1.12.0 — the visitor address
+
+Additive and optional. `PluginHttpRequest` gains `clientIp?`: the address the
+host's own rate limits use. Older hosts leave it out; a plugin that needs a
+per-visitor key then has no reliable address, so skip the per-visitor part
+rather than trusting `x-forwarded-for`. See
+[Plugins](PLUGINS.md#revalidate-after-a-config-write).
 
 ### SDK 1.12.0 — workspace restrictions
 
