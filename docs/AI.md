@@ -358,7 +358,9 @@ Migration `0036_ai_byok` (PostgreSQL, MySQL, MariaDB) adds:
   reach private addresses. A base URL must use https; plain http is accepted
   only for a local address while private endpoints are allowed. Changing a
   saved provider's base URL needs its API key again, so a stored key is only
-  ever sent to the address it was saved for.
+  ever sent to the address it was saved for. A redirect from https to http is
+  refused, and API keys and other credentials are not sent on to another
+  origin.
 - **Rate limits.** MCP is limited per key or grant and per IP. The public
   read-only tools are limited per client address. The OAuth
   registration, authorization, and token endpoints have their own stricter

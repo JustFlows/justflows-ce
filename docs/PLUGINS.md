@@ -1468,7 +1468,11 @@ one `find` per value otherwise.
 addresses on the public internet over ports 80 and 443. The host checks the
 URL and every redirect hop, pins DNS to the checked address, and refuses
 private, loopback and link-local addresses, so a plugin cannot be used to reach
-the server's own network. Failures come back as values (`blocked`,
+the server's own network. A redirect from https to http is refused, and a
+redirect to another origin keeps only `accept`, `accept-encoding`,
+`accept-language`, `cache-control`, `if-modified-since`, `if-none-match` and
+`user-agent`: authorization, cookies and any other header stay with the origin
+they were sent to. Failures come back as values (`blocked`,
 `too_large`, `timeout`, `failed`) instead of thrown errors. A response body is
 read up to `maxBytes`: 1 MB unless the plugin asks for more, at most 40 MB
 (SDK 1.12.0; 10 MB before), and a request times out after `timeoutMs`, at most

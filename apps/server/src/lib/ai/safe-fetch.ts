@@ -58,6 +58,30 @@ export interface GuardedFetchOptions extends Omit<RequestInit, "redirect" | "sig
 }
 
 /**
+ * Headers that carry nothing secret. Only these follow a redirect to another
+ * origin; anything else (an API key, a bearer token, a cookie, a plugin's own
+ * secret header) stays with the origin it was meant for.
+ */
+const CROSS_ORIGIN_HEADERS = new Set([
+  "accept",
+  "accept-encoding",
+  "accept-language",
+  "cache-control",
+  "if-modified-since",
+  "if-none-match",
+  "user-agent",
+]);
+
+/** The request headers with everything but `CROSS_ORIGIN_HEADERS` left out. */
+export function headersForOtherOrigin(headers: RequestInit["headers"]): Headers {
+  const kept = new Headers();
+  new Headers(headers).forEach((value, name) => {
+    if (CROSS_ORIGIN_HEADERS.has(name.toLowerCase())) kept.set(name, value);
+  });
+  return kept;
+}
+
+/**
  * fetch() that re-validates every redirect hop. Returns the final response
  * unread, so callers can stream it.
  */
@@ -66,11 +90,21 @@ export async function guardedFetch(value: string, options: GuardedFetchOptions =
   const timeout = AbortSignal.timeout(timeoutMs);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let current = value;
+  let headers = init.headers;
+  let previous: URL | null = null;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const url = await assertOutboundUrl(current, allowPrivate);
+    if (previous) {
+      /** A redirect never downgrades to plain http, and never takes credentials to another origin. */
+      if (previous.protocol === "https:" && url.protocol === "http:") {
+        throw new OutboundUrlError("The server redirected from https to http");
+      }
+      if (previous.origin !== url.origin) headers = headersForOtherOrigin(headers);
+    }
+    previous = url;
     let response: Response;
     try {
-      const request = { ...init, redirect: "manual" as const, signal: combined };
+      const request = { ...init, headers, redirect: "manual" as const, signal: combined };
       response = allowPrivate ? await unpinnedFetch(url, request) : await pinnedFetch(url, request);
     } catch (err) {
       if (err instanceof Error && err.cause instanceof BlockedAddressError) {
