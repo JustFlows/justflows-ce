@@ -12,6 +12,7 @@ import {
 } from "../database/db.js";
 import { decryptSecret } from "../security/secret-box.js";
 import { effectiveDatabaseMode } from "./choice.js";
+import { singleSiteScope } from "./registry.js";
 import type { DatabaseChoice, DatabaseMode } from "./context.js";
 
 export interface SeparateDatabaseRow {
@@ -326,6 +327,8 @@ export async function eachActiveSite(fn: (siteId: string) => Promise<void>, opti
       params,
     );
     registry = true;
+    const only = await singleSiteScope(db);
+    if (only) sites = sites.filter((site) => site.id === only);
   } catch (error) {
     if (!isMissingTableError(error)) throw error;
     sites = [];
@@ -381,5 +384,7 @@ export async function activeSiteIds(siteIds: readonly string[]): Promise<Set<str
       for (const id of batch) active.add(id);
     }
   }
+  const only = await singleSiteScope(db).catch(() => null);
+  if (only) for (const id of [...active]) if (id !== only) active.delete(id);
   return active;
 }
