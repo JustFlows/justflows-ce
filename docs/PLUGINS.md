@@ -499,7 +499,9 @@ route, or `if (pluginId === …)` for it.
 
 On activation the host:
 
-- serves `<dir>/**` at `/ext/<pluginId>/admin/**` (path-validated, correct
+- serves `<dir>/**` at `/ext/<pluginId>/admin/**` to staff only: a revoked
+  session or one for another site answers `401`, and a role with only member
+  capabilities answers `403` (path-validated, correct
   `Content-Type` for `.html/.js/.css/.json/.svg/.png/.woff2/…`). HTML is
   `no-store` and `frame-ancestors 'self'`; other build files get a short TTL.
   `admin/` is a **reserved sub-namespace** under `/ext/<pluginId>/` — a plugin

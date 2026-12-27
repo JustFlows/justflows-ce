@@ -13,9 +13,29 @@ vi.mock("../../../src/lib/admin/admin-path.js", () => ({
  * the wrong reason, and timed out when that connection attempt ran slow.
  */
 const access = vi.hoisted(() => ({ capabilities: ["content:read"] as string[] }));
+/** Built-in staff roles edit content; subscribers and plugin roles get `access.capabilities`. */
+const STAFF_ROLES = new Set(["administrator", "editor", "author", "contributor"]);
 vi.mock("../../../src/lib/auth/access-policy.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../src/lib/auth/access-policy.js")>()),
-  getEffectiveAccess: async () => ({ capabilities: access.capabilities }),
+  getEffectiveAccess: async (_userId: string, _siteId: string, role: string) => ({
+    capabilities: STAFF_ROLES.has(role) ? ["content:read", "content:update"] : access.capabilities,
+  }),
+}));
+/**
+ * The session as the database sees it. `revoked` stands for a token whose
+ * version no longer matches (a password change, "sign out everywhere").
+ */
+const sessionState = vi.hoisted(() => ({ revoked: false }));
+vi.mock("../../../src/lib/auth/auth-session.js", async () => {
+  const { getSession } = await import("../../../src/lib/auth/session.js");
+  return {
+    resolveSession: async (req: Request) => (sessionState.revoked ? null : getSession(req)),
+  };
+});
+/** The request's site; a session issued for another site is not signed in here. */
+const tenant = vi.hoisted(() => ({ siteId: "s1" }));
+vi.mock("../../../src/lib/tenancy/access.js", () => ({
+  sessionMatchesRequestSite: (siteId: string) => siteId === tenant.siteId,
 }));
 /** One plugin capability for members (SDK `member: true`) and one for staff. */
 vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
@@ -30,7 +50,7 @@ vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
   }),
 }));
 
-const { adminAccessGate } = await import("../../../src/middleware/admin-access.js");
+const { adminAccessGate, adminVisitor } = await import("../../../src/middleware/admin-access.js");
 const { createSessionToken } = await import("../../../src/lib/auth/session.js");
 
 function cookieFor(role: string): string {
@@ -116,15 +136,45 @@ describe("adminAccessGate", () => {
     await vi.waitFor(() => expect(res.redirect).toHaveBeenCalledWith("/"));
   });
 
-  it.each(["administrator", "editor", "author", "contributor"])("lets a %s through", (role) => {
+  it.each(["administrator", "editor", "author", "contributor"])("lets a %s through", async (role) => {
     const req = fakeReq("/admin", cookieFor(role));
     const res = fakeRes();
     const next = vi.fn();
 
     adminAccessGate(req, res, next);
 
-    expect(next).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(next).toHaveBeenCalledOnce());
     expect(res.redirect).not.toHaveBeenCalled();
+  });
+
+  it("sends a revoked administrator session to the sign-in page", async () => {
+    sessionState.revoked = true;
+    const res = fakeRes();
+    const next = vi.fn();
+    adminAccessGate(fakeReq("/admin", cookieFor("administrator")), res, next);
+    await vi.waitFor(() => expect(res.redirect).toHaveBeenCalledWith("/admin/login"));
+    expect(next).not.toHaveBeenCalled();
+    sessionState.revoked = false;
+  });
+
+  it("does not let a session issued for another site in", async () => {
+    tenant.siteId = "s2";
+    const res = fakeRes();
+    const next = vi.fn();
+    adminAccessGate(fakeReq("/admin", cookieFor("administrator")), res, next);
+    await vi.waitFor(() => expect(res.redirect).toHaveBeenCalledWith("/admin/login"));
+    expect(next).not.toHaveBeenCalled();
+    tenant.siteId = "s1";
+  });
+
+  it("redirects a plugin role that holds only member capabilities", async () => {
+    access.capabilities = ["content:read", "acme.shopper:assistant"];
+    const res = fakeRes();
+    const next = vi.fn();
+    adminAccessGate(fakeReq("/admin", cookieFor("acme.customer")), res, next);
+    await vi.waitFor(() => expect(res.redirect).toHaveBeenCalledWith("/"));
+    expect(next).not.toHaveBeenCalled();
+    access.capabilities = ["content:read"];
   });
 
   it("never redirects a static asset request, even for a subscriber", () => {
@@ -136,5 +186,17 @@ describe("adminAccessGate", () => {
 
     expect(next).toHaveBeenCalledOnce();
     expect(res.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("adminVisitor", () => {
+  it("tells anonymous, member and staff apart", async () => {
+    const res = fakeRes();
+    expect(await adminVisitor(fakeReq("/ext/acme/admin"), res)).toBe("anonymous");
+    expect(await adminVisitor(fakeReq("/ext/acme/admin", cookieFor("acme.customer")), res)).toBe("member");
+    expect(await adminVisitor(fakeReq("/ext/acme/admin", cookieFor("editor")), res)).toBe("staff");
+    sessionState.revoked = true;
+    expect(await adminVisitor(fakeReq("/ext/acme/admin", cookieFor("editor")), res)).toBe("anonymous");
+    sessionState.revoked = false;
   });
 });

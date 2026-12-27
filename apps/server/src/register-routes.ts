@@ -553,27 +553,17 @@ export async function registerDeferredRoutes(app: express.Application): Promise<
   // source maps, JSON config) must not be readable anonymously — unlike the
   // public `/ext/<id>/**` asset route below. Mirrors `adminAccessGate` but
   // gates every file, not just pages, and answers JSON rather than redirecting.
-  const { getSession } = await import("./lib/auth/session.js");
-  const { getEffectiveAccess, holdsStaffCapability } = await import("./lib/auth/access-policy.js");
+  const { adminVisitor } = await import("./middleware/admin-access.js");
   const requirePluginAdminAccess = (
     req: express.Request,
     res: express.Response,
     next: express.NextFunction,
   ): void => {
-    const session = getSession(req);
-    if (!session) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-    if (session.role !== "subscriber") {
-      next();
-      return;
-    }
-    getEffectiveAccess(session.userId, session.siteId, session.role)
-      .then((access) => holdsStaffCapability(access.capabilities))
-      .then((staff) => {
-        if (staff) next();
-        else res.status(403).json({ error: "Forbidden" });
+    adminVisitor(req, res)
+      .then((visitor) => {
+        if (visitor === "staff") next();
+        else if (visitor === "member") res.status(403).json({ error: "Forbidden" });
+        else res.status(401).json({ error: "Unauthorized" });
       })
       .catch(() => res.status(403).json({ error: "Forbidden" }));
   };
