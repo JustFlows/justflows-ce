@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0]
+
 ### Added
 
 - **Plugin routes get the visitor address** (SDK 1.12.0). `PluginHttpRequest.clientIp` is the address the host's own rate limits use: the connecting address, the one a trusted proxy reported, or the shopper address a frontend client sent. Plugins can key per-visitor limits and de-duplication on it instead of an `X-Forwarded-For` header any client can set. Sandboxed plugins get it too. See [Plugins](docs/PLUGINS.md#revalidate-after-a-config-write).
