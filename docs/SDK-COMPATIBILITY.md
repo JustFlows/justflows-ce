@@ -57,18 +57,26 @@ host change and the SDK change it needs land in one commit.
    `admin-bridge-v<version>` and push the tag. The **Publish packages**
    workflow checks that the tag matches the package version, builds and tests
    the package, and publishes it with npm trusted publishing: no npm token is
-   stored in GitHub.
+   stored in GitHub. The job runs in the `npm-publish` environment, so it waits
+   for that environment's required reviewers, and installs dependencies with
+   `--ignore-scripts`.
 4. A published version cannot be replaced. Publish a fix as the next patch.
 
 Trusted publishing ([npm docs](https://docs.npmjs.com/trusted-publishers)) is
 set per package on npmjs.com, under package **Settings** → **Trusted
 publishing** → GitHub Actions: organization `JustFlows`, repository
-`justflows-ce-development`, workflow filename `publish-packages.yml`, no
-environment, and **npm publish** ticked under allowed actions (otherwise only
+`justflows-ce-development`, workflow filename `publish-packages.yml`,
+environment `npm-publish`, and **npm publish** ticked under allowed actions (otherwise only
 `npm stage publish` is allowed). It needs a GitHub-hosted runner, npm 11.5.1 or
 later and `id-token: write`, which the workflow has. A new trusted publisher
 expires unless a publish succeeds through it within two days, so push the
 release tag soon after adding it.
+
+In the repository settings, give the `npm-publish` environment required
+reviewers and limit it to `sdk-v*` and `admin-bridge-v*` tags, and protect
+those tag patterns with a ruleset so only maintainers can create them. Every
+action in the workflows is pinned to a commit SHA; update a pin by replacing
+the SHA and its version comment together.
 
 The settings page belongs to a package that already exists, so the very first
 version of a new package is published once by hand from its folder after
