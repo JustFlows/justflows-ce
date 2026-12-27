@@ -2,7 +2,6 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { requireInstallationRoot, requireRole } from "../../middleware/auth.js";
-import { requireSiteFeature } from "../../lib/tenancy/site-features.js";
 import { MEDIA_WRITE_ROLES, ROLES } from "../../lib/auth/rbac.js";
 import { userCan } from "../../lib/auth/access-policy.js";
 import type { UserCapability } from "@justflows/sdk";
@@ -14,6 +13,7 @@ import {
   getMediaItem,
   isMediaListKind,
   listMediaItems,
+  pageMediaItems,
   storeMediaUpload,
   trashMediaItem,
   updateMediaMetadata,
@@ -82,6 +82,17 @@ router.get("/", requireRole(...MEDIA_WRITE_ROLES), async (req, res) => {
   }
   try {
     const kind = isMediaListKind(req.query.kind) ? req.query.kind : undefined;
+    /** With `page`, a numbered page and the total; without it, the newest `limit` items as before. */
+    if (req.query.page !== undefined) {
+      res.json(
+        await pageMediaItems(session.siteId, {
+          page: Number(req.query.page),
+          pageSize: Number(req.query.pageSize ?? req.query.limit ?? "40"),
+          kind,
+        }),
+      );
+      return;
+    }
     const items = await listMediaItems(session.siteId, Number(req.query.limit ?? "40"), kind);
     res.json({ items });
   } catch (err) {
@@ -146,7 +157,7 @@ router.post("/settings", requireRole(ROLES.ADMIN), requireInstallationRoot, asyn
   }
 });
 
-router.post("/regenerate", regenerateLimit, requireRole(ROLES.ADMIN), requireSiteFeature("feature.responsiveImages"), (req, res) => {
+router.post("/regenerate", regenerateLimit, requireRole(ROLES.ADMIN), (req, res) => {
   const started = startRegenerate(req.session!.siteId);
   if (!started) {
     res

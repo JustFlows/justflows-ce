@@ -18,6 +18,8 @@ import {
   type ApiKeyRecord,
 } from "../../lib/auth/api-keys.js";
 import { getManageApiSettings, saveManageApiSettings } from "../../lib/http/manage-api-settings.js";
+import { modeForLegacySwitch, normalizeOrigins, PUBLIC_API_MODES, type PublicApiMode } from "../../lib/http/public-api-access.js";
+import { invalidIpEntries, IP_ALLOWLIST_MAX } from "../../lib/security/ip-allowlist.js";
 
 const router = Router();
 router.use(requireCapability("settings:manage"));
@@ -35,6 +37,8 @@ function toDto(record: ApiKeyRecord) {
     allowedOrigins: record.allowedOrigins,
     rateLimitPerMin: record.rateLimitPerMin,
     mcpUserTools: record.mcpUserTools,
+    frontendShoppers: record.frontendShoppers,
+    frontendAccountUrl: record.frontendAccountUrl,
     expiresAt: record.expiresAt,
     revokedAt: record.revokedAt,
     lastUsedAt: record.lastUsedAt,
@@ -68,6 +72,8 @@ const CreateSchema = z.object({
   allowedOrigins: z.array(z.string().max(255)).max(50).optional(),
   rateLimitPerMin: z.number().int().min(1).max(100_000).nullable().optional(),
   mcpUserTools: z.boolean().optional(),
+  frontendShoppers: z.boolean().optional(),
+  frontendAccountUrl: z.string().max(500).nullable().optional(),
   expiresAt: z.string().datetime().nullable().optional(),
 });
 
@@ -79,6 +85,8 @@ const PatchSchema = z.object({
   allowedOrigins: z.array(z.string().max(255)).max(50).optional(),
   rateLimitPerMin: z.number().int().min(1).max(100_000).nullable().optional(),
   mcpUserTools: z.boolean().optional(),
+  frontendShoppers: z.boolean().optional(),
+  frontendAccountUrl: z.string().max(500).nullable().optional(),
   expiresAt: z.string().datetime().nullable().optional(),
 });
 
@@ -114,7 +122,20 @@ router.get("/settings", async (_req, res) => {
 });
 
 const SettingsSchema = z.object({
+  /** The pre-#406 switch; `publicApiMode` wins when both are sent. */
   publicApiEnabled: z.boolean().optional(),
+  publicApiMode: z.enum(PUBLIC_API_MODES as [PublicApiMode, ...PublicApiMode[]]).optional(),
+  publicApiAllowedIps: z
+    .array(z.string().max(64))
+    .max(IP_ALLOWLIST_MAX)
+    .refine((values) => invalidIpEntries(values).length === 0, { message: "Enter IP addresses or CIDR ranges, such as 203.0.113.7 or 2001:db8::/32" })
+    .optional(),
+  publicApiAllowedOrigins: z
+    .array(z.string().max(255))
+    .max(50)
+    .refine((values) => normalizeOrigins(values).length === new Set(values.map((value) => value.trim()).filter(Boolean)).size, { message: "Enter origins such as https://shop.example.com" })
+    .optional(),
+  publicApiTokenRateLimit: z.number().int().min(1).max(100_000).optional(),
   enabled: z.boolean().optional(),
   rateLimitPerMin: z.number().int().min(1).max(100_000).optional(),
   allowedOrigins: z.array(z.string().max(255)).max(50).optional(),
@@ -127,11 +148,26 @@ router.put("/settings", async (req, res) => {
     return;
   }
   try {
-    const saved = await saveManageApiSettings(body.data);
-    if (body.data.publicApiEnabled !== undefined) {
-      auditFromRequest(req, "public_api.toggled", {
-        detail: body.data.publicApiEnabled ? "enabled" : "disabled",
-      });
+    const { publicApiEnabled, ...patch } = body.data;
+    if (patch.publicApiMode === undefined && publicApiEnabled !== undefined) {
+      patch.publicApiMode = await modeForLegacySwitch(req.session!.siteId, publicApiEnabled);
+    }
+    const before = await getManageApiSettings();
+    const saved = await saveManageApiSettings(patch);
+    if ((saved.publicApiMode === "off") !== (before.publicApiMode === "off")) {
+      auditFromRequest(req, "public_api.toggled", { detail: saved.publicApiMode === "off" ? "disabled" : "enabled" });
+    }
+    if (saved.publicApiMode !== before.publicApiMode) {
+      auditFromRequest(req, "public_api.mode_changed", { detail: `${before.publicApiMode} -> ${saved.publicApiMode}` });
+    }
+    if (saved.publicApiAllowedIps.join(",") !== before.publicApiAllowedIps.join(",")) {
+      auditFromRequest(req, "public_api.allowed_ips_changed", { detail: saved.publicApiAllowedIps.join(", ").slice(0, 500) || "any" });
+    }
+    if (saved.publicApiAllowedOrigins.join(",") !== before.publicApiAllowedOrigins.join(",")) {
+      auditFromRequest(req, "public_api.allowed_origins_changed", { detail: saved.publicApiAllowedOrigins.join(", ").slice(0, 500) || "any" });
+    }
+    if (saved.publicApiTokenRateLimit !== before.publicApiTokenRateLimit) {
+      auditFromRequest(req, "public_api.rate_limit_changed", { detail: String(saved.publicApiTokenRateLimit) });
     }
     if (body.data.enabled !== undefined) {
       auditFromRequest(req, "manage_api.toggled", {
@@ -161,11 +197,13 @@ router.post("/", async (req, res) => {
       allowedOrigins: body.data.allowedOrigins,
       rateLimitPerMin: body.data.rateLimitPerMin ?? null,
       mcpUserTools: body.data.mcpUserTools === true,
+      frontendShoppers: body.data.frontendShoppers === true,
+      frontendAccountUrl: body.data.frontendAccountUrl ?? null,
       expiresAt: body.data.expiresAt ?? null,
     });
     auditFromRequest(req, "apikey.created", {
       target: record.id,
-      detail: `caps=${record.capabilities.length}`,
+      detail: `caps=${record.capabilities.length}${record.frontendShoppers ? " frontend-client" : ""}`,
     });
     res.status(201).json({ key: secret, record: toDto(record) });
   } catch (err) {
@@ -195,6 +233,8 @@ router.patch("/:id", async (req, res) => {
         allowedOrigins: body.data.allowedOrigins,
         rateLimitPerMin: body.data.rateLimitPerMin,
         mcpUserTools: body.data.mcpUserTools,
+        frontendShoppers: body.data.frontendShoppers,
+        frontendAccountUrl: body.data.frontendAccountUrl,
         expiresAt: body.data.expiresAt,
       },
       ownerOf(req),

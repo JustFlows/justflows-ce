@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { sanitizeRichText } from "@justflows/blocks";
 import { getControlDb, getDb, type DbClient } from "../database/db.js";
 import { getUploadStore, isSafeUploadKey } from "../media/upload-store.js";
 import { siteThemesDir } from "../extensions/packages-dir.js";
@@ -18,6 +19,7 @@ import {
   insertRows,
   parentsFirst,
   quoteIdent,
+  scopedThrough,
   SITE_TABLES,
   tableColumns,
   type BackupDriver,
@@ -41,6 +43,13 @@ export interface SiteRestoreInput {
   ids: IdMap;
   /** The target is the installation root, so plugin rows without a site column belong to it. */
   installationRoot: boolean;
+  /**
+   * The person restoring runs the installation, so the backup's plan limits
+   * and site row apply. Otherwise the target keeps its own, and plugins the
+   * backup has on start only as the target's plan allows: a site's own
+   * administrator cannot raise the plan by restoring a file.
+   */
+  operator?: boolean;
   /** Package archives by digest, from the backup. */
   packageArchive(digest: string): { meta: RetainedPackageMeta; buffer: Buffer };
   pluginDatabases?: Record<string, PluginDatabaseChoice>;
@@ -181,6 +190,11 @@ async function prepareIds(input: SiteRestoreInput, db: Pick<DbClient, "query">):
   if (email && match) ids.set(String(match.id), input.actorId);
 }
 
+/** Whether this restore may set the site's plan: an operator's, or putting back the server's own snapshot. */
+function appliesPlan(input: SiteRestoreInput): boolean {
+  return input.operator === true || input.rollback === true;
+}
+
 function remapRows(rows: Row[], input: SiteRestoreInput, siteColumn: boolean): Row[] {
   return rows.map((row) => {
     const mapped = importSecrets(input.ids.apply(row)) as Row;
@@ -260,9 +274,23 @@ async function replaceCoreTables(input: SiteRestoreInput, tables: Record<string,
         );
         rows = rows.filter((row) => present.has(String(row.user_id)));
       }
+      /** Rows scoped through a parent keep only those whose parent is in this site. */
+      const through = scopedThrough(table);
+      if (through && rows.length > 0) {
+        const parentIds = [...new Set(rows.map((row) => String(row[through.column])))];
+        const present = new Set(
+          (await tx.query<{ id: unknown }>(
+            `SELECT id FROM ${quoteIdent(through.parent, engine)} WHERE site_id = ? AND id IN (${parentIds.map(() => "?").join(", ")})`,
+            [input.targetSiteId, ...parentIds],
+          )).map((row) => String(row.id)),
+        );
+        rows = rows.filter((row) => present.has(String(row[through.column])));
+      }
+      /** Comment bodies are shown as stored, so they are cleaned again as when a comment is posted. */
+      if (table === "comments") rows = rows.map((row) => (typeof row.body === "string" ? { ...row, body: sanitizeRichText(row.body) } : row));
       await insertRows(tx, table, info, parentsFirst(rows), engine);
     }
-    if (siteColumns) {
+    if (siteColumns && appliesPlan(input)) {
       const source = importSecrets(input.ids.apply(input.envelope.data.site)) as Row;
       const updatable = siteColumns.filter((column) => !PROTECTED_SITE_COLUMNS.has(column.name) && column.name in source);
       if (updatable.length > 0) {
@@ -278,6 +306,7 @@ async function replaceCoreTables(input: SiteRestoreInput, tables: Record<string,
 
 /** Site limits live in the routing database. */
 async function replaceQuotaLimits(input: SiteRestoreInput): Promise<void> {
+  if (!appliesPlan(input)) return;
   const control = await getControlDb();
   const engine = driver();
   const info = await tableColumns(control, "quota_limits", engine);
@@ -358,6 +387,32 @@ async function applyPluginDatabaseChoices(input: SiteRestoreInput): Promise<void
 }
 
 /** Turn on the plugins the backup had active, exactly as the server does at start-up. */
+/**
+ * Restored by the site's own administrator: a plugin the backup has on is
+ * restored turned off when the target's plan turns it off, holds it, or has
+ * no room for another active plugin, as turning it on by hand would refuse.
+ */
+async function limitPluginsToPlan(input: SiteRestoreInput, tables: Record<string, Row[]>): Promise<void> {
+  const { checkQuota, listMeterDefinitions } = await import("../tenancy/quotas.js");
+  const { heldPluginsForSite } = await import("../tenancy/plugin-holds.js");
+  const flags = new Set(listMeterDefinitions("site").filter((meter) => meter.unit === "flag").map((meter) => meter.key));
+  const held = await heldPluginsForSite(input.targetSiteId);
+  const limit = (await checkQuota("plugins", input.targetSiteId, { delta: 0 })).limit;
+  let active = 0;
+  for (const row of tables.plugins ?? []) {
+    if (row.status !== "active") continue;
+    const pluginId = String(row.plugin_id);
+    const flag = `${pluginId}.enabled`;
+    const switchedOff = flags.has(flag) && !(await checkQuota(flag, input.targetSiteId, { delta: 0 })).ok;
+    if (switchedOff || held.has(pluginId) || (limit !== null && active >= limit)) {
+      row.status = "inactive";
+      input.progress?.(`Plugin ${pluginId} is restored turned off: this site's plan does not allow it on`);
+      continue;
+    }
+    active += 1;
+  }
+}
+
 async function activatePlugins(input: SiteRestoreInput, tables: Record<string, Row[]>): Promise<string[]> {
   const { runtimeActivatePlugin, runtimeUnloadPlugin } = await import("../plugins/plugin-runtime.js");
   const activated: string[] = [];
@@ -441,6 +496,7 @@ export async function restoreSiteBackup(input: SiteRestoreInput): Promise<SiteRe
     Object.entries(input.envelope.data.tables).map(([name, rows]) => [name, rows.map((row) => ({ ...row }))]),
   );
   await resolveExtensionRows(input, tables);
+  if (!appliesPlan(input)) await limitPluginsToPlan(input, tables);
   await prepareIds(input, db);
   const previousMedia = (await db.query<{ storage_key: string }>("SELECT storage_key FROM media WHERE site_id = ?", [input.targetSiteId])).map((row) => String(row.storage_key));
   const previousPrivate = await db.query<Row>("SELECT owner, file_key, storage_id FROM private_files WHERE site_id = ?", [input.targetSiteId]);

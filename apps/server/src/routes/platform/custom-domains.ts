@@ -5,7 +5,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { getControlDb } from "../../lib/database/db.js";
-import { requireSession } from "../../middleware/auth.js";
+import { requireInstallationRoot, requireSession } from "../../middleware/auth.js";
 import { isPlatformOperator } from "../../lib/tenancy/access.js";
 import { clientIp } from "../../lib/security/rate-limit.js";
 import { sendServerError } from "../../lib/http/send-error.js";
@@ -24,7 +24,8 @@ import { DomainProviderError, domainProviderFor } from "../../lib/domains/provid
  */
 const router = Router();
 
-router.use(requireSession, (req, res, next) => {
+/** Operators work from the main site; the operator check alone is not bound to a site. */
+router.use(requireSession, requireInstallationRoot, (req, res, next) => {
   void isPlatformOperator(req.session!.userId)
     .then((operator) => {
       if (!operator)

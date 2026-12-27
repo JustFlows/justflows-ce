@@ -74,6 +74,7 @@ export type {
   WorkspaceCreateGateEvent,
   SiteCreateEvent,
   SiteCreateGateEvent,
+  PublicRedirectContext,
   DomainEvent,
   LanguageContentMovedEvent,
   DomainAddGateEvent,
@@ -178,6 +179,7 @@ export {
 } from "./registry.js";
 export type { RegistryListing, RegistryPrice, RequiredRegistryField } from "./registry.js";
 export type {
+  PluginEmitOptions,
   PluginManifest,
   PluginAdminMenuItem,
   PluginAdminRoute,
@@ -193,6 +195,10 @@ export type {
   PluginUserCreateInput,
   PluginCreatedUser,
   PluginUserCreateResult,
+  PluginGuestInput,
+  PluginGuestResult,
+  PluginAccountFields,
+  PluginUpdateAccountResult,
   PluginRoleUser,
   PluginUserSecondFactors,
   PluginUserRoleResult,
@@ -203,6 +209,8 @@ export type {
   PluginHttpRequest,
   PluginHttpSession,
   PluginHttpResponse,
+  PluginHttpPage,
+  PluginPageBlock,
   PluginCaptchaConfig,
   PluginCaptchaApi,
   PluginCallRequest,
@@ -233,6 +241,8 @@ export type {
   PluginDataApi,
   PluginDataRecord,
   PluginDatabasesApi,
+  PluginRowContains,
+  PluginRowCountOptions,
   PluginRowFindOptions,
   PluginRowIncrementOptions,
   PluginRowMatch,
@@ -271,6 +281,13 @@ export type {
   PluginWorkspace,
   PluginWorkspaceSite,
   PluginWorkspaceContext,
+  PluginWorkspaceRestriction,
+  PluginWorkspaceRestrictionInput,
+  PluginFeatureHold,
+  PluginFeatureHoldInput,
+  PluginAvailableToWorkspaces,
+  PluginWorkspaceActivationInput,
+  PluginWorkspaceActivation,
   PluginCreateWorkspaceInput,
   PluginAddSiteInput,
   PluginTenancyResult,
@@ -402,7 +419,7 @@ export type {
   ThemePatternRegistration,
 } from "./patterns.js";
 
-export type { SearchBackend, SearchDocument } from "./search.js";
+export type { SearchBackend, SearchDocument, SearchResultGroup, SearchResultItem, SearchResultsQuery } from "./search.js";
 export { cacheKeyMatchesPrefix, isSiteScopedCacheKey } from "./cache.js";
 export type { CacheStore, CacheStoreDefinition, CacheStoreStatus } from "./cache.js";
 export type { SpamCheckBackend, SpamCheckInput, SpamCheckResult } from "./spam.js";

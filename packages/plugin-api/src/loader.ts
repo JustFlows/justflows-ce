@@ -41,6 +41,7 @@ import {
 } from "@justflows/sdk";
 import type { App } from "@justflows/core";
 import { PluginHttpRouter } from "./http-router.js";
+import { UNINSTALL_CHOICE_KEYS, declaredUninstallDefault } from "./uninstall-choice.js";
 import { PluginCookieRegistry } from "./cookie-registry.js";
 import { PluginCapabilityRegistry } from "./capability-registry.js";
 import { PluginRoleRegistry } from "./role-registry.js";
@@ -48,6 +49,22 @@ import { PluginDiagnosticRegistry } from "./diagnostic-registry.js";
 import { PluginPatternRegistry } from "./pattern-registry.js";
 import { PluginVisibilityRuleRegistry } from "./visibility-rule-registry.js";
 import { PluginPlaceholderRegistry, placeholderImgHtml } from "./placeholder-registry.js";
+
+/** The site a plugin's call to its own main-site route came from (`req.site`). */
+export interface PluginCallingSite {
+  siteId: string;
+  tenantId: string;
+  rootSite: boolean;
+}
+
+/** A plugin call into another site, as the host's `runForSite` receives it. */
+export interface PluginSiteCall {
+  callerId: string;
+  targetId: string;
+  method: string;
+  /** The route path relative to the called plugin. */
+  path: string;
+}
 
 export interface LoadedPlugin {
   manifest: PluginManifest;
@@ -184,6 +201,7 @@ const NULL_DATABASES: PluginDatabasesApi = {
   upsert: async () => undefined,
   findOne: async () => undefined,
   find: async () => [],
+  count: async () => 0,
   delete: async () => undefined,
   insert: async () => false,
   update: async () => 0,
@@ -302,6 +320,28 @@ const NULL_CONTENT: PluginContentApi = {
   },
 };
 
+/**
+ * The context a `deleteData()` hook gets: reading an uninstall choice that was
+ * never saved gives the default the manifest declares, the value the settings
+ * screen shows, so `pluginShouldDeleteData()` agrees with that screen. A
+ * plugin that declares no such setting still gets `undefined` and its own
+ * fallback.
+ */
+function withUninstallDefaults(ctx: PluginContext, manifest: PluginManifest): PluginContext {
+  const settings = ctx.settings;
+  return {
+    ...ctx,
+    settings: {
+      ...settings,
+      get: async (key: string) => {
+        const stored: unknown = await settings.get(key);
+        if (!UNINSTALL_CHOICE_KEYS.includes(key) || (stored !== undefined && stored !== null)) return stored;
+        return declaredUninstallDefault(manifest, key);
+      },
+    },
+  } as PluginContext;
+}
+
 export class PluginLoader {
   private readonly plugins = new Map<string, LoadedPlugin>();
   private readonly cacheFactory: PluginCacheFactory;
@@ -341,9 +381,13 @@ export class PluginLoader {
   readonly placeholderRegistry: PluginPlaceholderRegistry;
   private readonly placeholderResolver: PluginPlaceholderResolver;
   private readonly eventPublisher: ((event: string, payload: unknown, siteId: string) => Promise<void>) | undefined;
+  private readonly emitForSite: ((siteId: string, emit: () => Promise<void>, call: PluginSiteCall) => Promise<boolean>) | undefined;
   private readonly currentSiteId: (() => string | undefined) | undefined;
   private readonly runForSite:
-    | ((siteId: string, fn: () => Promise<PluginHttpResponse>) => Promise<PluginHttpResponse>)
+    | ((siteId: string, fn: () => Promise<PluginHttpResponse>, call?: PluginSiteCall) => Promise<PluginHttpResponse>)
+    | undefined;
+  private readonly runOnMainSite:
+    | ((fn: (site: PluginCallingSite) => Promise<PluginHttpResponse>, call: PluginSiteCall) => Promise<PluginHttpResponse>)
     | undefined;
   private readonly captchaFactory: (pluginId: string) => PluginCaptchaApi;
   private readonly aiFactory: () => PluginAiApi;
@@ -406,11 +450,25 @@ export class PluginLoader {
       /** Persist outbound events before actions (whose listener failures are isolated). */
       eventPublisher?: (event: string, payload: unknown, siteId: string) => Promise<void>;
       /**
-       * Run a plugin call inside another site of the same workspace. The loader
-       * only invokes this after the caller declares `platform:tenancy` and the
-       * site id is well formed. The host refuses a site outside that workspace.
+       * Runs `emit` as another site, for a durable emit with `siteId`
+       * (SDK 1.12.0). False when the host refuses that site. Without it such
+       * emits throw.
        */
-      runForSite?: (siteId: string, fn: () => Promise<PluginHttpResponse>) => Promise<PluginHttpResponse>;
+      emitForSite?: (siteId: string, emit: () => Promise<void>, call: PluginSiteCall) => Promise<boolean>;
+      /**
+       * Run a plugin call inside another site. The loader only invokes this
+       * after the caller declares `platform:tenancy` and the site id is well
+       * formed. The host allows a site of the same workspace, or, from the
+       * installation's main site, a site of another workspace; `call` names
+       * the caller, the target and the route, for the audit log.
+       */
+      runForSite?: (siteId: string, fn: () => Promise<PluginHttpResponse>, call?: PluginSiteCall) => Promise<PluginHttpResponse>;
+      /**
+       * Runs a plugin's call to its own route as the installation's main site
+       * (`PluginCallRequest.mainSite`), handing `fn` the calling site. The host
+       * refuses it for AI agents and API keys. Without it such calls answer 501.
+       */
+      runOnMainSite?: (fn: (site: PluginCallingSite) => Promise<PluginHttpResponse>, call: PluginSiteCall) => Promise<PluginHttpResponse>;
       /** Builds `ctx.captcha` for one plugin, so its default action can follow the plugin id. */
       captchaFactory?: (pluginId: string) => PluginCaptchaApi;
       aiFactory?: () => PluginAiApi;
@@ -425,9 +483,11 @@ export class PluginLoader {
     this.activateTimeoutMs = options?.activateTimeoutMs ?? DEFAULT_ACTIVATE_TIMEOUT_MS;
     this.currentSiteId = options?.currentSiteId;
     this.runForSite = options?.runForSite;
+    this.runOnMainSite = options?.runOnMainSite;
     this.captchaFactory = options?.captchaFactory ?? (() => NULL_CAPTCHA);
     this.aiFactory = options?.aiFactory ?? (() => NULL_AI);
     this.eventPublisher = options?.eventPublisher;
+    this.emitForSite = options?.emitForSite;
     this.cacheFactory = options?.cacheFactory ?? (() => NULL_CACHE);
     this.dataFactory = options?.dataFactory ?? (() => NULL_DATA);
     this.jobsFactory = options?.jobsFactory ?? (() => NULL_JOBS);
@@ -669,7 +729,7 @@ export class PluginLoader {
     const entry = this.plugins.get(pluginId);
     if (!entry) throw new Error(`Plugin "${pluginId}" is not registered`);
 
-    const ctx = this.buildContext(entry.manifest, siteId);
+    const ctx = withUninstallDefaults(this.buildContext(entry.manifest, siteId), entry.manifest);
     // eslint-disable-next-line @typescript-eslint/unbound-method -- plugin modules export plain functions, called without `this`
     const hook = entry.module.deleteData;
     if (typeof hook !== "function") {
@@ -898,10 +958,15 @@ export class PluginLoader {
           if (!users.delete || !users.find) {
             return { ok: false, status: 501, error: "Deleting users is not available in this runtime." };
           }
-          /** Only accounts wholly this plugin's: every role they hold is one it registered. */
+          /**
+           * Only accounts wholly this plugin's: every role they hold is one it
+           * registered, or `guest` (an unclaimed guest account, which grants
+           * nothing and belongs to no plugin). A claimed guest has a real role
+           * and is refused.
+           */
           const user = await users.find(target);
           if (!user) return { ok: false, status: 404, error: "User not found." };
-          const own = user.roles.length > 0 && user.roles.every((role) => this.roleRegistry.get(role)?.pluginId === pluginId);
+          const own = user.roles.length > 0 && user.roles.every((role) => role === "guest" || this.roleRegistry.get(role)?.pluginId === pluginId);
           if (!own) return { ok: false, status: 403, error: "Plugins can only delete users whose every role they registered." };
           return users.delete({ userId: user.id }, actor);
         },
@@ -920,6 +985,27 @@ export class PluginLoader {
           const own = user.roles.length > 0 && user.roles.every((role) => this.roleRegistry.get(role)?.pluginId === pluginId);
           if (!self && !own) return { ok: false, status: 403, error: "Plugins can only update the acting member's own account, or accounts whose every role they registered." };
           return users.updateProfile({ userId: user.id }, fields, actor);
+        },
+        /** The host checks the acting staff member's own `users:manage` and the Users rules. */
+        updateAccount: async (target, fields, actor) => {
+          if (!permissions.has("users:manage")) {
+            throw new Error(`Plugin "${pluginId}" cannot update users without the "users:manage" permission`);
+          }
+          const users = this.usersFactory(pluginId, siteId, permissions);
+          if (!users.updateAccount) {
+            return { ok: false, status: 501, error: "Updating accounts is not available in this runtime." };
+          }
+          return users.updateAccount(target, fields ?? {}, actor);
+        },
+        ensureGuest: async (input, actor) => {
+          if (!permissions.has("users:guests") && !permissions.has("users:manage")) {
+            throw new Error(`Plugin "${pluginId}" cannot add guest accounts without the "users:guests" permission`);
+          }
+          const users = this.usersFactory(pluginId, siteId, permissions);
+          if (!users.ensureGuest) {
+            return { ok: false, status: 501, error: "Guest accounts are not available in this runtime." };
+          }
+          return users.ensureGuest(input, actor);
         },
         get: async (userId) => {
           if (!permissions.has("users:manage")) {
@@ -966,6 +1052,23 @@ export class PluginLoader {
         filter: (hook, handler, options) => register("filter", hook, handler, options),
         emit: async (hook, event, options) => {
           assertMayEmit(hook);
+          const target = typeof options?.siteId === "string" ? options.siteId.trim() : "";
+          if (target) {
+            if (!options?.durable) throw new Error("An emit on another site needs durable: true");
+            if (!permissions.has("platform:tenancy")) {
+              throw new Error(`Plugin "${pluginId}" needs the "platform:tenancy" permission to emit on another site`);
+            }
+            if (!/^[0-9a-f-]{8,80}$/i.test(target) || !this.emitForSite || !this.eventPublisher) {
+              throw new Error("This host cannot emit on that site");
+            }
+            const publish = this.eventPublisher;
+            const sent = await this.emitForSite(target, async () => {
+              await publish(hook, event, target);
+              await hooks.dispatchAction(hook, event, { siteId: target, source: "system", webhookQueued: true });
+            }, { callerId: pluginId, targetId: pluginId, method: "EMIT", path: hook });
+            if (!sent) throw new Error("That site is not available");
+            return;
+          }
           const callSiteId = this.currentSiteId?.() || siteId;
           if (options?.durable) {
             if (!this.eventPublisher) throw new Error("Durable plugin event delivery is not available in this runtime");
@@ -1074,7 +1177,9 @@ export class PluginLoader {
   }
 
   private async callPlugin(callerId: string, targetId: string, request: PluginCallRequest) {
-    if (!PLUGIN_ID_RE.test(targetId) || targetId === callerId) {
+    /** A plugin calls itself only to reach its own route on the main site. */
+    const mainSite = request.mainSite === true;
+    if (!PLUGIN_ID_RE.test(targetId) || (targetId === callerId) !== mainSite) {
       return { status: 404, body: { error: { code: "not_found", message: "That plugin is not available." } } };
     }
     const entry = this.plugins.get(targetId);
@@ -1107,6 +1212,21 @@ export class PluginLoader {
       session: request.session ?? null,
     };
     const invoke = () => Promise.resolve(pluginCallDepth.run(depth + 1, () => matched.route.handler(httpRequest)));
+    if (mainSite) {
+      if (request.siteId) {
+        return { status: 400, body: { error: { code: "rejected", message: "Name a site or the main site, not both." } } };
+      }
+      if (!this.plugins.get(callerId)?.manifest.permissions.includes("platform:tenancy")) {
+        return { status: 403, body: { error: { code: "forbidden", message: "This plugin cannot open the main site." } } };
+      }
+      if (!this.runOnMainSite) {
+        return { status: 501, body: { error: { code: "unavailable", message: "This host cannot open the main site." } } };
+      }
+      return this.runOnMainSite(
+        (site) => Promise.resolve(pluginCallDepth.run(depth + 1, () => matched.route.handler({ ...httpRequest, site }))),
+        { callerId, targetId, method: request.method, path: leaf },
+      );
+    }
     const siteId = request.siteId?.trim() ?? "";
     if (!siteId) return invoke();
     if (!/^[0-9a-f-]{8,80}$/i.test(siteId)) {
@@ -1119,7 +1239,7 @@ export class PluginLoader {
     if (!this.runForSite) {
       return { status: 501, body: { error: { code: "unavailable", message: "This host cannot open another site." } } };
     }
-    return this.runForSite(siteId, invoke);
+    return this.runForSite(siteId, invoke, { callerId, targetId, method: request.method, path: leaf });
   }
 
   private scopedFiles(pluginId: string, siteId: string, permissions: Set<PluginPermission>): PluginFilesApi {

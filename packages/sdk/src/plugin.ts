@@ -41,6 +41,7 @@ export const PluginPermissionSchema = z.enum([
   "media:delete",
   "users:read",
   "users:manage",
+  "users:guests",
   "settings:read",
   "settings:manage",
   "network:outbound",
@@ -1072,6 +1073,8 @@ export interface PluginUsersApi {
    * Delete an account this plugin is wholly responsible for: every role the
    * user holds is one this plugin registered (so never an administrator,
    * a member who signed up themselves, or someone another plugin manages).
+   * An unclaimed guest account (role `guest` only, see `ensureGuest`) also
+   * counts, from SDK 1.11.0; once the person claims it, it does not.
    * For removing accounts the plugin made, such as demo data. Fires
    * `user.deleted` like any deletion. Requires the `users:manage` manifest
    * permission. Optional: older hosts do not provide it.
@@ -1087,7 +1090,57 @@ export interface PluginUsersApi {
    * permission. Optional: older hosts do not provide it.
    */
   updateProfile?(target: PluginUserTarget, fields: { birthDate?: string | null }, actor: PluginUserActor): Promise<{ ok: true } | { ok: false; status: number; error: string }>;
+  /**
+   * The site account for a person who booked, bought, or asked for help
+   * without signing up, so the plugin keeps a user id instead of its own copy
+   * of their name and email. With an email, the existing account for it is
+   * returned as it is (its name and roles are never changed); otherwise a
+   * guest account is made: role `guest`, no capabilities, no password, not
+   * counted towards the user limit. The person claims it by finishing an
+   * emailed password link (forgot password, or signing up with that email),
+   * which turns it into a normal account in the site's default role.
+   * Without an email a new guest with a placeholder address is made on every
+   * call: keep its id. `created` says whether this call made the account.
+   * Fires `user.created` for a new guest. Requires the `users:guests` (or
+   * `users:manage`) manifest permission. Optional: hosts before SDK 1.11.0
+   * do not provide it.
+   */
+  ensureGuest?(input: PluginGuestInput, actor: PluginUserActor): Promise<PluginGuestResult>;
+  /**
+   * Change an account's display name, email or username on behalf of a staff
+   * member, for a plugin screen that shows the account's details (a CRM
+   * contact, say) so staff need not go to Users. The host applies the same
+   * rules as Users: `actor` must be a staff member who holds `users:manage`
+   * on the site, only an administrator changes another administrator's
+   * email, the email and username must be free on the site (else `409` with
+   * `field`), and a changed email signs the account out and tells the old
+   * address. Fires `user.updated`. Fields left out stay as they are.
+   * Requires the `users:manage` manifest permission. Optional: hosts before
+   * SDK 1.11.0 do not provide it.
+   */
+  updateAccount?(target: PluginUserTarget, fields: PluginAccountFields, actor: PluginUserActor): Promise<PluginUpdateAccountResult>;
 }
+
+/** The account fields `ctx.users.updateAccount` can change. */
+export interface PluginAccountFields {
+  displayName?: string;
+  email?: string;
+  username?: string;
+}
+
+export type PluginUpdateAccountResult =
+  | { ok: true; changed: boolean }
+  | { ok: false; status: number; error: string; field?: "email" | "username" };
+
+/** Who to make a guest account for: an email, a name, or both. */
+export interface PluginGuestInput {
+  email?: string;
+  name?: string;
+}
+
+export type PluginGuestResult =
+  | { ok: true; user: PluginCreatedUser; created: boolean }
+  | { ok: false; status: number; error: string };
 
 export type PluginPasswordSetupResult = { ok: true; expiresAt: string } | { ok: false; status: number; error: string };
 
@@ -1144,11 +1197,22 @@ export interface PluginCallRequest {
   session?: PluginHttpSession | null;
   /**
    * Run the route as this site. The caller needs `platform:tenancy`. The host
-   * allows only another active site in the same workspace, and the plugin
-   * that is called still checks the session. Absent means the
-   * current site. Older hosts ignore this field.
+   * allows another active site in the same workspace and, from the
+   * installation's main site (SDK 1.12.0), an active site in any workspace:
+   * never for an AI agent or API key, and audit-logged. The plugin that is
+   * called still checks the session. Absent means the current site. Older
+   * hosts ignore this field.
    */
   siteId?: string;
+  /**
+   * Run one of the calling plugin's own routes as the installation's main
+   * site, from any site: pass the caller's own id as the plugin id. The
+   * route's handler gets `req.site`, the calling site and its workspace as
+   * the host knows them, so the main site can act for that workspace only.
+   * Needs `platform:tenancy`; not with `siteId`; never for an AI agent or
+   * API key. SDK 1.12.0; older hosts refuse a plugin calling itself.
+   */
+  mainSite?: true;
 }
 
 export interface PluginBridgeApi {
@@ -1208,14 +1272,34 @@ export interface PluginHttpRequest {
    */
   trustedOrigin?: boolean;
   /**
+   * The visitor's address as the host resolved it: the connecting address, or
+   * the one a trusted proxy reported (`TRUST_PROXY`), or the shopper address a
+   * frontend client sent. Use it for per-visitor limits instead of reading
+   * `x-forwarded-for` from `headers`, which any client can set. Absent when
+   * the host could not tell, and on older hosts (SDK 1.12.0).
+   */
+  clientIp?: string;
+  /**
+   * Set when a frontend client (a headless frontend calling server-side with
+   * its client key) made the request: `accountUrl` is that frontend's account
+   * page. Store it with anything that later sends this shopper an email, so
+   * the email links to the frontend they use. Absent otherwise and on older
+   * hosts (SDK 1.12.0).
+   */
+  frontend?: { accountUrl: string };
+  /**
    * The site the request arrived on, and its workspace. Set on `{ network: true }`
-   * routes, whose handler runs with the main site's storage. Absent otherwise
-   * and on older hosts.
+   * routes, whose handler runs with the main site's storage, and on a plugin's
+   * call to its own route on the main site (`PluginCallRequest.mainSite`,
+   * SDK 1.12.0), where it names the calling site. Absent otherwise and on
+   * older hosts.
    */
   site?: { siteId: string; tenantId: string; rootSite: boolean };
   /**
    * The visitor's language: the locale of the site page that made the request
-   * (`/nl-NL/shop` → `nl-NL`), otherwise the site default. Pass it to
+   * (`/nl-NL/shop` → `nl-NL`); on a call from the plugin's admin screen, the
+   * admin user's language (an active site locale of that language, else the
+   * language code such as `de`); otherwise the site default. Pass it to
    * `ctx.content.listPublished({ locale, fallback: true })` to answer in the
    * visitor's language. Absent on older hosts.
    */
@@ -1277,6 +1361,56 @@ export interface PluginHttpResponse {
    * published public page, and does not cache the response.
    */
   renderPage?: string;
+  /**
+   * Render blocks this route built, in the active theme, at the URL the visitor
+   * asked for: a product or profile page made from plugin data, with no content
+   * row behind it. The host sanitizes the blocks as it does stored content, wraps
+   * them in the site header, footer and widgets, and does not cache the response.
+   * Ignored when `redirect` or `renderPage` is set. Since SDK 1.12.0.
+   */
+  page?: PluginHttpPage;
+  /**
+   * Send the browser to another website, such as a shop an offer links to: an
+   * absolute `https:` URL (`http:` only for `localhost` and loopback addresses),
+   * without a user name or password, at most 2,048 characters. The host answers
+   * 302 (or `status` when it is 301, 302, 303, 307 or 308) with `no-store`, and
+   * ignores anything else. Build the URL from the plugin's own records, never
+   * from the request: a URL taken from the query would make the route an open
+   * redirect. Ignored when `redirect`, `renderPage` or `page` is set. Since SDK 1.12.0.
+   */
+  externalRedirect?: string;
+}
+
+/** One block of a {@link PluginHttpPage}, in the shape stored content uses. */
+export interface PluginPageBlock {
+  id: string;
+  type: string;
+  version: number;
+  props: Record<string, unknown>;
+  children?: PluginPageBlock[];
+}
+
+/** A page a plugin route asks the host to render through the active theme. */
+export interface PluginHttpPage {
+  /** Document title, up to 200 characters. Required. */
+  title: string;
+  /** Meta description, up to 500 characters. */
+  description?: string;
+  /** The page body. The host keeps the first 500 top-level blocks. */
+  blocks: PluginPageBlock[];
+  /** 200 (default), 404 or 410. A 404 or 410 page is also marked noindex. */
+  status?: 200 | 404 | 410;
+  /**
+   * Theme template hint: the host renders through the theme's `page-<template>`
+   * template when it has one, else its `page` template. One lower-case slug
+   * (`marketplace-product`); prefix it with your plugin's name so it cannot
+   * clash with a real page slug.
+   */
+  template?: string;
+  /** Ask search engines not to index this page. */
+  noindex?: boolean;
+  /** Same-site path for the canonical link, such as `/p/phone/123`. */
+  canonicalPath?: string;
 }
 
 export type PluginHttpHandler = (
@@ -1336,6 +1470,19 @@ export interface PluginHttpRouteOptions {
    * offered to agents (`mcp`). Absent on older hosts.
    */
   network?: true;
+  /**
+   * Put this read-only route behind the site's public API policy, like the
+   * host's own `/api/v1` (justflows-ce#406): when the public API is off only
+   * administrators and editors get through (everyone else gets 404); when it
+   * is restricted, only callers with a read token (an API key holding
+   * `content:read`, sent as `Authorization: Bearer jfk_…`) from an allowed
+   * address. The route also gets the public API's CORS headers and per-token
+   * rate limit, on top of its own `rateLimit`. A request admitted by token
+   * reaches the handler as anonymous (`req.session` null). GET routes only;
+   * not with `network`, nor with `mcp` unless the tool is `public` (#177).
+   * Older hosts ignore it, so the route is public there.
+   */
+  publicApi?: true;
 }
 
 /**
@@ -1360,6 +1507,17 @@ export interface PluginHttpMcpTool {
   /** JSON Schema (`type: "object"`) for the query or body arguments. */
   inputSchema?: Record<string, unknown>;
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
+  /**
+   * Also offer the tool without signing in, at the host's public MCP endpoint
+   * `/api/mcp/public` (#177), where a site turns public tools on. GET routes
+   * only, and never with `readOnlyHint: false`. There the handler runs as a
+   * guest (`req.session` null), so it must answer only what any visitor may
+   * see: no personal data and no actions. Calls are rate limited per client
+   * address on top of the route's own `rateLimit`. A `publicApi` route may be
+   * a public tool; it is listed there only while the site's public API is
+   * public. Older hosts ignore it.
+   */
+  public?: true;
 }
 
 export interface PluginHttpApi {
@@ -1586,6 +1744,8 @@ export interface PluginImportedInboundMail {
   inReplyTo?: string;
   references?: string[];
   date?: string;
+  /** True when a machine sent it (SDK 1.11.0); see `EmailReceivedEvent.automated`. */
+  automated?: boolean;
 }
 
 /**
@@ -2138,6 +2298,28 @@ export interface PluginHoldInput {
   actionPath?: string | null;
 }
 
+/** One workspace restriction, as `ctx.holds.restrictions()` returns it (SDK 1.12.0). */
+export interface PluginWorkspaceRestriction {
+  tenantId: string;
+  /** Always the plugin that set it. */
+  pluginId: string;
+  /** The plugin's own admin screen the admin links to, under `/admin/plugins/<pluginId>/`, such as `verify`. */
+  adminPath: string;
+  /** Plain text for operators and the audit log; the admin shows staff its own translated notice. */
+  reason: string | null;
+  setBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PluginWorkspaceRestrictionInput {
+  tenantId: string;
+  /** One of the plugin's own admin screens: lowercase segments such as `verify`. */
+  adminPath: string;
+  /** At most 500 characters of plain text. */
+  reason?: string | null;
+}
+
 /**
  * Workspace plugin holds. While a hold is in effect for a workspace, the host
  * treats that plugin as off on every site in it, next to `<plugin id>.enabled`:
@@ -2165,6 +2347,101 @@ export interface PluginHoldsApi {
    * SDK 1.6.0; absent on older hosts.
    */
   usedInWorkspace?(tenantId: string, pluginId: string): Promise<boolean>;
+  /**
+   * Restrict a workspace until a step on one of this plugin's own screens is
+   * done, such as verifying who owns it. Its staff keep the whole admin to
+   * prepare their sites, with a notice linking to that screen, but nothing
+   * goes public: publishing and scheduling content are refused (403
+   * `workspace_restricted`), visitors of its sites see the coming-soon page,
+   * and `ctx.tenancy.current().restricted` is true there so plugins stop
+   * taking orders or listing it. Never the main site's workspace. One
+   * restriction per workspace: one another plugin set is refused (409).
+   * SDK 1.12.0; absent on older hosts.
+   */
+  restrict?(input: PluginWorkspaceRestrictionInput): Promise<PluginWorkspaceRestriction>;
+  /** Lift this plugin's restriction on a workspace. True when there was one. SDK 1.12.0; absent on older hosts. */
+  unrestrict?(tenantId: string): Promise<boolean>;
+  /** The restrictions this plugin set. SDK 1.12.0; absent on older hosts. */
+  restrictions?(): Promise<PluginWorkspaceRestriction[]>;
+  /**
+   * Hold a website feature off for every site of a workspace, sites created
+   * later included, such as `feature.publicTheme` while a workspace sells
+   * through a marketplace instead of its own site. `feature` is a `feature.*`
+   * switch of `ctx.quotas.meters()` or a content type's
+   * (`feature.contentType.<slug>`). The feature is off while any hold or its
+   * stored limit says so; a hold never changes the limits a plan stored, and
+   * other plugins' holds on the same feature stay. Never the main site's
+   * workspace. Shown to operators under Platform → Workspaces with the plugin
+   * that set it. Setting it again replaces this plugin's reason.
+   * SDK 1.12.0; absent on older hosts.
+   */
+  setFeature?(input: PluginFeatureHoldInput): Promise<PluginFeatureHold>;
+  /** Lift this plugin's hold on a feature in a workspace. True when there was one. SDK 1.12.0; absent on older hosts. */
+  clearFeature?(tenantId: string, feature: string): Promise<boolean>;
+  /** The feature holds this plugin set, optionally for one workspace. SDK 1.12.0; absent on older hosts. */
+  featureHolds?(filter?: { tenantId?: string }): Promise<PluginFeatureHold[]>;
+  /**
+   * The plugins sites of other workspaces may activate: installed on the main
+   * site with "Available on other sites" on. Never this plugin itself.
+   * SDK 1.12.0; absent on older hosts.
+   */
+  availablePlugins?(): Promise<PluginAvailableToWorkspaces[]>;
+  /**
+   * Activate a plugin on every active site of a workspace where it is not
+   * active yet, sites in `exceptSiteIds` left out, as the workspace's
+   * administrator would: only a plugin from `availablePlugins()`, and with the
+   * same checks (the site's plugin quota and the plugin's own switch, plugin
+   * holds, requirements). A site that refuses is reported, never thrown. Never
+   * the main site's workspace, and never this plugin itself. Each activation is
+   * written to that site's audit log as done by this plugin. Sites created
+   * later are not covered: call it again, such as from an hourly job.
+   * SDK 1.12.0; absent on older hosts.
+   */
+  activateIn?(input: PluginWorkspaceActivationInput): Promise<PluginWorkspaceActivation>;
+}
+
+/** A plugin the main site makes available to other sites (`ctx.holds.availablePlugins`). */
+export interface PluginAvailableToWorkspaces {
+  pluginId: string;
+  /** The plugin's name from its manifest. */
+  name: string;
+  version: string;
+}
+
+export interface PluginWorkspaceActivationInput {
+  tenantId: string;
+  pluginId: string;
+  /** Sites to leave as they are, such as ones a merchant already had it activated on once. At most 500. */
+  exceptSiteIds?: string[];
+}
+
+/** What `ctx.holds.activateIn` did, per site of the workspace. */
+export interface PluginWorkspaceActivation {
+  /** Sites it activated the plugin on now. */
+  activated: string[];
+  /** Sites where it was already active. */
+  alreadyActive: string[];
+  /** Sites that refused, with the reason in plain English. */
+  refused: Array<{ siteId: string; reason: string }>;
+}
+
+/** A feature a plugin holds off in a workspace (`ctx.holds.setFeature`). */
+export interface PluginFeatureHold {
+  tenantId: string;
+  /** The switch, such as `feature.publicTheme`. */
+  feature: string;
+  /** The plugin that set the hold. */
+  pluginId: string;
+  /** Shown to operators. At most 500 characters. */
+  reason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PluginFeatureHoldInput {
+  tenantId: string;
+  feature: string;
+  reason?: string | null;
 }
 
 /** One entry for the host audit log. Never put document contents or secrets in it. */
@@ -2214,6 +2491,12 @@ export interface PluginWorkspaceContext {
   databaseMode: "current" | "separate";
   /** True on the site created with the installation. */
   rootSite: boolean;
+  /**
+   * True while a platform plugin restricts this workspace (see
+   * `PluginHoldsApi.restrict`): staff may prepare, but take no orders or
+   * payments and list nothing publicly. SDK 1.12.0; absent on older hosts.
+   */
+  restricted?: boolean;
 }
 
 export interface PluginWorkspaceAdminInput {
@@ -2336,7 +2619,7 @@ export interface PluginOutboundRequest {
   body?: string;
   /** Default 15 000, at most 30 000. */
   timeoutMs?: number;
-  /** Largest response body accepted. Default 1 MB, at most 10 MB. */
+  /** Largest response body accepted. Default 1 MB, at most 40 MB (10 MB on hosts before SDK 1.12.0). */
   maxBytes?: number;
 }
 
@@ -2467,6 +2750,19 @@ export interface PluginRowRange {
   lte?: Exclude<PluginRowValue, null>;
 }
 
+/** A case-insensitive "contains" search over a few text columns. */
+export interface PluginRowContains {
+  columns: string[];
+  text: string;
+}
+
+/** The filters `count` takes: the same `range`, `contains` and `in` as `find`. */
+export interface PluginRowCountOptions {
+  range?: Record<string, PluginRowRange>;
+  contains?: PluginRowContains;
+  in?: Record<string, Exclude<PluginRowValue, null>[]>;
+}
+
 export interface PluginRowFindOptions {
   /** Defaults to 100, capped at 500. */
   limit?: number;
@@ -2483,6 +2779,29 @@ export interface PluginRowFindOptions {
    * `orderBy` column is required and may not be null. Requires `orderBy`.
    */
   after?: PluginRowMatch;
+  /**
+   * Numbered pages (SDK 1.11.0): skip this many matching rows, at most
+   * 100,000. Requires `orderBy`. Prefer `after` for long walks through a
+   * table; use `offset` with `count` for a list with page numbers. Older hosts
+   * ignore it, so check `ctx.databases.count` before relying on it.
+   */
+  offset?: number;
+  /**
+   * Text search (SDK 1.11.0): rows where every word of `text` appears in
+   * one of these text columns, ignoring case. Words are matched literally,
+   * anywhere in the value; empty text matches every row. At most 8 columns
+   * and 8 words. Fold accents yourself if the column holds folded text.
+   */
+  contains?: PluginRowContains;
+  /**
+   * Match a column against a list of values (SDK 1.11.0):
+   * `{ in: { order_id: ids } }` reads the lines of a whole page of orders in
+   * one statement instead of one per order. At most 4 columns and 500
+   * values each; an empty list matches nothing; `null` is not allowed (use
+   * the `where` match for `IS NULL`). Older hosts ignore it, so check
+   * `ctx.databases.count` (same release) before relying on it.
+   */
+  in?: Record<string, Exclude<PluginRowValue, null>[]>;
   /**
    * Lock the matched rows (`SELECT … FOR UPDATE`) until the surrounding
    * `transaction` ends. Has no lasting effect outside a transaction.
@@ -2607,6 +2926,13 @@ export interface PluginDatabasesApi {
   ): Promise<Record<string, unknown>[]>;
 
   /**
+   * How many rows match, scoped to this site, for the total under a paged
+   * list (SDK 1.11.0). Takes the same `where`, `range` and `contains` as
+   * `find`. Optional: older hosts do not provide it.
+   */
+  count?(table: string, where?: PluginRowMatch, options?: PluginRowCountOptions): Promise<number>;
+
+  /**
    * Delete matching rows in a plugin-owned table. `where` must include at
    * least one column besides the implicit site scope.
    */
@@ -2660,6 +2986,15 @@ export interface PluginDiagnosticCheck {
   id: string;
   label: string;
   run(): PluginDiagnosticResult | Promise<PluginDiagnosticResult>;
+  /**
+   * Run the check on every site where the plugin is active, not only on the
+   * main site whose Diagnostics shows it (SDK 1.12.0). The host runs `run()`
+   * in each site's context and shows one combined result that names the
+   * sites with a warning or error. Use it for per-site state an operator must
+   * see, such as data migrations. Older hosts ignore it and run the check for
+   * the main site only.
+   */
+  allSites?: boolean;
 }
 export interface PluginDiagnosticsApi {
   /** Publish a sanitized, read-only health check. Requires `diagnostics:publish`. */ register(
@@ -2723,7 +3058,7 @@ export interface PluginContext {
 
     /** Emit a hook owned by this plugin. Names outside its namespace are rejected. */
     /** Durable dispatch queues outbound webhooks first and propagates queue failures. */
-    emit<K extends ActionName>(hook: K, event: ActionPayload<K>, options?: { durable?: true }): Promise<void>;
+    emit<K extends ActionName>(hook: K, event: ActionPayload<K>, options?: PluginEmitOptions): Promise<void>;
 
     /** Apply a filter owned by this plugin. Names outside its namespace are rejected. */
     apply<K extends FilterName>(
@@ -2901,9 +3236,27 @@ export interface PluginContext {
   };
 }
 
+/** Options of `ctx.hooks.emit`. */
+export interface PluginEmitOptions {
+  /** Queue the event's webhooks before dispatching, and fail when queueing fails. */
+  durable?: true;
+  /**
+   * Emit on another site instead of the current one (SDK 1.12.0): its webhook
+   * endpoints get the event and its plugins' listeners run there. Needs
+   * `durable: true` and `platform:tenancy`, and works only from the
+   * installation's main site, for an active site of any workspace. Each such
+   * emit is written to the main site's audit log. List the event type on
+   * every site with a `{ network: true }` filter on `webhook.eventTypes`, so
+   * that site's owners can subscribe to it. Older hosts throw.
+   */
+  siteId?: string;
+}
+
 /**
- * Setting key for a keep/delete choice on uninstall. When absent, `deleteData`
- * should run its cleanup (silent). When present, honour the stored boolean.
+ * Setting key for a keep/delete choice on uninstall. When the plugin declares
+ * it in `settingsSchema`, a value the site never saved reads as the declared
+ * `default` inside `deleteData` (hosts from 1.5). When the plugin does not
+ * declare it, `deleteData` should run its cleanup (silent).
  */
 export const PLUGIN_DELETE_DATA_SETTING = "deleteDataOnUninstall";
 

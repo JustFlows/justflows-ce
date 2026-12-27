@@ -17,6 +17,7 @@ import {
   exceedsAuthority,
   roleCapabilitiesToDelegate,
   type DelegatingActor,
+  type DelegationAuthority,
 } from "./delegation.js";
 import {
   availableCapabilityDefinitions,
@@ -26,6 +27,7 @@ import {
   listAdditionalRoles,
 } from "./access-policy.js";
 import { sqlTimestamp as now } from "../database/sql-time.js";
+import { GUEST_ROLE, isPlaceholderEmail } from "./guest-role.js";
 
 /**
  * Shared user administration behind both `routes/users.ts` (cookie auth) and
@@ -47,6 +49,53 @@ export interface UserAdminResult {
 
 const BEYOND_AUTHORITY = { status: 403, body: { error: "You cannot give access you don't have yourself" } };
 
+/**
+ * Whether the patch names an email or username other than the stored one,
+ * so a form that sends the unchanged values back is not refused.
+ */
+async function identityWouldChange(
+  db: DbClient,
+  siteId: string,
+  userId: string,
+  patch: { email?: string; username?: string },
+): Promise<boolean> {
+  const row = (
+    await db.query<{ email: string; username: string }>(
+      "SELECT email, username FROM users WHERE id = ? AND site_id = ? LIMIT 1",
+      [userId, siteId],
+    )
+  )[0];
+  if (!row) return true;
+  if (patch.email !== undefined && patch.email.trim().toLowerCase() !== row.email.toLowerCase()) return true;
+  return patch.username !== undefined && patch.username.trim() !== row.username;
+}
+
+/**
+ * True when the target holds access the actor could not hand out. Whoever
+ * changes a user's email can reset that user's password, and deleting is
+ * as final, so both need the same ceiling as giving the access would. The
+ * site's default role counts as held, as it does when it is assigned.
+ */
+async function outranksActor(
+  authority: DelegationAuthority,
+  db: DbClient,
+  siteId: string,
+  targetUserId: string,
+  targetRole: string,
+): Promise<boolean> {
+  if (authority.unrestricted) return false;
+  if (targetRole === "administrator") return true;
+  const current = await getEffectiveAccess(targetUserId, siteId, targetRole, db);
+  const primary = current.roleId !== current.roles[0]
+    ? await customRoleCapabilities(db, siteId, current.roleId)
+    : await roleCapabilitiesToDelegate(authority, targetRole);
+  return exceedsAuthority(authority, [
+    ...primary,
+    ...(await capabilitiesOfRoles(current.additionalRoles)),
+    ...(current.policy.grants ?? []),
+  ]);
+}
+
 export async function emitUserEvent(
   event: "user.created" | "user.updated" | "user.deleted",
   userId: string,
@@ -57,6 +106,37 @@ export async function emitUserEvent(
 }
 
 /** Administrators left on the site — the floor the CRUD guards check against. */
+/**
+ * After staff changed an account's email: log it, end the account's sessions
+ * (not the actor's own, when they changed their own address), and tell the
+ * old address, so a change nobody asked for does not go unnoticed. A guest
+ * has no sign-in and its old address may be a placeholder: nothing to end
+ * or tell.
+ */
+async function afterEmailChange(
+  actor: UserAdminActor,
+  targetUserId: string,
+  changed: { email: string; role: string; displayName: string },
+): Promise<void> {
+  const guest = changed.role === "guest";
+  audit(actor, "user.email_changed", targetUserId, guest ? "guest account email changed by staff" : "account email changed by staff");
+  if (guest) return;
+  if (targetUserId !== actor.userId) await revokeUserSessions(targetUserId, actor.siteId);
+  if (isPlaceholderEmail(changed.email)) return;
+  void import("../email/mail.js")
+    .then((mail) =>
+      mail.sendTemplateMail({
+        to: changed.email,
+        key: "core.security-alert",
+        values: {
+          display_name: changed.displayName || changed.email,
+          alert: "The email address on your account was changed by a site administrator, so this address no longer signs in. If you did not ask for this, contact the site.",
+        },
+      }),
+    )
+    .catch((err) => console.error("Email-change notice failed:", err));
+}
+
 export async function countAdministrators(db: DbClient, siteId: string): Promise<number> {
   const rows = await db.query<{ count: number | string }>(
     "SELECT COUNT(*) as count FROM users WHERE site_id = ? AND role = 'administrator'",
@@ -67,7 +147,7 @@ export async function countAdministrators(db: DbClient, siteId: string): Promise
 
 function audit(
   actor: UserAdminActor,
-  action: "user.created" | "user.role_changed" | "user.access_changed" | "user.deleted",
+  action: "user.created" | "user.role_changed" | "user.access_changed" | "user.deleted" | "user.email_changed" | "user.username_changed",
   target: string,
   detail?: string,
 ): void {
@@ -90,10 +170,49 @@ export async function listUsers(siteId: string): Promise<Record<string, unknown>
     "SELECT id, email, username, display_name, role, created_at FROM users WHERE site_id = ? ORDER BY created_at ASC",
     [siteId],
   );
+  return withEmailStatus(db, siteId, await withAdditionalRoles(db, siteId, users));
+}
+
+/**
+ * Marks each user that still waits for its confirm link with
+ * `emailUnconfirmed: true` (others get false). A missing table counts as none.
+ */
+async function withEmailStatus(
+  db: DbClient,
+  siteId: string,
+  users: Record<string, unknown>[],
+  onlyUserIds?: string[],
+): Promise<Record<string, unknown>[]> {
+  if (users.length === 0) return users;
+  const pending = await db
+    .query<{ user_id: string }>(
+      onlyUserIds
+        ? `SELECT user_id FROM email_confirmations WHERE site_id = ? AND user_id IN (${onlyUserIds.map(() => "?").join(", ")})`
+        : "SELECT user_id FROM email_confirmations WHERE site_id = ?",
+      onlyUserIds ? [siteId, ...onlyUserIds] : [siteId],
+    )
+    .catch(() => []);
+  const ids = new Set(pending.map((row) => String(row.user_id)));
+  return users.map((user) => ({ ...user, emailUnconfirmed: ids.has(String(user.id)) }));
+}
+
+/** The SQL condition for accounts that still wait for their confirm link. */
+const UNCONFIRMED_CONDITION = "id IN (SELECT user_id FROM email_confirmations WHERE site_id = ?)";
+
+/** Adds each user's additional roles (never administrator, never the primary role again). */
+async function withAdditionalRoles(
+  db: DbClient,
+  siteId: string,
+  users: Record<string, unknown>[],
+  onlyUserIds?: string[],
+): Promise<Record<string, unknown>[]> {
+  if (onlyUserIds && onlyUserIds.length === 0) return users;
   const extra = await db
     .query<{ user_id: string; role: string }>(
-      "SELECT user_id, role FROM user_additional_roles WHERE site_id = ? ORDER BY role",
-      [siteId],
+      onlyUserIds
+        ? `SELECT user_id, role FROM user_additional_roles WHERE site_id = ? AND user_id IN (${onlyUserIds.map(() => "?").join(", ")}) ORDER BY role`
+        : "SELECT user_id, role FROM user_additional_roles WHERE site_id = ? ORDER BY role",
+      onlyUserIds ? [siteId, ...onlyUserIds] : [siteId],
     )
     .catch(() => []);
   const byUser = new Map<string, string[]>();
@@ -105,6 +224,109 @@ export async function listUsers(siteId: string): Promise<Record<string, unknown>
     ...user,
     additionalRoles: (byUser.get(String(user.id)) ?? []).filter((role) => role !== user.role),
   }));
+}
+
+export interface ListUsersPageQuery {
+  /** From 1; clamped to the last page. */
+  page?: number;
+  /** Rows per page, 1–200 (default 50). */
+  pageSize?: number;
+  /** Include guest accounts (no sign-in yet). Off by default, as in the Users screen. */
+  guests?: boolean;
+  /** Only users with this primary role. */
+  role?: string;
+  /** Only accounts that registered but have not confirmed their email yet. */
+  unconfirmed?: boolean;
+  /** Every word must appear in the email, username or display name (case-insensitive). */
+  search?: string;
+}
+
+export interface UsersPage {
+  users: Record<string, unknown>[];
+  /** Users matching the filters. */
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Guest accounts matching the role and search filters, whether shown or not: the Users screen's "Show guests" count. */
+  guests: number;
+  /** Unconfirmed accounts matching the role and search filters, whether shown or not: the "Unconfirmed" filter's count. */
+  unconfirmed: number;
+}
+
+/**
+ * The list query from request params: `page`, `pageSize` (or `limit`),
+ * `guests=1`, `unconfirmed=1`, `role`, `q`. Null when `page` is absent, so callers keep the
+ * old, unpaged response.
+ */
+export function usersPageQuery(params: Record<string, unknown>): ListUsersPageQuery | null {
+  const one = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const page = one(params.page);
+  if (page === undefined) return null;
+  const role = one(params.role)?.trim();
+  return {
+    page: Number(page),
+    pageSize: Number(one(params.pageSize) ?? one(params.limit) ?? 50),
+    guests: ["1", "true"].includes(one(params.guests) ?? ""),
+    unconfirmed: ["1", "true"].includes(one(params.unconfirmed) ?? ""),
+    ...(role ? { role } : {}),
+    search: one(params.q) ?? "",
+  };
+}
+
+/** LIKE pattern for `text` with `!` as the ESCAPE character, so `%` and `_` match themselves. */
+function containsPattern(text: string): string {
+  return `%${text.toLowerCase().replace(/[!%_]/g, (char) => `!${char}`)}%`;
+}
+
+/**
+ * One page of the site's users, oldest first, with the filters run in SQL so
+ * `total` is exact. Guests are left out unless `guests` is set; `guests` in
+ * the result always counts them.
+ */
+export async function listUsersPage(siteId: string, query: ListUsersPageQuery = {}): Promise<UsersPage> {
+  const db = await getDb();
+  const pageSize = Math.min(Math.max(Math.trunc(Number(query.pageSize ?? 50)) || 50, 1), 200);
+  const where = ["site_id = ?"];
+  const params: Array<string | number> = [siteId];
+  if (query.role) {
+    where.push("role = ?");
+    params.push(query.role);
+  }
+  const words = (query.search ?? "").trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 8);
+  for (const word of words) {
+    where.push("(LOWER(email) LIKE ? ESCAPE '!' OR LOWER(username) LIKE ? ESCAPE '!' OR LOWER(display_name) LIKE ? ESCAPE '!')");
+    const pattern = containsPattern(word);
+    params.push(pattern, pattern, pattern);
+  }
+  const filtered = where.join(" AND ");
+  const narrowed = query.unconfirmed ? `${filtered} AND ${UNCONFIRMED_CONDITION}` : filtered;
+  const narrowedParams = query.unconfirmed ? [...params, siteId] : params;
+  const shown = query.guests ? narrowed : `${narrowed} AND role <> ?`;
+  const shownParams = query.guests ? narrowedParams : [...narrowedParams, GUEST_ROLE];
+  const [countRows, guestRows, unconfirmedRows] = await Promise.all([
+    db.query<{ total: number | string }>(`SELECT COUNT(*) AS total FROM users WHERE ${shown}`, shownParams),
+    db.query<{ total: number | string }>(`SELECT COUNT(*) AS total FROM users WHERE ${filtered} AND role = ?`, [...params, GUEST_ROLE]),
+    db
+      .query<{ total: number | string }>(`SELECT COUNT(*) AS total FROM users WHERE ${filtered} AND ${UNCONFIRMED_CONDITION}`, [...params, siteId])
+      .catch(() => [{ total: 0 }]),
+  ]);
+  const total = Number(countRows[0]?.total ?? 0);
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(Math.trunc(Number(query.page ?? 1)) || 1, 1), lastPage);
+  const rows = await db.query<Record<string, unknown>>(
+    `SELECT id, email, username, display_name, role, created_at FROM users WHERE ${shown} ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+    [...shownParams, pageSize, (page - 1) * pageSize],
+  );
+  const ids = rows.map((row) => String(row.id));
+  const users = await withEmailStatus(db, siteId, await withAdditionalRoles(db, siteId, rows, ids), ids);
+  return {
+    users,
+    total,
+    page,
+    pageSize,
+    guests: Number(guestRows[0]?.total ?? 0),
+    unconfirmed: Number(unconfirmedRows[0]?.total ?? 0),
+  };
 }
 
 /**
@@ -185,6 +407,11 @@ export async function getUserWithAccess(
     "SELECT COUNT(*) AS count FROM webauthn_credentials WHERE user_id = ? AND site_id = ?",
     [row.id, siteId],
   );
+  const emailRows = await optionalQuery<{ email_confirmed_at: unknown; link_sent_at: unknown; link_expires_at: unknown }>(
+    db,
+    "SELECT u.email_confirmed_at, ec.created_at AS link_sent_at, ec.expires_at AS link_expires_at FROM users u LEFT JOIN email_confirmations ec ON ec.user_id = u.id WHERE u.id = ? AND u.site_id = ? LIMIT 1",
+    [row.id, siteId],
+  );
   const recentActivity = options.includeActivity
     ? await optionalQuery<Record<string, unknown>>(
         db,
@@ -209,6 +436,7 @@ export async function getUserWithAccess(
         updated_at: row.updated_at ?? null,
         twoFactorEnabled: row.totp_confirmed_at != null,
         passkeys: Number(passkeyCount[0]?.count ?? 0),
+        emailConfirmation: emailConfirmationOf(emailRows[0]),
         roleId: access.roleId,
         additionalRoles: access.additionalRoles,
         accessPolicy: access.policy,
@@ -236,6 +464,34 @@ export async function getUserWithAccess(
         }),
       },
     },
+  };
+}
+
+/**
+ * Where the account stands with "Members confirm their email":
+ * `unconfirmed` while it waits for its link, `confirmed` once a link (or a
+ * password reset link) was used, `not_required` for accounts that never had
+ * to confirm.
+ */
+export interface EmailConfirmationState {
+  status: "unconfirmed" | "confirmed" | "not_required";
+  confirmedAt: string | null;
+  /** When the latest link was sent; a new link replaces the old one. */
+  linkSentAt: string | null;
+  linkExpiresAt: string | null;
+}
+
+function emailConfirmationOf(
+  row: { email_confirmed_at: unknown; link_sent_at: unknown; link_expires_at: unknown } | undefined,
+): EmailConfirmationState {
+  const text = (value: unknown) => (value == null ? null : value instanceof Date ? value.toISOString() : String(value));
+  const linkSentAt = text(row?.link_sent_at);
+  const confirmedAt = text(row?.email_confirmed_at);
+  return {
+    status: linkSentAt ? "unconfirmed" : confirmedAt ? "confirmed" : "not_required",
+    confirmedAt,
+    linkSentAt,
+    linkExpiresAt: text(row?.link_expires_at),
   };
 }
 
@@ -293,18 +549,28 @@ export async function createUser(
   if (!authority.unrestricted && (role === "administrator" || exceedsAuthority(authority, await roleCapabilitiesToDelegate(authority, role)))) {
     return BEYOND_AUTHORITY;
   }
+  const { conflictFromError, findIdentityConflict } = await import("./user-identity.js");
+  const conflict = await findIdentityConflict(actor.siteId, { email, username });
+  if (conflict) return { status: conflict.status, body: { error: conflict.error, field: conflict.field } };
   const { enforceQuota } = await import("../tenancy/quotas.js");
   const quota = await enforceQuota("users", actor.siteId, 1);
   if (quota) return { status: quota.status, body: { error: quota.error, code: quota.code, meter: quota.meter } };
   const passwordHash = await hashPassword(password);
   const id = randomUUID();
-  await (
-    await getDb()
-  ).run(
-    `INSERT INTO users (id, site_id, email, username, display_name, password_hash, role, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, actor.siteId, email.toLowerCase(), username, displayName, passwordHash, role, now(), now()],
-  );
+  try {
+    await (
+      await getDb()
+    ).run(
+      `INSERT INTO users (id, site_id, email, username, display_name, password_hash, role, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, actor.siteId, email.toLowerCase(), username, displayName, passwordHash, role, now(), now()],
+    );
+  } catch (err) {
+    /** Another account took the email or username at the same moment. */
+    const raced = conflictFromError(err);
+    if (raced) return { status: raced.status, body: { error: raced.error, field: raced.field } };
+    throw err;
+  }
   audit(actor, "user.created", id, `role=${role}`);
   await emitUserEvent("user.created", id, actor.siteId);
   return { status: 201, body: { id, email, username, displayName, role } };
@@ -327,6 +593,10 @@ export const PatchUserSchema = z.object({
     )
     .optional(),
   displayName: z.string().min(1).optional(),
+  /** Any account's sign-in email; see changeUserIdentity(). Administrators' only by an administrator. */
+  email: z.string().max(254).optional(),
+  /** Any account's username, unique on the site; see changeUserIdentity(). */
+  username: z.string().max(60).optional(),
   /** Date of birth, YYYY-MM-DD, or null to remove it. Checked again by validBirthDate(). */
   birthDate: z.string().max(10).nullable().optional(),
   /** Replaces the user's additional roles. See validateAdditionalRoles(). */
@@ -399,6 +669,11 @@ export async function updateUser(
   const storedRole = role ?? (roleId && assignable.has(roleId) ? roleId : undefined);
 
   const targetRole = target.role;
+  /**
+   * What the actor may hand out, worked out before looking at what the
+   * request changes, so no field in the body decides whether it is checked.
+   */
+  const authority = await delegationAuthority(actor, db);
   if (storedRole || accessChanged) {
     if (
       storedRole &&
@@ -411,7 +686,6 @@ export async function updateUser(
   }
 
   if (storedRole || accessChanged) {
-    const authority = await delegationAuthority(actor, db);
     if (!authority.unrestricted) {
       // Administrators are only managed by administrators.
       if (targetRole === "administrator") {
@@ -461,7 +735,36 @@ export async function updateUser(
     values.push(birthDate);
   }
 
-  if (fields.length === 0 && !accessChanged) {
+  const identityChanged = patch.email !== undefined || patch.username !== undefined;
+  /**
+   * Whoever controls an administrator's email can reset its password, so
+   * only an administrator changes another administrator's email, as with
+   * their role.
+   */
+  const guardsAdministrator = target.role === "administrator" && targetUserId !== actor.userId && !authority.unrestricted;
+  if (guardsAdministrator && patch.email !== undefined) {
+    return { status: 403, body: { error: "Only an administrator can change another administrator" } };
+  }
+  if (
+    identityChanged &&
+    targetUserId !== actor.userId &&
+    !authority.unrestricted &&
+    (await identityWouldChange(db, actor.siteId, targetUserId, patch)) &&
+    (await outranksActor(authority, db, actor.siteId, targetUserId, targetRole))
+  ) {
+    return { status: 403, body: { error: "You cannot change the sign-in of someone with access you don't have" } };
+  }
+  /** Runs for every update; with no email or username in the body it changes nothing. */
+  const { changeUserIdentity } = await import("./user-identity.js");
+  const changed = await changeUserIdentity(actor.siteId, targetUserId, {
+    ...(patch.email !== undefined ? { email: patch.email } : {}),
+    ...(patch.username !== undefined ? { username: patch.username } : {}),
+  });
+  if (!changed.ok) return { status: changed.status, body: { error: changed.error, ...(changed.field ? { field: changed.field } : {}) } };
+  if (changed.usernameChanged) audit(actor, "user.username_changed", targetUserId, "username changed by staff");
+  if (changed.emailChanged) await afterEmailChange(actor, targetUserId, changed.before);
+
+  if (fields.length === 0 && !accessChanged && !identityChanged) {
     return { status: 400, body: { error: "No fields to update" } };
   }
 
@@ -725,9 +1028,13 @@ export async function deleteUser(
   if (target.role === "administrator" && (await countAdministrators(db, actor.siteId)) <= 1) {
     return { status: 400, body: { error: "Cannot delete the last administrator" } };
   }
-  if (!(await delegationAuthority(actor, db)).unrestricted) {
+  const authority = await delegationAuthority(actor, db);
+  if (!authority.unrestricted) {
     if (target.role === "administrator") {
       return { status: 403, body: { error: "Only an administrator can delete another administrator" } };
+    }
+    if (await outranksActor(authority, db, actor.siteId, targetUserId, target.role)) {
+      return { status: 403, body: { error: "You cannot delete someone with access you don't have" } };
     }
   }
   await db.run("DELETE FROM users WHERE id = ? AND site_id = ?", [targetUserId, actor.siteId]);

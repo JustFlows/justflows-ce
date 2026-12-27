@@ -19,6 +19,7 @@ Justflows Community Edition is extended with plugins, themes, and CSS providers.
 | [Plugin author guide](PLUGINS.md)                     | First plugin: lifecycle, context, admin pages                         |
 | [Hooks](HOOKS.md)                                     | Actions, gates, and filters                                           |
 | [Webhooks](WEBHOOKS.md)                               | Signed outbound events, retries, and plugin event types               |
+| [Public content API](PUBLIC-API.md)                   | `/api/v1` for headless frontends: off, public, or restricted to read tokens |
 | [Federated management API](FEDERATED-API.md)          | API keys and the `/api/manage/v1` surface for headless operation      |
 | [Bring your own AI](AI.md)                            | MCP server for Claude/ChatGPT/Grok Bot/Cursor, OAuth, BYOK admin assistant |
 | [Email delivery](EMAIL.md)                            | Transport setup, delivery logs, suppression, and provider plugins     |
@@ -30,6 +31,7 @@ Justflows Community Edition is extended with plugins, themes, and CSS providers.
 | [Incident response](INCIDENT-RESPONSE.md)             | Contain, reinstall, rotate, restore, and notify                       |
 | [Diagnostics](DIAGNOSTICS.md)                         | Debug mode, CLI checks, traces, and plugin health checks              |
 | [Resource limits](RESOURCE-LIMITS.md)                 | Shared and per-process limits in multi-worker deployments             |
+| [Background jobs](BACKGROUND-JOBS.md)                 | Jobs-only and web-only processes, cron that runs once                 |
 | [Packaging](PACKAGING.md)                             | Building a `.jfpkg` for Admin → Plugins → Manage plugins                               |
 | [Extension review](EXTENSION-REVIEW.md)               | Marketplace requirements, automated checks, and human review          |
 | [Threat model](THREAT-MODEL.md)                       | Actors, assets, trust boundaries, and accepted risks                  |

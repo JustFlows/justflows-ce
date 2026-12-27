@@ -16,9 +16,12 @@ the rest of the old admin address. The member pages never link to or name the
 admin path.
 
 "Staff" means any account that lands in the admin after signing in: a role
-with any capability beyond reading content. Subscribers, plugin roles such as
-a customer role, and workspace owners on the installation's root site are
-members.
+with any capability beyond reading content and the member capabilities plugins
+mark as `member` (see [member capabilities](PERMISSIONS.md#member-capabilities-sdk-1120)).
+Subscribers, plugin roles such as a customer role, and workspace owners on the
+installation's root site are members. The same test decides admin access,
+where an account lands after signing in, the sign-in link in invitations, and
+which accounts a frontend client may register and sign in.
 
 ## The server enforces the split
 
@@ -32,7 +35,10 @@ URL, and the member pages send nothing. A request counts as admin only when
   wrong password gets: the same status, the same body, the same delay. It comes
   before any two-factor prompt, so nothing confirms that the password was right
   or that the account is staff. This holds on the default `/admin` path too.
-  The attempt is recorded in the audit log as `auth.login_failed`.
+  The attempt is recorded in the audit log as `auth.login_failed`. An address
+  with no account, or an account without a password, still goes through the
+  full password hashing, so the time a sign-in takes does not show which
+  addresses have accounts.
 - **Forgot password.** The member page never mails a staff account, and the
   admin page never mails a member. Either way the reply is the usual "if an
   account exists, a link is on its way". A staff link points to
@@ -49,11 +55,25 @@ URL, and the member pages send nothing. A request counts as admin only when
   created and the new-user email is not sent. People still register at
   `/register`, where the form asks for the password twice and stops before
   sending when the two do not match.
+- **Confirm the email.** Optional, off by default: see
+  [Members confirm their email](#members-confirm-their-email).
 
 Unauthenticated visits to the admin redirect to `<admin path>/login`, never to
 `/login`. Signing out of the admin returns to the same page. Staff invitation
 emails link to `<admin path>/login`; member invitations link to `/login`.
 
+
+## Sign-in limits
+
+Only failed sign-ins count ([#416](https://github.com/JustFlows/justflows-ce/issues/416)): an unknown account, a wrong password, a staff account outside the admin sign-in, a wrong second-factor code or recovery code, and a refused passkey. People who share an address (an office, a mobile carrier's NAT, the shoppers of a frontend client) never use up each other's limit by signing in correctly.
+
+- **Per address:** 50 failed sign-ins in 15 minutes, across accounts. Password and passkey sign-ins share it.
+- **Per account:** 10 failed sign-ins in 15 minutes, from any address. A successful sign-in clears the account's count.
+- Each window that is used up makes the next one longer (up to 8 times), and the answer carries `Retry-After`.
+- An attempt takes its slot before the password is checked and gives it back when it did not fail (a second-factor prompt, an unconfirmed email, a server error), so a burst of parallel guesses cannot pass the check together.
+- A coarse ceiling of 100 sign-in requests per address in 15 minutes stays in front of both.
+
+For a frontend client the address is the shopper's (`X-Justflows-Shopper-IP`), so each shopper has their own per-address limit.
 ## While the site is offline or in maintenance
 
 When the site is in maintenance mode or not yet public (Settings → Site
@@ -252,7 +272,8 @@ secret, and register the redirect URI shown there with the provider
 (`https://<site>/api/auth/oidc/<id>/callback`). Each enabled provider appears as
 a "Continue with …" button on the staff sign-in page only. The issuer must use
 https. The client secret is encrypted with `APP_SECRET`, never shown again, and
-kept when the field is left blank.
+kept when the field is left blank, unless the issuer or client ID changed: then
+enter the secret again.
 
 The sign-in uses the Authorization Code flow with PKCE (S256), a random state
 and a random nonce, held in a signed cookie for ten minutes. The ID token's
@@ -321,12 +342,341 @@ audited as `auth.login_failed` with the reason. Changes to providers are audited
 as `security.saml_providers_changed`. For local testing only,
 `JF_SAML_ALLOW_HTTP=1` allows a plain-http sign-in URL outside production.
 
+## Social sign-in for members
+
+Members can sign in on the site's own pages with an account they already have
+at Google or Apple. Turn each on under **Settings → Security → Sign-in →
+Social sign-in for members** and register the redirect URI shown there with the
+provider (`https://<site>/api/auth/oidc/social/google/callback`, or `.../apple/callback`):
+
+- **Google**: the client ID and client secret of an OAuth client of the type
+  "Web application".
+- **Apple**: the Services ID, your team ID, and the key ID and private key
+  (`.p8`) of a Sign in with Apple key. The site signs Apple's client secret
+  with that key itself (ES256, valid for one day), so there is no secret to renew.
+
+Secrets and the key are encrypted with `APP_SECRET`, never shown again, and kept
+when the field is left blank. A provider cannot be switched on before its
+credentials are complete. Settings are per site (`members.socialLogin`); changes
+are audited as `security.social_sign_in_changed`.
+
+Each provider that is on shows a "Continue with …" button on the member sign-in
+page, and on the registration page when **Create a member account on first
+sign-in** is on. The buttons need script; without it the page shows only the
+password form. The flow is the one single sign-on uses (Authorization Code with
+PKCE, state and nonce, ID token checks). Apple answers with a form post from its
+own site, so the flow cookie is `SameSite=None; Secure` on https and the
+callback skips the CSRF header check: the sealed state, PKCE and nonce bind the
+answer to the browser that started it.
+
+**Who is signed in.** The provider's stable subject, once linked to an account,
+is the person (stored as `social:google` or `social:apple` in the account's
+linked identities). On a first sign-in:
+
+- **An email never links an existing account.** If an account with that email
+  exists, the member is sent back with "An account with this email already
+  exists": they sign in with their password and connect the provider from their
+  account page. Someone who gets an address at a provider cannot take over an
+  account here.
+- A **guest account** with the provider's verified email (from an earlier order
+  or booking) becomes the member's account, in the default role.
+- Otherwise a new member account is created, when **Create a member account on
+  first sign-in** is on, the email is verified, and the default role is not a
+  staff role. It gets a username from the email, the provider's name (Apple
+  sends it only once), no usable password ("Forgot your password?" sets one),
+  and counts towards the user limit. Otherwise the member is told there is no
+  account for this sign-in.
+
+**Staff accounts are never signed in this way**: they get the same general
+error as any failure and use the admin's own sign-in. An account with its own
+authenticator app or passkey is asked for it on the sign-in page before a
+session is created, as after a password. A `returnTo` path on this site, such as
+the basket, is where the member lands afterwards.
+
+**Connected accounts.** When the site offers social sign-in, the member account
+page has a **Connected accounts** section to connect a provider (it must not be
+linked to another account here) or disconnect it. Every failure is audited as
+`auth.login_failed`, or `auth.identity_link_failed` when connecting, with the
+reason; linking as `auth.identity_linked`, unlinking as `auth.identity_unlinked`.
+
 ## Connecting AI apps
 
 The OAuth consent screen (`/oauth/consent`) sends people who are not signed in
 to the member page `/login`. Staff whose site uses a custom admin path should
 sign in at their admin address first and then reopen the consent link; the
 screen says so.
+
+## Headless frontends (frontend clients)
+
+A separate frontend that calls Justflows only from its own server, such as a
+storefront, cannot use the session cookie: the cookie and the CSRF token belong
+to the Justflows host. A **frontend client** lets that server sign shoppers in
+and act for them instead.
+
+**Set it up.** Create a key under **Admin → Settings → API → Create key** and
+tick **Frontend client**. Such a key:
+
+- may hold `content:read` only, so it also works as the [read token](PUBLIC-API.md#restricted-mode);
+- must list at least one allowed IP: the frontend server's outgoing addresses;
+- must name its **account page address**, the frontend page that links in
+  emails open (see [Emails](#emails-for-a-frontend) below): `https`, or `http`
+  only for `localhost`;
+- is refused when a browser sends it (any `Origin` header), so keep it on the server;
+- is never a management key: the management API, MCP and plugin staff routes refuse it.
+
+**Sign a shopper in.** The frontend's server posts the shopper's details to the
+normal sign-in route, with the key instead of a cookie:
+
+```http
+POST /api/auth/login HTTP/1.1
+Authorization: Bearer jfk_…
+X-Justflows-Shopper-IP: 203.0.113.9
+X-Justflows-Shopper-Agent: Mozilla/5.0 …
+Content-Type: application/json
+
+{ "email": "shopper@example.com", "password": "…" }
+```
+
+The answer is `{ ok, role, shopperToken, expiresAt }` and sets no cookie. The
+same checks as the member page apply: rate limits, closed sites, and the second
+factor (send `totp` with an authenticator or recovery code; the passkey
+ceremony is bound to the site's own pages, so it is not offered here). A staff
+account gets exactly the wrong-password answer, as on the member page.
+
+**Act for the shopper.** On later calls the server sends the key plus
+`X-Justflows-Shopper: jfs_…`. The request then runs as that shopper wherever a
+session cookie works: `/api/auth/me`, the shopper's own sessions, and plugin
+routes such as Shop's basket, checkout, orders, returns and account. No CSRF
+token is needed, because no cookie is sent. Without `X-Justflows-Shopper` the
+request runs as a guest. `POST /api/auth/logout` with the token ends that
+device session.
+
+The shopper token:
+
+- is a normal device session, 14 days like a browser sign-in, which the shopper
+  sees and can sign out in their own session list (named after the forwarded
+  browser, or the key);
+- works only with the key that signed the shopper in, and never as a cookie;
+- stops working when the session is signed out or revoked, the password
+  changes, the key is revoked, or the account becomes staff. A token that is
+  expired or made with another key gets `401` with
+  `code: "shopper_token_invalid"`: forget it and treat the shopper as signed
+  out.
+
+**Register a shopper.** Get a form token (and the CAPTCHA settings, if any)
+from `GET /api/auth/registration` on the server, show the form, then post it
+to `POST /api/auth/register` with the key. The same checks apply as on the
+member page: registration must be open, the form token is single-use, the
+CAPTCHA token from the browser is checked against the shopper's address, and
+the same limits. The answer is `201 { ok, role, shopperToken, expiresAt }`,
+the shopper signed in. When new accounts would get a staff role, registration
+through a frontend client is closed (`403`). An email that belongs to a guest
+account answers `202 { ok, emailed: true }` and mails the claim link, as on the
+member page.
+
+While members must confirm their email (see
+[Members confirm their email](#members-confirm-their-email)), every new account
+answers that same `202 { ok, emailed: true }` and no shopper token: the confirm
+link goes to the key's account page. Sign-in with the right password answers
+`403 { error, code: "email_unconfirmed" }` until it is used; offer
+`POST /api/auth/email/confirm/resend` with the shopper's email. The account
+page posts the link's token to `POST /api/auth/email/confirm`, which confirms
+the address but does not sign the shopper in. An invalid, used or expired link
+answers `400 { error, code: "confirm_link_invalid" }`.
+
+**Forgot and reset a password.** `POST /api/auth/password/forgot`,
+`POST /api/auth/password/reset/verify` and `POST /api/auth/password/reset`
+work with the key exactly as on the member page, with the token from the
+link. They only ever serve members: an `adminPath` sent along is ignored, so a
+staff account gets nothing. A reset never signs the shopper in; sign in after.
+
+**Type your client.** `GET /api/auth/openapi.json` describes these routes as
+OpenAPI 3.1: request bodies, answers, the shopper headers and the frontend
+client key. It needs no key, because it describes routes, not data.
+
+### Emails for a frontend
+
+Every email sent while a frontend client's request is handled links to the
+key's account page instead of a page on this site, including emails a plugin
+sends during that request (such as Shop making an account at checkout). The
+link carries `action` and, for a password link, `token`; any query the address
+already has is kept:
+
+| Email | Link |
+| --- | --- |
+| Password reset | `<account page>?action=reset-password&token=…` |
+| Set a first password (claiming a guest account) | `<account page>?action=set-password&token=…` |
+| Confirm your registration | `<account page>?action=confirm-email&token=…` |
+| Account created | `<account page>?action=sign-in` |
+
+The page shows the matching form and posts the token back through the server
+(`/api/auth/password/reset`, or `/api/auth/email/confirm` for a confirm link). Staff emails keep linking to the admin's own
+pages.
+
+**Language.** A frontend serves shoppers in their own language, which the site
+does not know. Send it as `X-Justflows-Shopper-Locale: en-NL` (a BCP 47 tag) on
+the calls that send member email: register, resend the confirm link, and
+forgot password. Member emails sent during that request are then written in
+the closest language the site has: the exact locale, else one with the same
+language (`en-NL` finds `en`), else the site's default language. A site's own
+version of a template in that language wins; without one, the confirm,
+account created, password reset and password changed emails have built-in
+Dutch texts, and other languages use the English defaults. Durations such as
+"expires in 3 days" follow the same language. The link then also carries
+`locale=<tag>`, for example `<account page>?action=reset-password&token=…&locale=en-NL`,
+so the account page can open in the shopper's language even on a shared
+address. A header that is not a valid tag is ignored. Staff emails keep the
+site's language.
+
+**Names.** A frontend usually asks only for an email address and a password, so
+Justflows makes up a username. Emails sent during a frontend client's request
+leave that username out and greet the shopper without a name unless one was
+given at registration.
+
+An email a plugin sends later, outside the request (from a job, for example),
+cannot know the frontend on its own. Plugin routes get the account page as
+`req.frontend.accountUrl` during a frontend client's request (SDK 1.12.0); a
+plugin stores it with the record that later sends the email.
+
+**Addresses.** `X-Justflows-Shopper-IP`, when it is a valid IP address, stands
+in for the frontend server's address for the rest of the request, so the
+per-address limits and the audit log see each shopper. The key's own allowed
+IPs still check the server's address, and the key's rate limit (its own, else
+the management API default) caps the frontend as a whole.
+
+Refused keys are audited as `apikey.auth_failed`; sign-ins as `auth.login` with
+the detail `password via frontend client <key name>`. An address that collects
+60 refused requests in a minute (keys refused, or shopper tokens that no longer
+work) gets `429` for the rest of that minute, before its key is even looked up.
+Accepted requests are never counted, so a busy frontend server is held only by
+its key's own limit.
+
+## Members confirm their email
+
+**Settings → General → Membership → Members confirm their email before they
+can sign in** is off by default. When it is on, a member who registers (on
+`/register` or through a frontend client) has to prove the address before the
+account can be used:
+
+- Registration creates the account but no session or shopper token. It answers
+  `202 { ok, emailed: true }`, the same answer a guest's address gets, and
+  mails the **Confirm your registration** email (`core.registration-confirm`,
+  editable under Settings → Emails). The link is single-use, stays valid for
+  three days and is stored only as a SHA-256 hash.
+- On the site the link opens `/login?confirm=…`. The sign-in page's script
+  sends the token and removes it from the address bar, so a mail scanner that
+  only opens the link confirms nothing. Confirming never signs anyone in: the
+  member signs in with their password next. The **Account created** email is
+  sent once the address is confirmed, not at registration.
+- Sign-in with the right password is refused with
+  `403 { code: "email_unconfirmed" }` until then, also after the link has
+  expired. A wrong password gets the usual answer, so the check tells nothing
+  to someone without the password. The sign-in page then offers **Send the
+  link again** (`POST /api/auth/email/confirm/resend`), which answers the same
+  for every address and is limited to 5 requests per IP and 3 per address in
+  15 minutes. A new link replaces the old one.
+- Using a password reset link also confirms the address, as it proves the same
+  mailbox.
+- If the confirm email cannot be sent (the mail server is down or set up
+  wrongly), registration answers `503 { code: "confirmation_not_sent" }`. The
+  account exists and stays unconfirmed; core retries a temporary failure, and signing in
+  with the password later offers a new link.
+- Only accounts that registered while the setting was on are held back.
+  Accounts that already exist, accounts made by an administrator or a plugin,
+  guest accounts and social or SSO sign-ins are not. Turning the setting off
+  lets waiting accounts sign in.
+
+### Unconfirmed accounts in the admin
+
+An account that registered but has not used its link is **unconfirmed**.
+**Users** marks it with an **Unconfirmed** badge and, when there are any, offers
+**Only unconfirmed accounts (n)** (`GET /api/users?page=1&unconfirmed=1`; every
+row carries `emailUnconfirmed`, and the answer's `unconfirmed` counts them for
+the current search and role). A user's page shows **Email confirmation**: when
+the latest link was sent and until when it is valid, or when the address was
+confirmed. `GET /api/users/:id` returns this as `emailConfirmation`
+(`status`: `unconfirmed`, `confirmed` or `not_required`, with `confirmedAt`,
+`linkSentAt` and `linkExpiresAt`). Accounts that never had to confirm show
+nothing. Together with the account's creation date this is what a clean-up of
+stale sign-ups can select on.
+
+The waiting state lives in `email_confirmations` (migration 0077) and travels
+with site backups. `users.email_confirmed_at` (migration 0078) records when a
+confirm link or a password reset link proved the address. Sending a link and confirming are audited as
+`auth.email_confirmation_sent` and `auth.email_confirmed`; a refused sign-in as
+`auth.login_failed` with the detail `email not confirmed`.
+
+### Removing accounts that never confirmed
+
+With confirmation on, **Settings → General → Membership → Remove unconfirmed
+accounts after (days)** (setting `members_remove_unconfirmed_days`, 1 to 365,
+default `0`, which keeps them) removes accounts that still wait for their link
+that many days after they registered. The core job `auth.purge-unconfirmed`
+runs daily at 03:53 and removes at most 200 accounts per site a run, oldest
+first, so a large backlog is spread over days. It only runs on sites where
+both settings are on: with confirmation off a waiting account can sign in.
+
+It never removes staff, an account that has a session, or an account without a
+pending confirmation, so confirmed accounts and accounts made by an
+administrator, a plugin, a guest checkout or a social sign-in stay. Each removal
+is an ordinary account deletion: audited as `user.deleted` with the detail
+`unconfirmed for N days`, and announced to plugins as `user.deleted`, so they
+remove or detach their own data.
+
+## Guest accounts
+
+People who book, buy, or ask for help without signing up still get an account
+on the site, made by the plugin they used (`ctx.users.ensureGuest`, see
+[Permissions](PERMISSIONS.md)). A guest account has the role `guest`, no
+password, and no access. It cannot sign in, and it does not count towards the
+site's user limit. **Admin → Settings → People & roles → Users** hides guests
+until **Show guests** is switched on.
+
+The Users list is paged on the server, 50 to a page, with search.
+`GET /api/users?page=&pageSize=&q=&role=&guests=1` returns
+`{ users, total, page, pageSize, guests }`: `q` matches every word in the name,
+username or email, and `guests` counts the guest accounts for the switch.
+Without `page` it returns every user as before. **Data requests**
+(`GET /api/privacy-requests/requests?scope=&page=&pageSize=`) pages the same
+way, 25 to a page.
+
+The person turns it into their own account by proving the email is theirs:
+
+- **Forgot password** mails a guest a link like any member.
+- **Sign up** with a guest's email does not refuse the address: it mails the
+  same link, and the password typed in the form is not used. So knowing
+  someone's email is not enough to take over their bookings or orders.
+
+Finishing the link sets the password and gives the account the site's default
+role. When the site is at its user limit, no link is mailed.
+
+Staff can fix a guest's email before then, for a typo or to add an address
+to a guest known only by name; see [Changing an email or username](#changing-an-email-or-username).
+
+## Changing an email or username
+
+Staff who manage users (`users:manage`) change any account's email and
+username on the user's page in **Admin → Settings → People & roles → Users**.
+Only an administrator changes another administrator's email: whoever controls
+that address can reset the password.
+
+- Both are unique on the site. A value another account already uses is
+  refused with `409` and `field: "email"` or `field: "username"`, and nothing
+  is saved. Usernames are compared without case. Adding a user or sending an
+  invitation is checked the same way.
+- A changed email ends every session of the account (not the staff member's
+  own, when they change their own address), stops password links sent to the
+  old address, and mails the old address a security notice. A guest gets
+  neither: it has no sessions, and its old address may be a placeholder.
+- Usernames use letters, numbers, dots, underscores and hyphens, as at
+  sign-up. People sign in with their email, so a new username changes no
+  sign-in.
+- Audit events `user.email_changed` and `user.username_changed`.
+
+`PATCH /api/users/:id` takes `email` and `username` next to the other fields.
+Plugins that show an account, such as Customers on a contact, change the
+name, email and username through `ctx.users.updateAccount` under the same
+rules, as the staff member who saves.
 
 ## Recovery
 

@@ -64,6 +64,7 @@ export const SITE_TABLES = [
   "oauth_grants",
   "webauthn_credentials",
   "user_identities",
+  "email_confirmations",
   "audit_log",
   "data_requests",
 ] as const;
@@ -132,6 +133,11 @@ export function deleteSiteRowsSql(table: SiteTable, driver: BackupDriver): strin
   }
   if (table === "users") return `DELETE FROM ${t} WHERE site_id = ? AND id <> ?`;
   return `DELETE FROM ${t} WHERE site_id = ?`;
+}
+
+/** The parent a table without its own `site_id` is scoped through, if any. */
+export function scopedThrough(table: string): { parent: string; column: string } | null {
+  return SCOPED_THROUGH[table as SiteTable] ?? null;
 }
 
 export function hasOwnSiteColumn(table: SiteTable): boolean {

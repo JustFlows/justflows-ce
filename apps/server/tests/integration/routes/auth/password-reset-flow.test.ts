@@ -28,6 +28,7 @@ interface UserRow {
   role: string;
   password_hash: string;
   token_version: number;
+  email_confirmed_at?: string;
 }
 
 interface ResetRow {
@@ -41,14 +42,26 @@ interface ResetRow {
   used_at: string | null;
 }
 
+interface ConfirmRow {
+  user_id: string;
+  site_id: string;
+  token_hash: string;
+  expires_at: string;
+}
+
 let users: UserRow[];
 let resets: ResetRow[];
-let sentMail: { to: string; subject: string; text: string }[];
+let confirmations: ConfirmRow[] = [];
+let sentMail: { to: string; subject: string; text: string; key?: string }[];
+/** When true, template mail fails the way an unreachable mail server does. */
+let mailDown = false;
+let deviceSessions: Array<{ id: string; user_id: string; site_id: string }> = [];
 
 let settings = {
   adminEmail: "admin@example.com",
   usersCanRegister: false,
-  defaultRole: "subscriber" as const,
+  membersConfirmEmail: false,
+  defaultRole: "subscriber",
   passwordResetEnabled: true,
   passwordResetRoles: [] as string[],
   timezone: "UTC",
@@ -67,6 +80,18 @@ const fakeDb = {
     if (/FROM sites/i.test(sql)) {
       return [{ id: SITE_ID, name: "Test Site" }] as unknown as T[];
     }
+    if (/JOIN email_confirmations/i.test(sql)) {
+      const [siteId, email] = params as string[];
+      return users.filter((u) => u.site_id === siteId && u.email === email && confirmations.some((c) => c.user_id === u.id)) as unknown as T[];
+    }
+    if (/FROM email_confirmations/i.test(sql)) {
+      if (/token_hash = \?/i.test(sql)) {
+        const [tokenHash, siteId, notAfter] = params as string[];
+        return confirmations.filter((c) => c.token_hash === tokenHash && c.site_id === siteId && c.expires_at > notAfter!) as unknown as T[];
+      }
+      const [userId] = params as string[];
+      return confirmations.filter((c) => c.user_id === userId) as unknown as T[];
+    }
     if (/FROM users/i.test(sql)) {
       if (/email = \?/.test(sql)) {
         const [siteId, email] = params as string[];
@@ -80,6 +105,10 @@ const fakeDb = {
       }
       return [] as T[];
     }
+    if (/FROM user_sessions/i.test(sql)) {
+      const [id] = params as string[];
+      return deviceSessions.filter((row) => row.id === id) as unknown as T[];
+    }
     if (/FROM password_resets/i.test(sql)) {
       const [tokenHash, notAfter] = params as [string, string];
       return resets
@@ -89,6 +118,31 @@ const fakeDb = {
     return [] as T[];
   },
   async run(sql: string, params: unknown[] = []): Promise<void> {
+    if (/^INSERT INTO users/i.test(sql)) {
+      const [id, siteId, email, , displayName, hash, role] = params as string[];
+      users.push({ id: id!, site_id: siteId!, email: email!, display_name: displayName!, role: role!, password_hash: hash!, token_version: 0 });
+      return;
+    }
+    if (/^INSERT INTO user_sessions/i.test(sql)) {
+      const [id, userId, siteId] = params as string[];
+      deviceSessions.push({ id: id!, user_id: userId!, site_id: siteId! });
+      return;
+    }
+    if (/^INSERT INTO email_confirmations/i.test(sql)) {
+      const [user_id, site_id, token_hash, , expires_at] = params as string[];
+      confirmations.push({ user_id: user_id!, site_id: site_id!, token_hash: token_hash!, expires_at: expires_at! });
+      return;
+    }
+    if (/^DELETE FROM email_confirmations WHERE user_id/i.test(sql)) {
+      await this.execute(sql, params);
+      return;
+    }
+    if (/^UPDATE users SET email_confirmed_at/i.test(sql)) {
+      const [at, userId] = params as string[];
+      const row = users.find((user) => user.id === userId);
+      if (row) row.email_confirmed_at = at;
+      return;
+    }
     if (/^INSERT INTO password_resets/i.test(sql)) {
       const [id, user_id, site_id, token_hash, requested_ip, created_at, expires_at] =
         params as (string | null)[];
@@ -126,6 +180,12 @@ const fakeDb = {
       if (row) row.token_version += 1;
       return;
     }
+    if (/UPDATE users SET role = \?/i.test(sql)) {
+      const [role, , id, siteId, from] = params as string[];
+      const row = users.find((u) => u.id === id && u.site_id === siteId && u.role === from);
+      if (row) row.role = role!;
+      return;
+    }
     if (/UPDATE users SET password_hash/i.test(sql)) {
       const [hash, , id, siteId] = params as [string, string, string, string];
       const row = users.find((u) => u.id === id && u.site_id === siteId);
@@ -135,6 +195,18 @@ const fakeDb = {
     // audit_log inserts and anything else: no-op.
   },
   async execute(sql: string, params: unknown[] = []): Promise<number> {
+    if (/^DELETE FROM email_confirmations WHERE user_id/i.test(sql)) {
+      const [userId] = params as string[];
+      const before = confirmations.length;
+      confirmations = confirmations.filter((c) => c.user_id !== userId);
+      return before - confirmations.length;
+    }
+    if (/^DELETE FROM email_confirmations WHERE token_hash/i.test(sql)) {
+      const [tokenHash] = params as string[];
+      const before = confirmations.length;
+      confirmations = confirmations.filter((c) => c.token_hash !== tokenHash);
+      return before - confirmations.length;
+    }
     if (/UPDATE password_resets SET used_at/i.test(sql)) {
       const [usedAt, id, expiresAfter] = params as [string, string, string];
       const row = resets.find((reset) => reset.id === id && !reset.used_at && reset.expires_at > expiresAfter);
@@ -174,8 +246,10 @@ vi.mock("../../../../src/lib/email/mail.js", () => ({
     return { ok: true };
   },
   sendTemplateMail: async (msg: { to: string; key: string; values: Record<string, string> }) => {
+    if (mailDown) return { ok: false, error: "connect ECONNREFUSED" };
     sentMail.push({
       to: msg.to,
+      key: msg.key,
       subject: msg.key.includes("changed") ? "Your password was changed" : "Reset your password",
       text: Object.values(msg.values).join("\n"),
     });
@@ -193,6 +267,10 @@ vi.mock("../../../../src/lib/settings/site-visibility.js", async (importOriginal
   ...(await importOriginal<typeof import("../../../../src/lib/settings/site-visibility.js")>()),
   isSiteClosed: async () => siteState.closed,
 }));
+const quota = vi.hoisted(() => ({ full: false }));
+vi.mock("../../../../src/lib/tenancy/quotas.js", () => ({
+  enforceQuota: async () => (quota.full ? { status: 403, error: "User limit reached", code: "quota_exceeded", meter: "users" } : null),
+}));
 vi.mock("../../../../src/lib/plugins/plugin-runtime.js", () => ({
   getRuntimeHooks: () => ({ dispatchAction: async () => {}, has: () => false }),
   ensurePluginRuntime: async () => {},
@@ -204,6 +282,7 @@ const { csrfProtection } = await import("../../../../src/middleware/csrf.js");
 const { hashPassword, verifyPassword } = await import("../../../../src/lib/auth/password.js");
 const { hashResetToken } = await import("../../../../src/lib/auth/password-reset-db.js");
 const { resetRateLimits } = await import("../../../../src/lib/security/rate-limit.js");
+const { runWithFrontendLinks } = await import("../../../../src/lib/auth/frontend-shoppers.js");
 
 let server: Server;
 let base: string;
@@ -290,6 +369,17 @@ beforeAll(async () => {
     next();
   });
   app.use(express.json());
+  /**
+   * Stands in for the frontend client middleware (tested in
+   * frontend-client-flow): a request marked `x-test-frontend` comes from a
+   * frontend client whose account page is that header's value.
+   */
+  app.use((req, _res, next) => {
+    const accountUrl = req.get("x-test-frontend");
+    if (!accountUrl) { next(); return; }
+    req.frontendClient = { keyId: "key-1", name: "Storefront", siteId: SITE_ID, accountUrl, rateLimitPerMin: null, connectionIp: "127.0.0.1", shopperAgent: null, shopper: null };
+    runWithFrontendLinks(accountUrl, () => next());
+  });
   app.use("/api", csrfProtection);
   app.use("/api/auth", authRoutes);
   server = app.listen(0);
@@ -302,12 +392,17 @@ afterAll(() => {
 });
 
 beforeEach(async () => {
+  quota.full = false;
   resetRateLimits();
+  mailDown = false;
   sentMail = [];
   resets = [];
+  confirmations = [];
+  deviceSessions = [];
   settings = {
     adminEmail: "admin@example.com",
     usersCanRegister: false,
+    membersConfirmEmail: false,
     defaultRole: "subscriber",
     passwordResetEnabled: true,
     passwordResetRoles: [],
@@ -619,5 +714,393 @@ describe("staff and members reset on separate pages", () => {
     expect((await post("/api/auth/password/reset/verify", { token, adminPath: "/control-room" }, await csrfJar())).body).toEqual({ valid: true });
     const onAdmin = await post("/api/auth/password/reset", { token, newPassword: "a-brand-new-password-9", adminPath: "/control-room" }, await csrfJar());
     expect(onAdmin.status).toBe(200);
+  });
+});
+
+/**
+ * A guest account (someone who booked or bought without signing up) has no
+ * password. The emailed link is how the person proves the address is theirs,
+ * and finishing it turns the guest into a normal account in the default role.
+ */
+describe("guest accounts are claimed by email", () => {
+  const GUEST_ID = "33333333-3333-4333-8333-333333333333";
+
+  beforeEach(() => {
+    users.push({
+      id: GUEST_ID,
+      site_id: SITE_ID,
+      email: "guest@example.com",
+      display_name: "Guest",
+      role: "guest",
+      password_hash: "!guest",
+      token_version: 0,
+    });
+  });
+
+  const guest = () => users.find((u) => u.id === GUEST_ID)!;
+
+  it("mails a guest a link from the forgot-password page, and the link claims the account", async () => {
+    await requestReset("guest@example.com");
+    expect(sentMail).toHaveLength(1);
+    const res = await post("/api/auth/password/reset", { token: tokenFromMail(), newPassword: "a-brand-new-password-9" }, await (async () => {
+      const jar = new Jar();
+      await get("/api/auth/csrf", jar);
+      return jar;
+    })());
+    expect(res.status).toBe(200);
+    expect(guest().role).toBe("subscriber");
+    expect(await verifyPassword("a-brand-new-password-9", guest().password_hash)).toBe(true);
+  });
+
+  it("checks the role the guest will get against the reset allowlist", async () => {
+    settings.passwordResetRoles = ["subscriber"];
+    await requestReset("guest@example.com");
+    expect(sentMail).toHaveLength(1);
+    sentMail = [];
+    settings.passwordResetRoles = ["editor"];
+    await requestReset("guest@example.com");
+    expect(sentMail).toHaveLength(0);
+  });
+
+  it("mails nothing when claiming would go over the user limit", async () => {
+    quota.full = true;
+    const res = await requestReset("guest@example.com");
+    expect(res.body).toEqual({ ok: true });
+    expect(sentMail).toHaveLength(0);
+    expect(guest().role).toBe("guest");
+  });
+
+  it("cannot sign in before it is claimed", async () => {
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    const res = await post("/api/auth/login", { email: "guest@example.com", password: "!guest" }, jar);
+    expect(res.status).toBe(401);
+    expect(res.setCookie.some((c) => c.startsWith("jf_session="))).toBe(false);
+  });
+
+  it("registering with a guest's email mails the claim link instead of refusing, and ignores the typed password", async () => {
+    settings.usersCanRegister = true;
+    const { createRegistrationFormToken } = await import("../../../../src/lib/auth/registration-guard.js");
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    const res = await post("/api/auth/register", {
+      email: "guest@example.com",
+      username: "taken-over",
+      password: "attacker-chosen-password-1",
+      formToken: createRegistrationFormToken(Date.now() - 10_000),
+    }, jar);
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ ok: true, emailed: true });
+    expect(res.setCookie.some((c) => c.startsWith("jf_session="))).toBe(false);
+    expect(sentMail.at(-1)!.to).toBe("guest@example.com");
+    expect(guest().role).toBe("guest");
+    expect(guest().password_hash).toBe("!guest");
+  });
+
+  it("still refuses to register an email that belongs to a real account", async () => {
+    settings.usersCanRegister = true;
+    const { createRegistrationFormToken } = await import("../../../../src/lib/auth/registration-guard.js");
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    const res = await post("/api/auth/register", {
+      email: "person@example.com",
+      username: "someone-new",
+      password: "a-long-enough-passphrase-1",
+      formToken: createRegistrationFormToken(Date.now() - 10_000),
+    }, jar);
+    expect(res.status).toBe(409);
+  });
+});
+
+/**
+ * A server-side frontend client (no cookie, no CSRF): emails it causes link to
+ * its own account page, never to this site's pages.
+ */
+describe("through a frontend client", () => {
+  const ACCOUNT = "https://shop.example/account";
+  async function viaFrontend(path: string, body: unknown) {
+    const res = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", authorization: "Bearer jfk_frontend", "x-test-frontend": ACCOUNT },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, any>, setCookie: res.headers.getSetCookie() };
+  }
+
+  it("mails a reset link to the frontend's account page, which redeems it", async () => {
+    expect((await viaFrontend("/api/auth/password/forgot", { email: "person@example.com" })).body).toEqual({ ok: true });
+    await flush();
+    expect(sentMail).toHaveLength(1);
+    const link = /https:\/\/\S+/.exec(sentMail[0]!.text)![0];
+    expect(link).toMatch(/^https:\/\/shop\.example\/account\?action=reset-password&token=/);
+    expect(sentMail[0]!.text).not.toContain("/reset-password?");
+
+    const token = tokenFromMail();
+    expect((await viaFrontend("/api/auth/password/reset/verify", { token })).body).toEqual({ valid: true });
+    const reset = await viaFrontend("/api/auth/password/reset", { token, newPassword: "a-brand-new-password-9" });
+    expect(reset.status).toBe(200);
+    expect(await verifyPassword("a-brand-new-password-9", users[0]!.password_hash)).toBe(true);
+  });
+
+  it("only ever serves members: an admin path sent along is ignored", async () => {
+    users[0]!.role = "administrator";
+    await viaFrontend("/api/auth/password/forgot", { email: "person@example.com", adminPath: "/control-room" });
+    await flush();
+    expect(sentMail).toHaveLength(0);
+  });
+
+  it("registers a shopper with a shopper token instead of a cookie, and links the welcome mail to the frontend", async () => {
+    settings.usersCanRegister = true;
+    const { createRegistrationFormToken } = await import("../../../../src/lib/auth/registration-guard.js");
+    const res = await viaFrontend("/api/auth/register", {
+      email: "new@example.com",
+      username: "newshopper",
+      password: "a-long-enough-passphrase-1",
+      formToken: createRegistrationFormToken(Date.now() - 10_000),
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.shopperToken).toMatch(/^jfs_/);
+    expect(res.body.redirectTo).toBeUndefined();
+    expect(res.setCookie.some((cookie) => cookie.startsWith("jf_session="))).toBe(false);
+    expect(users.some((user) => user.email === "new@example.com")).toBe(true);
+    expect(deviceSessions).toHaveLength(1);
+    await flush();
+    const welcome = sentMail.find((mail) => mail.to === "new@example.com");
+    expect(welcome?.text).toContain(`${ACCOUNT}?action=sign-in`);
+    expect(welcome?.text).not.toContain("/login");
+  });
+
+  it("does not register through a frontend when new accounts would be staff", async () => {
+    settings.usersCanRegister = true;
+    settings.defaultRole = "editor";
+    const { createRegistrationFormToken } = await import("../../../../src/lib/auth/registration-guard.js");
+    const res = await viaFrontend("/api/auth/register", {
+      email: "new@example.com",
+      username: "newshopper",
+      password: "a-long-enough-passphrase-1",
+      formToken: createRegistrationFormToken(Date.now() - 10_000),
+    });
+    expect(res.status).toBe(403);
+    expect(users.some((user) => user.email === "new@example.com")).toBe(false);
+  });
+
+  it("sends a guest's claim link to the frontend's account page", async () => {
+    settings.usersCanRegister = true;
+    users.push({ id: "44444444-4444-4444-8444-444444444444", site_id: SITE_ID, email: "guest@example.com", display_name: "Guest", role: "guest", password_hash: "!guest", token_version: 0 });
+    const { createRegistrationFormToken } = await import("../../../../src/lib/auth/registration-guard.js");
+    const res = await viaFrontend("/api/auth/register", {
+      email: "guest@example.com",
+      username: "claimer",
+      password: "a-long-enough-passphrase-1",
+      formToken: createRegistrationFormToken(Date.now() - 10_000),
+    });
+    expect(res.status).toBe(202);
+    expect(sentMail.at(-1)!.text).toContain(`${ACCOUNT}?action=set-password&token=`);
+  });
+});
+
+/**
+ * Members confirm their email before they can sign in (#413). Registration
+ * mails a link instead of a session; sign-in with the right password is
+ * refused until the link is used; the link confirms but never signs in.
+ */
+describe("member email confirmation", () => {
+  const ACCOUNT = "https://shop.example/account";
+  const register = async (email = "new@example.com", jar = new Jar(), headers: Record<string, string> = {}) => {
+    const { createRegistrationFormToken } = await import("../../../../src/lib/auth/registration-guard.js");
+    if (!headers["x-test-frontend"]) await get("/api/auth/csrf", jar);
+    const body = { email, username: email.split("@")[0]!.replace(/[^a-z0-9]/g, ""), password: "a-long-enough-passphrase-1", formToken: createRegistrationFormToken(Date.now() - 10_000) };
+    if (headers["x-test-frontend"]) return viaFrontend("/api/auth/register", body);
+    return post("/api/auth/register", body, jar);
+  };
+  async function viaFrontend(path: string, body: unknown) {
+    const res = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", authorization: "Bearer jfk_frontend", "x-test-frontend": ACCOUNT },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, any>, setCookie: res.headers.getSetCookie() };
+  }
+  const signIn = async (email: string, password = "a-long-enough-passphrase-1") => {
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    return post("/api/auth/login", { email, password }, jar);
+  };
+  const confirmTokenFromMail = () => {
+    const mail = [...sentMail].reverse().find((m) => m.key === "core.registration-confirm")!;
+    return /(?:confirm|token)=([A-Za-z0-9_-]+)/.exec(mail.text)![1]!;
+  };
+  const confirm = async (token: string) => {
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    return post("/api/auth/email/confirm", { token }, jar);
+  };
+
+  beforeEach(() => {
+    settings.usersCanRegister = true;
+    settings.membersConfirmEmail = true;
+  });
+
+  it("registers without a session and mails a confirm link to the sign-in page", async () => {
+    const res = await register();
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ ok: true, emailed: true });
+    expect(res.setCookie.some((c) => c.startsWith("jf_session="))).toBe(false);
+    expect(deviceSessions).toHaveLength(0);
+    const user = users.find((u) => u.email === "new@example.com")!;
+    expect(user).toBeTruthy();
+    const mail = sentMail.find((m) => m.key === "core.registration-confirm")!;
+    expect(mail.to).toBe("new@example.com");
+    expect(mail.text).toMatch(/\/login\?confirm=[A-Za-z0-9_-]{40,}/);
+    await flush();
+    expect(sentMail.some((m) => m.key === "core.account-created")).toBe(false);
+    /** Only the hash of the link's token is stored. */
+    const token = confirmTokenFromMail();
+    expect(confirmations).toEqual([expect.objectContaining({ user_id: user.id, token_hash: createHash("sha256").update(token).digest("hex") })]);
+  });
+
+  it("keeps the account pending when the confirm email cannot be sent, and says so with a code", async () => {
+    mailDown = true;
+    const res = await register();
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe("confirmation_not_sent");
+    expect(res.setCookie.some((c) => c.startsWith("jf_session="))).toBe(false);
+    expect(users.some((u) => u.email === "new@example.com")).toBe(true);
+    /** Signing in later with the right password leads to a new link. */
+    mailDown = false;
+    expect((await signIn("new@example.com")).body.code).toBe("email_unconfirmed");
+  });
+
+  it("answers a new account the same way as a guest's address", async () => {
+    users.push({ id: "44444444-4444-4444-8444-444444444444", site_id: SITE_ID, email: "guest@example.com", display_name: "Guest", role: "guest", password_hash: "!guest", token_version: 0 });
+    const fresh = await register("new@example.com");
+    const guest = await register("guest@example.com");
+    expect([fresh.status, fresh.body]).toEqual([guest.status, guest.body]);
+  });
+
+  it("refuses the right password until the email is confirmed, and gives a wrong password the usual answer", async () => {
+    await register();
+    const right = await signIn("new@example.com");
+    expect(right.status).toBe(403);
+    expect(right.body.code).toBe("email_unconfirmed");
+    expect(right.setCookie.some((c) => c.startsWith("jf_session="))).toBe(false);
+    const wrong = await signIn("new@example.com", "not-the-password-1");
+    expect(wrong.status).toBe(401);
+    expect(wrong.body).toEqual({ error: "Invalid email or password" });
+  });
+
+  it("confirms with the link without signing in, sends the welcome email, then lets the member sign in", async () => {
+    await register();
+    const res = await confirm(confirmTokenFromMail());
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    expect(res.setCookie.some((c) => c.startsWith("jf_session="))).toBe(false);
+    expect(confirmations).toHaveLength(0);
+    expect(users.find((user) => user.email === "new@example.com")?.email_confirmed_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    await flush();
+    expect(sentMail.some((m) => m.key === "core.account-created" && m.to === "new@example.com")).toBe(true);
+    const signedIn = await signIn("new@example.com");
+    expect(signedIn.status).toBe(200);
+  });
+
+  it("refuses a used, an expired, a foreign-site and a made-up link", async () => {
+    await register();
+    const token = confirmTokenFromMail();
+    expect((await confirm(token)).status).toBe(200);
+    const again = await confirm(token);
+    expect(again.status).toBe(400);
+    expect(again.body.code).toBe("confirm_link_invalid");
+
+    sentMail = [];
+    await register("late@example.com");
+    const late = confirmTokenFromMail();
+    confirmations[0]!.expires_at = "2000-01-01 00:00:00";
+    expect((await confirm(late)).status).toBe(400);
+    /** The account stays pending after its link expired. */
+    expect((await signIn("late@example.com")).body.code).toBe("email_unconfirmed");
+
+    confirmations[0]!.expires_at = "2999-01-01 00:00:00";
+    confirmations[0]!.site_id = "99999999-9999-4999-8999-999999999999";
+    expect((await confirm(late)).status).toBe(400);
+    expect((await confirm("x".repeat(43))).status).toBe(400);
+  });
+
+  it("resends a new link only for a pending account, with one answer for every address", async () => {
+    await register();
+    const first = confirmTokenFromMail();
+    const ask = async (email: string) => {
+      const jar = new Jar();
+      await get("/api/auth/csrf", jar);
+      const res = await post("/api/auth/email/confirm/resend", { email }, jar);
+      await flush();
+      return res;
+    };
+    sentMail = [];
+    const pending = await ask("new@example.com");
+    const unknown = await ask("nobody@example.com");
+    const confirmed = await ask("person@example.com");
+    expect([pending.body, unknown.body, confirmed.body]).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
+    expect(sentMail.map((m) => [m.to, m.key])).toEqual([["new@example.com", "core.registration-confirm"]]);
+    /** The new link replaces the old one. */
+    expect((await confirm(first)).status).toBe(400);
+    expect((await confirm(confirmTokenFromMail())).status).toBe(200);
+  });
+
+  it("limits resends per address", async () => {
+    await register();
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    const statuses = [];
+    for (let i = 0; i < 4; i++) statuses.push((await post("/api/auth/email/confirm/resend", { email: "new@example.com" }, jar)).status);
+    expect(statuses).toEqual([200, 200, 200, 429]);
+  });
+
+  it("confirms the address when a password reset link is used", async () => {
+    await register();
+    await requestReset("new@example.com");
+    const reset = await post("/api/auth/password/reset", { token: tokenFromMail(), newPassword: "a-brand-new-password-9" }, await (async () => { const jar = new Jar(); await get("/api/auth/csrf", jar); return jar; })());
+    expect(reset.status).toBe(200);
+    expect(confirmations).toHaveLength(0);
+    expect(users.find((user) => user.email === "new@example.com")?.email_confirmed_at).toBeTruthy();
+    expect((await signIn("new@example.com", "a-brand-new-password-9")).status).toBe(200);
+  });
+
+  it("leaves an account that never had to confirm unmarked after a password reset", async () => {
+    await requestReset("person@example.com");
+    const jar = new Jar();
+    await get("/api/auth/csrf", jar);
+    const reset = await post("/api/auth/password/reset", { token: tokenFromMail(), newPassword: "a-brand-new-password-9" }, jar);
+    expect(reset.status).toBe(200);
+    expect(users.find((user) => user.email === "person@example.com")?.email_confirmed_at).toBeUndefined();
+  });
+
+  it("never holds back an account that has no pending confirmation", async () => {
+    users[0]!.password_hash = await hashPassword("a-long-enough-passphrase-1");
+    expect((await signIn("person@example.com")).status).toBe(200);
+  });
+
+  it("lets a pending member sign in again once the setting is turned off", async () => {
+    await register();
+    settings.membersConfirmEmail = false;
+    expect((await signIn("new@example.com")).status).toBe(200);
+  });
+
+  it("through a frontend client: no shopper token, the link goes to its account page, and its confirm sends the welcome there", async () => {
+    const res = await register("new@example.com", new Jar(), { "x-test-frontend": ACCOUNT });
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ ok: true, emailed: true });
+    expect(res.body.shopperToken).toBeUndefined();
+    const mail = sentMail.find((m) => m.key === "core.registration-confirm")!;
+    expect(mail.text).toContain(`${ACCOUNT}?action=confirm-email&token=`);
+    expect(mail.text).not.toContain("/login");
+
+    const signedIn = await viaFrontend("/api/auth/login", { email: "new@example.com", password: "a-long-enough-passphrase-1" });
+    expect(signedIn.status).toBe(403);
+    expect(signedIn.body.code).toBe("email_unconfirmed");
+
+    const confirmed = await viaFrontend("/api/auth/email/confirm", { token: confirmTokenFromMail() });
+    expect(confirmed.status).toBe(200);
+    await flush();
+    expect(sentMail.find((m) => m.key === "core.account-created")?.text).toContain(`${ACCOUNT}?action=sign-in`);
   });
 });

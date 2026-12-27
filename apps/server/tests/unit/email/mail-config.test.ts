@@ -52,6 +52,18 @@ describe("buildTransportOptions", () => {
   });
 });
 
+describe("buildTransportOptions with a password", () => {
+  it("requires STARTTLS before AUTH whenever SSL is off", () => {
+    expect(buildTransportOptions({ ...smtp, smtpSecure: "none" })).toMatchObject({ secure: false, requireTLS: true });
+    expect(buildTransportOptions({ ...smtp, smtpSecure: "ssl", smtpPort: 465 }).requireTLS).toBeUndefined();
+  });
+
+  it("leaves an unauthenticated relay and a relay on this machine as configured", () => {
+    expect(buildTransportOptions({ ...smtp, smtpSecure: "none", smtpUser: "" }).requireTLS).toBeUndefined();
+    expect(buildTransportOptions({ ...smtp, smtpSecure: "none", smtpHost: "127.0.0.1" }).requireTLS).toBeUndefined();
+  });
+});
+
 describe("formatFromHeader", () => {
   it("quotes a display name", () => {
     expect(formatFromHeader("My Site", "admin@example.com")).toBe('"My Site" <admin@example.com>');

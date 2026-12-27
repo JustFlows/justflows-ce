@@ -241,6 +241,8 @@ async function testPluginDatabases(choices: Record<string, PluginDatabaseChoice>
 export async function restoreSingleSite(input: {
   targetSiteId: string;
   installationRoot: boolean;
+  /** Restored from the installation root: the backup's plan limits and site row apply (see SiteRestoreInput.operator). */
+  operator: boolean;
   actorId: string;
   reader: BackupReader;
   plan: RestorePlan;
@@ -267,6 +269,7 @@ export async function restoreSingleSite(input: {
         envelope,
         ids: new IdMap(),
         installationRoot: input.installationRoot,
+        operator: input.operator,
         packageArchive: packageLookup(input.reader),
         pluginDatabases: pluginChoices,
         signal: input.signal,
@@ -558,6 +561,7 @@ export async function restoreNetwork(input: {
         envelope: envelopes.get(rootEntry.siteId)!,
         ids,
         installationRoot: true,
+        operator: true,
         packageArchive,
         pluginDatabases: plan.pluginDatabases?.[rootEntry.siteId],
         signal,
@@ -608,6 +612,7 @@ export async function restoreNetwork(input: {
           envelope: envelopes.get(entry.siteId)!,
           ids,
           installationRoot: false,
+          operator: true,
           packageArchive,
           pluginDatabases: plan.pluginDatabases?.[entry.siteId],
           signal,

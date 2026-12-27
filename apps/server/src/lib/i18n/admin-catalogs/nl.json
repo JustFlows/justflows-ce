@@ -105,8 +105,19 @@
     "title": "API",
     "description": "De twee HTTP-API's: de openbare content-API (alleen lezen) en de federatieve beheer-API, beveiligd met intrekbare sleutels.",
     "globalTitle": "API-toegang",
-    "publicApi": "Openbare content-API beschikbaar maken",
-    "publicApiHint": "De endpoints /api/v1 en /api/site (alleen lezen) voor headless frontends. Als dit uit staat, krijgen bezoekers een 404; beheerders en redacteuren houden toegang zolang ze zijn ingelogd.",
+    "publicApiHint": "Het gaat om de endpoints /api/v1 en /api/site (alleen lezen) voor headless frontends, en de plugin-routes die zich daarbij aansluiten.",
+    "publicApiMode": "Openbare content-API",
+    "publicApiModeOff": "Uit",
+    "publicApiModeRestricted": "Beperkt",
+    "publicApiModePublic": "Openbaar",
+    "publicApiModeOffHint": "Alleen ingelogde beheerders en redacteuren kunnen hem lezen. Alle anderen krijgen een 404.",
+    "publicApiModeRestrictedHint": "Alleen wie een leestoken meestuurt kan hem lezen, eventueel alleen vanaf de adressen hieronder. Alle anderen krijgen een 404, net als wanneer hij uit staat.",
+    "publicApiModePublicHint": "Iedereen kan hem lezen.",
+    "publicApiToken": "Leestoken: maak hieronder een sleutel aan met het recht content:read en zonder beperking op contenttype, taal of eigenaar. Stuur hem mee vanaf de server van je frontend als Authorization: Bearer …, nooit vanuit een browser.",
+    "publicApiAllowedIps": "Adressen waarvandaan leestokens gebruikt mogen worden (IP-adressen of CIDR-reeksen, kommagescheiden; leeg: alle)",
+    "publicApiTokenRateLimit": "Verzoeken per minuut per leestoken (voor sleutels zonder eigen limiet)",
+    "publicApiAllowedOrigins": "Browser-origins die de openbare API mogen lezen (kommagescheiden; leeg: alle)",
+    "publicApiOriginsHint": "Alleen browsers houden zich aan deze lijst. Servers en scripts houdt hij niet tegen; in de modus Beperkt doet het leestoken dat.",
     "enabled": "Beheer-API inschakelen",
     "enabledHint": "Het schrijfgedeelte /api/manage/v1. Als dit uit staat, wordt elke sleutel geweigerd, ongeacht de instellingen.",
     "globalRateLimit": "Verzoeklimiet van de beheer-API (verzoeken per minuut, per sleutel en per IP)",
@@ -133,6 +144,12 @@
     "locales": "Talen (kommagescheiden, optioneel)",
     "allowedIps": "Toegestane IP's (kommagescheiden, optioneel)",
     "allowedOrigins": "Toegestane origins (kommagescheiden, optioneel)",
+    "frontendShoppers": "Frontendclient: de server van een headless frontend meldt klanten aan met deze sleutel",
+    "frontendShoppersHint": "De sleutel kan klanten aanmelden en namens hen handelen (winkelwagen, afrekenen, bestellingen, account) met het klanttoken dat hij terugkrijgt. Hij werkt nooit voor medewerkersaccounts, nooit als beheersleutel en alleen vanaf de toegestane IP-adressen. Hij kan ook de openbare API lezen.",
+    "frontendAccountUrl": "Adres van de accountpagina",
+    "frontendAccountUrlHint": "De frontendpagina die links in e-mails openen, bijvoorbeeld https://shop.example.com/account. Ze krijgt action (reset-password, set-password of sign-in) en bij een wachtwoordlink token. E-mails voor deze frontend linken nooit naar deze site.",
+    "frontendShoppersNeeds": "Een frontendclient heeft het adres van zijn accountpagina nodig, minstens één toegestaan IP-adres en alleen de bevoegdheid content:read.",
+    "frontendClientBadge": "Frontendclient",
     "rateLimit": "Verzoeklimiet per minuut (optioneel)",
     "expiresAt": "Verloopt op (optioneel)",
     "list": "Sleutels",
@@ -241,6 +258,10 @@
     "multisiteFailed": "De plugin kon niet beschikbaar worden gemaakt voor andere sites.",
     "removeFromSite": "Verwijderen van deze site",
     "removeFromSiteConfirm": "“{name}” van deze site verwijderen? De tabellen blijven. Alleen de gegevens van deze site worden verwijderd.",
+    "deleteOtherSitesData": {
+      "one": "{count} andere site gebruikt “{name}” ook. Ook de gegevens op die site verwijderen?\n\nOK verwijdert de gegevens en de tabellen. Annuleren bewaart de gegevens, zodat ze terugkomen als “{name}” opnieuw wordt geïnstalleerd. In beide gevallen wordt de plugin overal verwijderd.",
+      "other": "{count} andere sites gebruiken “{name}” ook. Ook de gegevens op die sites verwijderen?\n\nOK verwijdert hun gegevens en de tabellen. Annuleren bewaart hun gegevens, zodat ze terugkomen als “{name}” opnieuw wordt geïnstalleerd. In beide gevallen wordt de plugin overal verwijderd."
+    },
     "settingsLink": "Instellingen",
     "deactivate": "Deactiveren",
     "activate": "Activeren",
@@ -296,6 +317,7 @@
       "media:upload": "Bestanden naar je mediabibliotheek uploaden",
       "media:delete": "Bestanden uit je mediabibliotheek verwijderen",
       "users:read": "Je gebruikers en hun e-mailadressen zien",
+      "users:guests": "Gastaccounts toevoegen voor mensen die boeken, kopen of om hulp vragen zonder zich aan te melden",
       "users:manage": "Gebruikersaccounts maken, wijzigen en verwijderen",
       "settings:read": "Je site-instellingen lezen",
       "settings:manage": "Je site-instellingen wijzigen",
@@ -419,6 +441,7 @@
       "emptyTitle": "Nog niets hier",
       "emptyCreateFirst": "Maak je eerste bericht of pagina om te beginnen.",
       "emptyNoMatches": "Er is geen inhoud die aan de huidige filters voldoet.",
+      "searchCapped": "De eerste {count} treffers worden getoond. Voeg woorden of filters toe om de zoekopdracht te verfijnen.",
       "colTitle": "Titel",
       "colType": "Type",
       "colLanguage": "Taal",
@@ -432,7 +455,6 @@
       "edit": "Bewerken",
       "publishedDraftBadge": "Gepubliceerd — conceptwijzigingen",
       "newItem": "+ Nieuw {label}",
-      "filteredCount": "{count} van {total}",
       "statusAll": "Alles",
       "statusDraft": "Concept",
       "statusPublished": "Gepubliceerd",
@@ -2435,8 +2457,6 @@
     "firstSeen": "Eerst gezien",
     "lastSeen": "Laatst gezien",
     "createFrom404": "Omleiding maken voor deze 404",
-    "previous": "Vorige",
-    "next": "Volgende",
     "help": "Exacte paden hebben voorrang, gevolgd door de langste voorvoegsels en regex. Voorvoegsels eindigen op /; het resterende pad is $1. Regex ondersteunt ^/oud/([^/]+)$, cijfergroepen (\\d+) en een afsluitende (.*). Gebruik $1–$9 in bestemmingen. Platformroutes hebben voorrang; beheerde regels gaan vóór openbare inhoud. Inkomende querystrings vervallen, behalve ?p= voor inhoudsidentiteiten.",
     "csvHelp": "Importeer maximaal 500 rijen (1 MiB). De hele import wordt geweigerd als een rij ongeldig of dubbel is. Exporteer om de vereiste kopregel te zien: source,kind,targetType,target,status,enabled.",
     "suggestionsHelp": "Wijzigingen in slugs en permalinks krijgen al automatisch een 301-omleiding. Controleer een oude URL om een beheerde regel te maken met de status en bestemming van je keuze. Als je die regel uitschakelt, geldt weer de automatische permalinkafhandeling.",
@@ -2551,7 +2571,11 @@
       "reload": "Pagina opnieuw laden",
       "home": "Naar Start",
       "details": "Foutdetails"
-    }
+    },
+    "busy": "Bezig…",
+    "workspaceRestrictedTitle": "Nog niet live",
+    "workspaceRestricted": "Je kunt nu alles opbouwen en vullen. Publiceren, de openbare site en betalingen gaan open zodra deze werkruimte een verplichte stap heeft afgerond.",
+    "workspaceRestrictedAction": "Naar die stap"
   },
   "mediaField": {
     "noImageSelected": "Geen afbeelding geselecteerd",
@@ -2607,6 +2631,7 @@
     "forgotPasswordLink": "Wachtwoord vergeten?",
     "register": {
       "registrationFailed": "Registratie mislukt",
+      "emailed": "We hebben een link naar dat e-mailadres gestuurd. Open de link om je wachtwoord te kiezen en je account af te maken.",
       "checking": "Controleren…",
       "closedHeading": "Registratie is gesloten",
       "heading": "Account aanmaken",
@@ -2770,14 +2795,11 @@
     },
     "onContent": "op: {title}",
     "spamScore": "Spamscore {score}/100",
-    "pageOf": "Pagina {page} van {totalPages}",
     "reasonExternal": "externe spamdienst: {detail}",
     "flaggedFallback": "gemarkeerd",
     "noComments": "Geen reacties met status ‘{tab}’",
     "replyIndicator": "antwoord",
     "editedLabel": "bewerkt",
-    "previous": "Vorige",
-    "next": "Volgende",
     "heldReason": {
       "blocklist": "voldeed aan een blokkeerregel",
       "externalSpam": "gemarkeerd door een externe spamdienst",
@@ -4196,6 +4218,19 @@
         "mfaHint": "Als AuthnContextClassRef hier een van is, telt de aanmelding als tweestaps. Anders wordt mensen die hier zelf een tweede factor hebben, die ook gevraagd.",
         "remove": "Provider verwijderen",
         "add": "Provider toevoegen"
+      },
+      "social": {
+        "title": "Inloggen met een sociaal account voor leden",
+        "hint": "Leden kunnen op de eigen pagina's van de site inloggen met een account dat ze al bij Google of Apple hebben. Alleen het lid zelf koppelt een account van een provider: een e-mailadres alleen logt nooit iemand in op een bestaand account. Medewerkersaccounts loggen nooit zo in.",
+        "createAccounts": "Maak een ledenaccount aan bij de eerste keer inloggen",
+        "createAccountsHint": "Staat dit uit, dan kunnen alleen leden die een provider al vanaf hun accountpagina hebben gekoppeld ermee inloggen. Nieuwe accounts krijgen de standaardrol uit Algemene instellingen.",
+        "enabled": "Tonen op de inlogpagina voor leden",
+        "redirectUri": "Redirect-URI voor de provider:",
+        "servicesId": "Services ID",
+        "teamId": "Team ID",
+        "keyId": "Key ID",
+        "privateKey": "Privésleutel (.p8)",
+        "privateKeyHint": "De Sign in with Apple-sleutel uit je Apple-ontwikkelaarsaccount. Wordt versleuteld opgeslagen; laat leeg om de opgeslagen sleutel te houden."
       }
     },
     "summary": {
@@ -4380,6 +4415,10 @@
       "allowRegistration": "Iedereen kan zich registreren",
       "registrationHintBefore": "Als dit is aangevinkt, kunnen bezoekers een account aanmaken op",
       "registrationHintAfter": ". Nieuwe accounts krijgen de standaardrol hieronder. Een CAPTCHA die onder Reacties aanstaat, is op dit formulier ook verplicht.",
+      "confirmEmail": "Leden bevestigen hun e-mailadres voordat ze kunnen inloggen",
+      "confirmEmailHint": "Nieuwe accounts krijgen een e-mail met een link. Ze kunnen inloggen zodra ze die openen. Bestaande accounts en accounts die je zelf aanmaakt, merken hier niets van.",
+      "removeUnconfirmedLabel": "Niet-bevestigde accounts verwijderen na (dagen)",
+      "removeUnconfirmedHint": "Accounts die hun bevestigingslink nooit hebben geopend, worden zoveel dagen na de aanmelding verwijderd. Bij 0 blijven ze bestaan. Accounts die hebben ingelogd, medewerkers en accounts die je zelf aanmaakt, worden nooit verwijderd.",
       "defaultRoleLabel": "Standaardrol voor nieuwe gebruikers",
       "roles": {
         "subscriber": "Abonnee",
@@ -4584,6 +4623,7 @@
       "adminEmail": "e-mail, contactadres, meldingen, eigenaar",
       "outgoingMail": "smtp, mailserver, afzender, van-adres, e-mail verzenden",
       "incomingMail": "imap, inbox, antwoorden, mailbox",
+      "removeUnconfirmed": "onbevestigd, verouderde accounts, opschonen, verwijderen, e-mail bevestigen",
       "defaultRole": "aanmelden, registratie, nieuwe gebruikers, leden",
       "siteLanguage": "taal, landinstelling",
       "timezone": "tijdzone, klok, lokale tijd",
@@ -4699,6 +4739,7 @@
       "hint": "Achtergrondtaken van de core en van plugins; de payloads worden nooit getoond.",
       "running": "Actief",
       "stopped": "Gestopt",
+      "elsewhere": "In een jobs-proces",
       "noJobs": "Er zijn geen taken geregistreerd.",
       "colJob": "Taak",
       "colOwner": "Eigenaar",
@@ -5691,6 +5732,9 @@
       "userId": "Gebruikers-ID",
       "createdAt": "Aangemaakt",
       "updatedAt": "Laatst bijgewerkt",
+      "emailConfirmation": "E-mailbevestiging",
+      "emailConfirmedOn": "Bevestigd op {date}",
+      "emailLinkSent": "link verstuurd op {sent}, geldig tot {expires}",
       "twoFactor": "Tweestapsverificatie",
       "twoFactorEnabled": "Ingeschakeld",
       "twoFactorDisabled": "Niet ingeschakeld",
@@ -5720,7 +5764,11 @@
       "resetFactorsFailed": "De inlogfactoren konden niet worden verwijderd.",
       "resetFactorsNotice": "Passkeys, authenticator-app en herstelcodes verwijderd. Het account is overal uitgelogd.",
       "birthDate": "Geboortedatum",
-      "birthDateHint": "Optioneel. Plug-ins gebruiken haar om leeftijdsgrenzen te controleren. Alleen beheerders en het lid zien haar."
+      "birthDateHint": "Optioneel. Plug-ins gebruiken haar om leeftijdsgrenzen te controleren. Alleen beheerders en het lid zien haar.",
+      "guestEmailHint": "Een gastaccount: er logt nog niemand mee in. Je kunt het e-mailadres hier veilig corrigeren.",
+      "emailChangeHint": "Met dit adres logt de persoon in. Als je het wijzigt, wordt die overal uitgelogd en krijgt het oude adres een melding.",
+      "ownEmailHint": "Met dit adres log je zelf in. Het oude adres krijgt een melding.",
+      "usernameHint": "Letters, cijfers, punten, underscores en koppeltekens. Moet uniek zijn op deze site."
     },
     "roles": {
       "failedToLoadRoles": "Rollen konden niet worden geladen",
@@ -5782,6 +5830,12 @@
     "joined": "Lid sinds",
     "loadingUsers": "Gebruikers laden…",
     "noUsersFound": "Geen gebruikers gevonden.",
+    "searchPlaceholder": "Gebruikers zoeken…",
+    "showGuests": "Gasten tonen ({count})",
+    "guestsHint": "Mensen die zonder account boekten, kochten of om hulp vroegen. Ze kunnen pas inloggen als ze hun account afmaken via een gemailde link.",
+    "unconfirmed": "Niet bevestigd",
+    "onlyUnconfirmed": "Alleen niet-bevestigde accounts ({count})",
+    "unconfirmedHint": "Mensen die zich hebben aangemeld maar de link in hun bevestigingsmail nog niet hebben geopend. Tot die tijd kunnen ze niet inloggen.",
     "editUser": "Bewerken",
     "removing": "Verwijderen…",
     "remove": "Verwijderen",
@@ -6058,7 +6112,11 @@
         "claude-ai": "Open in claude.ai Instellingen → Connectors → Aangepaste connector toevoegen en plak deze URL. Je logt in bij Justflows en kiest wat Claude mag doen.",
         "chatgpt": "Open in ChatGPT Instellingen → Apps en connectors → Geavanceerde instellingen, zet de ontwikkelaarsmodus aan, maak een connector met deze URL en kies OAuth. Je logt in bij Justflows en keurt het goed.",
         "vscode": "Maak een sleutel en voeg dit toe aan .vscode/mcp.json in je werkruimte."
-      }
+      },
+      "publicEnable": "Openbare tools om alleen te lezen aanbieden, zonder inloggen",
+      "publicEnableHint": "Plugins kunnen tools markeren die alleen lezen wat elke bezoeker kan zien, zoals zoeken in producten. AI-assistenten kunnen die dan via het openbare adres gebruiken zonder sleutel of account. Persoonlijke gegevens en wijzigingen blijven een sleutel of inloggen vereisen.",
+      "publicUrl": "URL van de openbare MCP-server",
+      "publicRateLimit": "Limiet voor openbare tools (verzoeken per minuut, per adres)"
     },
     "consent": {
       "heading": "Een AI-app koppelen",
@@ -6378,6 +6436,15 @@
       "released": "Vrijgegeven",
       "notYet": "Nog niet van kracht",
       "startsAt": "Vanaf {date}"
+    },
+    "featureHolds": {
+      "title": "Functieblokkades",
+      "intro": "Functies die hier geblokkeerd zijn, staan uit op elke site in deze werkruimte, wat het abonnement ook toestaat. De plugin die een blokkade zette, heft die ook op.",
+      "none": "Er is geen functie geblokkeerd in deze werkruimte.",
+      "feature": "Functie",
+      "plugin": "Gezet door",
+      "reason": "Reden",
+      "since": "Sinds"
     }
   },
   "signup": {
@@ -6846,5 +6913,12 @@
   },
   "backups": {
     "subtitle": "Kopieën van deze site downloaden, inplannen en terugzetten."
+  },
+  "pagination": {
+    "label": "Pagina's",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "range": "{from}–{to} van {total}",
+    "page": "Pagina {page}"
   }
 }

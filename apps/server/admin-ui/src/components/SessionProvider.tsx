@@ -20,6 +20,14 @@ export interface SessionInfo {
   passkeyEnrollmentRequired?: boolean;
   /** The MFA policy covers this role and the account has no second factor yet (justflows-ce#54). */
   mfaEnrollmentRequired?: boolean;
+  /**
+   * The workspace is restricted until a step on one plugin screen (`url`,
+   * such as `/admin/plugins/acme.verify/start`) is done: staff prepare
+   * everything, but nothing is published and visitors see the coming-soon
+   * page. Null or absent when not restricted, for platform operators, and on
+   * older servers.
+   */
+  workspaceRestriction?: { pluginId: string; adminPath: string; url: string; reason: string | null } | null;
 }
 
 interface SessionValue {
@@ -92,11 +100,21 @@ export function useSessionRole(): string | null {
   return useSession().session?.role ?? null;
 }
 
-/** True unless this website stored the feature as off. Missing session data stays allowed. */
+/**
+ * True unless this website stored the feature as off. Missing session data
+ * stays allowed, also outside a SessionProvider (an editor panel on its own).
+ */
 export function useFeatureEnabled(key: string): boolean {
-  const features = useSession().session?.disabledFeatures;
+  const features = useContext(SessionContext)?.session?.disabledFeatures;
   if (!features) return true;
   return !features.includes(key);
+}
+
+const NO_FEATURES_OFF: readonly string[] = [];
+
+/** The website switches that are off, for lists that leave their entries out; none outside a SessionProvider. */
+export function useDisabledFeatures(): readonly string[] {
+  return useContext(SessionContext)?.session?.disabledFeatures ?? NO_FEATURES_OFF;
 }
 
 /** Whether a session holds a capability. Older hosts without capability lists fall back to the administrator role. */

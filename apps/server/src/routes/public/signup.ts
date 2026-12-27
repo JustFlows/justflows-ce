@@ -14,6 +14,8 @@ import { clientIp, consumeRateLimit, rateLimitRetryAfter } from "../../lib/secur
 
 import { signupEmailAllowed } from "../../lib/security/signup-email-policy.js";
 import { isInstallationRootRequest } from "../../lib/tenancy/access.js";
+import { getTenantContext } from "../../lib/tenancy/context.js";
+import { emailSiteOrigin } from "../../lib/email/email-asset-url.js";
 import { processFindSites } from "../../lib/tenancy/find-sites.js";
 import { confirmPendingSignup, findPendingSignup, startPendingSignup } from "../../lib/tenancy/pending-signups.js";
 import { listPublicSubdomains } from "../../lib/tenancy/public-subdomains.js";
@@ -29,6 +31,14 @@ const signupLimit = rateLimit({
 });
 
 router.post("/", signupLimit, async (req, res) => {
+  /**
+   * Signup belongs to the installation's main site. On any other host the
+   * request's own address would end up in the confirmation link.
+   */
+  if (!isInstallationRootRequest()) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
   const ip = clientIp(req);
   if (!consumeRateLimit(`signup:${ip}`, 5, 60 * 60 * 1000)) {
     res.setHeader("Retry-After", String(rateLimitRetryAfter(`signup:${ip}`)));
@@ -112,7 +122,7 @@ router.post("/", signupLimit, async (req, res) => {
          * A hosted platform links to its own website's confirmation page,
          * which calls this API; otherwise the link opens this installation's page.
          */
-        verifyBaseUrl: settings.signupVerifyUrl || verifyPageUrl(req.protocol ?? "http", req.host ?? req.get("host") ?? ""),
+        verifyBaseUrl: settings.signupVerifyUrl || (await verifyPageUrl(req.protocol ?? "http", req.host ?? req.get("host") ?? "")),
       },
     );
     if (!pending.ok) {
@@ -158,7 +168,15 @@ router.post("/", signupLimit, async (req, res) => {
  * request the signup arrived on, which Express reads from forwarded headers
  * only behind a trusted proxy.
  */
-function verifyPageUrl(protocol: string, host: string): string {
+/**
+ * The confirmation page on the main site's stored address, so the Host
+ * header of the signup request never decides where the token is sent. The
+ * request's own address is used only when the main site has none stored.
+ */
+async function verifyPageUrl(protocol: string, host: string): Promise<string> {
+  const root = getTenantContext()?.siteId;
+  const stored = root ? await emailSiteOrigin(root).catch(() => null) : null;
+  if (stored) return `${stored}/api/signup/verify`;
   const scheme = protocol === "https" ? "https" : "http";
   return `${scheme}://${host}/api/signup/verify`;
 }

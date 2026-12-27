@@ -37,6 +37,12 @@ plain-text companion. Previews use clearly marked synthetic values and support
 desktop, mobile, and plain-text views. Test delivery only goes to the explicitly
 entered address and is rate limited.
 
+Registration has two built-in emails: **Confirm your registration**
+(`core.registration-confirm`), sent when members must confirm their email
+before they can sign in, and **Account created** (`core.account-created`), the
+welcome sent at registration or, with confirmation on, once the address is
+confirmed. See [AUTH.md](AUTH.md#members-confirm-their-email).
+
 The page can be opened on one layout: `/admin/settings/emails?template=<key>` selects
 that template (for example `?template=shop.order-confirmation`), and
 `?panel=design` opens the global design. A plugin can link an administrator
@@ -90,7 +96,13 @@ built-in copy.
 Administrators configure outgoing mail under **Settings → Outgoing mail**. The
 built-in transports are local sendmail and SMTP. SMTP supports no encryption,
 STARTTLS, and implicit SSL/TLS. Passwords are encrypted at rest and are never
-returned by the API; leaving the password field blank preserves the stored value.
+returned by the API; leaving the password field blank preserves the stored value
+while the transport, host, port, encryption and user stay the same. Change any
+of them and the password must be entered again. With a password set and SSL
+off, the connection must upgrade with STARTTLS before signing in, so a server
+or network that does not offer it fails the send instead of receiving the
+password in the clear. A relay on the same machine (`localhost`, `127.0.0.1`,
+`::1`) is exempt.
 
 The From address defaults to the administration address. Reply-To and envelope
 sender are optional and independent. Use **Send test email** to see the complete
@@ -156,6 +168,15 @@ sender, the To and Cc addresses, the subject, and the plain text. From SDK
 plugin can thread conversations. A field the message does not have, or has in
 an invalid form, is left out.
 
+From SDK 1.11.0 the event also carries `automated: true` when a machine sent
+the message rather than a person: an `Auto-Submitted` header other than `no`,
+`Precedence: bulk`, `junk`, `list` or `auto_reply`, an auto-reply header
+(`X-Autoreply`, `X-Autorespond`), a list header (`List-Id`,
+`List-Unsubscribe`), a delivery report (`multipart/report`), an empty
+`Return-Path`, or a mailer-daemon, postmaster or no-reply sender. Helpdesk
+uses it so an out-of-office reply never lands on a ticket. Mail posted to
+`POST /api/mail/inbound` carries no headers, so it is never marked.
+
 The reader opens the mailbox read-only and changes nothing in it: messages
 stay unread in your mail app. It remembers the last message it handled (by
 IMAP UID, per server, user and folder) and reads what arrived after it, up to
@@ -177,7 +198,7 @@ From SDK 1.10.0 a plugin with `mail:hook` has two more calls:
 - `ctx.mail.importInbound({ before, limit })` reads mail already in this
   site's own mailbox, newest first, at most 25 messages per call. It opens the
   mailbox read-only, so nothing is marked read, and the messages are not sent
-  to `email.received`, so Helpdesk does not open tickets for old mail. Only
+  to `email.received`, so old replies are not added to Helpdesk tickets. Only
   messages that would be filed on this site are returned. Each one has `uid`,
   `seen`, and the `email.received` fields. Pass the previous `next` as
   `before` for older mail; `next` is null at the end. `available` is false

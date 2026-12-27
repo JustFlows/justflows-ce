@@ -13,6 +13,7 @@ import {
 } from "../tenancy/host.js";
 import { checkQuota, enforceQuota, type QuotaBlock } from "../tenancy/quotas.js";
 import { platformBaseDomain } from "../tenancy/saas-settings.js";
+import { singleSiteScope } from "../tenancy/registry.js";
 import {
   challengeName,
   challengeValue,
@@ -1272,9 +1273,11 @@ export function dueForCheck(row: Pick<DomainRow, "status" | "checked_at">): bool
 export async function runDomainChecks(resolver: DnsResolver = systemResolver()): Promise<void> {
   const settings = await readDomainSettings();
   const db = await getControlDb();
-  const rows = await db.query<DomainRow>(
+  let rows = await db.query<DomainRow>(
     `SELECT ${COLUMNS} FROM site_domains WHERE kind = 'custom' AND parent_id IS NULL AND connect_mode IS NOT NULL AND site_id IN (SELECT s.id FROM sites s JOIN tenants t ON t.id = s.tenant_id WHERE s.status = 'active' AND t.status = 'active')`,
   );
+  const only = await singleSiteScope(db);
+  if (only) rows = rows.filter((row) => row.site_id === only);
   if (rows.length === 0) return;
   const provider = await domainProviderFor(settings);
   const expiryMs = settings.pendingExpiryDays * 24 * 60 * 60 * 1000;
@@ -1323,12 +1326,15 @@ export async function tlsAllowed(hostname: string): Promise<boolean> {
   const host = normalizeHostname(hostname);
   if (!host || !isValidHostname(host)) return false;
   const db = await getControlDb();
-  const rows = await db.query<{ status: string; verified: unknown; kind: string }>(
-    "SELECT d.status, d.verified, d.kind FROM site_domains d JOIN sites s ON s.id = d.site_id JOIN tenants t ON t.id = s.tenant_id WHERE d.hostname = ? AND s.status = 'active' AND t.status = 'active' LIMIT 1",
+  const rows = await db.query<{ site_id: string; status: string; verified: unknown; kind: string }>(
+    "SELECT d.site_id, d.status, d.verified, d.kind FROM site_domains d JOIN sites s ON s.id = d.site_id JOIN tenants t ON t.id = s.tenant_id WHERE d.hostname = ? AND s.status = 'active' AND t.status = 'active' LIMIT 1",
     [host],
   );
   const row = rows[0];
   if (!row) return false;
+  /** With multisite off, a leftover subsite gets no certificate. */
+  const only = await singleSiteScope(db);
+  if (only && row.site_id !== only) return false;
   if (String(row.kind) !== "custom") return asStatus(row.status) === "active";
   return asStatus(row.status) === "active" || asBool(row.verified);
 }
