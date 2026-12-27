@@ -107,8 +107,19 @@
     "title": "API",
     "description": "Dwie powierzchnie HTTP-API: zawartość publiczna tylko do odczytu API i zarządzanie stowarzyszone API uwierzytelniane za pomocą kluczy odwołalnych.",
     "globalTitle": "Dostęp API",
-    "publicApi": "Udostępnij zawartość publiczną API",
-    "publicApiHint": "Punkty końcowe /api/v1 i /api/site tylko do odczytu dla interfejsów bezgłowych. Kiedy są wyłączone, odpowiadają odwiedzającym pod numer 404; administratorzy i redaktorzy zachowują dostęp po zalogowaniu.",
+    "publicApiHint": "Dotyczy to punktów końcowych tylko do odczytu /api/v1 i /api/site dla frontendów headless oraz tras wtyczek, które do nich dołączają.",
+    "publicApiMode": "Publiczne API treści",
+    "publicApiModeOff": "Wyłączone",
+    "publicApiModeRestricted": "Ograniczone",
+    "publicApiModePublic": "Publiczne",
+    "publicApiModeOffHint": "Mogą je czytać tylko zalogowani administratorzy i redaktorzy. Wszyscy inni dostają 404.",
+    "publicApiModeRestrictedHint": "Mogą je czytać tylko wywołania z tokenem do odczytu, opcjonalnie tylko z adresów poniżej. Wszyscy inni dostają 404, tak jak przy wyłączonym API.",
+    "publicApiModePublicHint": "Każdy może je czytać.",
+    "publicApiToken": "Token do odczytu: utwórz poniżej klucz z uprawnieniem content:read, bez ograniczeń typu treści, języka ani właściciela. Wysyłaj go z serwera swojego frontendu jako Authorization: Bearer …, nigdy z przeglądarki.",
+    "publicApiAllowedIps": "Adresy, z których można używać tokenów do odczytu (adresy IP lub zakresy CIDR, oddzielone przecinkami; puste: wszystkie)",
+    "publicApiTokenRateLimit": "Żądania na minutę na token do odczytu (dla kluczy bez własnego limitu)",
+    "publicApiAllowedOrigins": "Originy przeglądarek, które mogą czytać publiczne API (oddzielone przecinkami; puste: wszystkie)",
+    "publicApiOriginsHint": "Tej listy przestrzegają tylko przeglądarki. Nie zatrzymuje serwerów ani skryptów; w trybie Ograniczone robi to token do odczytu.",
     "enabled": "Włącz zarządzanie API",
     "enabledHint": "Powierzchnia zapisu /api/manage/v1. Gdy opcja jest wyłączona, każdy klawisz jest odrzucany, niezależnie od jego ustawień.",
     "globalRateLimit": "Zarządzanie limitem szybkości API (żądania na minutę, na klucz i na adres IP)",
@@ -137,6 +148,12 @@
     "locales": "Ustawienia regionalne (oddzielone przecinkami, opcjonalnie)",
     "allowedIps": "Dozwolone adresy IP (oddzielone przecinkami, opcjonalnie)",
     "allowedOrigins": "Dozwolone źródła (oddzielone przecinkami, opcjonalnie)",
+    "frontendShoppers": "Klient frontendu: serwer frontendu headless loguje klientów tym kluczem",
+    "frontendShoppersHint": "Klucz może logować klientów i działać w ich imieniu (koszyk, kasa, zamówienia, konto) za pomocą otrzymanego tokenu klienta. Nigdy nie działa dla kont personelu, nigdy jako klucz zarządzania i tylko z dozwolonych adresów IP. Może też odczytywać publiczne API.",
+    "frontendAccountUrl": "Adres strony konta",
+    "frontendAccountUrlHint": "Strona frontendu, którą otwierają linki w e-mailach, na przykład https://shop.example.com/account. Otrzymuje action (reset-password, set-password lub sign-in), a przy linku do hasła także token. E-maile wysyłane dla tego frontendu nigdy nie prowadzą do tej witryny.",
+    "frontendShoppersNeeds": "Klient frontendu potrzebuje adresu swojej strony konta, co najmniej jednego dozwolonego adresu IP i tylko uprawnienia content:read.",
+    "frontendClientBadge": "Klient frontendu",
     "rateLimit": "Limit szybkości na minutę (opcjonalnie)",
     "expiresAt": "Wygasa o (opcjonalnie)",
     "list": "Klucze",
@@ -248,6 +265,12 @@
     "multisiteFailed": "Nie udało się udostępnić wtyczki innym stronom.",
     "removeFromSite": "Usuń z tej strony",
     "removeFromSiteConfirm": "Usunąć „{name}” z tej strony? Tabele zostają. Usuwane są tylko wpisy tej strony.",
+    "deleteOtherSitesData": {
+      "one": "{count} inna strona też używa „{name}”. Usunąć także jej dane na tej stronie?\n\nOK usuwa ich dane i tabele. Anuluj zachowuje ich dane, które wrócą po ponownej instalacji „{name}”. W obu przypadkach wtyczka zostanie usunięta wszędzie.",
+      "few": "{count} inne strony też używają „{name}”. Usunąć także jej dane na tych stronach?\n\nOK usuwa ich dane i tabele. Anuluj zachowuje ich dane, które wrócą po ponownej instalacji „{name}”. W obu przypadkach wtyczka zostanie usunięta wszędzie.",
+      "many": "{count} innych stron też używa „{name}”. Usunąć także jej dane na tych stronach?\n\nOK usuwa ich dane i tabele. Anuluj zachowuje ich dane, które wrócą po ponownej instalacji „{name}”. W obu przypadkach wtyczka zostanie usunięta wszędzie.",
+      "other": "{count} innej strony też używa „{name}”. Usunąć także jej dane na tych stronach?\n\nOK usuwa ich dane i tabele. Anuluj zachowuje ich dane, które wrócą po ponownej instalacji „{name}”. W obu przypadkach wtyczka zostanie usunięta wszędzie."
+    },
     "settingsLink": "Ustawienia",
     "deactivate": "Dezaktywuj",
     "activate": "Aktywuj",
@@ -302,6 +325,7 @@
       "media:upload": "Przesyłać pliki do biblioteki mediów",
       "media:delete": "Usuwać pliki z biblioteki mediów",
       "users:read": "Widzieć użytkowników i ich adresy e-mail",
+      "users:guests": "Dodawać konta gości dla osób, które rezerwują, kupują lub proszą o pomoc bez rejestracji",
       "users:manage": "Tworzyć, zmieniać i usuwać konta użytkowników",
       "settings:read": "Czytać ustawienia witryny",
       "settings:manage": "Zmieniać ustawienia witryny",
@@ -427,10 +451,10 @@
       "statusPublished": "Opublikowano",
       "statusScheduled": "Zaplanowane",
       "allLanguages": "Wszystkie języki",
-      "filteredCount": "{count} z {total}",
       "emptyTitle": "Jeszcze nic tu nie ma",
       "emptyCreateFirst": "Aby rozpocząć, utwórz swój pierwszy post lub stronę.",
       "emptyNoMatches": "Żadna treść nie pasuje do bieżących filtrów.",
+      "searchCapped": "Wyświetlono pierwsze {count} wyników. Dodaj słowa lub filtry, aby zawęzić wyszukiwanie.",
       "colTitle": "Tytuł",
       "colType": "Wpisz",
       "colLanguage": "Język",
@@ -2516,9 +2540,7 @@
     "referrer": "Najnowsza osoba polecająca",
     "firstSeen": "Pierwszy raz widziany",
     "lastSeen": "Ostatnio widziany",
-    "createFrom404": "Utwórz przekierowanie z tego błędu 404",
-    "previous": "Poprzedni",
-    "next": "Następny"
+    "createFrom404": "Utwórz przekierowanie z tego błędu 404"
   },
   "search": {
     "title": "Wyszukiwanie w witrynie",
@@ -2618,6 +2640,7 @@
       "displayNameLabel": "Nazwa wyświetlana",
       "optionalHint": "(opcjonalnie)",
       "registrationFailed": "Rejestracja nie powiodła się",
+      "emailed": "Wysłaliśmy link na ten adres e-mail. Otwórz go, aby ustawić hasło i dokończyć zakładanie konta.",
       "creatingAccount": "Tworzę konto…",
       "createAccountCta": "Utwórz konto →",
       "haveAccount": "Masz już konto?",
@@ -3054,10 +3077,7 @@
     "edit": "Edytuj",
     "blockEmail": "Zablokuj e-mail",
     "blockDomain": "Zablokuj domenę",
-    "blockIp": "Zablokuj adres IP",
-    "previous": "Poprzedni",
-    "next": "Następny",
-    "pageOf": "Strona {page} z {totalPages}"
+    "blockIp": "Zablokuj adres IP"
   },
   "headerLibrary": {
     "loading": "Ładowanie nagłówków…",
@@ -3338,7 +3358,11 @@
       "reload": "Załaduj stronę ponownie",
       "home": "Przejdź do Start",
       "details": "Szczegóły błędu"
-    }
+    },
+    "busy": "Przetwarzanie…",
+    "workspaceRestrictedTitle": "Jeszcze nie opublikowano",
+    "workspaceRestricted": "Możesz już wszystko budować i uzupełniać. Publikowanie, publiczna strona i płatności otworzą się, gdy ten obszar roboczy ukończy wymagany krok.",
+    "workspaceRestrictedAction": "Przejdź do tego kroku"
   },
   "mediaField": {
     "noImageSelected": "Nie wybrano obrazu",
@@ -3531,6 +3555,7 @@
       "hint": "Zadania w tle rdzenia i wtyczek; dane zadań nigdy nie są wyświetlane.",
       "running": "Bieganie",
       "stopped": "Zatrzymany",
+      "elsewhere": "W procesie zadań",
       "noJobs": "Nie zarejestrowano żadnych zadań.",
       "colJob": "Praca",
       "colOwner": "Źródło",
@@ -4873,6 +4898,19 @@
         "mfaHint": "Gdy AuthnContextClassRef jest jedną z tych wartości, logowanie liczy się jako drugi składnik. W przeciwnym razie osoby, które mają tu własny drugi składnik, też są o niego proszone.",
         "remove": "Usuń dostawcę",
         "add": "Dodaj dostawcę"
+      },
+      "social": {
+        "title": "Logowanie kontem społecznościowym dla członków",
+        "hint": "Członkowie mogą logować się na stronach witryny kontem, które już mają w Google lub Apple. Konto dostawcy łączy wyłącznie sam członek: sam adres e-mail nigdy nie loguje nikogo do istniejącego konta. Konta personelu nigdy nie logują się w ten sposób.",
+        "createAccounts": "Utwórz konto członka przy pierwszym logowaniu",
+        "createAccountsHint": "Gdy wyłączone, mogą z tego korzystać tylko członkowie, którzy już połączyli dostawcę na stronie swojego konta. Nowe konta otrzymują domyślną rolę z ustawień ogólnych.",
+        "enabled": "Pokaż na stronie logowania członków",
+        "redirectUri": "Adres URI przekierowania dla dostawcy:",
+        "servicesId": "Services ID",
+        "teamId": "Team ID",
+        "keyId": "Key ID",
+        "privateKey": "Klucz prywatny (.p8)",
+        "privateKeyHint": "Klucz Sign in with Apple z Twojego konta deweloperskiego Apple. Przechowywany w postaci zaszyfrowanej; zostaw puste, aby zachować zapisany klucz."
       }
     },
     "summary": {
@@ -4972,6 +5010,10 @@
       "allowRegistration": "Każdy może się zarejestrować",
       "registrationHintBefore": "Po zaznaczeniu odwiedzający mogą założyć konto pod adresem",
       "registrationHintAfter": ". Nowe konta otrzymują domyślną rolę przedstawioną poniżej. CAPTCHA włączona w sekcji Dyskusja jest wymagana także na tym formularzu.",
+      "confirmEmail": "Członkowie potwierdzają adres e-mail, zanim będą mogli się zalogować",
+      "confirmEmailHint": "Nowe konta otrzymują e-mail z linkiem. Po jego otwarciu można się zalogować. Nie dotyczy to istniejących kont ani kont utworzonych przez Ciebie.",
+      "removeUnconfirmedLabel": "Usuń niepotwierdzone konta po (dniach)",
+      "removeUnconfirmedHint": "Konta, które nigdy nie otworzyły linku potwierdzającego, są usuwane tyle dni po rejestracji. 0 je zachowuje. Konta, które się zalogowały, personel i konta utworzone przez Ciebie nigdy nie są usuwane.",
       "defaultRoleLabel": "Nowa domyślna rola użytkownika",
       "roles": {
         "subscriber": "Abonent",
@@ -5181,6 +5223,7 @@
       "adminEmail": "e-mail, adres kontaktowy, powiadomienia, właściciel",
       "outgoingMail": "smtp, serwer poczty, nadawca, adres nadawcy, wysyłka e-maili",
       "incomingMail": "imap, skrzynka odbiorcza, odpowiedzi",
+      "removeUnconfirmed": "niepotwierdzone, nieaktywne konta, czyszczenie, usuń, potwierdź e-mail",
       "defaultRole": "rejestracja, nowi użytkownicy, członkowie",
       "siteLanguage": "język, ustawienia regionalne",
       "timezone": "strefa czasowa, czas lokalny",
@@ -6025,6 +6068,12 @@
     "joined": "Dołączył",
     "loadingUsers": "Ładowanie użytkowników…",
     "noUsersFound": "Nie znaleziono żadnych użytkowników.",
+    "searchPlaceholder": "Szukaj użytkowników…",
+    "showGuests": "Pokaż gości ({count})",
+    "guestsHint": "Osoby, które zarezerwowały, kupiły lub poprosiły o pomoc bez rejestracji. Mogą się zalogować dopiero po dokończeniu konta przez link wysłany e-mailem.",
+    "unconfirmed": "Niepotwierdzone",
+    "onlyUnconfirmed": "Tylko niepotwierdzone konta ({count})",
+    "unconfirmedHint": "Osoby, które się zarejestrowały, ale nie otworzyły jeszcze linku z e-maila potwierdzającego. Do tego czasu nie mogą się zalogować.",
     "editUser": "Edytuj",
     "remove": "Usuń",
     "removing": "Usuwam…",
@@ -6085,6 +6134,9 @@
       "userId": "Identyfikator użytkownika",
       "createdAt": "Utworzono",
       "updatedAt": "Ostatnia aktualizacja",
+      "emailConfirmation": "Potwierdzenie e-maila",
+      "emailConfirmedOn": "Potwierdzono {date}",
+      "emailLinkSent": "link wysłany {sent}, ważny do {expires}",
       "twoFactor": "Uwierzytelnianie dwuskładnikowe",
       "twoFactorEnabled": "Włączone",
       "twoFactorDisabled": "Nie włączone",
@@ -6114,7 +6166,11 @@
       "resetFactorsFailed": "Nie udało się usunąć składników logowania.",
       "resetFactorsNotice": "Usunięto klucze dostępu, aplikację uwierzytelniającą i kody odzyskiwania. Konto zostało wylogowane wszędzie.",
       "birthDate": "Data urodzenia",
-      "birthDateHint": "Opcjonalnie. Wtyczki używają jej do sprawdzania limitów wieku. Widzą ją tylko administratorzy i członek."
+      "birthDateHint": "Opcjonalnie. Wtyczki używają jej do sprawdzania limitów wieku. Widzą ją tylko administratorzy i członek.",
+      "guestEmailHint": "Konto gościa: nikt się jeszcze na nie nie loguje. Możesz tu bezpiecznie poprawić adres e-mail.",
+      "emailChangeHint": "Tym adresem ta osoba się loguje. Po zmianie zostanie wylogowana na wszystkich urządzeniach, a stary adres dostanie powiadomienie.",
+      "ownEmailHint": "Tym adresem się logujesz. Stary adres dostanie powiadomienie.",
+      "usernameHint": "Litery, cyfry, kropki, podkreślenia i łączniki. Musi być unikalna w tej witrynie."
     },
     "roles": {
       "title": "Role i możliwości",
@@ -6280,7 +6336,11 @@
         "claude-ai": "W claude.ai otwórz Ustawienia → Konektory → Dodaj własny konektor i wklej ten adres URL. Zalogujesz się do Justflows i wybierzesz, co Claude może robić.",
         "chatgpt": "W ChatGPT otwórz Ustawienia → Aplikacje i konektory → Ustawienia zaawansowane, włącz tryb dewelopera, utwórz konektor z tym adresem URL i wybierz OAuth. Zalogujesz się do Justflows, aby go zatwierdzić.",
         "vscode": "Utwórz klucz, a potem dodaj to do .vscode/mcp.json w obszarze roboczym."
-      }
+      },
+      "publicEnable": "Udostępniaj publiczne narzędzia tylko do odczytu bez logowania",
+      "publicEnableHint": "Wtyczki mogą oznaczać narzędzia, które odczytują tylko to, co widzi każdy odwiedzający, na przykład wyszukiwanie produktów. Asystenci AI mogą wtedy korzystać z nich pod publicznym adresem bez klucza i konta. Dane osobowe i zmiany nadal wymagają klucza lub zalogowania.",
+      "publicUrl": "Adres URL publicznego serwera MCP",
+      "publicRateLimit": "Limit narzędzi publicznych (żądania na minutę, na adres)"
     },
     "consent": {
       "heading": "Połącz aplikację AI",
@@ -6602,6 +6662,15 @@
       "released": "Zwolniona",
       "notYet": "Jeszcze nie obowiązuje",
       "startsAt": "Od {date}"
+    },
+    "featureHolds": {
+      "title": "Blokady funkcji",
+      "intro": "Zablokowane tutaj funkcje są wyłączone na każdej stronie w tym obszarze roboczym, niezależnie od tego, na co pozwala plan. Blokadę zdejmuje wtyczka, która ją założyła.",
+      "none": "W tym obszarze roboczym żadna funkcja nie jest zablokowana.",
+      "feature": "Funkcja",
+      "plugin": "Założona przez",
+      "reason": "Powód",
+      "since": "Od"
     }
   },
   "signup": {
@@ -7078,5 +7147,12 @@
   },
   "backups": {
     "subtitle": "Pobieraj, planuj i przywracaj kopie tej witryny."
+  },
+  "pagination": {
+    "label": "Strony",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "range": "{from}–{to} z {total}",
+    "page": "Strona {page}"
   }
 }

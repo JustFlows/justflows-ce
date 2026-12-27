@@ -6,6 +6,14 @@ const mocks = vi.hoisted(() => ({
   setHold: vi.fn(),
   clearHold: vi.fn(),
   listHolds: vi.fn(),
+  setRestriction: vi.fn(),
+  clearRestriction: vi.fn(),
+  listRestrictions: vi.fn(),
+  setFeatureHold: vi.fn(),
+  clearFeatureHold: vi.fn(),
+  listFeatureHolds: vi.fn(),
+  activateIn: vi.fn(),
+  available: vi.fn(),
   audits: [] as Array<Record<string, unknown>>,
 }));
 
@@ -16,6 +24,20 @@ vi.mock("../../../src/lib/tenancy/plugin-holds.js", () => ({
   listHolds: mocks.listHolds,
   workspacesUsingPlugin: async () => ["ws-a"],
   pluginUsedInWorkspace: async (tenantId: string) => tenantId === "ws-a",
+}));
+vi.mock("../../../src/lib/tenancy/restrictions.js", () => ({
+  setRestriction: mocks.setRestriction,
+  clearRestriction: mocks.clearRestriction,
+  listRestrictions: mocks.listRestrictions,
+}));
+vi.mock("../../../src/lib/tenancy/feature-holds.js", () => ({
+  setFeatureHold: mocks.setFeatureHold,
+  clearFeatureHold: mocks.clearFeatureHold,
+  listFeatureHolds: mocks.listFeatureHolds,
+}));
+vi.mock("../../../src/lib/plugins/workspace-activation.js", () => ({
+  activatePluginInWorkspace: mocks.activateIn,
+  pluginsAvailableToWorkspaces: mocks.available,
 }));
 vi.mock("../../../src/lib/security/audit-log.js", () => ({
   auditLog: async (entry: Record<string, unknown>) => {
@@ -85,5 +107,86 @@ describe("ctx.audit", () => {
     await audit.log({ event: "case.read" });
     expect(mocks.audits).toHaveLength(1);
     expect(mocks.audits[0]?.actorId).toBeNull();
+  });
+});
+
+describe("ctx.holds workspace restrictions", () => {
+  const holds = createPluginHoldsApi("justflows.kyc", new Set(["platform:tenancy"]));
+
+  it("restricts, lifts and lists only the plugin's own restrictions, audited, after the platform checks", async () => {
+    mocks.setRestriction.mockResolvedValue({ tenantId: "ws-a", pluginId: "justflows.kyc", adminPath: "verify", reason: null, setBy: "plugin:justflows.kyc", createdAt: "", updatedAt: "" });
+    mocks.clearRestriction.mockResolvedValue(true);
+    mocks.listRestrictions.mockResolvedValue([]);
+    await runWithTenant(root, () => holds.restrict!({ tenantId: "ws-a", adminPath: "verify", pluginId: "justflows.other" } as never));
+    expect(mocks.setRestriction).toHaveBeenCalledWith({ tenantId: "ws-a", pluginId: "justflows.kyc", adminPath: "verify", reason: null }, "plugin:justflows.kyc");
+    expect(await runWithTenant(root, () => holds.unrestrict!("ws-a"))).toBe(true);
+    expect(mocks.clearRestriction).toHaveBeenCalledWith("ws-a", "justflows.kyc");
+    await holds.restrictions!();
+    expect(mocks.listRestrictions).toHaveBeenCalledWith({ pluginId: "justflows.kyc" });
+    expect(mocks.audits.map((entry) => entry["detail"])).toEqual(["justflows.kyc: workspace restricted for ws-a (screen verify)", "justflows.kyc: workspace restriction lifted for ws-a"]);
+    mocks.requireTenancy.mockRejectedValue(new Error("root site only"));
+    await expect(holds.restrict!({ tenantId: "ws-b", adminPath: "verify" })).rejects.toThrow(/root site/);
+    await expect(holds.unrestrict!("ws-b")).rejects.toThrow(/root site/);
+    expect(mocks.setRestriction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ctx.holds feature holds (#408)", () => {
+  const holds = createPluginHoldsApi("justflows.marketplace", new Set(["platform:tenancy"]));
+
+  it("runs the platform checks before every call", async () => {
+    mocks.requireTenancy.mockRejectedValue(new Error("needs platform:tenancy"));
+    await expect(holds.setFeature!({ tenantId: "ws-a", feature: "feature.publicTheme" })).rejects.toThrow(/platform:tenancy/);
+    await expect(holds.clearFeature!("ws-a", "feature.publicTheme")).rejects.toThrow(/platform:tenancy/);
+    await expect(holds.featureHolds!()).rejects.toThrow(/platform:tenancy/);
+    expect(mocks.setFeatureHold).not.toHaveBeenCalled();
+    expect(mocks.clearFeatureHold).not.toHaveBeenCalled();
+  });
+
+  it("sets, lifts and lists only the calling plugin's holds, and audits changes", async () => {
+    const saved = { tenantId: "ws-a", feature: "feature.publicTheme", pluginId: "justflows.marketplace", reason: "Sells here", createdAt: "", updatedAt: "" };
+    mocks.setFeatureHold.mockResolvedValue(saved);
+    mocks.clearFeatureHold.mockResolvedValue(true);
+    mocks.listFeatureHolds.mockResolvedValue([saved]);
+    await runWithTenant(root, async () => {
+      expect(await holds.setFeature!({ tenantId: "ws-a", feature: "feature.publicTheme", reason: "Sells here" })).toEqual(saved);
+      expect(await holds.clearFeature!("ws-a", "feature.publicTheme")).toBe(true);
+      expect(await holds.featureHolds!({ tenantId: "ws-a" })).toEqual([saved]);
+    });
+    expect(mocks.setFeatureHold).toHaveBeenCalledWith({ tenantId: "ws-a", feature: "feature.publicTheme", reason: "Sells here" }, "justflows.marketplace");
+    expect(mocks.clearFeatureHold).toHaveBeenCalledWith("ws-a", "feature.publicTheme", "justflows.marketplace");
+    expect(mocks.listFeatureHolds).toHaveBeenCalledWith({ pluginId: "justflows.marketplace", tenantId: "ws-a" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.audits.map((entry) => entry["detail"])).toEqual([
+      "justflows.marketplace: feature feature.publicTheme held for ws-a",
+      "justflows.marketplace: feature feature.publicTheme released for ws-a",
+    ]);
+  });
+});
+
+describe("ctx.holds plugin activation in workspaces", () => {
+  const holds = createPluginHoldsApi("justflows.review", new Set(["platform:tenancy"]));
+
+  it("runs the platform checks before listing or activating", async () => {
+    mocks.requireTenancy.mockRejectedValue(new Error("needs multisite"));
+    await expect(holds.availablePlugins?.()).rejects.toThrow(/multisite/);
+    await expect(holds.activateIn?.({ tenantId: "ws-a", pluginId: "justflows.store" })).rejects.toThrow(/multisite/);
+    expect(mocks.activateIn).not.toHaveBeenCalled();
+    expect(mocks.available).not.toHaveBeenCalled();
+  });
+
+  it("lists what other sites may activate without the caller, and activates as the calling plugin, audited", async () => {
+    mocks.available.mockResolvedValue([{ pluginId: "justflows.store", name: "Store", version: "1.0.0" }]);
+    expect(await holds.availablePlugins?.()).toEqual([{ pluginId: "justflows.store", name: "Store", version: "1.0.0" }]);
+    expect(mocks.available).toHaveBeenCalledWith("justflows.review");
+    mocks.activateIn.mockResolvedValue({ activated: ["s1", "s2"], alreadyActive: [], refused: [] });
+    const result = await runWithTenant(root, () => holds.activateIn!({ tenantId: "ws-a", pluginId: "justflows.store", exceptSiteIds: ["s3"] }));
+    expect(result.activated).toEqual(["s1", "s2"]);
+    expect(mocks.activateIn).toHaveBeenCalledWith({ tenantId: "ws-a", pluginId: "justflows.store", exceptSiteIds: ["s3"] }, "justflows.review");
+    expect(mocks.audits).toEqual([expect.objectContaining({ action: "plugin.hold_changed", target: "justflows.store", detail: "justflows.review: activated on 2 site(s) of ws-a" })]);
+    /** Nothing activated, nothing audited. */
+    mocks.activateIn.mockResolvedValue({ activated: [], alreadyActive: ["s1"], refused: [] });
+    await runWithTenant(root, () => holds.activateIn!({ tenantId: "ws-a", pluginId: "justflows.store" }));
+    expect(mocks.audits).toHaveLength(1);
   });
 });

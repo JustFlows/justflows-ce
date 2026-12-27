@@ -128,6 +128,39 @@ function isLoopbackAddress(ip) {
   return addr === "127.0.0.1" || addr === "::1" || addr.startsWith("127.");
 }
 
+/**
+ * The client address of a request before Express exists, as Express itself
+ * finds it: walk X-Forwarded-For from the right, starting at the TCP peer,
+ * and stop at the first address that is not a trusted proxy. A client cannot
+ * pick its address by sending its own X-Forwarded-For, since a proxy appends
+ * the real one to the right of whatever the client sent.
+ *
+ * `trustProxy` is TRUST_PROXY. Loopback is trusted unless it is `false`;
+ * explicit addresses are trusted when they match exactly. Subnets and named
+ * ranges other than `loopback` are not matched here, so such a proxy counts
+ * as the client: the caller then has to quote the install token.
+ */
+function forwardedClientAddress(direct, forwarded, trustProxy) {
+  const peer = direct || "unknown";
+  const raw = String(trustProxy ?? "loopback").trim();
+  if (raw === "" || raw === "false" || raw === "0") return peer;
+  const listed = new Set(
+    raw
+      .split(",")
+      .map((item) => item.trim().replace(/^::ffff:/, ""))
+      .filter((item) => item && item !== "loopback" && item !== "true" && !/^\d+$/.test(item)),
+  );
+  const trusted = (ip) => isLoopbackAddress(ip) || listed.has(String(ip).replace(/^::ffff:/, ""));
+  if (!trusted(peer)) return peer;
+  const hops = typeof forwarded === "string" ? forwarded.split(",").map((item) => item.trim()).filter(Boolean) : [];
+  let address = peer;
+  for (let i = hops.length - 1; i >= 0; i -= 1) {
+    address = hops[i];
+    if (!trusted(address)) return address;
+  }
+  return address;
+}
+
 /** Constant-time comparison against the active token. */
 function tokenMatches(supplied, root) {
   if (typeof supplied !== "string" || !supplied) return false;
@@ -155,6 +188,7 @@ module.exports = {
   clearInstallToken,
   resetInstallTokenCache,
   isLoopbackAddress,
+  forwardedClientAddress,
   tokenMatches,
   tokenFromRequest,
 };

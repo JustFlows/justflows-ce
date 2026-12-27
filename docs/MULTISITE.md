@@ -23,6 +23,9 @@ Off never deletes data. A single-site install runs exactly as before; it is one 
 - Nobody is a platform operator, so the admin hides the Platform screens. The `/account` page lists no workspaces.
 - Plugins with `platform:tenancy` get an error from `ctx.tenancy`.
 - The deleted-site purge job does not run.
+- Background work runs on the root site only: plugin jobs, webhook delivery, search, inbound mail, trash, imports and the domain check skip other sites.
+- Plugins reach no other site: calls and emits to another site are refused, `ctx.network.sites()` lists only the root site and `ctx.network.site(id)` answers null for any other, and `ctx.tenancy.siblingSites()` has no other sites.
+- The on-demand TLS check approves only the root site's domains.
 
 When other sites exist while multisite is off, the server logs a warning at boot.
 
@@ -40,6 +43,8 @@ A site can stay on the workspace database, stay on the current database, or get 
 The connection uses the same driver as the installation (PostgreSQL, MySQL, or MariaDB). Credentials are encrypted with the installation secret. Platform → reveal writes an audit row and is limited to platform operators.
 
 Creating the database uses the account you enter. That account needs permission to connect, and to `CREATE DATABASE` when the database does not exist yet. A failure is stored on that workspace only.
+
+A site that needs its own database never falls back to another one. When that database is not ready or cannot be opened, requests to the site answer as unavailable, work the installation does for the site (such as a plugin on the main site calling it, `ctx.databases.forSite`, background jobs, or adding a site to that workspace) is refused, and nothing is read from or written to the installation database or the caller's database instead. A plugin call to such a site answers `503` with code `site_unavailable`.
 
 ## Users
 
@@ -62,7 +67,7 @@ Creating a workspace also creates its first administrator's account on the insta
 
 The workspace stores that root account as `owner_user_id`. Platform plugins receive `ownerUserId` from `ctx.tenancy.listWorkspaces()`. A subscription plugin can link a plan to a customer's single owned workspace; when the customer owns several, it has to choose the workspace explicitly. Older workspaces without an owner link need that association recorded before automatic linking can work.
 
-Updates, diagnostics, and the server cache live on the installation's first site. A site created later does not show those pages, and its API calls for them are refused. Platform stays with the platform operator. Content, media, themes, plugins, users, and the site's own settings stay on every site.
+Updates, diagnostics, database migrations (`POST /api/db/migrate`), the health report (`GET /api/health`), and the server cache live on the installation's first site. A site created later does not show those pages, and its API calls for them are refused (`403`). Platform stays with the platform operator, and its API (`/api/platform`, `/api/platform/custom-domains`) answers only on the main site, even for an operator. The management API's `GET /health` needs a main-site key that holds `site:admin`, like `/diagnostics`. Content, media, themes, plugins, users, and the site's own settings stay on every site.
 
 ## Hosts, DNS, and TLS
 
@@ -74,7 +79,7 @@ While the installation has exactly one site, `localhost` still opens that site s
 
 Signup uses `slug.<base domain>`. Turn it on under Admin → Platform and set the base domain. Visitors do not enter a database connection. The same screen chooses the current database or one separate database for every new signup. The installation keeps the platform site and the routing; the password stays on the platform. The link after signup keeps the scheme and port of the signup page, so a local site opens at `http://my-site.localhost:3000`.
 
-With **Send a verification email before creating the site** on, a signup creates nothing yet. `POST /api/signup` answers `202` with `{ "ok": true, "pending": true }` and mails the owner a link to `/api/signup/verify` on the installation. That page shows what will be created; its button creates the workspace and links to the new site's sign-in. Until then the site address is held for that signup. A signup not confirmed within the link's lifetime (1 to 168 hours, default 24) is deleted by the hourly `tenancy.purge-pending-signups` job, and its address is free again. The email is the "Confirm your signup" template, which the root site can edit like the others. To keep the installation's address out of the email, set **Confirmation page** to a page on your own website, such as `https://example.com/signup/verify`. The email then links there with `?token=…`, and that page calls `GET /api/signup/verify?token=…` with `Accept: application/json` (answers `{ ok, siteName, hostname, email }`, or `410` with `code: "link_expired"`) and `POST /api/signup/verify` with JSON `{ "token": "…" }` (answers `201` with `{ ok, hostname, url, adminUrl }`, or an error).
+With **Send a verification email before creating the site** on, a signup creates nothing yet. `POST /api/signup` answers `202` with `{ "ok": true, "pending": true }` and mails the owner a link to `/api/signup/verify` on the installation: the main site's stored address (its primary domain, else `APP_URL`), never the host the signup request named. `POST /api/signup` answers `404` on any site other than the main one. That page shows what will be created; its button creates the workspace and links to the new site's sign-in. Until then the site address is held for that signup. A signup not confirmed within the link's lifetime (1 to 168 hours, default 24) is deleted by the hourly `tenancy.purge-pending-signups` job, and its address is free again. The email is the "Confirm your signup" template, which the root site can edit like the others. To keep the installation's address out of the email, set **Confirmation page** to a page on your own website, such as `https://example.com/signup/verify`. The email then links there with `?token=…`, and that page calls `GET /api/signup/verify?token=…` with `Accept: application/json` (answers `{ ok, siteName, hostname, email }`, or `410` with `code: "link_expired"`) and `POST /api/signup/verify` with JSON `{ "token": "…" }` (answers `201` with `{ ok, hostname, url, adminUrl }`, or an error).
 
 ## Custom domains
 
@@ -204,17 +209,29 @@ Migration `0037_tenancy` creates a Primary workspace on the current database, at
 
 A plugin is installed on the main site. On Plugins, that site turns on **Allow on other sites** for each plugin it wants to share. Another site can then activate or deactivate it. Turning it off there removes its admin pages from that site's menu. The plugin can stay on for the main site. It is not turned on there by itself. It shows the version the main site installed, including after an update. Updating Justflows, or updating or reinstalling a plugin on the main site, does not turn that plugin off on another site: a site that had it on still has it on, and a site flag `<plugin id>.enabled` that was on (or never stored) stays on. Activating the plugin on the main site creates its tables in every site database. Starting the server with that plugin already active on the main site does the same. Another site uses those tables and cannot create or delete them. That site cannot install a plugin, open the Marketplace, or remove a plugin. Only the main site removes one.
 
+When the main site deletes a plugin that other sites also use, and its own choice deletes data, Admin → Plugins asks first whether the other sites' data goes too (`DELETE /api/plugins/:id` answers `409` with `code: "other_sites_data"` and `otherSites` until it gets `?otherSites=delete` or `?otherSites=keep`). **Keep** clears only the main site's rows while the other sites still hold the plugin, so the tables stay and their data is back when the plugin is installed again. **Delete** removes the plugin from the other sites first and then drops the tables. Either way the plugin is removed from every site.
+
 Another site cannot uninstall a plugin. When it turns a plugin off, the host honours that site's `deleteDataOnUninstall` and `deleteContentOnUninstall` settings the same way a full remove would for that site alone: the plugin's `deleteData` hook runs, owned CMS types and entries can be deleted, and that site's rows are cleared. Tables stay so other sites keep their data. Turn those settings off before deactivating if this site's catalog and pages should remain. The plugin is off as soon as the request answers, also when it is on hold for the workspace; the deletion runs after that, in the background, and is skipped if the site turns the plugin on again first. A deletion that fails is logged and leaves the plugin off.
 
 Enqueued plugin job runs (`ctx.jobs.enqueue`) are stored once for the whole installation, in the control database's `job_queue` table, with the site that enqueued them. A per-site job runs only on that site, inside its context and database. Diagnostics → Job queue on the main site lists every site's waiting, running, and failed runs.
 
 [WordPress imports](IMPORT-WORDPRESS.md) run as background jobs whose progress and report are kept in the control database's `import_jobs` table, with the site they belong to. The import itself writes to that site's own database.
 
-A plugin reads the workspace for the current request with `ctx.tenancy.current()`. That object has the workspace id, site id, hostname (the host the request arrived on: the site's subdomain or one of its custom domains), `primaryHostname` (the site's primary address, when it has one), user mode, database mode, and whether this is the main site. It never includes a database password. Build addresses that leave the site, such as search engine pings, feeds and email links, from `primaryHostname`, else `hostname`. Never use `APP_URL` for a site: it is the installation's own address.
+A plugin reads the workspace for the current request with `ctx.tenancy.current()`. That object has the workspace id, site id, hostname (the host the request arrived on: the site's subdomain or one of its custom domains), `primaryHostname` (the site's primary address, when it has one), user mode, database mode, and whether this is the main site. It never includes a database password. Build addresses that leave the site, such as search engine pings, feeds and email links, from `primaryHostname`, else `hostname`. Never use `APP_URL` for a site: it is the installation's own address. Core's own emails (password reset and first password, invitation, welcome, comment notices and replies) link to the site's primary domain, else the address of the current request for that site, else one of its domains; only the main site falls back to `APP_URL`.
 
 Work without a request (plugin jobs, network-admin user management, inbound mail) runs on the site's primary address, else its oldest active domain. A site other than the main site that has no active domain is unreachable; building one of its public URLs throws instead of falling back to the installation's address.
 
 A plugin with `platform:tenancy` can list the active sites of that same workspace from any of them with `ctx.tenancy.siblingSites()`. It cannot see another workspace. `ctx.plugins.call` accepts `siteId` for one of those sites, and the called plugin still checks the session. A support plugin can use this to show orders that another plugin keeps on another site in the workspace. The order stays on the site that took it. Signing in on one hostname does not sign the person in on another.
+
+From the installation's main site, `ctx.plugins.call` with `siteId` also reaches a site in **another** workspace (SDK 1.12.0, #164). This is for platform plugins that bring several workspaces together, such as a marketplace reading its merchants' Shops. The host allows it only when all of these hold:
+
+- the calling plugin holds `platform:tenancy` and the call starts on the main site (a request there, a network route, or a job running for the main site);
+- no AI agent, API key or connected app is behind the work: those calls are refused, as other tenancy calls are;
+- the target site and its workspace are active.
+
+The called plugin still checks the session it receives. Every such call writes `plugin.cross_workspace_call` to the main site's audit log, naming the calling plugin, the called plugin, the method and the route, with the target site as the target.
+
+The other way round, a plugin on any site can run one of its **own** routes on the main site with `ctx.plugins.call(ownId, { method, path, mainSite: true })` (SDK 1.12.0). The route gets `req.site`, the calling site and its workspace as the host knows them, so the main site acts for that workspace only. It needs `platform:tenancy`, does not combine with `siteId`, and is refused for AI agents, API keys and connected apps. Shop uses it for own-shop payments through the platform's Mollie Connect app.
 
 ### Network-wide plugin behaviour
 
@@ -228,18 +245,35 @@ Before `analytics.head`, the host asks `analytics.consentGate` whether this site
 
 `ctx.network.mainSiteSettings.get(key)` reads the plugin's settings on the main site from any site, including one with its own database. `ctx.network.sites()` lists every live site, main site first, and works only on the main site. `ctx.network.site(siteId?)` returns one live site with its public origin (`url`) from any site, the main site when `siteId` is omitted, so a network handler can link to it. Writing stays on the main site, through its own `ctx.settings`, so another site's admins cannot change it. See [Hooks](HOOKS.md#network-handlers).
 
+**Sending a site's visitors elsewhere (SDK 1.12.0).** A `{ network: true }` filter on `site.publicRedirect` can return an absolute address for a site, and its visitors are sent there with a 301 before any public page is served, for example when a site is only an admin and its products are sold elsewhere. The admin, the APIs, uploads, assets and previews stay as they are, and signed-in administrators and editors still see the site. Because the filter is a network hook, the site's own staff cannot switch it off by deactivating the plugin there. See [Hooks](HOOKS.md#filters).
+
 ### Workspace plugin holds
 
 A **hold** keeps one plugin off in a workspace, on every site in it, until it is lifted. It is a separate switch from the plugin's `<plugin id>.enabled` limit, and both must allow the plugin, so a plan can include a plugin that a hold still stops. While a plugin is held:
 
 - activating it answers `403` with `code: "plugin_held"`, the hold's `reason`, and its `actionPath`. The admin opens that path, such as a verification form;
-- its routes and webhooks answer `403 plugin_held`, and its site hooks, per-site jobs, agent (MCP and assistant) tools, and inbound mail stop;
+- its routes and webhooks answer `403 plugin_held`, and its site hooks, per-site jobs, agent (MCP and assistant) tools, public MCP tools, and inbound mail stop. Its blocks render nothing on the site, and its mail transport is neither offered under Settings → Email nor used to send. Scheduled publishing and webhook delivery run their hooks in the site's own context, so a held plugin does not hear them either;
 - its admin pages show why it is held and a **Continue** button to the action path, instead of loading the plugin. Manage plugins marks it **On hold**;
 - its data stays. Lifting the hold turns it back on without reinstalling.
 
 A hold row names one workspace, or `*` for every workspace. A row for one workspace, either a hold or a **release**, wins over the `*` row. A hold can have a start time and is not in effect before it, which gives a grace period. Holds never apply to the main site's workspace, and do nothing while multisite is off, so self-hosted installs are unchanged.
 
 Only a platform operator, or a plugin with `platform:tenancy` on the main site, can change holds. Plugins use `ctx.holds` (`list`, `set`, `clear`, `workspacesUsing`, `usedInWorkspace`), which is refused for AI agents and API keys. A hold stays in place when the plugin that wrote it stops or fails. **Platform → Workspaces → (workspace) → Plugin holds** shows which plugins are held there and who set the hold. Operators can also use `GET`, `PUT`, and `DELETE /api/platform/tenants/:id/plugin-holds[/:pluginId]` as a break-glass; normally the plugin that owns the policy writes holds. Every change is audited (`plugin.hold_changed`, and `plugin.hold_set` or `plugin.hold_cleared` in the platform audit). Holds are read on each check, so a change applies on the next request. ([#372](https://github.com/JustFlows/justflows-ce/issues/372))
+
+### Workspace restrictions
+
+A **restriction** lets a workspace prepare but not go live until a step is done on one plugin screen, such as the KYC plugin's verification form. Only a plugin with `platform:tenancy` on the main site sets one, through `ctx.holds.restrict({ tenantId, adminPath, reason })` (SDK 1.12.0): `adminPath` is one of its own screens under `/admin/plugins/<plugin id>/`, such as `verify`, and `reason` is plain text for operators and the audit log. `unrestrict(tenantId)` lifts the plugin's own restriction and `restrictions()` lists them. One restriction per workspace; one another plugin set is refused (409). Every change is in the audit log (`plugin.hold_changed`). While a workspace is restricted:
+
+- its staff keep the whole admin and every plugin to build and fill their sites. The admin shows a notice ("Not live yet") that links to the plugin's screen; `/api/auth/me` returns it as `workspaceRestriction`;
+- publishing content, and setting a publish date, are refused with `403` and `code: "workspace_restricted"`. Drafts save as usual, clearing a schedule still works, and an entry that comes due while restricted stays scheduled and publishes once the restriction lifts;
+- visitors of its sites see the coming-soon page, even when **Settings → General** makes the site public. Signed-in administrators and editors still see the site;
+- `ctx.tenancy.current()` has `restricted: true`, so plugins can stop business there. Shop refuses checkout, new payments, payment links and orders other plugins open (`403 workspace_restricted`).
+
+The main site's workspace, platform operators and members are never restricted, and nothing is restricted with multisite off. Public pages read restrictions through a 10-second cache, so a change made in another server process applies within seconds. A purged workspace's restriction is removed with it.
+
+A **feature hold** keeps one website feature off on every site of a workspace, sites created later included ([#408](https://github.com/JustFlows/justflows-ce/issues/408)). Only a plugin with `platform:tenancy` on the main site sets one, through `ctx.holds.setFeature({ tenantId, feature, reason })` (SDK 1.12.0), for any `feature.*` switch in [Limits](#limits), including a content type's. A feature is off while any hold or its stored limit says so: holds never change the limits a plan stored, each plugin's hold is its own, and lifting one (`clearFeature`) leaves the others. **Platform → Workspaces → (workspace) → Feature holds** lists them with the plugin that set each, and `GET /api/platform/tenants/:id/feature-holds` returns the same. Every change is in the audit log (`plugin.hold_changed`). The main site's workspace is never held, nothing is held with multisite off, holds are read through a 10-second cache, and a purged workspace's holds go with it. Holding or lifting `feature.publicTheme` purges the workspace's sites at the CDN.
+
+A plugin with `platform:tenancy` on the main site can also **activate a plugin in a workspace**: `ctx.holds.activateIn({ tenantId, pluginId, exceptSiteIds? })` (SDK 1.12.0) activates it on each active site of the workspace where it is off, with the same checks as the workspace administrator's own activation, run as that site (the plugin must be installed on the main site with **Allow on other sites** on, then the site's plugin quota, the plugin's switch, holds and requirements apply). Sites that refuse are reported, not activated. `ctx.holds.availablePlugins()` lists the plugins it may activate. Each activation is in the site's audit log as done by that plugin. The main site's workspace is refused, and sites created later need another call.
 
 Creating, listing, suspending, reactivating, and deleting workspaces requires the `platform:tenancy` manifest permission. The same operations are on the management API at `/api/manage/v1/tenants` for an API key whose user is a platform operator.
 
@@ -267,7 +301,13 @@ A platform operator sets ceilings on the workspace page and on each website page
 Features also guard the matching API routes, so a key, an OAuth client or an
 MCP tool gets the same `403` (`code: "feature_disabled"`, `meter` names the
 feature) as the admin. The management API (`/api/manage/v1`) follows the same
-switches as the admin API:
+switches as the admin API. Each switch is declared once, in the feature registry
+(`apps/server/src/lib/tenancy/feature-registry.ts`), with its admin screens and
+its admin and management API routes; the menu, one guard for the whole admin
+API, the management API and MCP all read it. MCP and the assistant do not list
+the tools of a feature that is off, so an agent never sees them. The menu and
+`/api/auth/me` (`disabledPaths`, `disabledFeatures`) use the limit after the
+`quota.effectiveLimit` filter, the same one the checks use:
 
 | Feature | Admin API | Management API and MCP tools |
 | --- | --- | --- |
@@ -283,10 +323,65 @@ switches as the admin API:
 | `feature.tools` | The WordPress importer (`/api/import`) and static export (`/api/static-export`) | `static-export` |
 | `feature.design` | Creating, changing and deleting menus (`/api/menus`); the WordPress importer counts menus but does not create them | Creating, changing and deleting `menus`. Reading menus stays open for the page builder |
 | `feature.roles` | Creating roles | Creating `roles` |
+| `feature.comments`, `feature.permalinks`, `feature.placeholders`, `feature.pwa` | Their settings (`/api/settings/comments`, `/permalinks`, `/placeholders`, `/pwa`) | |
+| `feature.securityHeaders`, `feature.securityAdminPath`, `feature.customCode` | `/api/security/headers`, `/api/security/admin-path`, `/api/custom-code` | |
+| `feature.responsiveImages` | Regenerating image sizes (`POST /api/media/regenerate`) | |
+| `feature.ai` | The assistant and AI providers (`/api/ai`); its settings stay open so Settings → API can manage MCP | |
+| `feature.cdn`, `feature.customDomains` | `/api/cdn`, `/api/domains` | |
+| `feature.contentTypes` | Creating, changing and deleting content types (`/api/content-types`); reading them stays open for the editor | The same on `content-types` |
+| `feature.taxonomies` | Creating, changing and deleting categories, tags and their terms (`/api/taxonomies`); the editor's category and tag picker is hidden | The same on `taxonomies` |
+| `feature.themes` | The theme list, uploads and activation (`/api/themes`), but not the customizer, patterns or style tokens under it | |
+| `feature.customizer` | The customizer (`/api/themes/customize`) and changes to templates, template parts, headers, error pages and saved versions (`/api/document-history`). Settings still reads the error pages | The same on `themes/customize`, `templates`, `template-parts`, `headers`, `error-pages` |
+| `feature.widgets` | Changing widgets (`/api/widgets`) | Changing `widgets` |
+| `feature.menus` | Changing menus (`/api/menus`), together with `feature.design` | Changing `menus` |
+| `feature.patterns` | Changing patterns and reusable blocks (`/api/patterns`, `/api/reusable-blocks`), and the reusable block builder | Changing `patterns` and `reusable-blocks` |
+| `feature.cookies` | The cookie banner (`/api/cookies`) | `cookies` |
+| `feature.mail` | The Outgoing mail section of General settings: its fields are kept on save, and the test mail (`/api/settings/test-mail`) is refused. `feature.ownMail` still decides whether a sub-site may use its own mail settings at all | |
+| `feature.mailLog` | The Email delivery log and suppressions (`/api/settings/email`) | |
+| `feature.membership`, `feature.searchEngines`, `feature.reading` | Their section of General settings; their fields (`users_can_register` and `default_role`, `discourage_search_engines`, `posts_per_page`) keep their values on save, from the admin, the management API and the importer | |
+| `feature.siteVisibility` | The Site visibility section: `site_public` keeps its value, and maintenance mode and the 500 page (`/api/error-pages`, `maintenance` and `500`) cannot be changed | Changing `maintenance` and `500` on `error-pages` |
+| `feature.deleteWebsite` | Deleting the website from General settings (`/api/settings/delete-website`) | |
+| `feature.dataRequests` | The Data requests screen and its API (`/api/privacy-requests/requests`, `/settings`). Members can no longer file a removal request from their account page; downloads and a user's **Personal data** export and removal stay | |
+
+The General settings screen hides each switched-off section, the comment
+sections included while `feature.comments` is off, and settings search leaves
+their entries out. A section's fields keep the value they had: switching
+Site visibility off does not take a website offline.
+
+When a request falls under more than one switch, every one of them must be on:
+changing a menu needs both `feature.design` and `feature.menus`. An admin screen
+in the registry ending in `$` is that screen only, so turning off
+`feature.themes` (`/admin/themes$`) hides the theme list and keeps the
+customizer at `/admin/themes/customize`, which `feature.customizer` covers.
+
+`feature.publicTheme` (Public website) switches off the site's themed pages
+for visitors, for a site shown by a headless frontend instead. Every page,
+archive, search, sitemap and preview link then answers the 404 page, uncached
+and `noindex`, and exported static pages are not served either. Routes plugins
+register stay open, so a plugin's own pages, such as a storefront, keep
+working. Administrators and editors still see the site, so the page builder
+preview works. `favicon.ico` and `robots.txt` stay. Switching it on or off
+purges the site's pages at the CDN.
+
+The admin server checks the same screens: a signed-in full page load of a
+switched-off screen, such as a bookmark, is redirected to the admin home
+instead of being rendered, as the app does after a click.
+
+Each content type has a switch for its entries: `feature.pages`, `feature.posts`,
+and `feature.contentType.<slug>` for every other type, such as
+`feature.contentType.product`. Features lists them for each website and
+Defaults for every type a website has. With a type switched off its entries
+leave the content list and its type leaves the type pickers (`/api/content-types`),
+and creating, changing, saving and publishing an entry of that type answers `403`
+`feature_disabled`, from the admin, the management API, MCP and the WordPress
+importer alike. `/api/auth/me` lists the type's switch in `disabledFeatures`.
+The built-in Account and Sign-in types are listed for every website and workspace,
+like Pages and Posts, as `feature.contentType.account` and `feature.contentType.auth`.
+Off hides their layouts from the admin; the public account and sign-in pages keep working.
 
 Plugins register their own meters with `ctx.quotas.register` and call `ctx.quotas.check` before they insert a row. The host does not count plugin tables, so the plugin passes `used`. `ctx.quotas.set` writes the same limits the operator edits and requires `platform:tenancy`. A subscription plugin uses that to apply a plan. Without a target it writes the plugin's own workspace or site; `ctx.quotas.set(key, limit, { siteId })` or `{ tenantId }` (and `ctx.quotas.get(key, target)`) reach another one, but only from the installation's root site, so a plugin on a hosted site cannot raise its own workspace's limits. `{ tenantId }` works for workspace meters; `{ siteId }` reaches a site meter on that site and a workspace meter through the site's workspace. `ctx.quotas.meters()` lists every meter with its owner. A subscription plugin can use these to give a workspace its limits while the subscription runs. The filter `quota.effectiveLimit` may lower a stored limit. It cannot raise one. The action `quota.updated` runs after a save. Both require `platform:tenancy` to listen. The same reads and writes are on `/api/manage/v1/tenants/:id/quotas` and `/api/manage/v1/sites/:id/quotas`.
 
-A plugin that registers a website flag named `<plugin id>.enabled`, such as `justflows.acme.enabled`, gets a Features switch and can be added to a subscription plan. On, or never set, the website sees the plugin and can use it. Stored as off, that website's plugin list and admin pages for it disappear, activation is refused, its routes answer that it is turned off, and its hooks and per-site jobs do not run there. A handler registered for the whole installation (`{ network: true }`) still runs from the main site. A flag registered with `whenUnset: "off"` stays off until a plan or an operator turns it on.
+A plugin that registers a website flag named `<plugin id>.enabled`, such as `justflows.acme.enabled`, gets a Features switch and can be added to a subscription plan. On, or never set, the website sees the plugin and can use it. Stored as off, that website's plugin list and admin pages for it disappear, activation is refused, its routes answer that it is turned off, its hooks and per-site jobs do not run there, its agent and public MCP tools are neither listed nor callable, its blocks render nothing, and its mail transport is not offered or used there. A handler registered for the whole installation (`{ network: true }`) still runs from the main site. A flag registered with `whenUnset: "off"` stays off until a plan or an operator turns it on.
 
 ## What Justflows does not operate
 
@@ -303,6 +398,11 @@ physical storage bills. External totals cover managed site prefixes rather than
 all unrelated objects in a provider account. Local totals cover the configured
 uploads, private-file, and static-export folders, rather than database files,
 application dependencies, or the whole server disk.
+
+`GET /api/platform/sites?page=&pageSize=` lists the installation's sites one
+page at a time with the total (platform operator only), and
+`GET /api/platform/sites/:id/users` takes the same `page`, `pageSize`, `q` and
+`role` as `/api/users`, with guests included.
 
 `GET /api/diagnostics/storage` is installation-root administrator only.
 `GET /api/platform/sites/:id/storage` uses the platform operator guard. Both

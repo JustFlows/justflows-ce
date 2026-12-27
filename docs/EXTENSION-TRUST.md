@@ -159,6 +159,16 @@ P-256 (ES256, as signed by a KMS), and may be limited to package types with
 packages only, the theme registry's for `theme` only. A key without `types`
 vouches for every type; only the original Ed25519 key does, and it is retiring.
 
+A retiring key signs nothing new, so it can be limited to the releases it
+already signed (`releases`): it then vouches only for those exact
+`id@version@digest` releases, and a signature by it over anything else is not
+trusted. The list for the original key is generated, not written by hand: run
+`npm run export:signatures` in each registry, then, in `apps/server`,
+`node_modules/.bin/tsx scripts/freeze-retired-key.ts <export files>`. It keeps
+only exported releases whose signature verifies against the key, refuses to
+write an empty list, and rewrites
+`apps/server/src/lib/extensions/retired-key-releases.ts`.
+
 The signed message is `id \n version \n publisher \n digest`, so a signature
 covers the package, its version, its publisher, and the exact archive.
 

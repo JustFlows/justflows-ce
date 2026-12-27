@@ -6,6 +6,7 @@ import { onTableWrite } from "../database/table-writes.js";
 import { clearSitePluginCache } from "./site-plugin-ids.js";
 import { isInstallationRootRequest } from "../tenancy/access.js";
 import { getTenantContext } from "../tenancy/context.js";
+import { multisiteEnabled } from "../tenancy/multisite.js";
 import { installationRootSiteId } from "../tenancy/registry.js";
 import { getSiteId } from "../settings/site-settings.js";
 import { getPluginSetting } from "./plugin-kv.js";
@@ -70,7 +71,8 @@ export function createPluginNetworkApi(pluginId: string): PluginNetworkApi {
          ORDER BY s.created_at ASC, s.id ASC`,
         [true],
       );
-      return rows.map((row) => ({
+      /** With multisite off only the main site exists for plugins. */
+      return rows.filter((row) => multisiteEnabled() || row.id === rootId).map((row) => ({
         id: String(row.id),
         name: String(row.name ?? ""),
         hostname: row.hostname ? String(row.hostname) : null,
@@ -81,6 +83,7 @@ export function createPluginNetworkApi(pluginId: string): PluginNetworkApi {
       const rootId = await installationRootSiteId().catch(() => null);
       if (!rootId) return null;
       const id = siteId?.trim() || rootId;
+      if (!multisiteEnabled() && id !== rootId) return null;
       const control = await getControlDb();
       const rows = await control.query<{ id: string; name: string | null; hostname: string | null }>(
         `SELECT s.id, s.name, d.hostname
@@ -97,10 +100,20 @@ export function createPluginNetworkApi(pluginId: string): PluginNetworkApi {
         name: String(row.name ?? ""),
         hostname: String(row.hostname),
         mainSite: String(row.id) === rootId,
-        url: siteOrigin(String(row.hostname), getTenantContext()?.devPort),
+        url: siteOrigin(String(row.hostname), getTenantContext()?.devPort ?? serverPort()),
       };
     },
   };
+}
+
+/**
+ * The port this server listens on, for loopback site links built outside a
+ * request (a job), where no `Host` header gives the dev port. Only used for
+ * loopback names, so a public site never gets it.
+ */
+export function serverPort(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const port = env.PORT?.trim();
+  return port && /^\d{1,5}$/.test(port) ? port : undefined;
 }
 
 /** Public origin for a site hostname. A loopback name keeps the dev port and plain HTTP. */

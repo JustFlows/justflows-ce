@@ -244,7 +244,8 @@ router.get("/diagnostics", async (req, res) => {
   }
 });
 
-router.get("/health", async (_req, res) => {
+router.get("/health", async (req, res) => {
+  if (!(await ensureKeyCan(req, res, "site:admin"))) return;
   if (!requireRoot(res)) return;
   res.json(await runHealthChecks());
 });

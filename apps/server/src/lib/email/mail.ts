@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { createHash, randomUUID } from "node:crypto";
 import { getControlDb, getDb } from "../database/db.js";
+import { sqlTimestamp } from "../database/sql-time.js";
 import { getGeneralSettings } from "../settings/general-settings.js";
 import {
   buildTransportOptions,
@@ -15,7 +16,8 @@ import {
 } from "./mail-config.js";
 import { getSiteId, getSiteSetting, parseSettingValue, setSiteSetting, settingsKeyColumn } from "../settings/site-settings.js";
 import { decryptSecret, encryptSecret } from "../security/secret-box.js";
-import { getRegisteredMailTransport, listRegisteredMailTransports } from "./mail-transports.js";
+import { getRegisteredMailTransport, listRegisteredMailTransports, mailTransportOwner } from "./mail-transports.js";
+import { getTenantContext as currentTenant } from "../tenancy/context.js";
 import { isMessageId, type InboundThreadFields } from "./inbound-route.js";
 import { sanitizeHtmlBlock, sanitizePlainText } from "@justflows/blocks";
 import { currentRequestId } from "../runtime/diagnostics.js";
@@ -426,7 +428,11 @@ export function toPublicMailSettings(config: MailConfig, scope?: SiteMailScope):
     transports: [
       subSite ? { id: PLATFORM_MAIL_TRANSPORT, label: "Platform mail" } : { id: "sendmail", label: "Sendmail (local)" },
       { id: "smtp", label: "SMTP" },
-      ...listRegisteredMailTransports(),
+      /** A transport of a plugin switched off or held for this site is not offered. */
+      ...listRegisteredMailTransports().filter((transport) => {
+        const owner = mailTransportOwner(transport.id);
+        return !owner || currentTenant()?.disabledPluginIds?.has(owner) !== true;
+      }),
     ],
   };
 }
@@ -445,6 +451,7 @@ export async function saveMailConfig(
     next.transport === current.transport &&
     next.smtpHost.trim().toLowerCase() === current.smtpHost.trim().toLowerCase() &&
     next.smtpPort === current.smtpPort &&
+    next.smtpSecure === current.smtpSecure &&
     next.smtpUser.trim() === current.smtpUser.trim();
   const keepPassword = (patch.smtpPass === undefined || patch.smtpPass === "") && sameAccount;
   next.smtpPass = keepPassword ? (passwordFromEnv ? "" : current.smtpPass) : (patch.smtpPass ?? "");
@@ -496,7 +503,7 @@ async function createDeliveryLog(
 ): Promise<string | undefined> {
   try {
     const id = randomUUID();
-    const now = new Date().toISOString();
+    const now = sqlTimestamp();
     await (
       await getDb()
     ).run(
@@ -535,7 +542,7 @@ async function updateDeliveryLog(
 ): Promise<void> {
   if (!id) return;
   try {
-    const now = new Date().toISOString();
+    const now = sqlTimestamp();
     await (
       await getDb()
     ).run(
@@ -718,7 +725,11 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
     };
     if (config.transport.startsWith("plugin:")) {
       const plugin = getRegisteredMailTransport(config.transport);
-      if (!plugin) throw new Error(`Mail transport ${config.transport} is not available`);
+      const owner = mailTransportOwner(config.transport);
+      /** Sends can run from jobs with no request, so the site's switches are read here. */
+      const { pluginsTurnedOff } = await import("../tenancy/site-features.js");
+      const switchedOff = owner ? (await pluginsTurnedOff(siteId).catch(() => new Set<string>())).has(owner) : false;
+      if (!plugin || switchedOff) throw new Error(`Mail transport ${config.transport} is not available`);
       const envelopeSender = sender.envelopeSender;
       const result = await withDeliverySlot(config, () =>
         plugin.send({ ...outgoing, envelopeSender }),
@@ -749,7 +760,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
       const delay = [60_000, 300_000, 900_000][attempt - 1]!;
       await updateDeliveryLog(logId, "deferred", {
         error: detail,
-        nextAttemptAt: new Date(Date.now() + delay).toISOString(),
+        nextAttemptAt: sqlTimestamp(new Date(Date.now() + delay)),
       });
       const { getPluginJobScheduler } = await import("../plugins/plugin-jobs.js");
       const scheduler = getPluginJobScheduler();
@@ -794,6 +805,9 @@ export async function sendTemplateMail(input: {
   to: string;
   key: string;
   values: Record<string, string>;
+  /** Durations in minutes, written in the email's language (see `formatDuration`). */
+  durations?: Record<string, number>;
+  /** The email's language. Without it, an email to a member during a frontend client's request uses the shopper's language (#417), else the site default. */
   locale?: string;
   replyTo?: string;
   /** Replaces the saved template for this send. Still wrapped in the site design. */
@@ -805,7 +819,8 @@ export async function sendTemplateMail(input: {
   if (!siteId) return { ok: false, error: "No site found" };
   const general = await getGeneralSettings();
   const content = clampTemplateContent(input.content);
-  const { checkEmailDesignOverride, renderEmailTemplate } = await import("./email-templates.js");
+  const { checkEmailDesignOverride, renderEmailTemplate, templateMailLocale } = await import("./email-templates.js");
+  const locale = templateMailLocale(input.key, input.locale);
   let design: ReturnType<typeof checkEmailDesignOverride>;
   try {
     design = checkEmailDesignOverride(input.content?.design);
@@ -815,7 +830,8 @@ export async function sendTemplateMail(input: {
   const rendered = await renderEmailTemplate({
     siteId,
     key: input.key,
-    locale: input.locale,
+    locale,
+    ...(input.durations ? { durations: input.durations } : {}),
     values: {
       site_name: await siteName(),
       support_email: general.adminEmail,
@@ -935,7 +951,7 @@ export async function addEmailSuppression(
       maskRecipient(email),
       messageType,
       reason,
-      new Date().toISOString(),
+      sqlTimestamp(),
     ],
   );
 }

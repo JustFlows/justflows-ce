@@ -5,6 +5,8 @@ import {
   verify as verifySignature,
 } from "node:crypto";
 import { isClosedLicense } from "@justflows/sdk";
+import { RETIRED_KEY_RELEASES } from "./retired-key-releases.js";
+import { releaseKey, RETIRING_KEY_PEM } from "./retiring-key.js";
 
 function readTrustedDigests(): Map<string, string> {
   const raw = process.env.JUSTFLOWS_TRUSTED_PACKAGE_DIGESTS ?? "";
@@ -43,6 +45,12 @@ export type MarketplacePackageType = "plugin" | "theme" | "css-provider";
 export interface MarketplaceKey {
   readonly pem: string;
   readonly types?: readonly MarketplacePackageType[];
+  /**
+   * For a key that signs nothing new: the only releases it may vouch for, as
+   * `releaseKey(id, version, digest)`. A signature by this key over anything
+   * else, or over a bare digest, is not trusted.
+   */
+  readonly releases?: ReadonlySet<string>;
 }
 
 /**
@@ -52,10 +60,9 @@ export interface MarketplaceKey {
  */
 export const MARKETPLACE_KEYS: readonly MarketplaceKey[] = [
   {
-    /** The original Ed25519 key, shared by both registries. Retiring (#274). */
-    pem: `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEA2XeYyQg1/VM9A+y2Xh7Yw9+XYHBK6y7gUuOC6NVLZrw=
------END PUBLIC KEY-----`,
+    /** The original Ed25519 key, shared by both registries. Retiring (#274): only the releases it signed before. */
+    pem: RETIRING_KEY_PEM,
+    ...(RETIRED_KEY_RELEASES ? { releases: new Set(RETIRED_KEY_RELEASES) } : {}),
   },
   {
     /** Plugin registry, OVHcloud KMS key 82ce85b1-3c10-4a79-ad78-2c06ea6473c4 (EC P-256, ES256), created 2026-11-20. */
@@ -119,6 +126,8 @@ export function verifyMarketplaceSignature(
     const key: MarketplaceKey = typeof entry === "string" ? { pem: entry } : entry;
     /** A key scoped to other package types, or an unknown type, cannot vouch for this one. */
     if (key.types && !(key.types as readonly string[]).includes(packageType ?? "")) continue;
+    /** A retired key vouches only for the exact releases it signed before it retired. */
+    if (key.releases && (!bind || !key.releases.has(releaseKey(bind.id, bind.version, digestHex)))) continue;
     try {
       if (verifyWithKey(payload, signature, key.pem)) return true;
     } catch {

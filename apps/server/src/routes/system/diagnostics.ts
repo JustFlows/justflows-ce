@@ -13,6 +13,8 @@ import { debugMode, recentDiagnosticErrors, recentRequestTraces, redactDiagnosti
 import { getJfCache } from "../../lib/cache/jf-cache.js";
 import { getPluginLoader, getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
 import { getDurableJobQueue, getPluginJobScheduler } from "../../lib/plugins/plugin-jobs.js";
+import { runDiagnosticOnEverySite } from "../../lib/plugins/plugin-site-diagnostics.js";
+import { processRole } from "../../lib/jobs/process-role.js";
 import { getCoreJobScheduler } from "../../lib/jobs/core-jobs.js";
 import { countJobs, listOpenJobs, retryFailedJob } from "../../lib/jobs/job-queue-db.js";
 import { automaticBackupHealth } from "../../lib/backup/scheduled-backups.js";
@@ -251,7 +253,7 @@ async function buildReport(siteId: string) {
   const systemTotalBytes = os.totalmem();
   const systemFreeBytes = os.freemem();
   const pluginLoader = getPluginLoader();
-  const [database, extensions, pluginChecks] = await Promise.all([databaseDiagnostics(), extensionDiagnostics(siteId), pluginLoader?.diagnosticRegistry.run() ?? Promise.resolve([])]);
+  const [database, extensions, pluginChecks] = await Promise.all([databaseDiagnostics(), extensionDiagnostics(siteId), pluginLoader?.diagnosticRegistry.run(5_000, { allSites: (check) => runDiagnosticOnEverySite(check.pluginId, () => check.run()) }) ?? Promise.resolve([])]);
   const hooks = getRuntimeHooks().inspect();
   const debug = debugMode();
   return {
@@ -293,6 +295,8 @@ async function buildReport(siteId: string) {
     },
     jobs: {
       running: getCoreJobScheduler().isRunning() && getPluginJobScheduler().isRunning(),
+      /** `JF_PROCESS_ROLE` of the process that answered; a `web` process leaves jobs to a `jobs` process. */
+      role: processRole(),
       items: [
         ...getCoreJobScheduler().listJobs().map((job) => ({ ...job, owner: "core" as const })),
         ...getPluginJobScheduler().listJobs().map((job) => ({ ...job, owner: "plugin" as const })),

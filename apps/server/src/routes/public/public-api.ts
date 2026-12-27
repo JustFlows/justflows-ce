@@ -19,7 +19,7 @@ import {
   resolveMenuItems,
 } from "../../lib/navigation/menus-db.js";
 import { getRuntimeHooks } from "../../lib/plugins/plugin-runtime.js";
-import { requireRole } from "../../middleware/auth.js";
+import { requireInstallationRoot, requireRole } from "../../middleware/auth.js";
 import { resolveSession } from "../../lib/auth/auth-session.js";
 import { userCan } from "../../lib/auth/access-policy.js";
 import { sessionMatchesRequestSite } from "../../lib/tenancy/access.js";
@@ -386,7 +386,8 @@ const healthRouter = Router();
 
 // Health output carries database connection errors (which name the host and
 // driver), memory figures, and which environment variables are unset.
-healthRouter.get("/", requireRole("administrator"), async (_req, res) => {
+/** Main site only: other sites' administrators run their own site, not the installation. */
+healthRouter.get("/", requireRole("administrator"), requireInstallationRoot, async (_req, res) => {
   res.json(await runHealthChecks());
 });
 

@@ -17,12 +17,18 @@ vi.mock("../../../src/lib/database/db.js", () => ({
   runWithDatabase: async (_client: unknown, fn: () => Promise<unknown>) => fn(),
 }));
 
+/** A `quota.effectiveLimit` filter a test sets; none passes the stored value on. */
+const effective = vi.hoisted(() => ({ filter: null as ((value: unknown, event: { key: string }) => unknown) | null }));
 vi.mock("../../../src/lib/plugins/plugin-runtime.js", () => ({
   getRuntimeHooks: () => ({
-    applyFilter: async (_name: string, value: unknown) => value,
+    applyFilter: async (_name: string, value: unknown, event: { key: string }) => (effective.filter ? effective.filter(value, event) : value),
     dispatchAction: async () => undefined,
   }),
 }));
+
+/** Features a test holds off for the site's workspace (#408). */
+const held = vi.hoisted(() => ({ keys: new Set<string>() }));
+vi.mock("../../../src/lib/tenancy/feature-holds.js", () => ({ heldFeaturesForSite: async () => held.keys }));
 
 vi.mock("../../../src/lib/tenancy/connections.js", () => ({
   separateDatabaseForSite: async () => null,
@@ -92,6 +98,29 @@ describe("enforceQuota", () => {
     active = 3;
     expect(await enforceQuota("plugins", SITE)).toMatchObject({ status: 409, error: "The limit for Active plugins has been reached (3)." });
     expect(control.query.mock.calls.some(([sql]) => sql.includes("FROM plugins"))).toBe(true);
+  });
+
+  it("does not count guest accounts as users, in an isolated or a shared workspace", async () => {
+    let mode = "isolated";
+    const counted: string[] = [];
+    control.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("quota_limits")) return [{ meter_key: "users", limit_value: 5 }];
+      if (sql.includes("SELECT t.user_mode")) return [{ user_mode: mode }];
+      if (sql.includes("FROM sites s JOIN tenants")) return [{ tenant_id: TENANT, database_choice: "shared", database_mode: "shared" }];
+      if (sql.includes("COUNT(*) AS total") && sql.includes("users")) {
+        counted.push(sql);
+        return [{ total: 4 }];
+      }
+      return [];
+    });
+    const { enforceQuota } = await import("../../../src/lib/tenancy/quotas.js");
+    expect(await enforceQuota("users", SITE)).toBeNull();
+    mode = "shared";
+    expect(await enforceQuota("users", SITE)).toBeNull();
+    expect(counted).toHaveLength(2);
+    expect(counted[0]).toContain("role <> 'guest'");
+    expect(counted[1]).toContain("u.role <> 'guest'");
+    expect(counted[1]).toContain("m.role <> 'guest'");
   });
 
   it("rejects a meter on the wrong scope and saves one the plugin registered", async () => {
@@ -255,5 +284,52 @@ describe("quota defaults", () => {
       sql.includes("quota_limits") ? [{ meter_key: "feature.comments", limit_value: 0 }] : []
     ));
     expect(await enforceQuota("feature.comments", SITE, 0)).toMatchObject({ status: 403, code: "feature_disabled" });
+  });
+});
+
+describe("flagsTurnedOff (#408)", () => {
+  it("reads stored switches once and answers as checkQuota does, unknown and non-flag keys left out", async () => {
+    control.query.mockReset();
+    control.query.mockImplementation(async (sql: string) => (
+      sql.includes("quota_limits") ? [{ meter_key: "feature.comments", limit_value: 0 }, { meter_key: "feature.trash", limit_value: 1 }, { meter_key: "users", limit_value: 0 }] : []
+    ));
+    const { flagsTurnedOff } = await import("../../../src/lib/tenancy/quotas.js");
+    const off = await flagsTurnedOff(SITE, ["feature.comments", "feature.trash", "feature.design", "users", "feature.nope"]);
+    expect([...off]).toEqual(["feature.comments"]);
+    expect(control.query.mock.calls.filter(([sql]) => String(sql).includes("quota_limits"))).toHaveLength(1);
+  });
+
+  it("follows the quota.effectiveLimit filter, which may turn a switch off but never on", async () => {
+    effective.filter = (value, event) => (event.key === "feature.design" ? 0 : event.key === "feature.comments" ? 5 : value);
+    try {
+      control.query.mockImplementation(async (sql: string) => (sql.includes("quota_limits") ? [{ meter_key: "feature.comments", limit_value: 0 }] : []));
+      const { flagsTurnedOff } = await import("../../../src/lib/tenancy/quotas.js");
+      expect([...(await flagsTurnedOff(SITE, ["feature.comments", "feature.design"]))].sort()).toEqual(["feature.comments", "feature.design"]);
+    } finally {
+      effective.filter = null;
+    }
+  });
+
+  it("turns a held feature off whatever is stored, and never a plugin's own flag (#408)", async () => {
+    held.keys = new Set(["feature.comments", "feature.contentType.product", "justflows.acme.enabled"]);
+    try {
+      control.query.mockReset();
+      control.query.mockImplementation(async (sql: string) => (sql.includes("quota_limits") ? [{ meter_key: "feature.comments", limit_value: 1 }] : []));
+      const { flagsTurnedOff, checkQuota } = await import("../../../src/lib/tenancy/quotas.js");
+      expect([...(await flagsTurnedOff(SITE, ["feature.comments", "feature.contentType.product", "feature.trash"]))].sort()).toEqual(["feature.comments", "feature.contentType.product"]);
+      expect(await checkQuota("feature.comments", SITE, { delta: 0 })).toMatchObject({ ok: false, limit: 0 });
+    } finally {
+      held.keys = new Set();
+    }
+  });
+
+  it("knows a custom content type's switch without a registration (#408)", async () => {
+    control.query.mockReset();
+    control.query.mockImplementation(async (sql: string) => (
+      sql.includes("quota_limits") ? [{ meter_key: "feature.contentType.product", limit_value: 0 }, { meter_key: "feature.contentType.event", limit_value: 1 }] : []
+    ));
+    const { flagsTurnedOff } = await import("../../../src/lib/tenancy/quotas.js");
+    const off = await flagsTurnedOff(SITE, ["feature.contentType.product", "feature.contentType.event", "feature.contentType.Bad"]);
+    expect([...off]).toEqual(["feature.contentType.product"]);
   });
 });

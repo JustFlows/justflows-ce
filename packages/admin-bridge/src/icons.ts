@@ -115,9 +115,16 @@ export function lineIconFor(value: string): AdminIconName | null {
   return ICON_FOR_SYMBOL[symbol] ?? ICON_FOR_WORD[symbol.toLowerCase()] ?? null;
 }
 
-/** The icon as SVG markup, for an app that writes HTML. Decorative: hidden from screen readers. */
+/**
+ * The icon as SVG markup, for an app that writes HTML. Decorative: hidden from screen readers.
+ * Only the bridge's own icon paths and a whole-number size reach the markup: an unknown name
+ * gives an empty icon and a size that is not a positive number gives 18, also when a plain
+ * JavaScript caller passes something else.
+ */
 export function iconMarkup(name: AdminIconName, size = 18): string {
-  return `<svg class="jf-icon" width="${String(size)}" height="${String(size)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ADMIN_ICONS[name]}</svg>`;
+  const paths = isAdminIconName(name) ? ADMIN_ICONS[name] : "";
+  const px = Number.isFinite(size) && size > 0 && size <= 512 ? Math.round(size) : 18;
+  return `<svg class="jf-icon" width="${String(px)}" height="${String(px)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
 
 /** The icon as an element, for an app that builds the DOM. Decorative: hidden from screen readers. */

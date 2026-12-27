@@ -60,6 +60,12 @@ export function isSmtpSecure(value: string): value is SmtpSecure {
   return (SMTP_SECURE_MODES as readonly string[]).includes(value);
 }
 
+/** Whether an SMTP host is this machine, where nothing travels over a network. */
+function isLoopbackHost(host: string): boolean {
+  const name = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  return name === "localhost" || name === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name);
+}
+
 /** Nodemailer transport options derived from stored mail settings. */
 export function buildTransportOptions(config: MailConfig): Record<string, unknown> {
   if (config.transport === "sendmail") {
@@ -86,6 +92,13 @@ export function buildTransportOptions(config: MailConfig): Record<string, unknow
       user: config.smtpUser.trim(),
       pass: config.smtpPass,
     };
+    /**
+     * The password is never sent in the clear: without SSL the connection
+     * must upgrade with STARTTLS before AUTH, so a server or network that
+     * drops the upgrade fails the send instead. A relay on this machine is
+     * the one exception.
+     */
+    if (config.smtpSecure !== "ssl" && !isLoopbackHost(String(options.host))) options.requireTLS = true;
   }
 
   return options;

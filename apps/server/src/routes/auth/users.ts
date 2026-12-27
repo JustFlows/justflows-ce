@@ -22,8 +22,10 @@ import {
   emitUserEvent,
   getUserWithAccess,
   listUsers,
+  listUsersPage,
   PatchUserSchema,
   updateUser,
+  usersPageQuery,
   type UserAdminActor,
 } from "../../lib/auth/users-admin.js";
 import { sqlTimestamp as now } from "../../lib/database/sql-time.js";
@@ -43,7 +45,9 @@ function actorOf(req: Request): UserAdminActor {
 
 router.get("/", requireCapability("users:read"), async (req, res) => {
   try {
-    res.json({ users: await listUsers(req.session!.siteId) });
+    /** With `page`: one page plus `total`, `page`, `pageSize` and `guests`; without it, every user as before. */
+    const query = usersPageQuery(req.query as Record<string, unknown>);
+    res.json(query ? await listUsersPage(req.session!.siteId, query) : { users: await listUsers(req.session!.siteId) });
   } catch (err) {
     sendServerError(res, "users", err);
   }
@@ -99,6 +103,12 @@ router.post("/invite", requireRole("administrator"), async (req, res) => {
       res.status(400).json({ error: "Unknown role" });
       return;
     }
+    const { conflictFromError, findIdentityConflict } = await import("../../lib/auth/user-identity.js");
+    const conflict = await findIdentityConflict(session.siteId, { email });
+    if (conflict) {
+      res.status(conflict.status).json({ error: conflict.error, field: conflict.field });
+      return;
+    }
     const { enforceQuota } = await import("../../lib/tenancy/quotas.js");
     const quota = await enforceQuota("users", session.siteId, 1);
     if (quota) {
@@ -123,16 +133,20 @@ router.post("/invite", requireRole("administrator"), async (req, res) => {
         timestamp,
         timestamp,
       ],
-    );
+    ).catch((err: unknown) => {
+      /** Another account took the email at the same moment. */
+      throw conflictFromError(err) ?? err;
+    });
 
     auditFromRequest(req, "user.created", { target: id, detail: `role=${role}; invited=true` });
     await emitUserEvent("user.created", id, session.siteId);
-    const origin = (process.env.APP_URL ?? "").replace(/\/$/, "");
+    /** The site's own address; empty when it has none, so the email names no other site. */
+    const origin = (await (await import("../../lib/email/email-asset-url.js")).emailSiteOrigin(session.siteId)) ?? "";
     // Staff get the hidden admin sign-in address; the public /login only opens
     // member sessions once the admin path has been moved.
-    const { getEffectiveAccess } = await import("../../lib/auth/access-policy.js");
+    const { getEffectiveAccess, holdsStaffCapability } = await import("../../lib/auth/access-policy.js");
     const access = await getEffectiveAccess(id, session.siteId, role);
-    const signInPath = access.capabilities.some((capability) => capability !== "content:read")
+    const signInPath = (await holdsStaffCapability(access.capabilities))
       ? `${(await getAdminPathConfig()).path}/login`
       : "/login";
     const mail = await sendMail({
@@ -157,6 +171,11 @@ router.post("/invite", requireRole("administrator"), async (req, res) => {
         : {}),
     });
   } catch (err) {
+    const conflict = err as { status?: number; error?: string; field?: string };
+    if (conflict?.status === 409 && conflict.error) {
+      res.status(409).json({ error: conflict.error, field: conflict.field });
+      return;
+    }
     sendServerError(res, "users", err);
   }
 });

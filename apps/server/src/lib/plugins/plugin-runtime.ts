@@ -179,7 +179,15 @@ async function resolvePluginModule(
       // serving the previous build.
       const url = `${pathToFileURL(entry).href}?v=${Math.round(mtimeMs)}`;
       const mod = await import(url);
-      return (mod.default ?? mod) as PluginModule;
+      const loaded = (mod.default ?? mod) as PluginModule;
+      /** The code may not declare another id, API namespace or permissions than the approved justflows.json. */
+      const { codeManifestMismatch, readFileManifest } = await import("./manifest-consistency.js");
+      const mismatch = codeManifestMismatch(readFileManifest(basePath), loaded.manifest);
+      if (mismatch) {
+        console.error("[plugins] not loaded: the code's manifest differs from justflows.json in", JSON.stringify(mismatch), JSON.stringify(typeof manifest.id === "string" ? manifest.id : basePath));
+        return null;
+      }
+      return loaded;
     } catch (err) {
       console.error(`[plugins] failed to import ${entry}:`, err);
       continue;
@@ -515,9 +523,17 @@ export async function ensurePluginRuntime(): Promise<void> {
         outboundFactory: (pluginId) => createPluginOutboundApi(pluginId),
         holdsFactory: (pluginId, permissions) => createPluginHoldsApi(pluginId, permissions),
         auditFactory: (pluginId) => createPluginAuditApi(pluginId),
-        runForSite: async (siteId, fn) => {
+        runForSite: async (siteId, fn, call) => {
           const { runPluginCallForSite } = await import("./plugin-call-site.js");
-          return runPluginCallForSite(siteId, fn);
+          return runPluginCallForSite(siteId, fn, call);
+        },
+        emitForSite: async (siteId, emit, call) => {
+          const { runPluginEmitForSite } = await import("./plugin-call-site.js");
+          return runPluginEmitForSite(siteId, emit, call);
+        },
+        runOnMainSite: async (fn, call) => {
+          const { runPluginCallOnMainSite } = await import("./plugin-call-site.js");
+          return runPluginCallOnMainSite(fn, call);
         },
         quotasFactory: (pluginId, permissions, siteId) => createPluginQuotasApi(pluginId, permissions, siteId),
         quotasCleanup: unregisterPluginMeters,

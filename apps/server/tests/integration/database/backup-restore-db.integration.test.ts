@@ -120,7 +120,7 @@ describe.skipIf(!enabled)("site backup and restore on a real database", () => {
     const { openBackupContainer } = await import("../../../src/lib/backup/backup-container.js");
     const { restoreSingleSite } = await import("../../../src/lib/backup/restore-backup.js");
     const reader = openBackupContainer(openBackup(file, passphrase).plaintext);
-    return restoreSingleSite({ targetSiteId: target, installationRoot: false, actorId: actor, reader, plan: {} });
+    return restoreSingleSite({ targetSiteId: target, installationRoot: false, operator: false, actorId: actor, reader, plan: {} });
   }
 
   it("restores every kind of row into another site with new ids and working secrets", async () => {
@@ -166,6 +166,67 @@ describe.skipIf(!enabled)("site backup and restore on a real database", () => {
 
     const untouched = await db.query<{ title: string }>("SELECT title FROM content WHERE site_id = ?", [source]);
     expect(untouched.map((row) => row.title)).toEqual(["Home"]);
+  }, 120_000);
+
+  it("keeps the target's plan when its own administrator restores, and applies the backup's for an operator", async () => {
+    const db = await getDb();
+    const limits = async (site: string) =>
+      Object.fromEntries((await db.query<{ meter_key: string; limit_value: unknown }>("SELECT meter_key, limit_value FROM quota_limits WHERE scope = 'site' AND scope_id = ? ORDER BY meter_key", [site])).map((row) => [row.meter_key, Number(row.limit_value)]));
+    const third = randomUUID();
+    const foreignPage = randomUUID();
+    const extraPlugin = randomUUID();
+    const comment = randomUUID();
+    await db.run("INSERT INTO sites (id, tenant_id, name, url) VALUES (?, ?, ?, ?)", [third, tenantId, "Third site", `https://${third}.example`]);
+    await db.run("INSERT INTO content (id, site_id, type, title, slug, locale, status, blocks, fields) VALUES (?, ?, 'page', 'Elsewhere', 'elsewhere', 'en', 'published', '[]', '{}')", [foreignPage, third]);
+    await db.run("INSERT INTO quota_limits (scope, scope_id, meter_key, limit_value) VALUES ('site', ?, 'users', 500)", [source]);
+    await db.run("INSERT INTO quota_limits (scope, scope_id, meter_key, limit_value) VALUES ('site', ?, 'users', 3), ('site', ?, 'plugins', 0)", [target, target]);
+    await db.run(
+      "INSERT INTO plugins (id, site_id, plugin_id, version, status, manifest, approved_permissions) VALUES (?, ?, 'acme.extra', '1.0.0', 'active', '{}', '[]')",
+      [extraPlugin, source],
+    );
+    await db.run("INSERT INTO comments (id, site_id, content_id, author_name, body, status) VALUES (?, ?, ?, 'Guest', ?, 'approved')", [comment, source, page, '<p>Hello</p><script>alert(1)</script><img src="x" onerror="alert(2)">']);
+    try {
+      const { openBackup } = await import("../../../src/lib/backup/archive-crypto.js");
+      const { openBackupContainer } = await import("../../../src/lib/backup/backup-container.js");
+      const { restoreSiteBackup } = await import("../../../src/lib/backup/site-restore.js");
+      const { IdMap } = await import("../../../src/lib/backup/site-tables.js");
+      const { withBackupSiteDatabase } = await import("../../../src/lib/backup/workspace-backup.js");
+      const reader = openBackupContainer(openBackup(await encryptedBackup(), passphrase).plaintext);
+      const envelope = reader.readSite(reader.manifest.sites[0]!);
+      /** A crafted file: no limits at all, and a term link to another site's page. */
+      envelope.data.quotaLimits = [];
+      (envelope.data.tables.content_terms ??= []).push({ content_id: foreignPage, term_id: parentTerm });
+      const packageArchive = () => {
+        throw new Error("no packages in this backup");
+      };
+      await withBackupSiteDatabase(target, () => restoreSiteBackup({ targetSiteId: target, actorId: actor, envelope, ids: new IdMap(), installationRoot: false, packageArchive }));
+
+      expect(await limits(target)).toEqual({ plugins: 0, users: 3 });
+      expect((await db.query<{ name: string }>("SELECT name FROM sites WHERE id = ?", [target]))[0]!.name).toBe("Target site");
+      expect((await db.query<{ status: string }>("SELECT status FROM plugins WHERE site_id = ? AND plugin_id = 'acme.extra'", [target]))[0]!.status).toBe("inactive");
+      expect(await db.query("SELECT content_id FROM content_terms WHERE content_id = ?", [foreignPage])).toEqual([]);
+      const bodies = await db.query<{ body: string }>("SELECT body FROM comments WHERE site_id = ?", [target]);
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]!.body).toContain("Hello");
+      expect(bodies[0]!.body).not.toMatch(/<script|onerror/i);
+
+      /** The installation's operator restoring the same honest backup brings its plan along. */
+      await db.run("DELETE FROM plugins WHERE id = ?", [extraPlugin]);
+      await db.run("DELETE FROM quota_limits WHERE scope = 'site' AND scope_id = ? AND meter_key = 'plugins'", [target]);
+      const honest = openBackupContainer(openBackup(await encryptedBackup(), passphrase).plaintext);
+      await withBackupSiteDatabase(target, () =>
+        restoreSiteBackup({ targetSiteId: target, actorId: actor, envelope: honest.readSite(honest.manifest.sites[0]!), ids: new IdMap(), installationRoot: false, operator: true, packageArchive }),
+      );
+      expect(await limits(target)).toEqual({ users: 500 });
+      expect((await db.query<{ name: string }>("SELECT name FROM sites WHERE id = ?", [target]))[0]!.name).toBe("Source site");
+    } finally {
+      await db.run("DELETE FROM plugins WHERE id = ?", [extraPlugin]);
+      await db.run("DELETE FROM comments WHERE site_id IN (?, ?)", [source, target]);
+      await db.run("DELETE FROM quota_limits WHERE scope = 'site' AND scope_id IN (?, ?)", [source, target]);
+      await db.run("UPDATE sites SET name = 'Target site' WHERE id = ?", [target]);
+      await db.run("DELETE FROM content WHERE site_id = ?", [third]);
+      await db.run("DELETE FROM sites WHERE id = ?", [third]);
+    }
   }, 120_000);
 
   it("puts the target back when the restore fails part-way", async () => {

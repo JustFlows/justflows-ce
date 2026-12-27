@@ -121,7 +121,7 @@ export async function runBrokeredCall(host: PluginContext, op: string, args: unk
 }
 
 /** The request as plain data. Cookies and authorization were already removed by the host. */
-function wireRequest(req: PluginHttpRequest): Record<string, unknown> {
+export function wireRequest(req: PluginHttpRequest): Record<string, unknown> {
   return {
     method: req.method,
     path: req.path,
@@ -132,6 +132,7 @@ function wireRequest(req: PluginHttpRequest): Record<string, unknown> {
     session: req.session,
     ...(req.rawBody !== undefined ? { rawBody: req.rawBody } : {}),
     ...(req.trustedOrigin !== undefined ? { trustedOrigin: req.trustedOrigin } : {}),
+    ...(req.clientIp !== undefined ? { clientIp: req.clientIp } : {}),
     ...(req.locale !== undefined ? { locale: req.locale } : {}),
   };
 }

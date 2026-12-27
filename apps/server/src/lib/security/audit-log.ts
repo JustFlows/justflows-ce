@@ -32,13 +32,17 @@ export const AUDIT_ACTIONS = [
   "auth.password_reset_requested",
   "auth.password_setup_sent",
   "auth.password_reset_failed",
+  "auth.email_confirmation_sent",
+  "auth.email_confirmed",
   "auth.2fa_enabled",
   "auth.2fa_disabled",
   "auth.passkey_registered",
   "auth.identity_linked",
   "auth.identity_unlinked",
+  "auth.identity_link_failed",
   "security.mfa_policy_changed",
   "security.oidc_providers_changed",
+  "security.social_sign_in_changed",
   "security.saml_providers_changed",
   "auth.passkey_renamed",
   "auth.passkey_revoked",
@@ -57,6 +61,10 @@ export const AUDIT_ACTIONS = [
   "privacy.request_declined",
   "privacy.address_confirmed",
   "user.birth_date_changed",
+  "user.guest_created",
+  "user.guest_claimed",
+  "user.email_changed",
+  "user.username_changed",
   "workspace.owner_updated",
   "workspace.created_mail",
   "workspace.sites_requested",
@@ -73,6 +81,7 @@ export const AUDIT_ACTIONS = [
   "plugin.permissions_approved",
   "plugin.hold_changed",
   "plugin.event",
+  "plugin.cross_workspace_call",
   "theme.installed",
   "theme.activated",
   "theme.deleted",
@@ -109,6 +118,10 @@ export const AUDIT_ACTIONS = [
   "email.template_restored",
   "email.template_tested",
   "public_api.toggled",
+  "public_api.mode_changed",
+  "public_api.allowed_ips_changed",
+  "public_api.allowed_origins_changed",
+  "public_api.rate_limit_changed",
   "manage_api.toggled",
   "apikey.created",
   "apikey.updated",
@@ -206,7 +219,7 @@ export const SECURITY_AUDIT_ACTIONS = AUDIT_ACTIONS.filter((action) =>
   || action.startsWith("custom_code.")
   || action === "workspace.owner_updated"
   || action === "site.owner_updated"
-  || action === "public_api.toggled"
+  || action.startsWith("public_api.")
   || action === "manage_api.toggled"
   || action === "mcp.auth_failed"
   || action === "settings.changed"
@@ -378,6 +391,8 @@ export interface AuditQuery {
   view?: "all" | "security";
   limit?: number;
   before?: string;
+  /** Page number from 1; see listAuditLog(). */
+  page?: number;
 }
 
 export interface AuditRow {
@@ -392,26 +407,47 @@ export interface AuditRow {
   detail: string | null;
 }
 
-/** Read the trail, newest first. */
-export async function listAuditLog(query: AuditQuery): Promise<AuditRow[]> {
-  const limit = Math.min(Math.max(Number(query.limit ?? 100), 1), 500);
+/** The WHERE clause of a trail read, shared by the list and its count. */
+function auditWhere(query: AuditQuery): { where: string; params: (string | number)[] } {
   const params: (string | number)[] = [query.siteId];
-  let sql = "SELECT * FROM audit_log WHERE site_id = ?";
-
+  let where = "site_id = ?";
   if (query.view === "security") {
-    sql += ` AND action IN (${SECURITY_AUDIT_ACTIONS.map(() => "?").join(", ")})`;
+    where += ` AND action IN (${SECURITY_AUDIT_ACTIONS.map(() => "?").join(", ")})`;
     params.push(...SECURITY_AUDIT_ACTIONS);
   }
   if (query.action) {
-    sql += " AND action = ?";
+    where += " AND action = ?";
     params.push(query.action);
   }
   if (query.before) {
-    sql += " AND occurred_at < ?";
+    where += " AND occurred_at < ?";
     params.push(query.before);
   }
-  sql += " ORDER BY occurred_at DESC LIMIT ?";
+  return { where, params };
+}
+
+/** How many entries match `query` (the same filters as listAuditLog), for numbered pages. */
+export async function countAuditLog(query: AuditQuery): Promise<number> {
+  const { where, params } = auditWhere(query);
+  const rows = await getDb().then((db) => db.query<{ total: number | string }>(`SELECT COUNT(*) AS total FROM audit_log WHERE ${where}`, params));
+  return Number(rows[0]?.total ?? 0);
+}
+
+/**
+ * Read the trail, newest first. `page` (from 1) skips `(page - 1) * limit`
+ * entries, for the numbered pages of the admin screen.
+ */
+export async function listAuditLog(query: AuditQuery): Promise<AuditRow[]> {
+  const limit = Math.min(Math.max(Number(query.limit ?? 100), 1), 500);
+  const page = Math.min(Math.max(Math.trunc(Number(query.page ?? 1)) || 1, 1), 100_000);
+  const offset = (page - 1) * limit;
+  const { where, params } = auditWhere(query);
+  let sql = `SELECT * FROM audit_log WHERE ${where} ORDER BY occurred_at DESC, id DESC LIMIT ?`;
   params.push(limit);
+  if (offset > 0) {
+    sql += " OFFSET ?";
+    params.push(offset);
+  }
 
   const rows = await getDb().then((db) => db.query<Record<string, unknown>>(sql, params));
   return rows.map((r) => ({
