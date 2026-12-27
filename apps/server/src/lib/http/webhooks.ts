@@ -264,7 +264,10 @@ function backoff(attempt: number): number {
 export async function processDueWebhookDeliveries(): Promise<number> {
   const { eachActiveSite } = await import("../tenancy/connections.js");
   let delivered = 0;
-  await eachActiveSite(async (siteId) => { delivered += await deliverDueWebhooks(siteId); });
+  /** `webhook.delivered` hooks run in the endpoint's own site context. */
+  const { siteContextRunner } = await import("../plugins/plugin-jobs.js");
+  const inSite = siteContextRunner();
+  await eachActiveSite(async (siteId) => { delivered += await inSite(siteId, () => deliverDueWebhooks(siteId)); });
   return delivered;
 }
 
