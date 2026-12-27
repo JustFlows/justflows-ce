@@ -13,7 +13,7 @@ import { getJfRoot, viewsDir } from "./lib/runtime/jf-root.js";
 import { HASHED_PUBLIC_SCRIPT } from "./lib/rendering/page-scripts.js";
 import { resolvePathUnderBase } from "./lib/security/safe-path.js";
 import { uploadsHandler } from "./lib/media/upload-serve.js";
-import { isInstalled } from "./middleware/install-guard.js";
+import { isInstalled, setupPageGuard } from "./middleware/install-guard.js";
 import { installToken, installTokenRequired } from "./lib/installation/install-token.js";
 import { serveAdminI18n } from "./lib/i18n/admin-catalog.js";
 import { pluginApiCsrf } from "./middleware/plugin-api-csrf.js";
@@ -231,6 +231,8 @@ export function createApp(): express.Application {
   app.set("views", viewsDir());
 
   app.get("/api/healthz", (_req, res) => {
+    /** Install and boot state change, so a CDN must never keep this answer. */
+    res.setHeader("Cache-Control", "no-store");
     res.json({ ok: true, installed: isInstalled(), boot: deferredLoaded ? "ready" : "loading" });
   });
 
@@ -267,7 +269,7 @@ export function createApp(): express.Application {
     sendAdminSpa(req, res);
   };
 
-  app.get("/install", authPageRateLimit, withCsrfCookie);
+  app.get("/install", authPageRateLimit, setupPageGuard, withCsrfCookie);
   // Members use the site's own themed `auth` pages; staff use the admin's own
   // pages under `<admin path>/` instead (see register-routes.ts). The bare form
   // remains the fallback for a site with no such page yet, or when rendering fails.

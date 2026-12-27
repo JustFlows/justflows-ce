@@ -59,6 +59,33 @@ describe("PluginsPage as an administrator", () => {
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 
+  it("uploads the package with the signature file chosen next to it", async () => {
+    mockFetch("administrator");
+    renderPage();
+    const user = userEvent.setup();
+    expect(await screen.findByText("SEO Kit")).toBeInTheDocument();
+    expect(screen.getByText(/select both files together/)).toBeInTheDocument();
+    await user.upload(screen.getByLabelText("Choose a plugin package"), [
+      new File(["c2ln"], "acme.tool-1.0.0.jfpkg.sig"),
+      new File(["pkg"], "acme.tool-1.0.0.jfpkg"),
+    ]);
+    const post = vi.mocked(fetch).mock.calls.find(
+      (call) => String(call[0]) === "/api/plugins" && (call[1] as RequestInit | undefined)?.method === "POST",
+    );
+    const form = (post?.[1] as RequestInit).body as FormData;
+    expect((form.get("file") as File).name).toBe("acme.tool-1.0.0.jfpkg");
+    expect((form.get("signature") as File).name).toBe("acme.tool-1.0.0.jfpkg.sig");
+  });
+
+  it("asks for the package when only a signature file is chosen", async () => {
+    mockFetch("administrator");
+    renderPage();
+    const user = userEvent.setup();
+    expect(await screen.findByText("SEO Kit")).toBeInTheDocument();
+    await user.upload(screen.getByLabelText("Choose a plugin package"), new File(["c2ln"], "acme.tool-1.0.0.jfpkg.sig"));
+    expect(await screen.findByText("Please upload a .jfpkg file")).toBeInTheDocument();
+  });
+
   it("does not delete when the confirmation is cancelled", async () => {
     mockFetch("administrator");
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
