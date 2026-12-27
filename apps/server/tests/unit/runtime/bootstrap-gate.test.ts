@@ -13,6 +13,8 @@ function loadGate(): {
   depsReady: (root: string) => boolean;
   readLogTail: (root: string, maxBytes?: number) => string;
   bootStatusBody: (appModule: unknown) => { ok: boolean; error: string; boot: Record<string, unknown> };
+  servesSetupClient: (pathname: string, installed: boolean) => boolean;
+  NO_STORE: string;
 } {
   const candidates = [
     path.resolve(process.cwd(), "../../scripts/bootstrap-gate.cjs"),
@@ -39,6 +41,18 @@ afterEach(() => {
 });
 
 describe("bootstrap gate", () => {
+  it("serves the setup page and bare login only before install", () => {
+    expect(gate.servesSetupClient("/install", false)).toBe(true);
+    expect(gate.servesSetupClient("/login", false)).toBe(true);
+    expect(gate.servesSetupClient("/install", true)).toBe(false);
+    expect(gate.servesSetupClient("/login", true)).toBe(false);
+    expect(gate.servesSetupClient("/admin", false)).toBe(false);
+  });
+
+  it("marks install-state responses as never cached", () => {
+    expect(gate.NO_STORE).toBe("no-store");
+  });
+
   it("blocks spawning install-all in a git checkout", () => {
     const root = tempRoot();
     fs.writeFileSync(path.join(root, "index.html"), "<html></html>\n");

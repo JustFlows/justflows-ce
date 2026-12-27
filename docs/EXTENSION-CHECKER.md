@@ -134,8 +134,8 @@ A CSS provider declares scripts. CSS providers may only ship styles.
 ### JF-M011
 
 Warning: the license is closed (`LicenseRef-<name>`). Justflows installs a closed
-package only with a valid Marketplace signature, never from an upload, a pinned
-digest, or `JUSTFLOWS_ALLOW_UNSIGNED_PACKAGES`. The registry signs closed packages only
+package only with a valid Marketplace signature (from the Marketplace, or for a plugin
+uploaded with its `.jfpkg.sig`), never from an unsigned upload, a pinned digest, or `JUSTFLOWS_ALLOW_UNSIGNED_PACKAGES`. The registry signs closed packages only
 under a closed-source contract with Justflows (plugins and themes, free or paid), and
 reviewers always see the source.
 

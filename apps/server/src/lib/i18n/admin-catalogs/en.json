@@ -249,6 +249,7 @@
     "installing": "Installing…",
     "dropHere": "Drop a .jfpkg file here",
     "orClickToBrowse": "or click to browse",
+    "uploadSignatureHint": "If the package comes with a .jfpkg.sig file, select both files together. Closed-source plugins need it.",
     "installedHeading": "Installed plugins ({count})",
     "emptyTitle": "No plugins installed",
     "emptyDesc": "Upload a .jfpkg file above to add functionality to your site.",

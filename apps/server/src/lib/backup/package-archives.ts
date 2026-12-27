@@ -22,7 +22,7 @@ export interface RetainedPackageMeta {
   id: string;
   version: string;
   source: "marketplace" | "upload";
-  /** Marketplace signature over the digest, when the package came from the marketplace. */
+  /** Verified Marketplace signature over the digest: from the marketplace, or uploaded next to the package. */
   signature?: string;
 }
 

@@ -249,6 +249,7 @@
     "installing": "Installation…",
     "dropHere": "Déposez un fichier .jfpkg ici",
     "orClickToBrowse": "ou cliquez pour parcourir",
+    "uploadSignatureHint": "Si le paquet est accompagné d’un fichier .jfpkg.sig, sélectionnez les deux fichiers ensemble. Il est obligatoire pour les extensions à code source fermé.",
     "emptyTitle": "Aucune extension installée",
     "emptyDesc": "Téléversez un fichier .jfpkg ci-dessus pour ajouter des fonctionnalités à votre site.",
     "subtitleSite": "Activez les extensions que le site principal a autorisées. Ce site ne peut pas installer ni retirer une extension.",

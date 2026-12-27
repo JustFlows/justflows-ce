@@ -211,8 +211,12 @@ export default function PluginsPage() {
       .catch(() => {});
   }, [canManage]);
 
-  async function handleFile(file: File) {
-    if (!file.name.endsWith(".jfpkg") && !file.name.endsWith(".zip")) {
+  /** Install the chosen package, with the `.sig` file selected next to it, if any. */
+  async function handleFiles(files: FileList) {
+    const list = Array.from(files);
+    const file = list.find((f) => f.name.endsWith(".jfpkg") || f.name.endsWith(".zip"));
+    const signature = list.find((f) => f.name.endsWith(".sig"));
+    if (!file) {
       setUploadError(t("plugins.uploadInvalidFile"));
       return;
     }
@@ -226,6 +230,7 @@ export default function PluginsPage() {
         (approved, signal) => {
           const form = new FormData();
           form.append("file", file);
+          if (signature) form.append("signature", signature);
           if (approved) form.append("approvedPermissions", JSON.stringify(approved));
           return fetch("/api/plugins", { method: "POST", body: form, signal });
         },
@@ -254,6 +259,8 @@ export default function PluginsPage() {
       }
     } finally {
       setUploading(false);
+      /** Let the same files be chosen again, for example with the signature added. */
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
 
@@ -357,8 +364,7 @@ export default function PluginsPage() {
             onDrop={(e) => {
               e.preventDefault();
               setDragging(false);
-              const file = e.dataTransfer.files[0];
-              if (file) handleFile(file);
+              if (e.dataTransfer.files.length) void handleFiles(e.dataTransfer.files);
             }}
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
@@ -367,10 +373,11 @@ export default function PluginsPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".jfpkg,.zip"
+              accept=".jfpkg,.zip,.sig"
+              multiple
               aria-label={t("plugins.choosePackageAriaLabel")}
               style={{ display: "none" }}
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
+              onChange={(e) => { if (e.target.files?.length) void handleFiles(e.target.files); }}
             />
             <span className="jf-dropzone__icon" aria-hidden="true">📦</span>
             <span className="jf-dropzone__title">
@@ -378,6 +385,7 @@ export default function PluginsPage() {
             </span>
             <span>{t("plugins.orClickToBrowse")}</span>
           </div>
+          <p className="jf-meta">{t("plugins.uploadSignatureHint")}</p>
 
           {uploadError && <div className="jf-alert jf-alert--error" role="alert">{uploadError}</div>}
           {uploadSuccess && <div className="jf-alert jf-alert--success" role="status">{uploadSuccess}</div>}

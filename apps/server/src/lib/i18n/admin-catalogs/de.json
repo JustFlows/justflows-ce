@@ -249,6 +249,7 @@
     "installing": "Wird installiert…",
     "dropHere": ".jfpkg-Datei hier ablegen",
     "orClickToBrowse": "oder klicken, um eine Datei auszuwählen",
+    "uploadSignatureHint": "Gehört zum Paket eine .jfpkg.sig-Datei, wählen Sie beide Dateien zusammen aus. Für Closed-Source-Plugins ist sie erforderlich.",
     "emptyTitle": "Keine Plugins installiert",
     "emptyDesc": "Laden Sie oben eine .jfpkg-Datei hoch, um Ihrer Website Funktionen hinzuzufügen.",
     "subtitleSite": "Schalten Sie Plugins ein, die die Hauptwebsite erlaubt hat. Diese Website kann kein Plugin installieren oder entfernen.",
