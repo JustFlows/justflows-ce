@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.2]
+
+### Fixed
+
+- **Publishing works on PostgreSQL with multisite on** ([#427](https://github.com/JustFlows/justflows-ce/issues/427)). Every publish failed with a server error, because the check for a workspace restriction compared a UUID column with a text column, which PostgreSQL refuses. MySQL and MariaDB were not affected.
+
 ## [1.5.1]
 
 ### Added
